@@ -27,7 +27,7 @@ const P = {
     retest: '/api/v1/vms/findings/{finding_id}/retest', remediation: '/api/v1/vms/remediation', task: '/api/v1/vms/remediation/{task_id}',
     risk: '/api/v1/vms/risk', services: '/api/v1/vms/services', vmsAudit: '/api/v1/vms/audit', schedules: '/api/v1/vms/schedules',
     schedule: '/api/v1/vms/schedules/{schedule_id}', vmsReport: '/api/v1/vms/report', vmsStatus: '/api/v1/vms/status', scopes: '/api/v1/vms/scopes',
-    scans: '/api/v1/vms/scans',
+    scans: '/api/v1/vms/scans', scanCancel: '/api/v1/vms/scans/{scan_id}/cancel', scanRetry: '/api/v1/vms/scans/{scan_id}/retry',
     actors: '/api/v1/insights/actors', actor: '/api/v1/insights/actors/{actor_id}', actorLinks: '/api/v1/insights/actors/{actor_id}/links',
     cves: '/api/v1/insights/cves', cveImport: '/api/v1/insights/cves/import', cveStix: '/api/v1/insights/cves/import-stix',
     snapshots: '/api/v1/insights/snapshots',
@@ -136,6 +136,9 @@ export const vmsxApi = {
     scopes: (o: O) => get<Schemas['VmsScopeList']>(P.scopes, o),
     createScope: (o: O, body: Schemas['VmsScopeCreate']) => post<Schemas['VmsScopeView']>(P.scopes, o, body),
     scans: (o: O) => get<Schemas['VmsScanList']>(P.scans, o),
+    cancelScan: (o: O, id: string, reason: string) =>
+        post<Schemas['VmsScanView']>(fillPath(P.scanCancel, { scan_id: id }), o, { reason } satisfies Schemas['VmsScanCancel']),
+    retryScan: (o: O, id: string) => post<Schemas['VmsScanView']>(fillPath(P.scanRetry, { scan_id: id }), o),
     createScan: (o: O, body: Schemas['VmsScanCreate']) => post<Schemas['VmsScanView']>(P.scans, o, body),
     policy: (o: O) => get<Schemas['VmsScanPolicy']>(P.vmsPolicy, o),
     savePolicy: (o: O, body: Schemas['VmsScanPolicyUpdate']) => put<Schemas['VmsScanPolicy']>(P.vmsPolicy, o, body),

@@ -102,12 +102,15 @@ class OllamaBackend:
     worker uses it, through the AI Gateway's limits."""
 
     def __init__(self, ep: Endpoint, token: str | None, *, transport: httpx.BaseTransport | None = None,
-                 num_ctx: int = 4096):
+                 num_ctx: int = 4096, num_thread: int | None = None):
         verify = ep.tls.context if ep.tls else True
         headers = {"Accept": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         self.ep, self.num_ctx = ep, num_ctx
+        # CPU threads per request. Ollama defaults to every core; under a systemd CPUQuota lower than the core count the
+        # extra threads only contend for the quota and inference slows down several times. None = Ollama's default.
+        self.num_thread = num_thread
         self.client = httpx.Client(base_url=ep.base_url, verify=verify, timeout=ep.timeout_seconds, transport=transport,
                                    headers=headers, follow_redirects=False)
 
@@ -132,11 +135,17 @@ class OllamaBackend:
         body = self._call("POST", "/api/chat", timeout=timeout_seconds, json={
             "model": model, "stream": False, "messages": [{"role": m.role, "content": m.content} for m in messages],
             "format": json_schema or "json", "keep_alive": "15m",
-            "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": self.num_ctx}})
+            "options": self._options(temperature=temperature, num_predict=max_tokens)})
         content = ((body.get("message") or {}).get("content")) or ""
         return Generation(model=model, text=content, prompt_tokens=int(body.get("prompt_eval_count") or 0),
                           completion_tokens=int(body.get("eval_count") or 0),
                           latency_ms=int((_time.monotonic() - started) * 1000))
+
+    def _options(self, **kw) -> dict:
+        opts = {**kw, "num_ctx": self.num_ctx}
+        if self.num_thread:
+            opts["num_thread"] = self.num_thread
+        return opts
 
     def available_models(self) -> list[str]:
         return [m.get("name", "") for m in self._call("GET", "/api/tags").get("models", [])]
@@ -155,7 +164,7 @@ class OllamaBackend:
         """One fixed, non-streaming chat; the raw answer carries Ollama's durations (ns) and token counts."""
         return self._call("POST", "/api/chat", timeout=timeout_seconds, json={
             "model": model, "stream": False, "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "keep_alive": "15m", "options": {"temperature": 0, "num_predict": num_predict, "num_ctx": self.num_ctx}})
+            "keep_alive": "15m", "options": self._options(temperature=0, num_predict=num_predict)})
 
     def health(self) -> ConnectorHealth:
         self._call("GET", "/api/version", timeout=10)

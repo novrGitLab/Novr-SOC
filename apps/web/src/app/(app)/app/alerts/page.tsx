@@ -1,6 +1,8 @@
 'use client';
 
 // Stored alerts of the active organization (ingested by the Wazuh forwarder, or the labelled local fixture).
+import { useOpenParam } from '@/components/features/vms/kit';
+import { AlertPreview } from './AlertPreview';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { Bell, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -22,6 +24,7 @@ const ASSIGN_OPTS = [['', 'Anyone'], ['me', 'Assigned to me'], ['unassigned', 'U
 type AssignF = (typeof ASSIGN_OPTS)[number][0];
 
 export default function AlertsPage() {
+    const [open, setOpen] = useOpenParam('alert');
     const { orgId, session } = useSession();
     const [status, setStatus] = useState<StatusF>('');
     const [severity, setSeverity] = useState<SevF>(() => (SEV_OPTS.find(([k]) => k === initialParam('severity'))?.[0] ?? ''));
@@ -64,7 +67,8 @@ export default function AlertsPage() {
                                         <tr key={a.id} data-alert-id={a.id} className="hover:bg-card-muted/60 transition-colors">
                                             <td className="px-4 py-3"><SeverityBadge severity={a.severity} /><span className="block text-[11px] text-foreground-muted">Level {a.rule_level}</span></td>
                                             <td className="px-4 py-3 min-w-[14rem] max-w-[36rem] wrap-any">
-                                                <Link href={`/app/alerts/${a.id}`} className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline wrap-any">{a.rule_description || `Rule ${a.rule_id}`}</Link>
+                                                <Link href={`/app/alerts/${a.id}`} data-testid="alert-open" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); setOpen(a.id); } }}
+                                                    className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline wrap-any">{a.rule_description || `Rule ${a.rule_id}`}</Link>
                                                 <span className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-foreground-muted">Rule {a.rule_id}{a.source === 'local_fixture' && <FixtureTag />}</span>
                                             </td>
                                             <td className="px-4 py-3 text-xs hidden md:table-cell max-w-[14rem] wrap-any">{a.agent_name || '—'}<span className="block text-[11px] text-foreground-muted font-mono">#{a.agent_id}</span>
@@ -87,6 +91,7 @@ export default function AlertsPage() {
                         </div>
                     </Card>
                 )}
+            {open && <AlertPreview alertId={open} onClose={() => setOpen(null)} />}
         </>
     );
 }

@@ -3768,6 +3768,17 @@ export interface components {
              * @default null
              */
             epss: number | null;
+            /**
+             * Epss Date
+             * @default null
+             */
+            epss_date: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             * @default null
+             */
+            epss_percentile: number | null;
             /** Kev */
             kev: boolean;
             /**
@@ -3775,6 +3786,17 @@ export interface components {
              * @default null
              */
             kev_added: string | null;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             * @default null
+             */
+            kev_due_date: string | null;
+            /**
+             * Kev Required Action
+             * @default null
+             */
+            kev_required_action: string | null;
             /**
              * Open Findings
              * @description This organization's open VMS findings that name the CVE
@@ -4578,10 +4600,32 @@ export interface components {
              */
             epss: number | null;
             /**
+             * Epss Date
+             * @default null
+             */
+            epss_date: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             * @default null
+             */
+            epss_percentile: number | null;
+            /**
              * Kev
              * @default false
              */
             kev: boolean;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             * @default null
+             */
+            kev_due_date: string | null;
+            /**
+             * Kev Required Action
+             * @default null
+             */
+            kev_required_action: string | null;
             /** Source */
             source: string;
         };
@@ -8788,6 +8832,19 @@ export interface components {
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
         /**
+         * ScanClaimRequest
+         * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
+         *     is handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.
+         *     Omitted (older workers): any activity, as before.
+         */
+        ScanClaimRequest: {
+            /**
+             * Activities
+             * @default null
+             */
+            activities: components["schemas"]["ScanActivity"][] | null;
+        };
+        /**
          * ScanClaimResult
          * @description Answer to a worker's claim. `job` is present only when a job is handed out. In this release scanning is
          *     disabled by design, so the API answers `scanning_disabled` and never hands out a job.
@@ -8921,6 +8978,31 @@ export interface components {
             per_target_outcome: {
                 [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed" | "no_route";
             };
+        };
+        /** ScanStage */
+        ScanStage: {
+            /**
+             * At
+             * @default null
+             */
+            at: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "requested" | "authorized" | "queued" | "assigned" | "submitted" | "scanning" | "report_retrieved" | "results_persisted" | "finished";
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "active" | "failed" | "skipped" | "pending";
         };
         /** ScanWindow */
         ScanWindow: {
@@ -10879,6 +10961,11 @@ export interface components {
             /** Overdue */
             overdue: number;
         };
+        /** VmsScanCancel */
+        VmsScanCancel: {
+            /** Reason */
+            reason: string;
+        };
         /** VmsScanCreate */
         VmsScanCreate: {
             activity: components["schemas"]["ScanActivity"];
@@ -11055,6 +11142,16 @@ export interface components {
              */
             asset_ids: string[];
             /**
+             * Cancel Requested At
+             * @default null
+             */
+            cancel_requested_at: string | null;
+            /**
+             * Cancel Requested By
+             * @default null
+             */
+            cancel_requested_by: string | null;
+            /**
              * Claimed At
              * @default null
              */
@@ -11065,10 +11162,21 @@ export interface components {
              */
             created_at: string;
             /**
+             * Engine Status
+             * @default null
+             */
+            engine_status: string | null;
+            /**
              * Error
              * @default null
              */
             error: string | null;
+            /**
+             * Eta Seconds
+             * @description Only from the scanner's progress; null = unavailable
+             * @default null
+             */
+            eta_seconds: number | null;
             /**
              * Finished At
              * @default null
@@ -11093,6 +11201,12 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Percent
+             * @description The scanner's own progress, when it reports one
+             * @default null
+             */
+            percent: number | null;
+            /**
              * Progress
              * @description targets_total, targets_reported, per-target outcomes, observations
              * @default {}
@@ -11105,6 +11219,12 @@ export interface components {
              * Format: uuid
              */
             scope_id: string;
+            /**
+             * Stages
+             * @description Stages backed by real evidence only (timestamps, worker or scanner reports)
+             * @default []
+             */
+            stages: components["schemas"]["ScanStage"][];
             /**
              * State
              * @enum {string}
@@ -11252,6 +11372,18 @@ export interface components {
         VmsWorkerStatus: {
             /** Component Version */
             component_version: string;
+            /**
+             * Engine
+             * @description The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp
+             * @default null
+             */
+            engine: string | null;
+            /**
+             * Engine Detail
+             * @description What the worker declares: networks it can reach, limits, or why it is disabled
+             * @default null
+             */
+            engine_detail: string | null;
             /** Identity Name */
             identity_name: string;
             /**
@@ -11500,7 +11632,34 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "completed" | "failed";
+            outcome: "completed" | "failed" | "cancelled";
+        };
+        /**
+         * WorkerProgress
+         * @description A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job
+         *     must be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task).
+         */
+        WorkerProgress: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Percent
+             * @default null
+             */
+            percent: number | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "starting" | "submitted" | "scanning" | "report_retrieved";
+        };
+        /** WorkerProgressAck */
+        WorkerProgressAck: {
+            /** Cancel */
+            cancel: boolean;
         };
     };
     responses: never;

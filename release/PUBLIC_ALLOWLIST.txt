@@ -48,6 +48,7 @@ apps/api/app/devseed.py
 apps/api/app/insights/__init__.py
 apps/api/app/insights/cve.py
 apps/api/app/insights/engine.py
+apps/api/app/insights/feeds.py
 apps/api/app/insights/stix_store.py
 apps/api/app/jobs.py
 apps/api/app/main.py
@@ -121,6 +122,7 @@ apps/api/tests/modules/continuity/test_continuity.py
 apps/api/tests/modules/endpoints/test_endpoints_api.py
 apps/api/tests/modules/endpoints/test_wazuh_live.py
 apps/api/tests/modules/insights/test_actors_cves.py
+apps/api/tests/modules/insights/test_cve_feeds.py
 apps/api/tests/modules/insights/test_insights.py
 apps/api/tests/modules/insights/test_stix_taxii.py
 apps/api/tests/modules/log_sources/test_log_sources.py
@@ -197,6 +199,7 @@ apps/web/src/app/(app)/app/admin/health/page.tsx
 apps/web/src/app/(app)/app/admin/organizations/[id]/page.tsx
 apps/web/src/app/(app)/app/admin/page.tsx
 apps/web/src/app/(app)/app/admin/users/page.tsx
+apps/web/src/app/(app)/app/alerts/AlertPreview.tsx
 apps/web/src/app/(app)/app/alerts/[id]/page.tsx
 apps/web/src/app/(app)/app/alerts/api.ts
 apps/web/src/app/(app)/app/alerts/page.tsx
@@ -264,6 +267,8 @@ apps/web/src/app/(app)/app/vms/policy/page.tsx
 apps/web/src/app/(app)/app/vms/remediation/page.tsx
 apps/web/src/app/(app)/app/vms/reports/page.tsx
 apps/web/src/app/(app)/app/vms/risk/page.tsx
+apps/web/src/app/(app)/app/vms/scans/ScanDetail.tsx
+apps/web/src/app/(app)/app/vms/scans/ScanWizard.tsx
 apps/web/src/app/(app)/app/vms/scans/page.tsx
 apps/web/src/app/(app)/app/vms/surface/page.tsx
 apps/web/src/app/(app)/layout.tsx
@@ -274,6 +279,7 @@ apps/web/src/app/layout.tsx
 apps/web/src/app/login/page.tsx
 apps/web/src/app/page.tsx
 apps/web/src/components/auth/AuthField.tsx
+apps/web/src/components/features/vms/RecordOverlay.tsx
 apps/web/src/components/features/vms/charts.tsx
 apps/web/src/components/features/vms/kit.tsx
 apps/web/src/components/features/vms/ui.tsx
@@ -295,6 +301,7 @@ apps/web/src/foundation/session/redirect.ts
 apps/web/src/foundation/shell/AppShell.tsx
 apps/web/src/foundation/ui/module.tsx
 apps/web/src/foundation/ui/names.ts
+apps/web/src/foundation/ui/nhai.ts
 apps/web/src/foundation/ui/pilot.tsx
 apps/web/src/foundation/ui/sources.tsx
 apps/web/src/foundation/ui/states.tsx
@@ -419,6 +426,7 @@ packages/db/migrations/versions/0020_soar_automation.py
 packages/db/migrations/versions/0021_nhai_analysis.py
 packages/db/migrations/versions/0022_presence.py
 packages/db/migrations/versions/0023_vms_platform_concurrency.py
+packages/db/migrations/versions/0024_cve_enrichment.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py
@@ -455,9 +463,11 @@ services/edge/response_bridge/novrsoc_bridge/wazuh.py
 services/edge/response_bridge/tests/test_bridge.py
 services/edge/threat_intel/novrsoc_ti/__init__.py
 services/edge/threat_intel/novrsoc_ti/__main__.py
+services/edge/threat_intel/novrsoc_ti/abusech.py
 services/edge/threat_intel/novrsoc_ti/feeder.py
 services/edge/threat_intel/novrsoc_ti/taxii.py
 services/edge/threat_intel/tests/taxii_test_server.py
+services/edge/threat_intel/tests/test_abusech.py
 services/edge/threat_intel/tests/test_taxii.py
 services/vms-worker/README.md
 services/vms-worker/fixtures/evidence-targets.json

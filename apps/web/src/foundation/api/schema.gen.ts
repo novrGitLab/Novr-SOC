@@ -3432,6 +3432,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vms/scans/{scan_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scan: queued at once; running once the scanner has stopped */
+        post: operations["cancel_scan_api_v1_vms_scans__scan_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/scans/{scan_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request the same scan again (failed or cancelled), under today's scope and policy checks */
+        post: operations["retry_scan_api_v1_vms_scans__scan_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/schedules": {
         parameters: {
             query?: never;
@@ -3564,6 +3598,23 @@ export interface paths {
         put?: never;
         /** VMS worker: finish a job (verifies fixed findings) */
         post: operations["finish_api_v1_vms_worker_jobs__job_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/worker/jobs/{job_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** VMS worker: report a running job's stage and the scanner's progress; the answer says whether to cancel */
+        post: operations["worker_progress_api_v1_vms_worker_jobs__job_id__progress_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6537,10 +6588,24 @@ export interface components {
             description: string;
             /** Epss */
             epss?: number | null;
+            /** Epss Date */
+            epss_date?: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             */
+            epss_percentile?: number | null;
             /** Kev */
             kev: boolean;
             /** Kev Added */
             kev_added?: string | null;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             */
+            kev_due_date?: string | null;
+            /** Kev Required Action */
+            kev_required_action?: string | null;
             /**
              * Open Findings
              * @description This organization's open VMS findings that name the CVE
@@ -7037,11 +7102,25 @@ export interface components {
             description: string;
             /** Epss */
             epss?: number | null;
+            /** Epss Date */
+            epss_date?: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             */
+            epss_percentile?: number | null;
             /**
              * Kev
              * @default false
              */
             kev: boolean;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             */
+            kev_due_date?: string | null;
+            /** Kev Required Action */
+            kev_required_action?: string | null;
             /** Source */
             source: string;
         };
@@ -10226,6 +10305,16 @@ export interface components {
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
         /**
+         * ScanClaimRequest
+         * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
+         *     is handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.
+         *     Omitted (older workers): any activity, as before.
+         */
+        ScanClaimRequest: {
+            /** Activities */
+            activities?: components["schemas"]["ScanActivity"][] | null;
+        };
+        /**
          * ScanClaimResult
          * @description Answer to a worker's claim. `job` is present only when a job is handed out. In this release scanning is
          *     disabled by design, so the API answers `scanning_disabled` and never hands out a job.
@@ -10294,6 +10383,28 @@ export interface components {
             per_target_outcome: {
                 [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed" | "no_route";
             };
+        };
+        /** ScanStage */
+        ScanStage: {
+            /** At */
+            at?: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "requested" | "authorized" | "queued" | "assigned" | "submitted" | "scanning" | "report_retrieved" | "results_persisted" | "finished";
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "active" | "failed" | "skipped" | "pending";
         };
         /** ScopeEntry */
         ScopeEntry: {
@@ -11793,6 +11904,11 @@ export interface components {
             /** Overdue */
             overdue: number;
         };
+        /** VmsScanCancel */
+        VmsScanCancel: {
+            /** Reason */
+            reason: string;
+        };
         /** VmsScanCreate */
         VmsScanCreate: {
             activity: components["schemas"]["ScanActivity"];
@@ -11962,6 +12078,10 @@ export interface components {
              * @default []
              */
             asset_ids: string[];
+            /** Cancel Requested At */
+            cancel_requested_at?: string | null;
+            /** Cancel Requested By */
+            cancel_requested_by?: string | null;
             /** Claimed At */
             claimed_at?: string | null;
             /**
@@ -11969,8 +12089,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Engine Status */
+            engine_status?: string | null;
             /** Error */
             error?: string | null;
+            /**
+             * Eta Seconds
+             * @description Only from the scanner's progress; null = unavailable
+             */
+            eta_seconds?: number | null;
             /** Finished At */
             finished_at?: string | null;
             /**
@@ -11992,6 +12119,11 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Percent
+             * @description The scanner's own progress, when it reports one
+             */
+            percent?: number | null;
+            /**
              * Progress
              * @description targets_total, targets_reported, per-target outcomes, observations
              * @default {}
@@ -12004,6 +12136,12 @@ export interface components {
              * Format: uuid
              */
             scope_id: string;
+            /**
+             * Stages
+             * @description Stages backed by real evidence only (timestamps, worker or scanner reports)
+             * @default []
+             */
+            stages: components["schemas"]["ScanStage"][];
             /**
              * State
              * @enum {string}
@@ -12148,6 +12286,16 @@ export interface components {
         VmsWorkerStatus: {
             /** Component Version */
             component_version: string;
+            /**
+             * Engine
+             * @description The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp
+             */
+            engine?: string | null;
+            /**
+             * Engine Detail
+             * @description What the worker declares: networks it can reach, limits, or why it is disabled
+             */
+            engine_detail?: string | null;
             /** Identity Name */
             identity_name: string;
             /**
@@ -12315,7 +12463,31 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "completed" | "failed";
+            outcome: "completed" | "failed" | "cancelled";
+        };
+        /**
+         * WorkerProgress
+         * @description A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job
+         *     must be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task).
+         */
+        WorkerProgress: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Percent */
+            percent?: number | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "starting" | "submitted" | "scanning" | "report_retrieved";
+        };
+        /** WorkerProgressAck */
+        WorkerProgressAck: {
+            /** Cancel */
+            cancel: boolean;
         };
     };
     responses: never;
@@ -28674,6 +28846,144 @@ export interface operations {
             };
         };
     };
+    cancel_scan_api_v1_vms_scans__scan_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VmsScanCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsScanView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_scan_api_v1_vms_scans__scan_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsScanView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_schedules_api_v1_vms_schedules_get: {
         parameters: {
             query?: never;
@@ -29150,7 +29460,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ScanClaimRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -29297,6 +29611,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VmsScanView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    worker_progress_api_v1_vms_worker_jobs__job_id__progress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkerProgress"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerProgressAck"];
                 };
             };
             /** @description Bad request */

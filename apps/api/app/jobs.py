@@ -75,7 +75,22 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
             log.exception("jobs cycle failed for an organization")
         sync_assets_if_due(engine, settings, org, totals)
         orchestrate(engine, settings, org, totals)
+        enrich_cves(engine, settings, org, totals)
     return totals
+
+
+def enrich_cves(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """CISA KEV + FIRST EPSS for the organization's open findings, when due (own transaction; failures stay local)."""
+    from app.insights import feeds
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            if feeds.due(conn, settings):
+                r = feeds.sync_org(conn, settings, org)
+                totals["cve_enriched"] = totals.get("cve_enriched", 0) + r["stored"]
+    except Exception:
+        totals["cve_sync_errors"] = totals.get("cve_sync_errors", 0) + 1
+        log.exception("CVE enrichment failed for an organization")
 
 
 def orchestrate(engine: Engine, settings: Settings, org, totals: dict) -> None:

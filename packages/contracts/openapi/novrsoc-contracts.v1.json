@@ -8419,6 +8419,34 @@
             "default": null,
             "title": "Epss"
           },
+          "epss_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Epss Date"
+          },
+          "epss_percentile": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "FIRST EPSS percentile (EPSS is not a risk score)",
+            "title": "Epss Percentile"
+          },
           "kev": {
             "title": "Kev",
             "type": "boolean"
@@ -8435,6 +8463,32 @@
             ],
             "default": null,
             "title": "Kev Added"
+          },
+          "kev_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "CISA KEV due date",
+            "title": "Kev Due Date"
+          },
+          "kev_required_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kev Required Action"
           },
           "open_findings": {
             "description": "This organization's open VMS findings that name the CVE",
@@ -10203,10 +10257,64 @@
             "default": null,
             "title": "Epss"
           },
+          "epss_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Epss Date"
+          },
+          "epss_percentile": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "FIRST EPSS percentile (EPSS is not a risk score)",
+            "title": "Epss Percentile"
+          },
           "kev": {
             "default": false,
             "title": "Kev",
             "type": "boolean"
+          },
+          "kev_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "CISA KEV due date",
+            "title": "Kev Due Date"
+          },
+          "kev_required_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kev Required Action"
           },
           "source": {
             "title": "Source",
@@ -19405,6 +19513,33 @@
         "title": "ScanActivity",
         "type": "string"
       },
+      "ScanClaimRequest": {
+        "additionalProperties": false,
+        "description": "Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities\nis handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.\nOmitted (older workers): any activity, as before.",
+        "properties": {
+          "activities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScanActivity"
+                },
+                "maxItems": 4,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Activities"
+          }
+        },
+        "title": "ScanClaimRequest",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vms"
+      },
       "ScanClaimResult": {
         "additionalProperties": false,
         "description": "Answer to a worker's claim. `job` is present only when a job is handed out. In this release scanning is\ndisabled by design, so the API answers `scanning_disabled` and never hands out a job.",
@@ -19671,6 +19806,68 @@
         "title": "ScanResultBatch",
         "type": "object",
         "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vms"
+      },
+      "ScanStage": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "At"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "requested",
+              "authorized",
+              "queued",
+              "assigned",
+              "submitted",
+              "scanning",
+              "report_retrieved",
+              "results_persisted",
+              "finished"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "active",
+              "failed",
+              "skipped",
+              "pending"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state"
+        ],
+        "title": "ScanStage",
+        "type": "object",
+        "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
       "ScanWindow": {
@@ -24046,6 +24243,24 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "VmsScanCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "VmsScanCancel",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
       "VmsScanCreate": {
         "additionalProperties": false,
         "properties": {
@@ -24365,6 +24580,31 @@
             "title": "Asset Ids",
             "type": "array"
           },
+          "cancel_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cancel Requested At"
+          },
+          "cancel_requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cancel Requested By"
+          },
           "claimed_at": {
             "anyOf": [
               {
@@ -24383,6 +24623,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "engine_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Engine Status"
+          },
           "error": {
             "anyOf": [
               {
@@ -24394,6 +24646,20 @@
             ],
             "default": null,
             "title": "Error"
+          },
+          "eta_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only from the scanner's progress; null = unavailable",
+            "title": "Eta Seconds"
           },
           "finished_at": {
             "anyOf": [
@@ -24430,6 +24696,21 @@
             "title": "Outcome",
             "type": "object"
           },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The scanner's own progress, when it reports one",
+            "title": "Percent"
+          },
           "progress": {
             "additionalProperties": true,
             "default": {},
@@ -24441,6 +24722,15 @@
             "format": "uuid",
             "title": "Scope Id",
             "type": "string"
+          },
+          "stages": {
+            "default": [],
+            "description": "Stages backed by real evidence only (timestamps, worker or scanner reports)",
+            "items": {
+              "$ref": "#/components/schemas/ScanStage"
+            },
+            "title": "Stages",
+            "type": "array"
           },
           "state": {
             "enum": [
@@ -24790,6 +25080,32 @@
           "component_version": {
             "title": "Component Version",
             "type": "string"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp",
+            "title": "Engine"
+          },
+          "engine_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the worker declares: networks it can reach, limits, or why it is disabled",
+            "title": "Engine Detail"
           },
           "identity_name": {
             "maxLength": 200,
@@ -25356,7 +25672,8 @@
           "outcome": {
             "enum": [
               "completed",
-              "failed"
+              "failed",
+              "cancelled"
             ],
             "title": "Outcome",
             "type": "string"
@@ -25368,6 +25685,65 @@
         "title": "WorkerFinish",
         "type": "object",
         "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vms"
+      },
+      "WorkerProgress": {
+        "additionalProperties": false,
+        "description": "A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job\nmust be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task).",
+        "properties": {
+          "detail": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Detail",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Percent"
+          },
+          "stage": {
+            "enum": [
+              "starting",
+              "submitted",
+              "scanning",
+              "report_retrieved"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "title": "WorkerProgress",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vms"
+      },
+      "WorkerProgressAck": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel": {
+            "title": "Cancel",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cancel"
+        ],
+        "title": "WorkerProgressAck",
+        "type": "object",
+        "x-novrsoc-direction": "machine_outbound",
         "x-novrsoc-module": "vms"
       }
     }

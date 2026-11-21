@@ -81,9 +81,7 @@ def test_uncited_items_are_dropped_and_schema_is_strict():
     r = validate(out(statements=[{"text": "Unsupported claim.", "citation_ids": ["E9"]}]), bundle(),
                  authoritative_severity="high", model="m", latency_ms=1)
     assert r.statements == [] and r.unsupported_statements_dropped == 1
-    for bad in ("not json", "[1, 2]", out(extra_field=1), out(confidence="certain"),
-                out(recommendations=[{"text": "Isolate the host.", "citation_ids": ["E1"], "action": "isolate_agent",
-                                      "requires_human_approval": False}])):
+    for bad in ("not json", "[1, 2]", out(extra_field=1), out(confidence="certain")):
         with pytest.raises(OutputRejected) as e:
             validate(bad, bundle(), authoritative_severity="high", model="m", latency_ms=1)
         assert e.value.code == "invalid_model_output"
@@ -219,3 +217,54 @@ def test_jobs_are_tenant_isolated(owner, app_engine, world):
                                                   "subject_id": str(uuid.uuid4()), "requested_by": world.users["analyst_a"],
                                                   "deadline_at": datetime.now(timezone.utc) + timedelta(hours=1), "bundle": "{}"},
                             update_set="error_code = 'tampered'")
+
+
+# ---------------------------------------------------------------- malformed items and the bounded repair attempt
+def test_malformed_items_are_removed_not_fatal_and_job_rules_stay_strict():
+    """A small model's typical slip (a statement without a citation, an invalid severity proposal) removes that item; the
+    remaining draft is still citation- and indicator-checked. Job-level rules are unchanged."""
+    r = validate(out(statements=[{"text": "Uncited claim.", "citation_ids": []}, {"text": "Admin login attempt.", "citation_ids": ["E2"]}],
+                     severity_assessment={"proposed": "severe", "rationale": "x", "citation_ids": ["E1"], "uncertainty": "low"},
+                     limitations=["", "x" * 600, "Only one log line."]),
+                 bundle(), authoritative_severity="high", model="m", latency_ms=1)
+    assert [s.text for s in r.statements] == ["Admin login attempt."] and r.severity_assessment is None
+    assert r.unsupported_statements_dropped == 2 and r.confidence == "low" and r.limitations == ["Only one log line."]
+    assert any("malformed item(s) removed" in n for n in r.validation_notes)
+    unsafe = validate(out(recommendations=[{"text": "Isolate the host.", "citation_ids": ["E1"], "action": "isolate_agent",
+                                            "requires_human_approval": False},
+                                           {"text": "Escalate.", "citation_ids": ["E1"], "action": "notify_ciso", "requires_human_approval": True}]),
+                      bundle(), authoritative_severity="high", model="m", latency_ms=1)
+    assert [r.action.value for r in unsafe.recommendations] == ["notify_ciso"]   # a valid, non-consequential action is kept
+    assert any("without human approval was removed" in n for n in unsafe.validation_notes)
+    for bad in (out(extra_field=1), out(summary=""), out(confidence="certain")):
+        with pytest.raises(OutputRejected) as e:
+            validate(bad, bundle(), authoritative_severity="high", model="m", latency_ms=1)
+        assert e.value.code == "invalid_model_output"
+    with pytest.raises(OutputRejected) as e:
+        validate(out(extra_field=1), bundle(), authoritative_severity="high", model="m", latency_ms=1)
+    assert "(root)" in str(e.value) or "extra_field" in str(e.value)   # field path, never model text
+
+
+class _Sequence(TestInferenceAdapter):
+    def __init__(self, *texts):
+        super().__init__()
+        self.texts = list(texts)
+
+    def generate(self, **kw):
+        self.script = self.texts.pop(0) if len(self.texts) > 1 else self.texts[0]
+        return super().generate(**kw)
+
+
+def test_one_repair_attempt_then_strict_failure(nhai_app, fixture_alerts, fixture_settings, app_engine, owner):
+    good = json.dumps({"summary": "An alert on the endpoint needs review.", "statements": [{"text": "The alert was raised.", "citation_ids": ["E1"]}],
+                       "recommendations": [], "confidence": "medium", "limitations": [], "severity_assessment": None, "missing_evidence": []})
+    job = _fresh_job(nhai_app, owner)
+    fixed = _Sequence("not json at all", good)
+    assert drain(app_engine, fixture_settings, fixed) == ["succeeded"] and len(fixed.calls) == 2
+    with owner.begin() as c:
+        notes = c.execute(text("SELECT result->'validation_notes' FROM novrsoc.nhai_jobs WHERE id = :i"), {"i": job}).scalar_one()
+    assert any("repair attempt" in n for n in notes)
+    job2 = _fresh_job(nhai_app, owner)
+    never = _Sequence("not json", "still not json")
+    assert drain(app_engine, fixture_settings, never) == ["failed"] and len(never.calls) == 2   # bounded: one repair only
+    assert _status(owner, job2)[:2] == ("failed", "invalid_model_output")

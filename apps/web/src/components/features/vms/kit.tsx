@@ -193,26 +193,77 @@ function useEscape(open: boolean, onClose: () => void) {
         return () => window.removeEventListener('keydown', h);
     }, [open, onClose]);
 }
-/** Side panel for a record's detail. Escape or the backdrop closes it; focus moves into it. */
-export function Drawer({ open, onClose, title, subtitle, children, width = 'max-w-2xl' }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; width?: string }) {
+/** A record's detail: the shared floating overlay (kept as `Drawer` for its existing callers; `width` is ignored). */
+export function Drawer({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; width?: string }) {
+    return <DetailOverlay open={open} onClose={onClose} title={title} subtitle={subtitle}>{children}</DetailOverlay>;
+}
+/**
+ * The shared floating detail overlay: one record (scan, alert, endpoint, asset, finding, case, indicator) in a large
+ * rounded panel above the current page, which keeps its filters, sorting and scroll. Escape and the dimmed, blurred
+ * backdrop close it; focus is trapped inside and returned to the control that opened it; page scrolling is locked.
+ * `fullPage` links the record's own page for a full view. Content comes from the caller (module-specific).
+ */
+export function DetailOverlay({ open, onClose, title, subtitle, actions, fullPage, children, testid }: {
+    open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; fullPage?: string; children: ReactNode; testid?: string;
+}) {
     useEscape(open, onClose);
     const ref = useRef<HTMLDivElement>(null);
     const id = useId();
-    useEffect(() => { if (open) ref.current?.focus(); }, [open]);
+    useEffect(() => {
+        if (!open) return;
+        const opener = document.activeElement as HTMLElement | null;
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        ref.current?.focus();
+        const trap = (e: KeyboardEvent) => {
+            if (e.key !== 'Tab' || !ref.current) return;
+            const f = ref.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])');
+            if (!f.length) return;
+            const first = f[0], last = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        };
+        window.addEventListener('keydown', trap);
+        return () => { window.removeEventListener('keydown', trap); document.body.style.overflow = prev; opener?.focus?.(); };
+    }, [open]);
     if (!open) return null;
     return (
-        <div className="fixed inset-0 z-50 flex justify-end">
-            <div className="absolute inset-0 bg-black/40 motion-safe:animate-[vzfade_200ms_ease-out]" onClick={onClose} aria-hidden />
-            <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id} className={`relative h-full w-full ${width} bg-surface border-l border-border shadow-2xl flex flex-col outline-none`}>
-                <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border bg-card">
-                    <div className="min-w-0"><h2 id={id} className="text-base font-black text-foreground break-words">{title}</h2>{subtitle && <div className="text-[11px] text-foreground-muted mt-0.5">{subtitle}</div>}</div>
-                    <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-foreground-muted hover:bg-card-muted hover:text-foreground"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" data-testid={testid}>
+            <div className="absolute inset-0 bg-black/45 backdrop-blur-sm motion-safe:animate-[vzfade_200ms_ease-out]" onClick={onClose} aria-hidden />
+            <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={id}
+                className="relative w-full max-w-5xl max-h-[92vh] flex flex-col rounded-3xl border border-border bg-surface shadow-[0_24px_80px_-12px_rgba(0,0,0,0.45)] outline-none overflow-hidden">
+                <div className="flex flex-wrap items-start justify-between gap-3 px-6 py-5 border-b border-border bg-card">
+                    <div className="min-w-0 flex-1 basis-[16rem]"><h2 id={id} className="text-lg font-black text-foreground wrap-any">{title}</h2>
+                        {subtitle && <div className="text-[12px] text-foreground-muted mt-1 wrap-any">{subtitle}</div>}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {actions}
+                        {fullPage && <Link href={fullPage} className={btn('secondary')}>Open full page</Link>}
+                        <button onClick={onClose} aria-label="Close" className="p-2 rounded-xl text-foreground-muted hover:bg-card-muted hover:text-foreground"><X className="w-4 h-4" /></button>
+                    </div>
                 </div>
-                <div className="flex-1 overflow-y-auto p-5 space-y-5">{children}</div>
+                <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">{children}</div>
             </div>
         </div>
     );
 }
+
+/** The record an overlay shows, kept in the URL (?open=<id>) so it can be linked and the Back button closes it. */
+export function useOpenParam(name = 'open'): [string | null, (id: string | null) => void] {
+    const [value, setValue] = useState<string | null>(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(name)));
+    useEffect(() => {
+        const onPop = () => setValue(new URLSearchParams(window.location.search).get(name));
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, [name]);
+    const set = (id: string | null) => {
+        const u = new URL(window.location.href);
+        if (id) { u.searchParams.set(name, id); window.history.pushState(null, '', u); }
+        else { u.searchParams.delete(name); window.history.replaceState(null, '', u); }
+        setValue(id);
+    };
+    return [value, set];
+}
+
 /**
  * Confirmation for a consequential action. With `reason`, the text is passed to onConfirm and, when
  * required, must be filled in first (e.g. risk acceptance). Nothing happens until it is confirmed.

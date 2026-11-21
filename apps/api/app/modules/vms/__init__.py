@@ -45,7 +45,9 @@ from app.routers._responses import ERRORS
 from app.vms import policy as vpolicy
 from novrsoc_contracts.v1.operations import ComponentHeartbeat
 from novrsoc_contracts.v1.platform import AuditEvent, AuditEventList
-from novrsoc_contracts.v1.vms import (MANUAL_TRANSITIONS, FindingStatus, FindingTransition, RiskScore, ScanClaimResult, ScanJobClaim,
+from novrsoc_contracts.v1.vms import (MANUAL_TRANSITIONS, FindingStatus, FindingTransition, RiskScore, ScanClaimRequest, ScanClaimResult,
+                                      ScanStage, VmsScanCancel, WorkerProgress, WorkerProgressAck,
+                                      ScanJobClaim,
                                       ScanResultBatch, ScopeEntry, VmsFindingList, VmsFindingView, VmsReport, VmsResultAck,
                                       VmsScanCreate, VmsScanList, VmsScanView, VmsScopeCreate, VmsScopeList, VmsScopeView,
                                       VmsStatus, VmsWorkerStatus, WorkerFinish, FindingCveIntel, RemediationTaskList,
@@ -172,10 +174,103 @@ def create_scope(body: VmsScopeCreate, request: Request, p: Principal = Depends(
     return _scope_view(r)
 
 
+def _ts(v):
+    try:
+        return datetime.fromisoformat(v) if v else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _stages(r, pg: dict) -> list[ScanStage]:
+    """The job's stages from real evidence only: its own timestamps and what the worker and scanner reported. A stage
+    nobody reported is `pending` while the job runs and `skipped` once it ended (never invented)."""
+    ended = r.state in ("completed", "failed", "cancelled")
+    seen = pg.get("stages") or {}
+    outcomes = pg.get("outcomes") or {}
+    scanned = sum(1 for o in outcomes.values() if o == "completed")
+    st = [ScanStage(key="requested", label="Requested", state="done", at=r.created_at),
+          ScanStage(key="authorized", label="Scope and scan policy checked", state="done", at=r.created_at,
+                    detail="Targets inside an approved scope, outside protected networks, within the policy limits"),
+          ScanStage(key="queued", label="Queued", state="done" if (r.claimed_at or ended) else "active", at=r.created_at),
+          ScanStage(key="assigned", label="Worker assigned", state="done" if r.claimed_at else ("skipped" if ended else "pending"),
+                    at=r.claimed_at)]
+    for key, label in (("submitted", "Targets checked and handed to the scanner"), ("scanning", "Scanning"),
+                       ("report_retrieved", "Scanner report retrieved")):
+        at = _ts(seen.get(key))
+        if at and key == "scanning" and not seen.get("report_retrieved") and not ended:
+            state = "active"
+        elif at:
+            state = "done"
+        else:
+            state = "skipped" if ended else "pending"
+        detail = f"{pg.get('percent')}% ({pg.get('engine_status') or ''})".strip() if key == "scanning" and pg.get("percent") is not None else ""
+        st.append(ScanStage(key=key, label=label, state=state, at=at, detail=detail))
+    res_at = _ts(pg.get("results_at"))
+    st.append(ScanStage(key="results_persisted", label="Results stored", state="done" if res_at else ("skipped" if ended else "pending"),
+                        at=res_at, detail=f"{pg.get('observations', 0)} observation(s); {scanned} of {len(r.targets)} target(s) scanned"
+                        if res_at else ""))
+    final = {"completed": "done", "failed": "failed", "cancelled": "failed"}.get(r.state, "pending")
+    label = {"completed": "Completed", "failed": "Failed", "cancelled": "Cancelled"}.get(r.state, "Finished")
+    st.append(ScanStage(key="finished", label=label, state=final, at=r.finished_at, detail=(r.error or "")[:300]))
+    return st
+
+
+def _eta(pg: dict) -> int | None:
+    """Remaining seconds from the scanner's own progress (>= 5%) and the time spent scanning so far; else unavailable."""
+    p, start = pg.get("percent"), _ts((pg.get("stages") or {}).get("scanning"))
+    if p is None or start is None or not 5 <= p < 100:
+        return None
+    elapsed = (_now() - start).total_seconds()
+    return int(elapsed * (100 - p) / p)
+
+
 def _scan_view(r) -> VmsScanView:
+    pg = r.progress or {}
+    live = r.state == "running"
     return VmsScanView(id=r.id, scope_id=r.scope_id, activity=r.activity, targets=list(r.targets), state=r.state, claimed_at=r.claimed_at,
                        finished_at=r.finished_at, outcome=r.outcome or {}, error=r.error, created_at=r.created_at,
-                       origin=r.origin, progress=r.progress or {}, asset_ids=list(r.asset_ids or []))
+                       origin=r.origin, progress=pg, asset_ids=list(r.asset_ids or []), stages=_stages(r, pg),
+                       percent=pg.get("percent") if live else None, engine_status=pg.get("engine_status"),
+                       eta_seconds=_eta(pg) if live else None, cancel_requested_at=_ts(pg.get("cancel_requested_at")),
+                       cancel_requested_by=pg.get("cancel_requested_by"))
+
+
+@router.post("/scans/{scan_id}/cancel", response_model=VmsScanView, summary="Cancel a scan: queued at once; running once the scanner has stopped")
+def cancel_scan(scan_id: uuid.UUID, body: VmsScanCancel, request: Request, p: Principal = Depends(require("vms:scan")),
+                conn: Connection = Depends(request_connection)) -> VmsScanView:
+    r = conn.execute(text("SELECT * FROM novrsoc.vms_scan_jobs WHERE id = :i FOR UPDATE"), {"i": scan_id}).first()
+    if r is None:
+        raise not_found("Scan not found")
+    if r.state in ("completed", "failed", "cancelled"):
+        raise ApiError(409, "conflict", f"The scan already ended ({r.state})")
+    pg = dict(r.progress or {})
+    if pg.get("cancel_requested_at"):
+        return _scan_view(r)
+    pg.update(cancel_requested_at=_now().isoformat(), cancel_requested_by=p.email, cancel_reason=body.reason)
+    if r.state == "queued":   # nothing runs yet: cancelled now
+        r = conn.execute(text("""UPDATE novrsoc.vms_scan_jobs SET state = 'cancelled', finished_at = now(), progress = CAST(:pg AS jsonb),
+                                 error = :e WHERE id = :i RETURNING *"""),
+                         {"pg": json.dumps(pg), "e": f"cancelled by {p.email}: {body.reason}"[:500], "i": scan_id}).one()
+    else:                     # running: the worker stops the real scan at its next progress report, then finishes it cancelled
+        r = conn.execute(text("UPDATE novrsoc.vms_scan_jobs SET progress = CAST(:pg AS jsonb) WHERE id = :i RETURNING *"),
+                         {"pg": json.dumps(pg), "i": scan_id}).one()
+    audit.record("VMS_SCAN_CANCEL_REQUESTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_scan",
+                 resource_id=str(scan_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"state": r.state, "reason": body.reason})
+    return _scan_view(r)
+
+
+@router.post("/scans/{scan_id}/retry", response_model=VmsScanView, status_code=201,
+             summary="Request the same scan again (failed or cancelled), under today's scope and policy checks")
+def retry_scan(scan_id: uuid.UUID, request: Request, p: Principal = Depends(require("vms:scan")),
+               conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)):
+    r = conn.execute(text("SELECT * FROM novrsoc.vms_scan_jobs WHERE id = :i"), {"i": scan_id}).first()
+    if r is None:
+        raise not_found("Scan not found")
+    if r.state not in ("failed", "cancelled"):
+        raise ApiError(409, "conflict", "Only a failed or cancelled scan can be retried")
+    body = VmsScanCreate(idempotency_key=f"retry-{scan_id}", scope_id=r.scope_id, activity=r.activity, targets=list(r.targets))
+    return create_scan(body, request, p, conn, settings)
 
 
 @router.post("/scans", response_model=VmsScanView, status_code=201, summary="Request a scan inside an approved scope (vms:scan)")
@@ -298,20 +393,24 @@ def report(p: Principal = Depends(require("vms:read")), conn: Connection = Depen
 def status(p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection),
            settings: Settings = Depends(get_settings)) -> VmsStatus:
     now = _now()
-    rows = conn.execute(text("""SELECT h.received_at, h.component_version, h.state, s.name
+    rows = conn.execute(text("""SELECT h.received_at, h.component_version, h.state, s.name, h.dependencies
                                 FROM novrsoc.vms_worker_heartbeats h JOIN novrsoc.service_identities s ON s.id = h.identity_id
                                 ORDER BY s.name""")).all()
     if settings.vms_scanning == "local_test_targets":
         reason = ("Local test targets only (development): scopes are limited to loopback and *.test / *.localhost names. "
                   "In production NovrVMS only reports health until scanning is approved.")
     elif _authorized(settings):
-        reason = ("Authorized scopes: scans run only inside scopes this organization approved, under its enabled scan policy "
-                  "(windows, protected networks, rate and concurrency caps), on a worker that declares a route to the target.")
+        # VmsStatus.reason is ShortText (200 characters): a longer text made /vms/status answer 500 in production.
+        reason = ("Authorized scopes: scans run only inside approved scopes, under the enabled scan policy, on a worker "
+                  "that declares a route to the target.")
     else:
         reason = "Scanning is disabled in this installation. Workers can report health; they never receive work."
     return VmsStatus(scanning="enabled" if _enabled(settings) else "disabled", reason=reason, workers=[
         VmsWorkerStatus(identity_name=r.name, last_heartbeat_at=r.received_at, component_version=r.component_version,
-                        state=r.state, stale=now - r.received_at > STALE_AFTER) for r in rows])
+                        state=r.state, stale=now - r.received_at > STALE_AFTER,
+                        engine=next((str(d.get("name"))[:80] for d in (r.dependencies or []) if str(d.get("name", "")).startswith("engine.")), None),
+                        engine_detail=next((str(d.get("detail") or "")[:300] for d in (r.dependencies or []) if str(d.get("name", "")).startswith("engine.")), None))
+        for r in rows])
 
 
 # ---------------------------------------------------------------- worker protocol (machine identity)
@@ -339,12 +438,17 @@ def heartbeat(body: ComponentHeartbeat, request: Request, s: ServicePrincipal = 
 
 
 @router.post("/worker/claim", response_model=ScanClaimResult, summary="VMS worker: claim the next scan job of its organization")
-def claim(request: Request, s: ServicePrincipal = Depends(current_service), conn: Connection = Depends(request_connection),
-          settings: Settings = Depends(get_settings)) -> ScanClaimResult:
+def claim(request: Request, body: ScanClaimRequest | None = None, s: ServicePrincipal = Depends(current_service),
+          conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ScanClaimResult:
     _worker(s, request, conn)
     if not _enabled(settings):
         return ScanClaimResult(job=None, reason="scanning_disabled")
-    conn.execute(text("""UPDATE novrsoc.vms_scan_jobs SET state = 'queued', claimed_by = NULL, lease_until = NULL
+    # An expired lease requeues the job, unless cancellation was requested: then it ends cancelled (never runs again).
+    conn.execute(text("""UPDATE novrsoc.vms_scan_jobs SET
+                           state = CASE WHEN progress ? 'cancel_requested_at' THEN 'cancelled' ELSE 'queued' END,
+                           finished_at = CASE WHEN progress ? 'cancel_requested_at' THEN now() ELSE finished_at END,
+                           error = CASE WHEN progress ? 'cancel_requested_at' THEN 'cancelled (the worker stopped reporting)' ELSE error END,
+                           claimed_by = NULL, lease_until = NULL
                          WHERE state = 'running' AND lease_until < now()"""))
     pol = None
     if _authorized(settings):
@@ -364,7 +468,9 @@ def claim(request: Request, s: ServicePrincipal = Depends(current_service), conn
     job = conn.execute(text("""SELECT j.*, s.kind, s.value, s.valid_until, s.allowed_activities FROM novrsoc.vms_scan_jobs j
                                JOIN novrsoc.vms_scopes s ON s.id = j.scope_id AND s.org_id = j.org_id
                                WHERE j.state = 'queued' AND (j.activity <> 'vuln_openvas' OR :gb)
-                               ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1"""), {"gb": greenbone_free}).first()
+                                 AND (CAST(:acts AS text[]) IS NULL OR j.activity = ANY(CAST(:acts AS text[])))
+                               ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1"""),
+                       {"gb": greenbone_free, "acts": [a.value for a in body.activities] if body and body.activities else None}).first()
     if job is None and not greenbone_free:
         return ScanClaimResult(job=None, reason="concurrency_limit")
     if job is None:
@@ -470,10 +576,31 @@ def results(job_id: uuid.UUID, body: ScanResultBatch, request: Request, s: Servi
     outcomes = {**progress.get("outcomes", {}), **{t.lower(): o for t, o in body.per_target_outcome.items() if t.lower() in job.targets}}
     progress.update(outcomes=outcomes, targets_total=len(job.targets), targets_reported=len(outcomes),
                     observations=int(progress.get("observations", 0)) + len(body.observations) - refused,
-                    refused_out_of_scope=int(progress.get("refused_out_of_scope", 0)) + refused)
+                    refused_out_of_scope=int(progress.get("refused_out_of_scope", 0)) + refused, results_at=_now().isoformat())
     conn.execute(text("UPDATE novrsoc.vms_scan_jobs SET progress = CAST(:pg AS jsonb) WHERE id = :i"), {"pg": json.dumps(progress), "i": job_id})
     return VmsResultAck(batch_id=body.batch_id, observations=len(body.observations), new_findings=new, updated_findings=updated,
                         refused_out_of_scope=refused)
+
+
+@router.post("/worker/jobs/{job_id}/progress", response_model=WorkerProgressAck,
+             summary="VMS worker: report a running job's stage and the scanner's progress; the answer says whether to cancel")
+def worker_progress(job_id: uuid.UUID, body: WorkerProgress, request: Request, s: ServicePrincipal = Depends(current_service),
+                    conn: Connection = Depends(request_connection)) -> WorkerProgressAck:
+    _worker(s, request, conn)
+    job = _running_job(conn, s, job_id)
+    if job.state != "running":
+        return WorkerProgressAck(cancel=job.state == "cancelled")
+    pg = dict(job.progress or {})
+    stages = dict(pg.get("stages") or {})
+    stages.setdefault(body.stage, _now().isoformat())
+    pg.update(stages=stages, stage=body.stage)
+    if body.percent is not None:
+        pg["percent"] = body.percent
+    if body.detail:
+        pg["engine_status"] = body.detail[:300]
+    conn.execute(text("UPDATE novrsoc.vms_scan_jobs SET progress = CAST(:pg AS jsonb), lease_until = greatest(lease_until, :l) WHERE id = :i"),
+                 {"pg": json.dumps(pg), "l": _now() + LEASE, "i": job_id})
+    return WorkerProgressAck(cancel=bool(pg.get("cancel_requested_at")))
 
 
 @router.post("/worker/jobs/{job_id}/finish", response_model=VmsScanView, summary="VMS worker: finish a job (verifies fixed findings)")
@@ -488,7 +615,15 @@ def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePr
     # A target counts as scanned only when the worker reported it completed: no answer (unreachable, no route) is never
     # evidence that a finding is fixed. A worker that reports no per-target outcome at all completed every target.
     scanned = [t for t in job.targets if outcomes.get(t) == "completed"] if outcomes else list(job.targets)
-    if body.outcome == "completed":
+    outcome, detail = body.outcome, body.detail
+    if outcome == "cancelled":   # the worker stopped the real scan; nothing it reported counts as a verification
+        outcome, scanned = "cancelled", []
+    elif outcome == "completed" and not scanned:
+        # A job that scanned no target did not complete a scan, whatever the worker says: it is recorded as failed, with
+        # the per-target reasons, so the dashboard never shows "completed, 0 findings" for a scan that never happened.
+        reasons = ", ".join(f"{t}: {outcomes.get(t, 'no outcome')}" for t in job.targets)[:300]
+        outcome, detail = "failed", f"no target was scanned ({reasons}). {body.detail}"[:500]
+    if outcome == "completed":
         verified = conn.execute(text("""UPDATE novrsoc.vms_findings SET status = 'verified'
                                         WHERE status = 'fixed_pending_verification' AND host = ANY(:h)
                                           AND (last_job_id IS DISTINCT FROM :j)"""), {"h": scanned, "j": job_id}).rowcount
@@ -503,11 +638,12 @@ def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePr
                      {"j": job_id})
     r = conn.execute(text("""UPDATE novrsoc.vms_scan_jobs SET state = :st, finished_at = now(), lease_until = NULL, error = :e,
                              outcome = CAST(:o AS jsonb) WHERE id = :i RETURNING *"""),
-                     {"st": body.outcome, "e": body.detail if body.outcome == "failed" else None, "i": job_id,
-                      "o": json.dumps({"detail": body.detail, "verified": verified, "targets_scanned": len(scanned),
+                     {"st": outcome, "e": detail if outcome in ("failed", "cancelled") else None, "i": job_id,
+                      "o": json.dumps({"detail": detail, "verified": verified, "targets_scanned": len(scanned),
                                        "targets_not_scanned": len(job.targets) - len(scanned)})}).one()
     audit.record("VMS_SCAN_FINISHED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="vms_scan",
-                 resource_id=str(job_id), request_id=request.state.request_id, ip=client_ip(request), details={"outcome": body.outcome, "verified": verified})
+                 resource_id=str(job_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"outcome": outcome, "reported": body.outcome, "verified": verified, "targets_scanned": len(scanned)})
     return _scan_view(r)
 
 
@@ -546,7 +682,7 @@ def finding_detail(finding_id: uuid.UUID, p: Principal = Depends(require("vms:re
     return VmsFindingDetail(
         finding=_finding(r),
         cve_intel=[FindingCveIntel(cve_id=i.cve_id, cvss_v3=float(i.cvss_v3) if i.cvss_v3 is not None else None,
-                                   epss=float(i.epss) if i.epss is not None else None, kev=i.kev, description=i.description, source=i.source,
+                                   epss=float(i.epss) if i.epss is not None else None, kev=i.kev, epss_percentile=float(i.epss_percentile) if i.epss_percentile is not None else None, epss_date=i.epss_date, kev_due_date=i.kev_due_date, kev_required_action=i.kev_required_action, description=i.description, source=i.source,
                                    captured_at=i.captured_at) for i in intel],
         cves_without_intel=[c for c in r.cves if c not in known], remediation=_task(task) if task else None,
         verifications=[_verification(v) for v in ver],

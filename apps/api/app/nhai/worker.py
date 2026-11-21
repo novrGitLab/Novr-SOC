@@ -50,7 +50,9 @@ Rules:
 - The NovrSIEM severity in E1 is authoritative. You may propose a different severity, with a rationale and citations,
   but say how uncertain you are. If evidence is thin, say so.
 - List the evidence that is missing and would change your assessment (missing_evidence). Be specific.
-- Recommendations are suggestions for a human. requires_human_approval is always true.
+- Recommendations are suggestions for a human. requires_human_approval is always true. Use only an action value
+  allowed by the schema, or leave action out.
+- Be brief: at most 3 statements and 2 recommendations, each one or two sentences; a summary of 2-3 sentences.
 - Answer with ONE JSON object that matches the given schema. No other text."""
 
 RETRYABLE = {"timeout", "backend_unavailable", "concurrency_limit"}
@@ -83,7 +85,7 @@ def backend_for(settings: Settings):
     if settings.nhai_backend == "ollama":
         check_budget(settings)
         ep, token = ollama_worker_endpoint(os.environ, settings.env)
-        return OllamaBackend(ep, token, num_ctx=settings.nhai_num_ctx), settings.nhai_model
+        return OllamaBackend(ep, token, num_ctx=settings.nhai_num_ctx, num_thread=settings.nhai_num_thread), settings.nhai_model
     raise SystemExit("NOVRSOC_NHAI_BACKEND is unconfigured: the NHAI worker has nothing to run against")
 
 
@@ -95,12 +97,23 @@ def gateway_for(settings: Settings, backend, model: str) -> Gateway:
         "inference outcome=%s model=%s latency_ms=%s tokens=%s/%s", e.outcome, e.model, e.latency_ms, e.prompt_tokens, e.completion_tokens))
 
 
-def messages_for(bundle: ContextBundle) -> list[ChatMessage]:
+REPAIR_NOTE = ("Your previous answer was rejected by the validator: {why}. Answer again with ONE JSON object that matches "
+               "output_schema exactly: a non-empty summary; confidence low, medium or high; every statement, recommendation "
+               "and the severity assessment with at least one citation id from the evidence ({ids}); no other fields; no "
+               "addresses, domains, hashes or CVEs that are not in the evidence.")
+
+
+def messages_for(bundle: ContextBundle, repair: str | None = None) -> list[ChatMessage]:
+    """The prompt. `repair` (the validator's reason: field paths and error types, never model text) asks the model for
+    a corrected answer in the one bounded repair attempt; the prompt stays the same size, so the context budget holds."""
     payload = {"task": bundle.task.value, "subject": bundle.subject.model_dump(),
                "evidence": [{"id": e.citation_id, "citation_id": e.citation_id, "type": e.ref.type, "excerpt": e.excerpt}
                             for e in bundle.evidence],
                "output_schema": output_schema()}
-    return [ChatMessage("system", SYSTEM_PROMPT), ChatMessage("user", json.dumps(payload))]
+    msgs = [ChatMessage("system", SYSTEM_PROMPT), ChatMessage("user", json.dumps(payload))]
+    if repair:
+        msgs.append(ChatMessage("user", REPAIR_NOTE.format(why=repair[:400], ids=", ".join(e.citation_id for e in bundle.evidence))))
+    return msgs
 
 
 def _finish(conn, job_id, worker_id, status, *, error=None, result=None):
@@ -154,11 +167,29 @@ def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, w
     else:
         caller = Caller(user_id=job.requested_by, org_id=org_id, permissions=frozenset({"nhai:analyze"}))
         status, error, result = "failed", None, None
-        try:
-            gen = gateway.generate(caller, Lane.SECURITY_ANALYSIS, model=model, messages=messages_for(bundle),
+        def attempt(repair: str | None = None):
+            gen = gateway.generate(caller, Lane.SECURITY_ANALYSIS, model=model, messages=messages_for(bundle, repair),
                                    max_tokens=settings.nhai_max_output_tokens, temperature=0.1, request_id=str(job_id),
                                    json_schema=output_schema())
-            res = validate(gen.text, bundle, authoritative_severity=job.severity, model=model, latency_ms=gen.latency_ms)
+            return validate(gen.text, bundle, authoritative_severity=job.severity, model=model, latency_ms=gen.latency_ms)
+
+        try:
+            try:
+                res = attempt()
+            except OutputRejected as first:
+                # One bounded repair attempt, with the same strict validation. The lease is renewed first so a second
+                # inference cannot outlive it; the deadline still applies.
+                log.warning("nhai job=%s output rejected code=%s detail=%s; one repair attempt", job_id, first.code, first)
+                with engine.begin() as conn:
+                    conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org_id)})
+                    renewed = conn.execute(text("""UPDATE novrsoc.nhai_jobs SET lease_until = now() + make_interval(secs => :l)
+                                                  WHERE id = :id AND worker_id = :w AND status = 'running' RETURNING id"""),
+                                           {"l": settings.nhai_inference_timeout_seconds + 120, "id": job_id, "w": worker_id}).first()
+                if renewed is None:
+                    raise
+                res = attempt(str(first))
+                res = res.model_copy(update={"validation_notes": [*res.validation_notes,
+                    "The first answer failed validation; this draft is from the one repair attempt, validated the same way."][:30]})
             status, result = "succeeded", res.model_dump_json()
         except GatewayRejected as r:
             error = r.reason.value
@@ -168,6 +199,7 @@ def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, w
                 status = "timed_out"
         except OutputRejected as r:
             error = r.code
+            log.warning("nhai job=%s output rejected after the repair attempt code=%s detail=%s", job_id, r.code, r)
         except ConnectorError:
             error = "backend_unavailable"
             status = "queued" if job.attempts < job.max_attempts else "failed"

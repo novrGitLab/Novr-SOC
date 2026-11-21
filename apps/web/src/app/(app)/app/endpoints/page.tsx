@@ -3,6 +3,8 @@
 // Endpoint inventory of the active organization: Wazuh agents in the agent groups mapped to it, read by the
 // API (the browser never talks to Wazuh). The source state is always shown; an unconfigured connector
 // yields no endpoints and says so.
+import { RecordOverlay, Facts } from '@/components/features/vms/RecordOverlay';
+import { useOpenParam } from '@/components/features/vms/kit';
 import Link from 'next/link';
 import { useCallback } from 'react';
 import { Monitor, Unplug } from 'lucide-react';
@@ -15,10 +17,12 @@ import { AGENT_STATUS, OS_SUPPORT, SourceBanner, fmtDateTime } from '@/foundatio
 import { useResource } from '@/foundation/ui/useResource';
 
 export default function EndpointsPage() {
+    const [open, setOpen] = useOpenParam('endpoint');
     const { orgId, session } = useSession();
     const { data, error, reload } = useResource(useCallback(() => endpointsApi.inventory(orgId), [orgId]));
 
-    return (
+    return (<>
+
         <>
             <PageHeader title="Endpoints" icon={Monitor}
                 description="NovrAgents in the agent groups mapped to this organization. Read through the NovrSOC API; agent health is as last reported by NovrSIEM." />
@@ -59,7 +63,7 @@ export default function EndpointsPage() {
                                                     {data.items.map((e) => (
                                                         <tr key={e.agent_id} data-agent-id={e.agent_id} className="hover:bg-card-muted/60 transition-colors">
                                                             <td className="px-4 py-3">
-                                                                <Link href={`/app/endpoints/${e.agent_id}`} className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline">{e.name}</Link>
+                                                                <Link onClick={(ev) => { if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey) { ev.preventDefault(); setOpen(e.agent_id); } }} href={`/app/endpoints/${e.agent_id}`} className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline">{e.name}</Link>
                                                                 <span className="block text-[11px] text-foreground-muted font-mono">#{e.agent_id}{e.ip ? ` · ${e.ip}` : ''}</span>
                                                             </td>
                                                             <td className="px-4 py-3"><StatusPill tone={AGENT_STATUS[e.status]?.tone ?? 'neutral'} label={AGENT_STATUS[e.status]?.label ?? e.status} /></td>
@@ -78,6 +82,12 @@ export default function EndpointsPage() {
                         )}
                     </>
                 )}
+        </>
+            {open && <RecordOverlay testid="endpoint-overlay" fetch={endpointsApi.detail} id={open} onClose={() => setOpen(null)} fullPage={`/app/endpoints/${open}`}
+                title={(d) => d.endpoint.name || `Agent ${open}`} subtitle={(d) => <>agent {open} · source {d.source.state}</>}
+                sections={[{ title: 'Endpoint', render: (d) => <Facts data={d.endpoint as unknown as Record<string, unknown>} /> },
+                           { title: 'Vulnerabilities', render: (d) => <Facts data={d.vulnerabilities as unknown as Record<string, unknown>} /> },
+                           { title: 'Configuration assessment', render: (d) => <Facts data={d.sca as unknown as Record<string, unknown>} /> }]} />}
         </>
     );
 }

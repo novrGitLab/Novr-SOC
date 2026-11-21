@@ -269,3 +269,70 @@ def test_platform_caps_hold_across_organizations_and_greenbone_runs_one_at_a_tim
     again = two["claim"]("/claim").json()
     assert again["reason"] == "job" and again["job"]["activity"] == "vuln_openvas"     # the Greenbone slot is free again
     two["claim"](f"/jobs/{again['job']['job_id']}/finish", {"outcome": "completed", "detail": "test"})
+
+
+def test_status_answers_in_authorized_scopes_mode(prod_app, tenant):
+    """Regression: the authorized_scopes explanation exceeded VmsStatus.reason (200 characters): /vms/status answered 500."""
+    r = Client(prod_app, tenant["a"]).get("/api/v1/vms/status")
+    assert r.status_code == 200, r.text
+    assert r.json()["scanning"] == "enabled" and len(r.json()["reason"]) <= 200
+
+
+def test_claims_match_the_engine_and_a_job_that_scanned_nothing_is_failed(prod_app, tenant, owner):
+    """A worker gets only jobs of the activities its engine runs (a Greenbone worker never takes a port scan), and a job
+    whose every target went unscanned is recorded as failed with the reasons, even if the worker reports completed."""
+    m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
+    claim = _w(prod_app, tenant["token"])
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.42.0.0/24"}, "allowed_activities": ["ports", "vuln_openvas"],
+                                        "authorization_reference": "MSA-2026-021"}).json()["id"]
+    assert m.put("/api/v1/vms/policy", _policy(max_concurrent_scans=2, protected_networks=[])).status_code == 200
+    ports = _scan(a, sid, ["10.42.0.10"], activity="ports").json()
+    assert claim("/claim", {"activities": ["vuln_openvas"]}).json()["reason"] == "no_job"       # the port scan is not for Greenbone
+    got = claim("/claim", {"activities": ["ports"]}).json()
+    assert got["reason"] == "job" and got["job"]["job_id"] == ports["id"]
+    jid = ports["id"]
+    claim(f"/jobs/{jid}/results", {"batch_id": f"r-{uuid.uuid4().hex}", "job_id": jid, "observations": [],
+                                   "per_target_outcome": {"10.42.0.10": "no_route"}})
+    done = claim(f"/jobs/{jid}/finish", {"outcome": "completed", "detail": "worker said completed"}).json()
+    assert done["state"] == "failed" and "no target was scanned" in (done["error"] or "") and "no_route" in done["error"]
+    assert done["outcome"]["targets_scanned"] == 0
+
+
+def test_cancel_retry_progress_and_stages(prod_app, tenant, owner, world):
+    """Queued: cancelled at once. Running: the worker learns it at its next progress report, stops the real scan and
+    finishes `cancelled`; an expired lease on a cancel-requested job ends it, never requeues it. Retry creates one new
+    job (idempotent). Stages come only from evidence. Another organization cannot touch the scan."""
+    m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
+    claim = _w(prod_app, tenant["token"])
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.43.0.0/24"}, "allowed_activities": ["vuln_openvas"],
+                                        "authorization_reference": "MSA-2026-022"}).json()["id"]
+    assert m.put("/api/v1/vms/policy", _policy(max_concurrent_scans=2, protected_networks=[])).status_code == 200
+    queued = _scan(a, sid, ["10.43.0.10"], activity="vuln_openvas").json()
+    assert Client(prod_app, "analyst_b").post(f"/api/v1/vms/scans/{queued['id']}/cancel", {"reason": "not mine"}).status_code == 404
+    c = a.post(f"/api/v1/vms/scans/{queued['id']}/cancel", {"reason": "wrong target"}).json()
+    assert c["state"] == "cancelled" and c["cancel_requested_by"] and c["stages"][-1]["label"] == "Cancelled"
+    assert a.post(f"/api/v1/vms/scans/{queued['id']}/cancel", {"reason": "again"}).status_code == 409
+    retry = a.post(f"/api/v1/vms/scans/{queued['id']}/retry")
+    assert retry.status_code == 201 and retry.json()["state"] == "queued"
+    assert a.post(f"/api/v1/vms/scans/{queued['id']}/retry").json()["id"] == retry.json()["id"]    # idempotent
+    job = claim("/claim", {"activities": ["vuln_openvas"]}).json()["job"]
+    jid = job["job_id"]
+    assert claim(f"/jobs/{jid}/progress", {"stage": "submitted"}).json() == {"cancel": False}
+    assert claim(f"/jobs/{jid}/progress", {"stage": "scanning", "percent": 40, "detail": "Running"}).json() == {"cancel": False}
+    view = a.get("/api/v1/vms/scans").json()["items"]
+    running = next(s for s in view if s["id"] == jid)
+    assert running["percent"] == 40 and {s["key"]: s["state"] for s in running["stages"]}["scanning"] == "active"
+    assert a.post(f"/api/v1/vms/scans/{jid}/cancel", {"reason": "maintenance overrun"}).json()["state"] == "running"   # until the worker stops
+    assert claim(f"/jobs/{jid}/progress", {"stage": "scanning", "percent": 45}).json() == {"cancel": True}
+    done = claim(f"/jobs/{jid}/finish", {"outcome": "cancelled", "detail": "Greenbone task stopped and deleted"}).json()
+    assert done["state"] == "cancelled" and done["outcome"]["targets_scanned"] == 0
+    # a worker that dies after a cancel request: the expired lease ends the job instead of requeuing it
+    again = a.post(f"/api/v1/vms/scans/{jid}/retry").json()
+    j2 = claim("/claim", {"activities": ["vuln_openvas"]}).json()["job"]["job_id"]
+    a.post(f"/api/v1/vms/scans/{j2}/cancel", {"reason": "stop it"})
+    with owner.begin() as conn:
+        conn.execute(text("UPDATE novrsoc.vms_scan_jobs SET lease_until = now() - interval '1 minute' WHERE id = :i"), {"i": j2})
+    claim("/claim", {"activities": ["vuln_openvas"]})
+    with owner.connect() as conn:
+        assert conn.execute(text("SELECT state FROM novrsoc.vms_scan_jobs WHERE id = :i"), {"i": j2}).scalar() == "cancelled"
+    assert again["id"] == j2

@@ -15,10 +15,15 @@ import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { StateTag, selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
+import { useOpenParam } from '@/components/features/vms/kit';
+import { ScanDetail } from './ScanDetail';
+import { ScanWizard } from './ScanWizard';
 
 type Activity = 'vuln_openvas' | 'ports' | 'discovery' | 'vuln_nuclei';
 
 export default function ScansPage() {
+    const [wizard, setWizard] = useState(false);
+    const [open, setOpen] = useOpenParam('scan');
     const { orgId, can } = useSession();
     const status = useResource(useCallback(() => vmsxApi.status(orgId), [orgId]));
     const scopes = useResource(useCallback(() => vmsxApi.scopes(orgId), [orgId]));
@@ -49,7 +54,9 @@ export default function ScansPage() {
 
     return (
         <>
+            {wizard && <ScanWizard onClose={() => setWizard(false)} onDone={() => all()} />}
             <PageHeader title="Scans and schedules" icon={ScanSearch}
+                actions={can('vms:scan') ? <button className={btn('primary')} onClick={() => setWizard(true)} data-testid="scan-wizard-open">Request a scan</button> : undefined}
                 description="Scans run only inside an approved, unexpired scope and, in production, under the organization's scan policy (protected networks, windows, rate and concurrency limits). Scope is re-checked when a scan is requested, when it is claimed and for every result." />
             {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {status.data.reason}</p>}
             {act.notice}
@@ -78,7 +85,8 @@ export default function ScansPage() {
                     {(d) => (
                         <>
                             <DataTable testid="vms-scans" rows={d.items} rowKey={(s) => s.id} empty="No scan requested." columns={[
-                                { key: 't', header: 'Targets', render: (s) => <span className="font-mono text-xs">{s.targets.join(', ')}</span> },
+                                { key: 't', header: 'Targets', render: (s) => <button className="text-left font-mono text-xs underline decoration-dotted wrap-any"
+                                    data-testid="scan-open" onClick={() => setOpen(s.id)}>{s.targets.join(', ')}</button> },
                                 { key: 'a', header: 'Activity', render: (s) => <Tag>{activityName(s.activity)}</Tag> },
                                 { key: 's', header: 'State', render: (s) => <span className="text-xs"><StateTag state={s.state} />{s.error ? ` (${s.error})` : ''}
                                     <span className="block text-foreground-muted">{s.origin}{typeof s.progress?.targets_reported === 'number' ? ` · ${String(s.progress.targets_reported)}/${String(s.progress.targets_total ?? s.targets.length)} target(s) reported` : ''}</span></span> },
@@ -122,10 +130,29 @@ export default function ScansPage() {
                 )}
             </Loaded>
             {status.data && status.data.workers.length > 0 && (
-                <Loaded title="NovrVMS" data={status.data} error={null}>
-                    {(s) => <ul className="text-xs">{s.workers.map((w) => <li key={w.identity_name}>{w.identity_name} · v{w.component_version} · {w.state} · {w.stale ? 'stale' : 'reporting'} · {fmt(w.last_heartbeat_at)}</li>)}</ul>}
+                <Loaded title="Scanner connectivity" hint="What each scanner can reach, as its own heartbeat declares it" data={status.data} error={null} testid="vms-connectivity">
+                    {(s) => (
+                        <div className="space-y-3 text-sm">
+                            <ul className="space-y-2">{s.workers.map((w) => (
+                                <li key={w.identity_name} className="rounded-xl border border-border p-3 min-w-0">
+                                    <p className="flex flex-wrap items-center gap-2"><strong className="wrap-any">{w.identity_name}</strong>
+                                        <StatusPill tone={w.stale ? 'critical' : w.state === 'ok' ? 'good' : 'warning'} label={w.stale ? 'not reporting' : w.state} />
+                                        {w.engine && <Tag>{w.engine.replace('engine.', '')}</Tag>}<span className="text-[11px] text-foreground-muted">v{w.component_version} · {fmt(w.last_heartbeat_at)}</span></p>
+                                    {w.engine_detail && <p className="text-[11px] text-foreground-muted mt-1 wrap-any">{w.engine_detail}</p>}
+                                </li>))}</ul>
+                            <details className="rounded-xl border border-border p-3">
+                                <summary className="cursor-pointer font-semibold">Scanning a target: public or private</summary>
+                                <ul className="mt-2 list-disc pl-5 space-y-1 text-[13px] text-foreground-muted">
+                                    <li><strong>Public address:</strong> a scanner whose declared networks include it scans it, once the address is inside an approved scope and outside protected networks.</li>
+                                    <li><strong>Private network:</strong> it needs a scanner with a route into that network: a WireGuard tunnel from the scanner host, or a NovrVMS scanner installed inside the network with its own organization-bound credential. A target outside every scanner&apos;s declared networks is reported <em>no route</em> and never probed.</li>
+                                    <li><strong>Setting up a route</strong> is an administrator task on the scanner host (WireGuard peer, route, the scanner&apos;s declared networks), reviewed and audited outside the web application. NovrSOC never changes host networking from this page and never displays private keys.</li>
+                                </ul>
+                            </details>
+                        </div>
+                    )}
                 </Loaded>
             )}
+            {open && <ScanDetail scanId={open} onClose={() => setOpen(null)} onChanged={() => scans.reload()} />}
         </>
     );
 }

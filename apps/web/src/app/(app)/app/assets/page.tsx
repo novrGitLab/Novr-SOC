@@ -3,6 +3,8 @@
 // Unified asset inventory: ONE canonical identity per asset, reconciled from Wazuh agents, VMS hosts, email domains and
 // manual entries. Monitoring state is derived (Wazuh agent + a VMS scan in 30 days). Identifier conflicts are never
 // resolved silently: they wait here for an analyst to merge.
+import { RecordOverlay, Facts, Value } from '@/components/features/vms/RecordOverlay';
+import { useOpenParam } from '@/components/features/vms/kit';
 import { sourceName } from '@/foundation/ui/names';
 import Link from 'next/link';
 import { useCallback, useState, type FormEvent } from 'react';
@@ -23,6 +25,7 @@ const MON = [['', 'Any monitoring'], ['monitored', 'Monitored'], ['partial', 'Pa
 type K = (typeof KINDS)[number][0]; type C = (typeof CRIT)[number][0]; type M = (typeof MON)[number][0];
 
 export default function AssetsPage() {
+    const [open, setOpen] = useOpenParam('asset');
     const { orgId, can, session } = useSession();
     const [kind, setKind] = useState<K>('');
     const [crit, setCrit] = useState<C>(() => (CRIT.find(([k]) => k === initialParam('criticality'))?.[0] ?? ''));
@@ -41,7 +44,8 @@ export default function AssetsPage() {
         if (r) { setF({ ...f, name: '', ip: '', fqdn: '', hostname: '' }); list.reload(); }
     }
 
-    return (
+    return (<>
+
         <>
             <PageHeader title="Asset inventory" icon={Boxes}
                 description={`Every asset of ${session.active_org.name}, once: NovrAgents, VMS hosts, email domains and manual entries reconcile to one canonical identity with its source identifiers and discovery history.`}
@@ -59,7 +63,7 @@ export default function AssetsPage() {
                 data={list.data} error={list.error} reload={list.reload} testid="assets">
                 {(d) => d.items.length === 0 ? <EmptyState title="No assets" body={q || kind || crit || mon ? 'No asset matches these filters.' : 'Sync NovrAgents, run a VMS scan or add assets by hand.'} />
                     : <DataTable testid="assets-table" rows={d.items} rowKey={(a) => a.id} columns={[
-                        { key: 'n', header: 'Asset', render: (a) => <Link href={`/app/assets/${a.id}`} className="font-semibold text-purple hover:underline">{a.display_name}<span className="block text-[11px] font-normal text-foreground-muted">{a.kind.replace('_', ' ')} · {a.primary_ip ?? a.fqdn ?? a.hostname ?? ''}</span></Link> },
+                        { key: 'n', header: 'Asset', render: (a) => <Link onClick={(ev) => { if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey) { ev.preventDefault(); setOpen(a.id); } }} href={`/app/assets/${a.id}`} className="font-semibold text-purple hover:underline">{a.display_name}<span className="block text-[11px] font-normal text-foreground-muted">{a.kind.replace('_', ' ')} · {a.primary_ip ?? a.fqdn ?? a.hostname ?? ''}</span></Link> },
                         { key: 'c', header: 'Criticality', render: (a) => <SeverityBadge severity={a.criticality} /> },
                         { key: 'm', header: 'Monitoring', render: (a) => <span className="text-xs"><StateTag state={a.monitoring.state} />{a.monitoring.cnii_designated && <Tag strong>CNII</Tag>}</span> },
                         { key: 'f', header: 'Open findings', render: (a) => <span className="text-xs tabular-nums">{a.open_findings}{a.critical_findings ? ` (${a.critical_findings} critical)` : ''}</span> },
@@ -95,6 +99,16 @@ export default function AssetsPage() {
                     </form>
                 </Card>
             )}
+        </>
+            {open && <RecordOverlay testid="asset-overlay" fetch={assetsApi.get} id={open} onClose={() => setOpen(null)} fullPage={`/app/assets/${open}`}
+                title={(d) => d.asset.display_name} subtitle={(d) => <>{d.asset.kind} · criticality {d.asset.criticality} · {d.asset.exposure}</>}
+                sections={[{ title: 'Asset', render: (d) => <Facts data={d.asset as unknown as Record<string, unknown>} /> },
+                           { title: 'Identifiers and services', render: (d) => <Value v={{ identifiers: d.identifiers, services: d.services }} /> },
+                           { title: 'Open findings', render: (d) => <Value v={d.findings} /> },
+                           { title: 'Recent alerts', render: (d) => <Value v={d.alerts.slice(0, 15)} /> },
+                           { title: 'Cases and response', render: (d) => <Value v={{ cases: d.cases, soar_runs: d.soar_runs }} /> },
+                           { title: 'Intelligence matches', render: (d) => <Value v={d.intel} /> },
+                           { title: 'How it was detected', render: (d) => <p className="text-sm">{d.detection_note}</p> }]} />}
         </>
     );
 }

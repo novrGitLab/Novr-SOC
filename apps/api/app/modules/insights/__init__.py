@@ -375,7 +375,7 @@ def list_cves(kev_only: bool = False, q: str | None = Query(None, max_length=40)
     return CveIntelList(finding_cves_without_intel=missing, items=[CveIntelView(
         cve_id=r.cve_id, cvss_v3=float(r.cvss_v3) if r.cvss_v3 is not None else None, cvss_vector=r.cvss_vector,
         epss=float(r.epss) if r.epss is not None else None, kev=r.kev, kev_added=r.kev_added, published=r.published_at,
-        description=r.description, source=r.source, captured_at=r.captured_at, snapshots=r.snaps, open_findings=r.findings,
+        epss_percentile=float(r.epss_percentile) if r.epss_percentile is not None else None, epss_date=r.epss_date, kev_due_date=r.kev_due_date, kev_required_action=r.kev_required_action, description=r.description, source=r.source, captured_at=r.captured_at, snapshots=r.snaps, open_findings=r.findings,
         affected_assets=r.assets, actors=list(r.actors or [])) for r in rows])
 
 

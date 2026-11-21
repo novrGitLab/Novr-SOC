@@ -315,6 +315,10 @@ class CveIntelView(Contract):
     description: str
     source: str
     captured_at: datetime
+    epss_percentile: float | None = Field(default=None, ge=0, le=1, description="FIRST EPSS percentile (EPSS is not a risk score)")
+    epss_date: date | None = None
+    kev_due_date: date | None = Field(default=None, description="CISA KEV due date")
+    kev_required_action: str | None = None
     snapshots: int = Field(ge=1)
     open_findings: int = Field(ge=0, description="This organization's open VMS findings that name the CVE")
     affected_assets: int = Field(ge=0)

@@ -10,6 +10,8 @@ import { DataTable, Field, Loaded, TextInput, errorText, fmt } from '@/foundatio
 import { inputCls } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 import { insightsApi } from './api';
+import { RecordOverlay, Facts, Value } from '@/components/features/vms/RecordOverlay';
+import { useOpenParam } from '@/components/features/vms/kit';
 
 export default function InsightsPage() {
     const { orgId, can } = useSession();
@@ -20,7 +22,7 @@ export default function InsightsPage() {
     const [bundle, setBundle] = useState('');
     const [source, setSource] = useState('manual-upload');
     const [msg, setMsg] = useState<Msg>(null);
-    const [ctx, setCtx] = useState<Record<string, string>>({});
+    const [open, setOpen] = useOpenParam('indicator');
 
     async function upload() {
         setMsg(null);
@@ -35,13 +37,12 @@ export default function InsightsPage() {
         try { const r = await insightsApi.runMatch(orgId, 744); setMsg({ ok: true, text: `Scanned ${r.alerts_scanned} alert(s), ${r.new_matches} new match(es).` }); matches.reload(); corr.reload(); }
         catch (e) { setMsg({ ok: false, text: errorText(e) }); }
     }
-    async function context(id: string) {
-        try { const c = await insightsApi.context(orgId, id); setCtx({ ...ctx, [id]: c.related.map((r) => `${r.relationship_type} ${r.type} "${r.name}"`).join('; ') || 'No STIX relationships.' }); }
-        catch (e) { setCtx({ ...ctx, [id]: errorText(e) }); }
-    }
-
     return (
         <>
+            {open && <RecordOverlay testid="indicator-overlay" fetch={insightsApi.context} id={open} onClose={() => setOpen(null)}
+                title={(d) => <span className="font-mono wrap-any">{d.indicator.value}</span>} subtitle={(d) => <>{d.indicator.type} · source {d.indicator.provenance.source} · TLP:{d.indicator.tlp.toUpperCase()}</>}
+                sections={[{ title: 'Indicator', render: (d) => <Facts data={d.indicator as unknown as Record<string, unknown>} /> },
+                           { title: 'STIX relationships', render: (d) => d.related.length ? <Value v={d.related.map((r) => ({ relationship: r.relationship_type, type: r.type, name: r.name }))} /> : <p className="text-sm text-foreground-muted">No STIX relationships.</p> }]} />}
             <PageHeader title="Threat Insights" icon={Radar} description="Indicators of this organization (from STIX 2.1 bundles or the TAXII feeder), matched deterministically against its own alerts. Nothing is shared between organizations."
                 actions={can('intel:manage') ? <button className={btn('primary')} onClick={() => void match()} data-testid="ti-match">Match last 31 days</button> : undefined} />
             <Notice msg={msg} />
@@ -56,10 +57,9 @@ export default function InsightsPage() {
             <div className="grid gap-5 lg:grid-cols-2">
                 <Loaded title="Indicators" data={indicators.data} error={indicators.error}>
                     {(d) => <DataTable testid="ti-indicators" rows={d.items} rowKey={(i) => i.id} empty="No indicators yet." columns={[
-                        { key: 'v', header: 'Indicator', render: (i) => <span><Tag>{i.type}</Tag> <span className="font-mono text-xs break-all">{i.value}</span>
-                            {ctx[i.id] && <span className="block text-[11px] text-foreground-muted">{ctx[i.id]}</span>}</span> },
+                        { key: 'v', header: 'Indicator', render: (i) => <span><Tag>{i.type}</Tag> <span className="font-mono text-xs break-all">{i.value}</span></span> },
                         { key: 'p', header: 'Provenance', render: (i) => <span className="text-xs">{i.provenance.source} · TLP:{i.tlp.toUpperCase()} · {i.confidence}</span> },
-                        { key: 'x', header: '', render: (i) => <button className={btn('ghost')} onClick={() => void context(i.id)}>STIX context</button> },
+                        { key: 'x', header: '', render: (i) => <button className={btn('ghost')} onClick={() => setOpen(i.id)} data-testid="ti-context">Details</button> },
                     ]} />}
                 </Loaded>
                 <Loaded title="Correlations (7 days)" data={corr.data} error={corr.error}>

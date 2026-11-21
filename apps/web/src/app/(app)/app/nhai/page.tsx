@@ -16,14 +16,11 @@ import { useResource } from '@/foundation/ui/useResource';
 import type { Schemas } from '@/foundation/api/client';
 import { nhaiApi, type NhaiJob } from '../insights/api';
 import { NhaiResult } from '../insights/AlertIntelPanel';
+import { DetailOverlay } from '@/components/features/vms/kit';
+import { NHAI_PILOT_NOTE, NHAI_PRODUCT, nhaiFailure, nhaiReason } from '@/foundation/ui/nhai';
 
 const TONE: Record<string, 'good' | 'warning' | 'critical' | 'neutral'> = { succeeded: 'good', queued: 'neutral', running: 'warning', failed: 'critical', timed_out: 'critical' };
 const READY: Record<string, 'good' | 'warning' | 'critical'> = { ready: 'good', degraded: 'warning', unavailable: 'critical' };
-const ERRORS: Record<string, string> = {
-    backend_unavailable: 'The model could not be reached', timeout: 'The model did not answer in time', subject_missing: 'The record no longer exists',
-    invalid_bundle: 'The stored evidence was invalid', scope_violation: 'Evidence from another organization was refused', output_invalid: 'The draft failed validation',
-};
-
 function subjectLink(j: NhaiJob): string | null {
     const id = j.subject.id;
     switch (j.subject.type) {
@@ -41,17 +38,19 @@ function progress(j: NhaiJob): string {
     if (j.status === 'queued') return `waiting ${since(j.queued_at)} s${j.attempts ? ` · attempt ${j.attempts + 1}` : ''}`;
     if (j.status === 'running') return `running ${since(j.started_at)} s · deadline ${fmt(j.deadline_at)}`;
     if (j.status === 'succeeded') return `finished ${fmt(j.finished_at)}`;
-    return `${ERRORS[j.error_code ?? ''] ?? j.error_code ?? 'failed'} · ${fmt(j.finished_at)}`;
+    return `${nhaiFailure(j.error_code)} · ${fmt(j.finished_at)}`;
 }
 
 function Readiness({ r }: { r: Schemas['NhaiReadiness'] }) {
+    const admin = useSession().can('platform:monitor');
     return (
         <div className="space-y-2 text-sm" data-testid="nhai-readiness" data-state={r.state}>
-            <p className="flex flex-wrap items-center gap-2"><StatusPill tone={READY[r.state]} label={r.state} />
-                {r.model && <Tag>{r.model}</Tag>}{r.pilot && <span data-testid="nhai-pilot"><StatusPill tone="warning" label="limited pilot" /></span>}
-                <span className="text-xs text-foreground-muted">worker {r.worker_state}{r.worker_last_seen_at ? `, last seen ${fmt(r.worker_last_seen_at)}` : ''}</span></p>
-            {r.pilot_note && <p className="text-xs rounded-lg border border-border bg-card-muted p-2">{r.pilot_note}</p>}
-            {r.reasons.length > 0 && <ul className="text-xs list-disc pl-5 text-foreground-muted">{r.reasons.map((x) => <li key={x} className="wrap-any">{x}</li>)}</ul>}
+            <p className="flex flex-wrap items-center gap-2"><Tag>{NHAI_PRODUCT}</Tag><StatusPill tone={READY[r.state]} label={`NHAI readiness: ${r.state}`} />
+                {r.pilot && <span data-testid="nhai-pilot"><StatusPill tone="warning" label="Limited pilot" /></span>}
+                {admin && r.model && <Tag>diagnostics: {r.model}</Tag>}
+                <span className="text-xs text-foreground-muted">investigation processing {r.worker_state}{r.worker_last_seen_at ? `, last seen ${fmt(r.worker_last_seen_at)}` : ''}</span></p>
+            {r.pilot && <p className="text-xs rounded-lg border border-border bg-card-muted p-2">{admin && r.pilot_note ? r.pilot_note : NHAI_PILOT_NOTE}</p>}
+            {r.reasons.length > 0 && <ul className="text-xs list-disc pl-5 text-foreground-muted">{r.reasons.map((x) => <li key={x} className="wrap-any">{nhaiReason(x, admin)}</li>)}</ul>}
             <p className="text-xs text-foreground-muted">Queue: {r.queued} waiting{r.oldest_queued_seconds != null ? ` (oldest ${Math.round(r.oldest_queued_seconds / 60)} min)` : ''} · {r.running} running ·
                 last 24 h: {r.succeeded_24h} drafts, {r.failed_24h} failed · {r.awaiting_review} awaiting review{r.last_success_at ? ` · last draft ${fmt(r.last_success_at)}` : ''}</p>
         </div>
@@ -136,10 +135,11 @@ export default function NhaiPage() {
                 ]} />}
             </Loaded>
             {open && (
-                <Card>
-                    <SectionTitle title="Draft result" hint="Each statement cites its evidence; review before using it" />
-                    <div className="mt-3"><NhaiResult job={open} onChange={(j) => { setOpen(j); jobs.reload(); }} /></div>
-                </Card>
+                <DetailOverlay open testid="nhai-overlay" onClose={() => setOpen(null)} title="Evidence-based analysis (draft)"
+                    subtitle={<>{open.task.replace(/_/g, ' ')} · requested by {open.requested_by.label} · {fmt(open.finished_at)} · each statement cites its evidence; review before using it</>}
+                    fullPage={subjectLink(open) ?? undefined}>
+                    <NhaiResult job={open} onChange={(j) => { setOpen(j); jobs.reload(); }} />
+                </DetailOverlay>
             )}
         </>
     );

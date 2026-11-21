@@ -235,11 +235,16 @@ def upsert_indicators(conn: Connection, org_id: uuid.UUID, items: Iterable[tuple
             INSERT INTO novrsoc.ti_indicators (org_id, type, value, tlp, confidence, valid_from, valid_until, stix_id, source,
                                                source_ref, imported_by, imported_label)
             VALUES (:o, :t, :v, :tlp, :c, :vf, :vu, :sid, :src, :ref, :u, :l)
-            ON CONFLICT (org_id, type, value, source) DO NOTHING RETURNING id"""),
+            ON CONFLICT (org_id, type, value, source) DO UPDATE SET valid_until = EXCLUDED.valid_until
+              WHERE EXCLUDED.valid_until IS NOT NULL
+                AND (novrsoc.ti_indicators.valid_until IS NULL OR EXCLUDED.valid_until > novrsoc.ti_indicators.valid_until)
+            RETURNING (xmax = 0) AS inserted"""),
             {"o": org_id, "t": ind.type.value, "v": value, "tlp": ind.tlp.value if ind.tlp else tlp, "c": ind.confidence,
              "vf": ind.first_seen_at, "vu": until, "sid": stix_id_for(ind.type.value, value), "src": source, "ref": ref[:300],
              "u": user_id, "l": label}).first()
-        if r:
+        # a re-delivered indicator is never duplicated; it only EXTENDS its validity (a feed that still lists an IOC
+        # keeps it current; one that stops listing it lets it expire). Nothing else of the stored row changes.
+        if r and r.inserted:
             c.imported += 1
         else:
             c.unchanged += 1

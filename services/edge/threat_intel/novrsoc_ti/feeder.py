@@ -97,15 +97,44 @@ def poll_source(src: dict, client: TaxiiClient, sink: ApiSink, state: State, log
     return totals
 
 
-def run_once(config: dict, log: Callable[[str, dict], None], client_factory=None, sink: Optional[ApiSink] = None) -> dict:
+def poll_abusech(src: dict, sink: ApiSink, log: Callable[[str, dict], None], opener=None) -> dict:
+    """ThreatFox / URLhaus: the provider's recent list, as validated STIX indicators, delivered in pages of 500."""
+    from . import abusech
+    key = _read(src["auth_key_file"])
+    objs = (abusech.threatfox(key, int(src.get("days", 1)), src.get("ca_file"), opener, int(src.get("ttl_days", 30)))
+            if src["kind"] == "threatfox"
+            else abusech.urlhaus(key, int(src.get("limit", 1000)), src.get("ca_file"), opener, int(src.get("ttl_days", 14))))
+    token = _read(src["token_file"])
+    totals = {"received": len(objs), "sent": 0, "invalid": 0, "indicators": 0}
+    for i in range(0, len(objs), 500):
+        valid, rejected = stix21.normalize_bundle({"type": "bundle", "objects": objs[i:i + 500]})
+        totals["invalid"] += len(rejected)
+        if valid:
+            ack = sink.deliver(token, src["name"], src["kind"], valid)
+            totals["sent"] += len(valid)
+            totals["indicators"] += int(ack.get("indicators_imported", 0))
+    log("source_polled", {"source": src["name"], "kind": src["kind"], **totals})
+    return totals
+
+
+def run_once(config: dict, log: Callable[[str, dict], None], client_factory=None, sink: Optional[ApiSink] = None,
+             abusech_opener=None) -> dict:
+    """Sources: TAXII 2.1 collections (default kind) and the abuse.ch community feeds (kind threatfox / urlhaus)."""
     enabled = [s for s in config.get("sources", []) if s.get("enabled")]
     if not enabled:
-        log("idle", {"reason": "no TAXII source is configured and enabled"})
+        log("idle", {"reason": "no source is configured and enabled"})
         return {}
     sink = sink or ApiSink(config["api_url"], config.get("api_ca"))
     state = State(config["state_file"])
     results = {}
     for src in enabled:
+        if src.get("kind") in ("threatfox", "urlhaus"):
+            try:
+                results[src["name"]] = poll_abusech(src, sink, log, abusech_opener)
+            except TaxiiError as e:
+                log("source_failed", {"source": src["name"], "reason": str(e)})
+                results[src["name"]] = {"error": str(e)}
+            continue
         client = (client_factory or (lambda s: TaxiiClient(s.get("user", ""), _read(s["password_file"]) if s.get("password_file") else "",
                                                             s.get("ca_file"))))(src)
         try:

@@ -11,7 +11,7 @@ Carried behaviour (legacy VMS, most-tested module):
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Annotated, Any, Literal
 
@@ -166,6 +166,13 @@ class ScanJobRequest(Contract):
     profile: Literal["discovery", "standard", "full"] = "standard"
 
 
+class ScanClaimRequest(MachineInbound):
+    """Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
+    is handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.
+    Omitted (older workers): any activity, as before."""
+    activities: Annotated[list[ScanActivity], Field(min_length=1, max_length=4)] | None = None
+
+
 class ScanJobClaim(MachineOutbound):
     """Sent to the VMS worker on claim (atomic, FOR UPDATE SKIP LOCKED). Greenbone config names are worker-side."""
     job_id: uuid.UUID
@@ -301,6 +308,8 @@ class VmsWorkerStatus(Contract):
     component_version: str
     state: Literal["ok", "degraded", "failing", "unconfigured"]
     stale: bool
+    engine: str | None = Field(default=None, description="The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp")
+    engine_detail: str | None = Field(default=None, description="What the worker declares: networks it can reach, limits, or why it is disabled")
 
 
 class VmsStatus(Contract):
@@ -354,6 +363,37 @@ class VmsScanView(Contract):
     origin: Literal["manual", "schedule", "rescan", "enrollment"] = "manual"
     progress: dict = Field(default={}, description="targets_total, targets_reported, per-target outcomes, observations")
     asset_ids: list[uuid.UUID] = []
+    stages: list["ScanStage"] = Field(default=[], description="Stages backed by real evidence only (timestamps, worker or scanner reports)")
+    percent: int | None = Field(default=None, ge=0, le=100, description="The scanner's own progress, when it reports one")
+    engine_status: str | None = None
+    eta_seconds: int | None = Field(default=None, ge=0, description="Only from the scanner's progress; null = unavailable")
+    cancel_requested_at: datetime | None = None
+    cancel_requested_by: str | None = None
+
+
+class ScanStage(Contract):
+    key: Literal["requested", "authorized", "queued", "assigned", "submitted", "scanning", "report_retrieved", "results_persisted",
+                 "finished"]
+    label: str
+    state: Literal["done", "active", "failed", "skipped", "pending"]
+    at: datetime | None = None
+    detail: str = ""
+
+
+class VmsScanCancel(Contract):
+    reason: Annotated[str, Field(min_length=3, max_length=300)]
+
+
+class WorkerProgress(MachineInbound):
+    """A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job
+    must be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task)."""
+    stage: Literal["starting", "submitted", "scanning", "report_retrieved"]
+    percent: Annotated[int, Field(ge=0, le=100)] | None = None
+    detail: Annotated[str, Field(max_length=300)] = ""
+
+
+class WorkerProgressAck(MachineOutbound):
+    cancel: bool
 
 
 class VmsScanList(Contract):
@@ -361,7 +401,7 @@ class VmsScanList(Contract):
 
 
 class WorkerFinish(MachineInbound):
-    outcome: Literal["completed", "failed"]
+    outcome: Literal["completed", "failed", "cancelled"]
     detail: Annotated[str, Field(max_length=500)] = ""
 
 
@@ -496,6 +536,10 @@ class FindingCveIntel(Contract):
     description: str = ""
     source: str
     captured_at: datetime
+    epss_percentile: float | None = Field(default=None, ge=0, le=1, description="FIRST EPSS percentile (EPSS is not a risk score)")
+    epss_date: date | None = None
+    kev_due_date: date | None = Field(default=None, description="CISA KEV due date")
+    kev_required_action: str | None = None
 
 
 class VmsFindingDetail(Contract):
@@ -620,3 +664,6 @@ class VmsEnrollmentEvaluation(Contract):
     evaluated: int
     by_status: dict[str, int]
     scans_queued: int = 0
+
+
+VmsScanView.model_rebuild()

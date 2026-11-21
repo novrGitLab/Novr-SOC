@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # labelled stand-in for development/test; ollama is the local model behind an authenticated TLS proxy.
     nhai_backend: Literal["unconfigured", "test_adapter", "ollama"] = "unconfigured"
     nhai_model: str = Field(default="qwen2.5:3b", pattern=r"^[a-z0-9._:-]{1,80}$")
+    # Ollama CPU threads per request (unset: Ollama uses every core). Set it to the CPUs Ollama may actually use (its
+    # systemd CPUQuota / 100), or inference contends for the quota and slows down several times.
+    nhai_num_thread: int | None = Field(default=None, ge=1, le=64)
     # CPU-only host (~3.5 tokens/s measured): jobs are asynchronous with generous, bounded limits.
     nhai_inference_timeout_seconds: int = Field(default=300, ge=10, le=300)
     nhai_max_output_tokens: int = Field(default=384, ge=64, le=1024)
@@ -68,6 +71,12 @@ class Settings(BaseSettings):
     # Platform-wide scan caps across ALL organizations (each organization's own policy cap still applies): they protect
     # PostgreSQL and the API from result ingestion bursts, and the single Greenbone stack from parallel tasks.
     vms_max_running_scans: int = Field(default=2, ge=1, le=32)
+    # Keyless CVE enrichment for each organization's open findings (jobs worker): CISA KEV catalog and FIRST EPSS.
+    # 0 hours = off. Only public CVE identifiers leave the platform.
+    ti_cve_sync_hours: int = Field(default=24, ge=0, le=168)
+    ti_kev_url: str = Field(default="https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+                            pattern=r"^https://")
+    ti_epss_url: str = Field(default="https://api.first.org/data/v1/epss", pattern=r"^https://")
     vms_max_running_greenbone: int = Field(default=1, ge=1, le=8)
     # Wazuh agent groups that collect agents but never establish ownership (an agent's organization must come from a
     # group mapped to exactly one organization). Comma-separated; `default` is where Wazuh enrolls every new agent.

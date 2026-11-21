@@ -156,6 +156,14 @@ try {
     const epBanner = await A.tab.eval(`document.querySelector('[data-testid=source-banner]')?.dataset.state || null`);
     step('endpoint inventory carries the local-fixture source banner', epBanner === 'local_fixture', String(epBanner));
     await A.tab.screenshot(join(OUT, 'desktop-endpoints.png'));
+    await A.tab.eval(`document.querySelector('[data-testid=endpoints-table] a[href="/app/endpoints/001"]').click()`);
+    const epOv = await waitFor(A.tab, `(() => { const o = document.querySelector('[data-testid=endpoint-overlay]');
+        return o && /Configuration assessment/.test(o.textContent) && /[?&]endpoint=001/.test(location.search) && !!document.querySelector('[data-testid=endpoints-table]') ? o.textContent.slice(0, 120) : null; })()`);
+    step('clicking an endpoint opens its floating detail over the list (URL ?endpoint=, list kept)', !!epOv, String(epOv));
+    await A.tab.screenshot(join(OUT, 'desktop-endpoint-overlay.png'));
+    await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    const epClosed = await waitFor(A.tab, `!document.querySelector('[data-testid=endpoint-overlay]') && !/endpoint=/.test(location.search) || null`);
+    step('Escape closes the endpoint overlay and clears the URL', !!epClosed);
     await go(A.tab, '/app/endpoints/001');
     const ep = await waitFor(A.tab, `(() => { const d = document.querySelector('[data-testid=endpoint-detail]'), s = document.querySelector('[data-testid=endpoint-sca]'), v = document.querySelector('[data-testid=endpoint-vulns]');
         return d && s && v && !v.querySelector('[aria-busy=true]') ? { os: document.querySelector('[data-testid=endpoint-os]').textContent, sca: s.textContent, vul: v.textContent } : null; })()`);
@@ -187,6 +195,27 @@ try {
     step('the case shows its assets and their open vulnerability findings (canonical inventory join)', !!corr, String(corr).slice(0, 160));
     step('desktop: the case page wraps long alert titles and evidence (no horizontal page overflow)', await noOverflow(A.tab));
     await A.tab.screenshot(join(OUT, 'desktop-case.png'));
+    await go(A.tab, '/app/cases');
+    await waitFor(A.tab, `!!document.querySelector('a[href="/app/cases/${caseId}"]')`);
+    await A.tab.eval(`document.querySelector('a[href="/app/cases/${caseId}"]').click()`);
+    const caseOv = await waitFor(A.tab, `(() => { const o = document.querySelector('[data-testid=case-overlay]');
+        return o && /Linked alerts/.test(o.textContent) && /Resolved|resolved/.test(o.textContent) ? o.textContent.slice(0, 120) : null; })()`);
+    step('clicking a case opens its floating detail (status, linked alerts, timeline)', !!caseOv, String(caseOv));
+    step('the case overlay keeps a link to the full case page', await A.tab.eval(`!!document.querySelector('[data-testid=case-overlay] a[href="/app/cases/${caseId}"]')`));
+    await A.tab.screenshot(join(OUT, 'desktop-case-overlay.png'));
+    await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await go(A.tab, '/app/vms/scans');
+    const wiz = await waitFor(A.tab, `!!document.querySelector('[data-testid=scan-wizard-open]') || !!document.querySelector('[data-testid=vms-scopes]') || null`);
+    if (await A.tab.eval(`!!document.querySelector('[data-testid=scan-wizard-open]')`)) {
+        await click(A.tab, '[data-testid=scan-wizard-open]');
+        await waitFor(A.tab, `!!document.querySelector('[data-testid=wizard-target]')`);
+        await setInput(A.tab, '[data-testid=wizard-target]', '10.99.0.5');
+        await click(A.tab, '[data-testid=wizard-next]');
+        const sc = await waitFor(A.tab, `(() => { const s = document.querySelector('[data-testid=wizard-scope]'); return s && !/Checking/.test(s.textContent) ? { covered: s.dataset.covered, priv: !!document.querySelector('[data-testid=wizard-private]'), next: document.querySelector('[data-testid=wizard-next]').disabled } : null; })()`);
+        step('scan wizard: an address outside every approved scope is refused at the scope step, with private-network guidance', !!sc && sc.covered === 'no' && sc.priv && sc.next === true, JSON.stringify(sc));
+        await A.tab.screenshot(join(OUT, 'desktop-scan-wizard.png'));
+        await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    } else step('scan wizard offered only with vms:scan (not granted here)', !!wiz);
     await go(A.tab, `/app/alerts/${alertId}`);
     const back = await waitFor(A.tab, `document.querySelector('[data-testid=open-case]')?.getAttribute('href') || null`);
     step('the alert now links to its case (no second case offered)', back === `/app/cases/${caseId}` && !(await A.tab.eval(`!!document.querySelector('[data-testid=create-case]')`)), String(back));
@@ -305,7 +334,7 @@ try {
         await go(N.tab, `/app/alerts/${brute.id}`);
         nhai = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-result]')?.textContent || null`, 8000);
     }
-    step('NHAI explanation is produced asynchronously by the worker, labelled as the test adapter', !!nhai && /test-adapter/.test(nhai), (nhai ?? '').slice(0, 120));
+    step('NHAI explanation is produced asynchronously by the worker, branded NHAI and labelled as the test adapter', !!nhai && /NHAI Local Intelligence/.test(nhai) && /Test adapter \(not a language model\)/.test(nhai) && !/test-adapter/.test(nhai), (nhai ?? '').slice(0, 120));
     await N.tab.screenshot(join(OUT, 'pilot-alert-nhai.png'));
     await go(N.tab, '/app/nhai');
     const readiness = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-readiness]')?.dataset.state || null`);

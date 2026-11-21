@@ -6983,6 +6983,32 @@
             ],
             "title": "Epss"
           },
+          "epss_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epss Date"
+          },
+          "epss_percentile": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FIRST EPSS percentile (EPSS is not a risk score)",
+            "title": "Epss Percentile"
+          },
           "kev": {
             "title": "Kev",
             "type": "boolean"
@@ -6998,6 +7024,30 @@
               }
             ],
             "title": "Kev Added"
+          },
+          "kev_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CISA KEV due date",
+            "title": "Kev Due Date"
+          },
+          "kev_required_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kev Required Action"
           },
           "open_findings": {
             "description": "This organization's open VMS findings that name the CVE",
@@ -8202,10 +8252,60 @@
             ],
             "title": "Epss"
           },
+          "epss_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epss Date"
+          },
+          "epss_percentile": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FIRST EPSS percentile (EPSS is not a risk score)",
+            "title": "Epss Percentile"
+          },
           "kev": {
             "default": false,
             "title": "Kev",
             "type": "boolean"
+          },
+          "kev_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CISA KEV due date",
+            "title": "Kev Due Date"
+          },
+          "kev_required_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kev Required Action"
           },
           "source": {
             "title": "Source",
@@ -15607,6 +15707,30 @@
         "title": "ScanActivity",
         "type": "string"
       },
+      "ScanClaimRequest": {
+        "additionalProperties": false,
+        "description": "Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities\nis handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.\nOmitted (older workers): any activity, as before.",
+        "properties": {
+          "activities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScanActivity"
+                },
+                "maxItems": 4,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activities"
+          }
+        },
+        "title": "ScanClaimRequest",
+        "type": "object"
+      },
       "ScanClaimResult": {
         "additionalProperties": false,
         "description": "Answer to a worker's claim. `job` is present only when a job is handed out. In this release scanning is\ndisabled by design, so the API answers `scanning_disabled` and never hands out a job.",
@@ -15751,6 +15875,65 @@
           "observations"
         ],
         "title": "ScanResultBatch",
+        "type": "object"
+      },
+      "ScanStage": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "requested",
+              "authorized",
+              "queued",
+              "assigned",
+              "submitted",
+              "scanning",
+              "report_retrieved",
+              "results_persisted",
+              "finished"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "active",
+              "failed",
+              "skipped",
+              "pending"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state"
+        ],
+        "title": "ScanStage",
         "type": "object"
       },
       "ScopeEntry": {
@@ -19245,6 +19428,22 @@
         "title": "VmsRiskOverview",
         "type": "object"
       },
+      "VmsScanCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "VmsScanCancel",
+        "type": "object"
+      },
       "VmsScanCreate": {
         "additionalProperties": false,
         "properties": {
@@ -19554,6 +19753,29 @@
             "title": "Asset Ids",
             "type": "array"
           },
+          "cancel_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Requested At"
+          },
+          "cancel_requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Requested By"
+          },
           "claimed_at": {
             "anyOf": [
               {
@@ -19571,6 +19793,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "engine_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Status"
+          },
           "error": {
             "anyOf": [
               {
@@ -19581,6 +19814,19 @@
               }
             ],
             "title": "Error"
+          },
+          "eta_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only from the scanner's progress; null = unavailable",
+            "title": "Eta Seconds"
           },
           "finished_at": {
             "anyOf": [
@@ -19616,6 +19862,20 @@
             "title": "Outcome",
             "type": "object"
           },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The scanner's own progress, when it reports one",
+            "title": "Percent"
+          },
           "progress": {
             "additionalProperties": true,
             "default": {},
@@ -19627,6 +19887,15 @@
             "format": "uuid",
             "title": "Scope Id",
             "type": "string"
+          },
+          "stages": {
+            "default": [],
+            "description": "Stages backed by real evidence only (timestamps, worker or scanner reports)",
+            "items": {
+              "$ref": "#/components/schemas/ScanStage"
+            },
+            "title": "Stages",
+            "type": "array"
           },
           "state": {
             "enum": [
@@ -19957,6 +20226,30 @@
           "component_version": {
             "title": "Component Version",
             "type": "string"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp",
+            "title": "Engine"
+          },
+          "engine_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the worker declares: networks it can reach, limits, or why it is disabled",
+            "title": "Engine Detail"
           },
           "identity_name": {
             "maxLength": 200,
@@ -20384,7 +20677,8 @@
           "outcome": {
             "enum": [
               "completed",
-              "failed"
+              "failed",
+              "cancelled"
             ],
             "title": "Outcome",
             "type": "string"
@@ -20394,6 +20688,60 @@
           "outcome"
         ],
         "title": "WorkerFinish",
+        "type": "object"
+      },
+      "WorkerProgress": {
+        "additionalProperties": false,
+        "description": "A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job\nmust be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task).",
+        "properties": {
+          "detail": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Detail",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "stage": {
+            "enum": [
+              "starting",
+              "submitted",
+              "scanning",
+              "report_retrieved"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "title": "WorkerProgress",
+        "type": "object"
+      },
+      "WorkerProgressAck": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel": {
+            "title": "Cancel",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cancel"
+        ],
+        "title": "WorkerProgressAck",
         "type": "object"
       }
     }
@@ -40893,6 +41241,182 @@
         ]
       }
     },
+    "/api/v1/vms/scans/{scan_id}/cancel": {
+      "post": {
+        "operationId": "cancel_scan_api_v1_vms_scans__scan_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VmsScanCancel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VmsScanView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Cancel a scan: queued at once; running once the scanner has stopped",
+        "tags": [
+          "vms"
+        ]
+      }
+    },
+    "/api/v1/vms/scans/{scan_id}/retry": {
+      "post": {
+        "operationId": "retry_scan_api_v1_vms_scans__scan_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VmsScanView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Request the same scan again (failed or cancelled), under today's scope and policy checks",
+        "tags": [
+          "vms"
+        ]
+      }
+    },
     "/api/v1/vms/schedules": {
       "get": {
         "operationId": "list_schedules_api_v1_vms_schedules_get",
@@ -41431,6 +41955,23 @@
     "/api/v1/vms/worker/claim": {
       "post": {
         "operationId": "claim_api_v1_vms_worker_claim_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ScanClaimRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -41661,6 +42202,99 @@
           }
         },
         "summary": "VMS worker: finish a job (verifies fixed findings)",
+        "tags": [
+          "vms"
+        ]
+      }
+    },
+    "/api/v1/vms/worker/jobs/{job_id}/progress": {
+      "post": {
+        "operationId": "worker_progress_api_v1_vms_worker_jobs__job_id__progress_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerProgress"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerProgressAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "VMS worker: report a running job's stage and the scanner's progress; the answer says whether to cancel",
         "tags": [
           "vms"
         ]

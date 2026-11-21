@@ -1,5 +1,7 @@
 'use client';
 
+import { RecordOverlay, Facts, Value } from '@/components/features/vms/RecordOverlay';
+import { useOpenParam } from '@/components/features/vms/kit';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -17,12 +19,14 @@ const STATUS_OPTS = [['', 'All'], ['open', 'Open'], ['in_progress', 'In progress
 type StatusF = (typeof STATUS_OPTS)[number][0];
 
 export default function CasesPage() {
+    const [open, setOpen] = useOpenParam('case');
     const { orgId, session } = useSession();
     const [status, setStatus] = useState<StatusF>('');
     const [offset, setOffset] = useState(0);
     const { data, error, reload } = useResource(useCallback(() => socApi.cases(orgId, { status, limit: PAGE, offset }), [orgId, status, offset]));
 
-    return (
+    return (<>
+
         <>
             <PageHeader title="Cases" icon={Briefcase} description="Investigations of this organization. A case is created from one or more alerts; every change is recorded in its timeline and the audit trail." />
             <Segmented label="Status" options={STATUS_OPTS} value={status} onChange={(v) => { setStatus(v); setOffset(0); }} />
@@ -49,7 +53,7 @@ export default function CasesPage() {
                                 <tbody className="divide-y divide-border">
                                     {data.items.map((c) => (
                                         <tr key={c.id} data-case-id={c.id} className="hover:bg-card-muted/60 transition-colors">
-                                            <td className="px-4 py-3 min-w-[14rem]"><Link href={`/app/cases/${c.id}`} className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline">{c.title}</Link>
+                                            <td className="px-4 py-3 min-w-[14rem]"><Link onClick={(ev) => { if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey) { ev.preventDefault(); setOpen(c.id); } }} href={`/app/cases/${c.id}`} className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline">{c.title}</Link>
                                                 <span className="block text-[11px] text-foreground-muted font-mono">{c.reference}</span></td>
                                             <td className="px-4 py-3"><SeverityBadge severity={c.severity} /></td>
                                             <td className="px-4 py-3"><StatusPill tone={STATUS_TONE[c.status] ?? 'neutral'} label={CASE_STATUS_LABEL[c.status] ?? c.status} /></td>
@@ -71,6 +75,12 @@ export default function CasesPage() {
                         </div>
                     </Card>
                 )}
+        </>
+            {open && <RecordOverlay testid="case-overlay" fetch={socApi.caseDetail} id={open} onClose={() => setOpen(null)} fullPage={`/app/cases/${open}`}
+                title={(d) => d.title} subtitle={(d) => <>{d.reference} · {d.severity} · {d.status}</>}
+                sections={[{ title: 'Case', render: (d) => <Facts data={d as unknown as Record<string, unknown>} keys={['reference', 'severity', 'status', 'assignee_label', 'sla_state', 'source', 'created_at', 'first_response_at', 'resolved_at', 'closed_at']} /> },
+                           { title: 'Linked alerts', render: (d) => <Value v={d.alerts.map((a) => ({ alert: a.rule_description, severity: a.severity, endpoint: a.agent_name, observed: a.observed_at }))} /> },
+                           { title: 'Timeline (human entries and system events)', render: (d) => <Value v={d.timeline.slice(-15).map((e) => ({ when: e.occurred_at, kind: e.kind, by: e.actor_label, note: e.body }))} /> }]} />}
         </>
     );
 }

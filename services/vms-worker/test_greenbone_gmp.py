@@ -93,6 +93,49 @@ class Engine(unittest.TestCase):
             v2_adapter.GreenboneConfig("", factory=lambda: None)                        # a declaration is required
 
 
+class Outcomes(Engine):
+    def test_a_job_that_scanned_no_target_is_failed_not_completed(self):
+        job = {**JOB, "targets": [{"kind": "ip", "value": "10.9.9.9"}, {"kind": "ip", "value": "203.0.113.99"}]}
+        api = FakeApi(job)
+        self.assertEqual(v2_adapter.run_once(api, "greenbone_gmp", None, greenbone=self.cfg), "failed")
+        fin = api.finish()
+        self.assertEqual(fin["outcome"], "failed")
+        self.assertIn("no_route", fin["detail"])
+        self.assertIn("refused_out_of_scope", fin["detail"])
+        self.assertFalse([c for c in self.w.calls if c[0] == "create_target"])           # nothing handed to Greenbone
+
+    def test_a_finished_task_that_never_reached_the_target_is_unreachable_not_completed(self):
+        self.w.report = report_xml("")          # Greenbone finished, but its report has no host: the alive test got no answer
+        api = FakeApi({**JOB, "targets": [{"kind": "ip", "value": "203.0.113.20"}]})
+        self.assertEqual(v2_adapter.run_once(api, "greenbone_gmp", None, greenbone=self.cfg), "failed")
+        outcome = next(b for p, b in api.calls if p.endswith("/results"))["per_target_outcome"]
+        self.assertEqual(outcome, {"203.0.113.20": "unreachable"})
+        self.assertIn("did not report", api.finish()["detail"])
+
+    def test_the_claim_asks_only_for_activities_the_engine_runs(self):
+        api = FakeApi(None)
+        v2_adapter.run_once(api, "greenbone_gmp", None, greenbone=self.cfg)
+        self.assertEqual(next(b for p, b in api.calls if p == "/claim"), {"activities": ["vuln_openvas"]})
+
+class Cancellation(Engine):
+    def test_a_cancel_during_scanning_stops_and_deletes_the_real_greenbone_task(self):
+        class CancellingApi(FakeApi):
+            def call(self, path, body=None):
+                self.calls.append((path, body))
+                if path == "/claim":
+                    return 200, {"job": self.job, "reason": "job"}
+                if path.endswith("/progress"):
+                    return 200, {"cancel": body["stage"] == "scanning"}     # the analyst cancels once scanning started
+                return 200, {}
+        api = CancellingApi({**JOB, "targets": [{"kind": "ip", "value": "203.0.113.20"}]})
+        self.assertEqual(v2_adapter.run_once(api, "greenbone_gmp", None, greenbone=self.cfg), "cancelled")
+        self.assertEqual(api.finish()["outcome"], "cancelled")
+        self.assertTrue(any(c[0] == "stop_task" for c in self.w.calls))           # the scanner was told to stop
+        self.assertEqual(self.w.tasks, {})                                         # and its task deleted
+        self.assertFalse([p for p, _ in api.calls if p.endswith("/results")])      # no results from a cancelled scan
+        stages = [b["stage"] for p, b in api.calls if p.endswith("/progress")]
+        self.assertEqual(stages[:3], ["starting", "submitted", "scanning"])
+
 class Check(Engine):
     def test_greenbone_check_is_read_only_and_reports_safety(self):
         r = v2_adapter.greenbone_check(factory=lambda: FakeGmp(self.w))

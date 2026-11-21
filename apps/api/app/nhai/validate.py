@@ -28,7 +28,9 @@ from pydantic import ValidationError
 
 from app.insights.engine import TEXT_IPV4, TEXT_SHA256, TEXT_URL, normalize
 from app.nhai.evidence import missing_evidence_for
-from novrsoc_contracts.v1.nhai import (Citation, ContextBundle, ModelOutput, ModelRef, NhaiResult, ground, ground_severity)
+from novrsoc_contracts.v1.nhai import (Citation, ContextBundle, ModelOutput, ModelRef, NhaiResult, Recommendation,
+                                       SeverityAssessment, Statement, ground, ground_severity)
+from novrsoc_contracts.v1.soar import CONSEQUENTIAL_ACTIONS
 
 RANK = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 CONF = {"low": 1, "medium": 2, "high": 3}
@@ -61,7 +63,61 @@ def _grounded_values(bundle: ContextBundle) -> set[str]:
     return values
 
 
-def parse_output(text: str) -> ModelOutput:
+def schema_errors(e: ValidationError, limit: int = 8) -> str:
+    """Where the output failed the schema: field paths and error types only (never the model's text), for the job log
+    and the one repair attempt."""
+    return "; ".join(f"{'.'.join(map(str, x['loc'])) or '(root)'}: {x['type']}" for x in e.errors()[:limit])
+
+
+def _salvage(data: dict) -> tuple[dict, list[str], int]:
+    """Remove malformed ITEMS before the strict schema check (a statement or recommendation without a citation or with an
+    invalid field, an over-long limitation, an unusable severity proposal). Each removal is counted and noted. Nothing is
+    repaired, rewritten or given a citation, and the job-level rules are unchanged: an unknown top-level field, a missing
+    or invalid summary or confidence still fail the job. A consequential action proposed without human approval is removed
+    with its whole recommendation (it is never shown, and nothing executes in any case)."""
+    data, notes, dropped = dict(data), [], 0
+    for key, model in (("statements", Statement), ("recommendations", Recommendation)):
+        items = data.get(key)
+        if not isinstance(items, list):
+            continue
+        keep = []
+        for it in items:
+            if (key == "recommendations" and isinstance(it, dict) and it.get("action") in CONSEQUENTIAL_ACTIONS
+                    and it.get("requires_human_approval") is not True):
+                # never shown, never executable: the whole recommendation is removed (not "fixed") and noted
+                dropped += 1
+                notes.append("A consequential action proposed without human approval was removed; NHAI recommendations "
+                             "always need an analyst's approval and never execute.")
+                continue
+            try:
+                model.model_validate(it)
+                keep.append(it)
+            except ValidationError:
+                dropped += 1
+        data[key] = keep
+    trimmed = 0
+    for key, limit in (("limitations", 500), ("missing_evidence", 300)):
+        items = data.get(key)
+        if isinstance(items, list):
+            keep = [x for x in items if isinstance(x, str) and x.strip() and len(x) <= limit]
+            trimmed += len(items) - len(keep)
+            data[key] = keep
+    if data.get("severity_assessment") is not None:
+        try:
+            SeverityAssessment.model_validate(data["severity_assessment"])
+        except ValidationError:
+            data["severity_assessment"] = None
+            dropped += 1
+            notes.append("The model's severity proposal was malformed and was removed; the stored severity stands.")
+    if dropped:
+        notes.append(f"{dropped} malformed item(s) removed before validation (no citation, an invalid field or over-long text).")
+    if trimmed:
+        notes.append(f"{trimmed} empty or over-long limitation/missing-evidence line(s) removed.")
+    return data, notes, dropped
+
+
+def parse_output_checked(text: str) -> tuple[ModelOutput, list[str], int]:
+    """Strict parse with item salvage: (output, validation notes, items removed)."""
     t = (text or "").strip()
     if t.startswith("```"):
         t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
@@ -71,16 +127,21 @@ def parse_output(text: str) -> ModelOutput:
         raise OutputRejected("invalid_model_output", "The model did not return a JSON object") from None
     if not isinstance(data, dict):
         raise OutputRejected("invalid_model_output", "The model did not return a JSON object")
+    data, notes, dropped = _salvage(data)
     try:
-        return ModelOutput.model_validate(data)
+        return ModelOutput.model_validate(data), notes, dropped
     except ValidationError as e:
-        raise OutputRejected("invalid_model_output", f"The model output does not match the schema ({e.error_count()} error(s))") from None
+        raise OutputRejected("invalid_model_output",
+                             f"The model output does not match the schema ({e.error_count()} error(s): {schema_errors(e)})") from None
+
+
+def parse_output(text: str) -> ModelOutput:
+    return parse_output_checked(text)[0]
 
 
 def validate(text: str, bundle: ContextBundle, *, authoritative_severity: str | None, model: str, latency_ms: int,
              result_id: uuid.UUID | None = None) -> NhaiResult:
-    out = parse_output(text)
-    notes: list[str] = []
+    out, notes, salvaged = parse_output_checked(text)
     known = _grounded_values(bundle)
 
     statements, recommendations, dropped = ground(out, bundle)
@@ -88,6 +149,7 @@ def validate(text: str, bundle: ContextBundle, *, authoritative_severity: str | 
     dropped += sev_dropped
     if dropped:
         notes.append(f"{dropped} item(s) dropped: they cited evidence that is not in the bundle.")
+    dropped += salvaged   # removed malformed items count as dropped (they lower confidence like uncited ones)
 
     def unknown(t: str) -> set[str]:
         return {v for _, v in _iocs(t)} - known

@@ -58,6 +58,7 @@ VERSION = "2.0.0"
 DEFAULT_PORTS = (22, 80, 443, 3210, 5432, 8000, 8080, 55432)
 ENGINES = ("disabled", "tcp_connect", "greenbone_report", "nmap_service", "greenbone_gmp")
 NMAP_ACTIVITIES = ("ports",)
+ENGINE_ACTIVITIES = {"nmap_service": ("ports",), "greenbone_gmp": ("vuln_openvas",)}
 
 
 def api_url_allowed(url: str, transport: str | None = None) -> bool:
@@ -270,7 +271,7 @@ class GreenboneConfig:
         return cls(env.get("VMS_ALLOWED_NETWORKS", ""), int(env.get("VMS_GREENBONE_MAX_TARGETS", "16")))
 
 
-def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None) -> tuple[list[dict], dict[str, str], dict[str, str]]:
+def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None) -> tuple[list[dict], dict[str, str], dict[str, str]]:
     """(observations, per-target outcome, per-target reason). Targets are checked exactly as for nmap_service (inside the
     declared networks, outside the job's protected networks) and handed to Greenbone as the ADDRESSES checked (pinned).
     Results are attributed only to those addresses (worker.openvas_results' attribution contract); anything OpenVAS
@@ -304,11 +305,20 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None) -> tuple[list[di
         return [], outcome, why
     sub = worker.OpenvasSubmission()
     sub.ips.update(pinned)
-    scan = worker.GreenboneScan(str(job["job_id"]), sub, cancel or threading.Event(), factory=cfg.factory)
+    report = progress or (lambda stage, pct=None, detail="": None)
+    cancel = cancel or threading.Event()
+    scan = worker.GreenboneScan(str(job["job_id"]), sub, cancel, factory=cfg.factory,
+                                on_progress=lambda status, pct: report("scanning", _pct(pct), status))
     try:
         scan.prepare()
+        report("submitted", None, f"task {scan.name}")
         scan.wait()
         xml = scan.report()
+        report("report_retrieved", 100, f"report {scan.report_id}")
+    except worker.Cancelled:
+        for v, _ in pinned.values():
+            outcome[v], why[v] = "failed", "cancelled on request: the Greenbone task was stopped and deleted"
+        return [], outcome, why
     except worker.GreenboneError as e:
         for v, _ in pinned.values():
             outcome[v], why[v] = "failed", str(e)[:200]
@@ -326,9 +336,24 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None) -> tuple[list[di
                     "severity": f_.get("severity"), "cvss_v3": f_.get("cvss"),
                     "cves": [c for c in (f_.get("cve_ids") or []) if c.startswith("CVE-")][:50],
                     "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
-    for v, _ in pinned.values():
-        outcome[v], why[v] = "completed", f"Greenbone task {scan.name}: {scan.safety}"[:200]
+    # Coverage is decided by the REPORT, never by the task having finished: a target absent from it was not scanned (the
+    # alive test got no answer) and is `unreachable`; a target in it was scanned. The reason says which ports answered.
+    hosts = worker.openvas_hosts(xml)
+    for address, (v, kind) in pinned.items():
+        verdict, reason = worker.classify_openvas(address, {address}, hosts)
+        outcome[v] = "unreachable" if verdict == "unreachable" else "completed"
+        why[v] = f"{reason} (task {scan.name})"[:200]
+        obs.append({"kind": "host", "target": {"kind": kind, "value": v}, "title": f"{verdict}: {reason}"[:200],
+                    "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
     return obs, outcome, why
+
+
+def _pct(v) -> int | None:
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return n if 0 <= n <= 100 else None
 
 
 def _run_greenbone_job(api: Api, job: dict, cfg: GreenboneConfig | None) -> str:
@@ -339,13 +364,27 @@ def _run_greenbone_job(api: Api, job: dict, cfg: GreenboneConfig | None) -> str:
     if job.get("activity") not in GREENBONE_ACTIVITIES:
         api.call(f"/jobs/{jid}/finish", {"outcome": "failed", "detail": f"engine greenbone_gmp runs vuln_openvas only, not {job.get('activity')}"})
         return "refused"
-    obs, outcome, why = greenbone_gmp(job, cfg)
+    import threading
+    cancel = threading.Event()
+
+    def progress(stage, pct=None, detail=""):   # report, and learn whether the job was cancelled meanwhile
+        status, body = api.call(f"/jobs/{jid}/progress", {"stage": stage, "percent": pct, "detail": (detail or "")[:300]})
+        if status == 200 and body.get("cancel"):
+            cancel.set()
+    progress("starting")
+    if cancel.is_set():
+        api.call(f"/jobs/{jid}/finish", {"outcome": "cancelled", "detail": "cancelled before the scan started"})
+        return "cancelled"
+    obs, outcome, why = greenbone_gmp(job, cfg, cancel, progress)
+    if cancel.is_set():
+        api.call(f"/jobs/{jid}/finish", {"outcome": "cancelled", "detail": "cancelled on request: the Greenbone task was stopped and deleted"})
+        return "cancelled"
     for i in range(0, max(1, len(obs)), 1000):   # bounded batches: the API and PostgreSQL ingest a large report in steps
         api.call(f"/jobs/{jid}/results", {"batch_id": f"res-{jid}-{i // 1000}-{uuid.uuid4().hex[:6]}", "job_id": jid,
                                           "observations": obs[i:i + 1000], "per_target_outcome": outcome})
     done = sum(1 for o in outcome.values() if o == "completed")
     summary = ", ".join(f"{n} {k}" for k, n in sorted({o: list(outcome.values()).count(o) for o in set(outcome.values())}.items()))
-    failed_all = done == 0 and any(o == "failed" for o in outcome.values())   # nothing scanned and Greenbone failed
+    failed_all = done == 0   # no target scanned (refused, no route, unresolved or failed): the job did not complete a scan
     api.call(f"/jobs/{jid}/finish", {"outcome": "failed" if failed_all else "completed",
                                      "detail": (f"greenbone_gmp: {len(obs)} finding(s); {summary or 'no target'}; "
                                                 + "; ".join(f"{t}: {r}" for t, r in why.items()))[:500]})
@@ -364,7 +403,8 @@ def run_once(api: Api, engine: str, report: str | None, ports=DEFAULT_PORTS, nma
               if engine == "greenbone_gmp" and greenbone else "local test targets only")
     api.call("/heartbeat", {"sent_at": datetime.now(timezone.utc).isoformat(), "component_version": VERSION, "state": "ok",
                             "dependencies": [{"name": f"engine.{engine}", "state": "ok", "detail": detail[:300]}]})
-    status, claim = api.call("/claim")
+    acts = ENGINE_ACTIVITIES.get(engine)   # only jobs this engine can run are handed out (production engines)
+    status, claim = api.call("/claim", {"activities": list(acts)} if acts else None)
     if status != 200 or not claim.get("job"):
         return claim.get("reason", f"claim_http_{status}")
     job = claim["job"]
@@ -401,7 +441,7 @@ def _run_nmap_job(api: Api, job: dict, cfg: NmapConfig | None) -> str:
                                       "per_target_outcome": outcome})
     done = sum(1 for o in outcome.values() if o == "completed")
     summary = ", ".join(f"{n} {k}" for k, n in sorted({o: list(outcome.values()).count(o) for o in set(outcome.values())}.items()))
-    failed_all = done == 0 and all(o == "failed" for o in outcome.values())
+    failed_all = done == 0   # no target scanned (refused, no route, unresolved or failed): the job did not complete a scan
     api.call(f"/jobs/{jid}/finish", {"outcome": "failed" if failed_all else "completed",
                                      "detail": (f"nmap_service: {summary or 'no target'}; " + "; ".join(f"{t}: {r}" for t, r in why.items()))[:500]})
     return "failed" if failed_all else "completed"
