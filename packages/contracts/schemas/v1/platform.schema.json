@@ -208,7 +208,8 @@
             "soc_manager",
             "analyst",
             "executive",
-            "portal_user"
+            "portal_user",
+            "client_admin"
           ],
           "title": "Role",
           "type": "string"
@@ -266,7 +267,8 @@
             "soc_manager",
             "analyst",
             "executive",
-            "portal_user"
+            "portal_user",
+            "client_admin"
           ],
           "title": "Role",
           "type": "string"
@@ -752,7 +754,8 @@
             "soc_manager",
             "analyst",
             "executive",
-            "portal_user"
+            "portal_user",
+            "client_admin"
           ],
           "title": "Role",
           "type": "string"
@@ -1246,7 +1249,8 @@
             "soc_manager",
             "analyst",
             "executive",
-            "portal_user"
+            "portal_user",
+            "client_admin"
           ],
           "title": "Role",
           "type": "string"

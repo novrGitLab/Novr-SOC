@@ -75,18 +75,20 @@ def test_profile_edit_and_lifecycle_rules(as_user, world, owner):
 def test_existing_users_are_assigned_never_duplicated(as_user, world, owner):
     admin = as_user("admin")
     org = _org(admin)
-    found = admin.get(f"{ADMIN}/users/search?q=analyst_a@").json()["items"]
-    user = next(u for u in found if u["email"] == "analyst_a@test.novrsoc.invalid")
-    assert user["home_org_id"] == str(world.alpha) and user["role"] == "analyst"
+    client_member = next(u for u in admin.get(f"{ADMIN}/users/search?q=analyst_a@").json()["items"] if u["email"] == "analyst_a@test.novrsoc.invalid")
+    assert admin.post(f"{ADMIN}/users/{client_member['id']}/memberships", {"org_id": org["id"], "access_scope": "operations"}).status_code == 422
+    found = admin.get(f"{ADMIN}/users/search?q=analyst_assigned@").json()["items"]
+    user = next(u for u in found if u["email"] == "analyst_assigned@test.novrsoc.invalid")
+    assert user["home_org_id"] == str(world.platform) and user["role"] == "analyst"
     r = admin.post(f"{ADMIN}/users/{user['id']}/memberships", {"org_id": org["id"], "access_scope": "operations"})
-    assert r.status_code == 200 and {m["org_id"] for m in r.json()["items"]} >= {str(world.alpha), org["id"]}
+    assert r.status_code == 200 and {m["org_id"] for m in r.json()["items"]} >= {str(world.platform), org["id"]}
     assert admin.post(f"{ADMIN}/users/{user['id']}/memberships", {"org_id": org["id"], "access_scope": "operations"}).status_code == 409
     with owner.connect() as c:
-        assert c.execute(text("SELECT count(*) FROM novrsoc.users WHERE email = 'analyst_a@test.novrsoc.invalid'")).scalar() == 1
+        assert c.execute(text("SELECT count(*) FROM novrsoc.users WHERE email = 'analyst_assigned@test.novrsoc.invalid'")).scalar() == 1
     # the assigned analyst monitors the new organization through the audited switch, and still only that
-    a = as_user("analyst_a")
+    a = as_user("analyst_assigned")
     assert a.get("/api/v1/soc/alerts", org=org["id"]).status_code == 200
-    assert a.get("/api/v1/soc/alerts", org=world.beta).status_code == 403
+    assert a.get("/api/v1/soc/alerts", org=world.alpha).status_code == 403
     assert admin.delete(f"{ADMIN}/users/{user['id']}/memberships/{org['id']}").status_code == 200
     assert a.get("/api/v1/soc/alerts", org=org["id"]).status_code == 403
     users = admin.get(f"{ADMIN}/organizations/{org['id']}").json()["users"]

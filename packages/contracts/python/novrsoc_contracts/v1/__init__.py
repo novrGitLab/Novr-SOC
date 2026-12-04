@@ -1,7 +1,7 @@
 """NovrSOC V2 shared contracts, version 1. Import modules explicitly, e.g.
 `from novrsoc_contracts.v1 import platform, collector, soar, vms`."""
 from . import (administration, ai_gateway, chat, collector, command, common, continuity, endpoints, governance, insights,  # noqa: F401
-               inventory, nhai, operations, platform, portal, posture, protection, secops, soar, soc, sources, vms)
+               inventory, mssp, nhai, operations, platform, portal, posture, protection, secops, soar, soc, sources, vms)
 from .common import CONTRACT_VERSION  # noqa: F401
 
 MODULES = {"common": common, "platform": platform, "collector": collector, "soar": soar, "vms": vms,
@@ -13,4 +13,6 @@ MODULES = {"common": common, "platform": platform, "collector": collector, "soar
            # organization management (additive)
            "sources": sources,
            # organization portals and onboarding (additive)
-           "portal": portal}
+           "portal": portal,
+           # MSSP operations (additive, migration 0025)
+           "mssp": mssp}

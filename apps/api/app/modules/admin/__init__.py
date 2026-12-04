@@ -221,6 +221,11 @@ def create_user(body: AdminUserCreate, request: Request, p: Principal = Depends(
     kind = conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": p.org_id}).scalar()
     if body.role == "super_admin" and kind != "platform":
         raise ApiError(422, "validation_error", "super_admin exists only in the platform organization")
+    if kind != "client" and body.role == "client_admin":
+        raise ApiError(422, "validation_error", "client_admin is the administrator of a client organization")
+    if kind == "client" and body.role in ("soc_manager", "analyst"):
+        raise ApiError(422, "validation_error", "NovrSOC operators (soc_manager, analyst) belong to the platform organization; a client "
+                       "organization's own members are executive or portal_user accounts")
     password = secrets.token_urlsafe(18)
     try:
         with conn.begin_nested():
@@ -618,6 +623,9 @@ def grant_membership(user_id: uuid.UUID, body: MembershipGrant, request: Request
         raise not_found("User not found")
     if home.role_key in ("portal_user", "super_admin"):
         raise ApiError(422, "validation_error", f"A {home.role_key} account cannot be assigned to other organizations")
+    if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": home.org_id}).scalar() != "platform":
+        raise ApiError(422, "validation_error", "Only NovrSOC platform staff can be assigned to other organizations: a client "
+                       "organization's members never reach another organization")
     if body.access_scope == "operations" and home.role_key == "executive":
         raise ApiError(422, "validation_error", "Executives receive reporting assignments only")
     if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": body.org_id}).scalar() != "client":
@@ -660,7 +668,7 @@ def analytics(p: Principal = Depends(require("platform:monitor")), conn: Connect
     return PlatformAnalytics(generated_at=_NOW(), organizations=rows, totals=totals)
 
 
-_COMPONENT_LABEL = {"jobs_worker": "Background jobs", "nhai_worker": "NHAI", "vms_worker": "NovrVMS", "forwarder": "NovrFORWARDER",
+_COMPONENT_LABEL = {"jobs_worker": "Background jobs", "nhai_worker": "NHAAI", "vms_worker": "NovrVMS", "forwarder": "NovrFORWARDER",
                     "response_bridge": "NovrSOAR", "ti_feeder": "Threat intelligence feeder"}
 _CONNECTOR = {"connected": "ok", "local_fixture": "degraded", "unconfigured": "unconfigured", "unavailable": "failing", "error": "failing"}
 
@@ -684,7 +692,7 @@ def health(p: Principal = Depends(require("platform:monitor")), conn: Connection
         c.append(ComponentHealth(key=st.connector, label={"wazuh_manager": "NovrSIEM", "wazuh_indexer": "NovrSIEM event store"}.get(st.connector, st.connector.replace("_", " ").title()), state=_CONNECTOR[st.state],
                                  detail=st.detail or st.state, checked_at=st.checked_at))
     nhai_mod, ollama = _nhai(conn, settings)
-    c.append(ComponentHealth(key="nhai", label="NHAI inference", state=_CONNECTOR[ollama.state], detail=nhai_mod.note, checked_at=ollama.checked_at))
+    c.append(ComponentHealth(key="nhai", label="NHAAI inference", state=_CONNECTOR[ollama.state], detail=nhai_mod.note, checked_at=ollama.checked_at))
     c.append(ComponentHealth(key="soar_bridge", label="NovrSOAR", checked_at=now,
                              state="unconfigured" if not settings.soar_bridge_url else "unknown",
                              detail="Not configured: consequential steps fail closed." if not settings.soar_bridge_url else
@@ -701,7 +709,7 @@ def health(p: Principal = Depends(require("platform:monitor")), conn: Connection
                                                                                        f"{h['ingest']['quarantined_24h']} quarantined"))
     q = h["nhai_queue"]
     oldest = q["oldest_queued_at"]
-    c.append(ComponentHealth(key="nhai_queue", label="NHAI job queue",
+    c.append(ComponentHealth(key="nhai_queue", label="NHAAI job queue",
                              state="degraded" if oldest and _dt.fromisoformat(oldest) < now - _td(minutes=30) else "ok",
                              detail=f"{q['queued']} queued, {q['running']} running, {q['failed_24h']} failed in 24 h"))
     b = h["backups"]
@@ -865,6 +873,9 @@ def create_invitation(org_id: uuid.UUID, body: InvitationCreate, request: Reques
     org = _org_row(conn, org_id)
     if org.kind != "client" or org.status != "active":
         raise ApiError(409, "conflict", "Invitations are for active client organizations")
+    if body.role in ("soc_manager", "analyst"):
+        raise ApiError(422, "validation_error", "A client organization's members are client_admin, executive or portal_user accounts; NovrSOC "
+                       "operators belong to the platform organization")
     email = body.email.strip().lower()
     if conn.execute(text("SELECT 1 FROM novrsoc.users WHERE email = :e"), {"e": email}).first():   # platform administrators see users
         raise ApiError(409, "account_exists", "An account with this email already exists: add it to the organization as a member instead")
@@ -883,7 +894,15 @@ def create_invitation(org_id: uuid.UUID, body: InvitationCreate, request: Reques
         _in_org(conn, p.org_id)
     _audit(p, request, "INVITATION_CREATED", "invitation", str(r.id), {"org": org.slug, "email": email, "role": body.role})
     link = f"{portals.base_url(settings, org.sub, org.portal_enabled)}/invite#{token}"
-    return InvitationCreated(invitation=_invitation(r), link=link)
+    from app.notify import email as mail
+    delivery = "not requested"
+    if body.send_email:
+        delivery = mail.send(settings, [email], f"Your NovrSOC portal invitation ({org.name})",
+                             f"You have been invited to {org.name}'s NovrSOC security portal.\n"
+                             f"Open this one-time link to create your account (it expires in {settings.invitation_ttl_hours} hours):\n"
+                             f"{link}")
+        _audit(p, request, "INVITATION_EMAILED", "invitation", str(r.id), {"delivery": delivery})
+    return InvitationCreated(invitation=_invitation(r), link=link, delivery=delivery)
 
 
 @router.post("/organizations/{org_id}/invitations/{invitation_id}/revoke", response_model=InvitationView, summary="Revoke an invitation (audited)")

@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     # Wazuh data source. local_fixture is development/test only. live (Phase 5) uses the read-only, TLS-verified
     # clients configured from WAZUH_* / WAZUH_INDEXER_* environment variables (app/connectors/wazuh_live.py).
     wazuh_mode: Literal["unconfigured", "local_fixture", "live"] = "unconfigured"
-    # NHAI inference backend used by the NHAI worker (never by the API process). test_adapter is a deterministic,
+    # NHAAI inference backend used by the NHAAI worker (never by the API process). test_adapter is a deterministic,
     # labelled stand-in for development/test; ollama is the local model behind an authenticated TLS proxy.
     nhai_backend: Literal["unconfigured", "test_adapter", "ollama"] = "unconfigured"
     nhai_model: str = Field(default="qwen2.5:3b", pattern=r"^[a-z0-9._:-]{1,80}$")
@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     # platform organization (they describe NovrSOC's own infrastructure), or quarantined.
     manager_events: Literal["platform", "quarantine"] = "platform"
     # Brand Protection lookalike resolution source: unconfigured, or test_adapter (deterministic, no live DNS)
-    brand_resolver: Literal["unconfigured", "test_adapter"] = "unconfigured"
+    brand_resolver: Literal["unconfigured", "test_adapter", "rdap"] = "unconfigured"  # rdap: RDAP + certificate transparency
     service_name: str = "novrsoc-api"
 
     # ---- organization portals (one shared deployment; the host selects branding and restricts sign-in, never grants)
@@ -118,6 +118,32 @@ class Settings(BaseSettings):
     # Where devices send syslog (shown in the device guides).
     syslog_collector_address: str = Field(default="", pattern=r"^$|^[A-Za-z0-9.-]{1,253}$")
     syslog_collector_port: int = Field(default=514, ge=1, le=65535)
+
+    # ---- MSSP operations (migration 0025)
+    # Transactional email through Brevo (https://api.brevo.com/v3/smtp/email). The API key is read from a FILE
+    # (mode 0400), never from the environment value itself. Empty = email is not configured (in-app notifications only).
+    mail_provider: Literal["disabled", "brevo"] = "disabled"
+    brevo_api_key_file: str = ""
+    mail_from: str = Field(default="", pattern=r"^$|^[^@\s]{1,64}@[A-Za-z0-9.-]{1,253}$")   # a NovrSOC sender, verified at Brevo
+    mail_from_name: str = Field(default="NovrSOC", max_length=80)
+    # Operational mailbox that receives SOC notifications in addition to the analysts' in-app notifications.
+    soc_notify_email: str = Field(default="", pattern=r"^$|^[^@\s]{1,64}@[A-Za-z0-9.-]{1,253}$")
+    # Credential vault: 32 random bytes (base64) in a file outside the database (mode 0400). Empty = vault unconfigured.
+    vault_key_file: str = ""
+    vault_key_id: str = Field(default="v1", pattern=r"^[A-Za-z0-9._-]{1,64}$")
+    # Email Security DNS checks over DNS-over-HTTPS (JSON API). Empty = not configured.
+    doh_url: str = Field(default="", pattern=r"^$|^https://[A-Za-z0-9.-]{1,253}(/[A-Za-z0-9._/-]*)?$")
+    # Microsoft Graph connector (one multi-tenant app; only the customer's tenant id is stored). Secret from a FILE.
+    m365_client_id: str = Field(default="", pattern=r"^$|^[0-9a-fA-F-]{36}$")
+    m365_client_secret_file: str = ""
+    # Google Workspace connector: a service-account JSON key FILE (domain-wide delegation, Reports API read-only scope).
+    google_workspace_sa_key_file: str = ""
+    # How often the connector worker collects each connected API connector (minutes).
+    connector_interval_minutes: int = Field(default=15, ge=5, le=1440)
+    # How often Brand Protection monitoring and email-domain authentication checks run per subject / domain (hours).
+    protection_interval_hours: int = Field(default=24, ge=1, le=168)
+    # The number of NovrSOC-operated Wazuh rules the owner expects in the verified catalogue.
+    expected_rule_count: int = Field(default=16, ge=1, le=500)
 
     @field_validator("database_url")
     @classmethod

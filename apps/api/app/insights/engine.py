@@ -1,6 +1,6 @@
 """Threat Insights engine (Phase 5, workstream F). Deterministic and organization-scoped; no model involved.
 
-Reusable parts (also used by NHAI to build and verify evidence):
+Reusable parts (also used by NHAAI to build and verify evidence):
   * normalize(type, value)              -> canonical value or None (never guesses)
   * extract_observables(alert)          -> observables from known structured fields, then bounded text patterns
   * confidence(indicator, now)          -> MatchConfidence: deterministic score, band and reasons

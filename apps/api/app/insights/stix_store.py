@@ -4,7 +4,7 @@ ingest_bundle(): validates every object with novrsoc_contracts.stix21 (shared wi
 valid ones (idempotent per (id, modified)), imports single-comparison indicators into the matching engine with the
 bundle's provenance, keeps relationships queryable (source_ref / target_ref), and records a feed run.
 related(): one-hop relationship context of an object (e.g. indicator --indicates--> malware), used by the UI and by
-NHAI evidence. Names come only from stored objects; nothing is inferred.
+NHAAI evidence. Names come only from stored objects; nothing is inferred.
 """
 from __future__ import annotations
 

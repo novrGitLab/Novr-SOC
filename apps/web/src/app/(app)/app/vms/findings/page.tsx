@@ -1,7 +1,7 @@
 'use client';
 
 // Vulnerability findings with filters, and a detail drawer: CVE intelligence (CVSS, EPSS, KEV), the canonical asset,
-// remediation, verification requests (retests resolved by scan evidence), audit history and an NHAI explanation.
+// remediation, verification requests (retests resolved by scan evidence), audit history and an NHAAI explanation.
 import { activityName } from '@/foundation/ui/names';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
@@ -59,7 +59,7 @@ function FindingDrawer({ id, onClose, onChanged }: { id: string; onClose: () => 
                             {can('vms:scan') && !['verified', 'risk_accepted'].includes(x.finding.status) && <button className={`${btn('secondary')} mt-2`} disabled={act.busy}
                                 onClick={() => void act.run(() => vmsxApi.retest(orgId, id, reason.trim()), (r) => (r.status === 'scan_requested' ? 'Retest scan queued for NovrVMS.' : `Retest recorded: ${r.status.replace(/_/g, ' ')}.`)).then(done)}>Request a retest</button>}
                         </div>
-                        <NhaiSubjectPanel title="NHAI explanation" testid="finding-nhai" request={() => vmsxApi.explain(orgId, id)} />
+                        <NhaiSubjectPanel title="NHAAI explanation" testid="finding-nhai" request={() => vmsxApi.explain(orgId, id)} />
                         <details><summary className="text-xs cursor-pointer">Audit history ({x.history.length})</summary>
                             <ul className="text-xs mt-1 space-y-0.5">{x.history.map((h, i) => <li key={i}>{String(h.at)} · {String(h.action)} · {String(h.actor)}</li>)}</ul></details>
                     </div>

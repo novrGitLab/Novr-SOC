@@ -1,6 +1,6 @@
 'use client';
 
-// AI activity centre: every NHAI analysis request, result, failure, recommendation, proposed action, human review and
+// AI activity centre: every NHAAI analysis request, result, failure, recommendation, proposed action, human review and
 // NovrChat exchange, from the append-only ai_activity record. This is analysis only: none of it executes anything.
 import Link from 'next/link';
 import { useCallback, useState } from 'react';

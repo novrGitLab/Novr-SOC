@@ -1,4 +1,4 @@
-"""NHAI combined analysis bundles: an organization's security picture across SIEM, VMS, assets, cases, Threat Insights,
+"""NHAAI combined analysis bundles: an organization's security picture across SIEM, VMS, assets, cases, Threat Insights,
 SOAR, remediation and posture, as cited AGGREGATES (counts and top items), never raw logs.
 
 `aggregates()` reads ONE organization under its own row-level security (the caller sets app.org_id). The organization

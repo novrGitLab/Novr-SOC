@@ -2,7 +2,7 @@
 
 Safety model (contracts v1/soar.py, migration 0010):
   * Non-consequential steps run in-process (IOC enrichment from Threat Insights, case tasks); notifications report
-    skipped_not_configured (no adapter). Nothing is ever executed by NHAI or automatically.
+    skipped_not_configured (no adapter). Nothing is ever executed by NHAAI or automatically.
   * A consequential step (block_ip, isolate_agent, disable_account) needs: the action in the organization's policy
     allow-list; a target taken from the case's OWN evidence (alert source IP / agent / account seen in the alerts);
     the agent's Wazuh groups in the policy's authorized groups; for live mode, live_enabled on the policy. Then a
@@ -60,6 +60,7 @@ router = APIRouter(prefix="/api/v1/soar", tags=["soar"], responses=ERRORS)
 CONSEQUENTIAL = {"block_ip", "isolate_agent", "disable_account"}
 SEV = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 DISPATCH_TTL = timedelta(minutes=5)
+ZERO_USER = uuid.UUID(int=0)   # assembled_for of a bundle the automation assembled
 
 
 def _now() -> datetime:
@@ -112,7 +113,7 @@ def _playbook(r) -> PlaybookView:
                         validation=PlaybookValidation(**v) if v.get("checked_at") else None,
                         created_by_label=getattr(r, "created_label", None) or "",
                         approved_by=_actor(r.approved_by, r.approved_label) if r.approved_by else None, approved_at=r.approved_at,
-                        review_note=r.review_note)
+                        review_note=r.review_note, builtin=bool(getattr(r, "builtin", False)))
 
 
 def _pb(conn: Connection, playbook_id: uuid.UUID):
@@ -183,6 +184,8 @@ def create_playbook(body: PlaybookCreate, request: Request, p: Principal = Depen
     keys = [s.step_key for s in body.steps]
     if len(keys) != len(set(keys)):
         raise ApiError(422, "validation_error", "Step keys must be unique within a playbook")
+    if body.name == STANDARD_NAME:
+        raise ApiError(409, "builtin_playbook", "The NovrSOC standard playbook is maintained by the platform release")
     version = (conn.execute(text("SELECT max(version) FROM novrsoc.soar_playbooks WHERE name = :n"), {"n": body.name}).scalar() or 0) + 1
     val = validate_playbook(conn, body.steps, body.triggers, body.execution_policy)
     r = conn.execute(text("""INSERT INTO novrsoc.soar_playbooks (org_id, name, version, title, steps, triggers, created_by, status, description,
@@ -287,7 +290,8 @@ def _policy(conn: Connection) -> SoarPolicyView:
                                                           case_min_severity=r.case_min_severity, pre_authorized_actions=list(r.auto_actions),
                                                           min_confidence=r.auto_min_confidence,
                                                           max_dispatches_per_hour=r.auto_max_dispatch_per_hour,
-                                                          protected_targets=list(r.protected_targets)),
+                                                          protected_targets=list(r.protected_targets),
+                                                          managed_cases=r.managed_cases),
                           automation_since=r.automation_since)
 
 
@@ -359,13 +363,13 @@ def put_policy(body: SoarPolicyUpdate, request: Request, p: Principal = Depends(
     if outside:
         raise ApiError(422, "validation_error", "A pre-authorized action must also be in the policy's allowed actions", {"actions": outside})
     _check_protected_entries(auto.protected_targets)
-    was_on = before.automation.enabled or before.automation.case_creation
-    now_on = auto.enabled or auto.case_creation
+    was_on = before.automation.enabled or before.automation.case_creation or before.automation.managed_cases
+    now_on = auto.enabled or auto.case_creation or auto.managed_cases
     conn.execute(text("""INSERT INTO novrsoc.soar_policies (org_id, allowed_actions, allowed_agent_groups, live_enabled, approval_ttl_minutes,
                                                         updated_by, max_runs_per_hour, max_dispatch_attempts, automation_enabled,
                                                         case_creation, case_min_severity, auto_actions, auto_min_confidence,
-                                                        auto_max_dispatch_per_hour, protected_targets)
-                         VALUES (:o, :a, :g, :l, :t, :u, :mr, :md, :ae, :cc, :cs, :aa, :mc, :mx, :pt)
+                                                        auto_max_dispatch_per_hour, protected_targets, managed_cases)
+                         VALUES (:o, :a, :g, :l, :t, :u, :mr, :md, :ae, :cc, :cs, :aa, :mc, :mx, :pt, :mg)
                          ON CONFLICT (org_id) DO UPDATE SET allowed_actions = EXCLUDED.allowed_actions,
                            allowed_agent_groups = EXCLUDED.allowed_agent_groups, live_enabled = EXCLUDED.live_enabled,
                            approval_ttl_minutes = EXCLUDED.approval_ttl_minutes, updated_by = EXCLUDED.updated_by, updated_at = now(),
@@ -374,12 +378,13 @@ def put_policy(body: SoarPolicyUpdate, request: Request, p: Principal = Depends(
                            case_min_severity = EXCLUDED.case_min_severity, auto_actions = EXCLUDED.auto_actions,
                            auto_min_confidence = EXCLUDED.auto_min_confidence,
                            auto_max_dispatch_per_hour = EXCLUDED.auto_max_dispatch_per_hour,
-                           protected_targets = EXCLUDED.protected_targets"""),
+                           protected_targets = EXCLUDED.protected_targets, managed_cases = EXCLUDED.managed_cases"""),
                  {"o": p.org_id, "a": sorted(allowed), "g": body.allowed_agent_groups,
                   "l": body.live_enabled, "t": body.approval_ttl_minutes, "u": p.user_id, "mr": body.max_runs_per_hour,
                   "md": body.max_dispatch_attempts, "ae": auto.enabled, "cc": auto.case_creation, "cs": auto.case_min_severity,
-                  "aa": sorted(pre), "mc": auto.min_confidence, "mx": auto.max_dispatches_per_hour, "pt": auto.protected_targets})
-    if now_on and not was_on:
+                  "aa": sorted(pre), "mc": auto.min_confidence, "mx": auto.max_dispatches_per_hour, "pt": auto.protected_targets,
+                  "mg": auto.managed_cases})
+    if (now_on and not was_on) or (now_on and before.automation_since is None):
         # Switching automation on never reaches back: only alerts received from now on are considered.
         conn.execute(text("""UPDATE novrsoc.soar_policies SET automation_since = now(), automation_cursor_at = now(),
                              automation_cursor_id = NULL"""))
@@ -420,7 +425,7 @@ def _case_alerts(conn: Connection, case_id: uuid.UUID, trigger_alert_id: uuid.UU
     """The case's alerts, oldest first; for an automatic run the TRIGGERING alert comes first, so its evidence (source
     address, agent) is the target, never an older alert's that merely shares the case."""
     return conn.execute(text("""SELECT a.id, a.rule_id, a.rule_level, a.mitre_techniques, a.agent_id, a.agent_groups,
-                                       host(a.src_ip) AS src_ip, a.raw, a.severity
+                                       host(a.src_ip) AS src_ip, a.raw, a.severity, a.user_name
                                 FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id AND a.org_id = ca.org_id
                                 WHERE ca.case_id = :c ORDER BY (a.id = CAST(:t AS uuid)) IS TRUE DESC, a.observed_at"""),
                         {"c": case_id, "t": trigger_alert_id}).all()
@@ -436,6 +441,9 @@ def _target(action: str, params: dict, alerts: list) -> tuple[str | None, str | 
         return (a.agent_id, a.agent_id, list(a.agent_groups or [])) if a else (None, None, [])
     if action == "disable_account":
         account = str(params.get("account") or "")
+        if not account and params.get("when_applicable"):
+            a = next((x for x in alerts if getattr(x, "user_name", "") and ACCOUNT.match(x.user_name)), None)
+            return (a.user_name, a.agent_id, list(a.agent_groups or [])) if a else (None, None, [])
         a = next((x for x in alerts if account and account in json.dumps(x.raw or {})), None)
         return (account, a.agent_id, list(a.agent_groups or [])) if a else (None, None, [])
     return None, None, []
@@ -576,13 +584,7 @@ def _policy_dispatches_last_hour(conn: Connection) -> int:
 def start_run(conn: Connection, settings: Settings, actor: Actor, pb, case_id: uuid.UUID, mode: str, justification: str,
               idempotency_key: str, *, policy: SoarPolicyView, origin: str = "manual", confidence: int | None = None,
               trigger_alert_id: uuid.UUID | None = None) -> uuid.UUID:
-    """Create a run and its steps (the caller has passed run_gate). Non-consequential steps run in-process. A
-    consequential step is checked (target from the case's own evidence, allowed action, authorized agent groups, not a
-    protected target, live mode enabled) and then:
-      * automatic run + action pre-authorized + confidence >= the threshold + under the hourly automatic dispatch cap:
-        a POLICY authorization is recorded and the step is dispatched at once (no per-event approval);
-      * otherwise: a human approval is requested (someone other than the requester decides)."""
-    alerts = _case_alerts(conn, case_id, trigger_alert_id)
+    """Create a run and ALL its steps (pending), then advance it in order (advance_run). The caller has passed run_gate."""
     run_id = conn.execute(text("""INSERT INTO novrsoc.soar_runs (org_id, playbook_id, playbook_version, case_id, mode, state,
                                     idempotency_key, requested_by, requested_label, origin, confidence, trigger_alert_id)
                                   VALUES (:o, :pb, :v, :c, :m, 'pending', :k, :u, :l, :origin, :conf, :trig) RETURNING id"""),
@@ -590,89 +592,308 @@ def start_run(conn: Connection, settings: Settings, actor: Actor, pb, case_id: u
                            "u": actor.user_id, "l": actor.label, "origin": origin, "conf": confidence, "trig": trigger_alert_id}).scalar()
     _audit(actor, "SOAR_AUTOMATIC_RUN" if origin == "automatic" else "SOAR_RUN_REQUESTED", run_id,
            {"playbook": f"{pb.name}@{pb.version}", "mode": mode, "origin": origin, "confidence": confidence,
-            "trigger_alert_id": str(trigger_alert_id) if trigger_alert_id else None})
-    auto = policy.automation
-    pre_authorized = {a.value for a in auto.pre_authorized_actions}
-    approvers_to_notify = False
+            "trigger_alert_id": str(trigger_alert_id) if trigger_alert_id else None, "justification": justification[:500]})
     for pos, raw in enumerate(pb.steps):
         s = PlaybookStep(**raw)
-        action = s.action.value
-        target, agent_id, groups = _target(action, s.parameters, alerts) if action in CONSEQUENTIAL else (None, None, [])
-        sid = conn.execute(text("""INSERT INTO novrsoc.soar_steps (org_id, run_id, position, step_key, action, target, parameters, state)
-                                   VALUES (:o, :r, :pos, :k, :a, :t, CAST(:pr AS jsonb), 'pending') RETURNING id"""),
-                           {"o": actor.org_id, "r": run_id, "pos": pos, "k": s.step_key, "a": action, "t": target,
-                            "pr": json.dumps({**s.parameters, "_agent_id": agent_id, "_agent_groups": groups})}).scalar()
-        if action == "enrich_iocs":
-            n = conn.execute(text("""SELECT count(*) FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca
-                                     ON ca.alert_id = m.alert_id AND ca.org_id = m.org_id WHERE ca.case_id = :c"""),
-                             {"c": case_id}).scalar()
-            _step(conn, sid, "succeeded", f"{n} Threat Insights indicator match(es) on the case's alerts")
-            continue
-        if action == "create_task":
-            conn.execute(text("""INSERT INTO novrsoc.case_events (case_id, org_id, actor_id, actor_label, kind, body)
-                                 VALUES (:c, :o, :u, :l, 'note', :b)"""),
-                         {"c": case_id, "o": actor.org_id, "u": actor.user_id, "l": actor.label,
-                          "b": f"Task (playbook {pb.name}): {s.parameters.get('title', s.step_key)}"})
-            _step(conn, sid, "succeeded", "Task added to the case timeline")
-            continue
-        if action in ("notify_email", "notify_ciso"):
-            _step(conn, sid, "skipped_not_configured", "No notification adapter is configured; nothing was sent")
-            continue
-        guard = protected_match(action, target, agent_id, auto.protected_targets) if target else None
-        if target is None:
-            _step(conn, sid, "refused_by_policy", "The case's alerts contain no target for this action")
-        elif action not in [a.value for a in policy.allowed_actions]:
-            _step(conn, sid, "refused_by_policy", f"{action} is not in the organization's response policy")
-        elif not set(groups) & set(policy.allowed_agent_groups):
-            _step(conn, sid, "refused_by_policy", "The endpoint's NovrAgent groups are not authorized by the response policy")
-        elif guard is not None:
-            _step(conn, sid, "refused_by_policy", f"{target} is a protected target ({guard}); no response action may target it")
-        elif mode == "live" and not policy.live_enabled:
-            _step(conn, sid, "refused_by_policy", "Live mode is not enabled in the organization's response policy")
-            _audit(actor, "SOAR_LIVE_REFUSED", run_id, {"step": s.step_key})
-        else:
-            why_human = None
-            if origin != "automatic":
-                why_human = ""
-            elif action not in pre_authorized:
-                why_human = f"{action} is not pre-authorized by the automation policy"
-            elif confidence is None or confidence < auto.min_confidence:
-                why_human = f"detection confidence {confidence} is below the pre-authorization threshold {auto.min_confidence}"
-            elif _policy_dispatches_last_hour(conn) >= auto.max_dispatches_per_hour:
-                why_human = f"the automatic dispatch limit ({auto.max_dispatches_per_hour} per hour) is reached"
-            if why_human is None:
-                aid = conn.execute(text("""INSERT INTO novrsoc.soar_approvals (org_id, step_id, action, target, justification, requested_by,
-                                             requested_label, decision, decided_label, reason, decided_at, expires_at, auth_kind)
-                                           VALUES (:o, :s, :a, :t, :j, NULL, :l, 'approve', 'automation policy', :r, now(), :e, 'policy')
-                                           RETURNING id"""),
-                                   {"o": actor.org_id, "s": sid, "a": action, "t": target, "j": justification, "l": AUTOMATION_LABEL,
-                                    "r": f"Pre-authorized {action}: detection confidence {confidence} >= {auto.min_confidence}",
-                                    "e": _now() + DISPATCH_TTL}).scalar()
-                _audit(actor, "SOAR_POLICY_AUTHORIZED", run_id, {"approval_id": str(aid), "action": action, "target": target,
-                                                                 "confidence": confidence, "threshold": auto.min_confidence})
-                conn.execute(text("UPDATE novrsoc.soar_steps SET request_id = :q WHERE id = :s"), {"q": uuid.uuid4(), "s": sid})
-                step = conn.execute(text("SELECT * FROM novrsoc.soar_steps WHERE id = :s"), {"s": sid}).one()
-                run = conn.execute(text("SELECT * FROM novrsoc.soar_runs WHERE id = :r"), {"r": run_id}).one()
-                approval = conn.execute(text("SELECT * FROM novrsoc.soar_approvals WHERE id = :a"), {"a": aid}).one()
-                _dispatch(conn, settings, actor, step, run, approval)
-                continue
-            expires = _now() + timedelta(minutes=policy.approval_ttl_minutes)
-            just = justification if not why_human else f"{justification} (needs a person: {why_human})"
-            aid = conn.execute(text("""INSERT INTO novrsoc.soar_approvals (org_id, step_id, action, target, justification,
-                                         requested_by, requested_label, expires_at)
-                                       VALUES (:o, :s, :a, :t, :j, :u, :l, :e) RETURNING id"""),
-                               {"o": actor.org_id, "s": sid, "a": action, "t": target, "j": just[:2000], "u": actor.user_id,
-                                "l": actor.label, "e": expires}).scalar()
-            _step(conn, sid, "awaiting_approval", "Awaiting a human approval" + (f" ({why_human})" if why_human else " (not the requester)"))
-            _audit(actor, "SOAR_APPROVAL_REQUESTED", run_id, {"approval_id": str(aid), "action": action, "target": target})
-            approvers_to_notify = approvers_to_notify or actor.system
-    if approvers_to_notify:
-        users = [u.user_id for u in activity.users_with_roles(conn, ["soc_manager", "super_admin"])]
-        activity.notify(conn, users, "soar_approval", f"Automatic run of {pb.name} needs an approval",
-                        "A consequential step was not pre-authorized; a person must decide.", f"/app/soar/runs/{run_id}")
-    state = _settle_run(conn, run_id)
-    _audit(actor, "SOAR_RUN_STATE", run_id, {"to": state})
+        conn.execute(text("""INSERT INTO novrsoc.soar_steps (org_id, run_id, position, step_key, action, parameters, state)
+                             VALUES (:o, :r, :pos, :k, :a, CAST(:pr AS jsonb), 'pending')"""),
+                     {"o": actor.org_id, "r": run_id, "pos": pos, "k": s.step_key, "a": s.action.value, "pr": json.dumps(s.parameters)})
+    advance_run(conn, settings, run_id, justification=justification, actor=actor)
     return run_id
+
+
+def _run_actor(run) -> Actor:
+    """The run's own requester. Approvals of LATER steps keep naming the person (or the automation) that started the run,
+    so whoever approved an earlier step can still be the independent approver of the next one."""
+    return Actor(run.org_id, run.requested_by, run.requested_label or AUTOMATION_LABEL)
+
+
+def advance_run(conn: Connection, settings: Settings, run_id: uuid.UUID, *, justification: str = "",
+                actor: Actor | None = None) -> str:
+    """Execute the run's pending steps strictly IN ORDER. Stops at the first step that waits (a human approval, or a
+    dispatched step whose receipt has not arrived). Called again after an approval decision, an expiry or a re-dispatch,
+    so the run resumes exactly where it stopped. Idempotent: a step runs only while pending, under a lock on the run."""
+    run = conn.execute(text("SELECT * FROM novrsoc.soar_runs WHERE id = :r FOR UPDATE"), {"r": run_id}).one()
+    pb = conn.execute(text("SELECT name, builtin FROM novrsoc.soar_playbooks WHERE id = :i"), {"i": run.playbook_id}).one()
+    policy = _policy(conn)
+    req_actor = _run_actor(run)
+    just = justification or f"Playbook {pb.name}: {run.origin} run on case {run.case_id}"
+    notify_approvers = False
+    for step in conn.execute(text("SELECT * FROM novrsoc.soar_steps WHERE run_id = :r ORDER BY position"), {"r": run_id}).all():
+        if step.state in ("awaiting_approval", "dispatched"):
+            break
+        if step.state != "pending":
+            continue
+        waits = _execute_step(conn, settings, req_actor, actor or req_actor, run, step, policy, builtin=pb.builtin, justification=just)
+        if waits:
+            notify_approvers = conn.execute(text("SELECT state FROM novrsoc.soar_steps WHERE id = :s"),
+                                            {"s": step.id}).scalar() == "awaiting_approval"
+            break
+    if notify_approvers and (actor or req_actor).system:
+        _notify_approvers(conn, settings, run, pb.name)
+    state = _settle_run(conn, run_id)
+    _audit(actor or req_actor, "SOAR_RUN_STATE", run_id, {"to": state})
+    return state
+
+
+def _notify_approvers(conn: Connection, settings: Settings, run, playbook: str) -> None:
+    from app.notify import email as mail
+    users = [u for u in activity.users_with_roles(conn, ["soc_manager", "super_admin"]) if u.user_id != run.requested_by]
+    title = f"Approval needed: {playbook}"
+    body = "A consequential response step is waiting for an independent person's decision."
+    activity.notify(conn, [u.user_id for u in users], "soar_approval", title, body, f"/app/soar/runs/{run.id}")
+    mail.send_operational(settings, [str(u.email) for u in users], title, body, link=f"/app/soar/runs/{run.id}")
+
+
+def _case_row(conn: Connection, case_id: uuid.UUID):
+    return conn.execute(text("SELECT * FROM novrsoc.cases WHERE id = :c"), {"c": case_id}).one()
+
+
+def _gather_evidence(conn: Connection, actor: Actor, run) -> str:
+    """Collect the case's evidence: linked alerts (rules, endpoints, sources, accounts, MITRE), canonical assets and their
+    open vulnerability findings, and Threat Insights matches. Stored on the case timeline as an evidence event."""
+    from app import correlation
+    alerts = conn.execute(text("""SELECT a.rule_id, a.rule_description, a.agent_id, a.agent_name, host(a.src_ip) AS src_ip, a.user_name,
+                                         a.mitre_techniques, a.severity, a.observed_at
+                                  FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id AND a.org_id = ca.org_id
+                                  WHERE ca.case_id = :c ORDER BY a.observed_at"""), {"c": run.case_id}).all()
+    assets, _, _ = correlation.case_assets(conn, run.case_id)
+    findings = correlation.open_findings(conn, [a.id for a in assets]) if assets else {}
+    open_findings = sum(total for _, total in findings.values())
+    ti = conn.execute(text("""SELECT count(*) FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca ON ca.alert_id = m.alert_id
+                              AND ca.org_id = m.org_id WHERE ca.case_id = :c AND m.verdict <> 'false_positive'"""),
+                      {"c": run.case_id}).scalar()
+    summary = {
+        "alerts": len(alerts),
+        "first_seen": alerts[0].observed_at.isoformat() if alerts else None,
+        "last_seen": alerts[-1].observed_at.isoformat() if alerts else None,
+        "rules": sorted({f"{a.rule_id} {a.rule_description[:80]}" for a in alerts})[:20],
+        "endpoints": sorted({a.agent_name or a.agent_id for a in alerts if a.agent_id})[:20],
+        "source_ips": sorted({a.src_ip for a in alerts if a.src_ip})[:20],
+        "accounts": sorted({a.user_name for a in alerts if a.user_name})[:20],
+        "mitre": sorted({t for a in alerts for t in (a.mitre_techniques or [])})[:20],
+        "assets": [str(a.id) for a in assets][:20],
+        "open_findings": open_findings,
+        "ti_matches": ti,
+    }
+    line = (f"Evidence: {len(alerts)} alert(s), {len(summary['endpoints'])} endpoint(s), {len(summary['source_ips'])} source "
+            f"address(es), {len(summary['accounts'])} account(s), {len(assets)} asset(s) with {open_findings} open finding(s), "
+            f"{ti} Threat Insights match(es).")
+    conn.execute(text("""INSERT INTO novrsoc.case_events (case_id, org_id, actor_id, actor_label, kind, body, details)
+                         VALUES (:c, :o, :u, :l, 'evidence', :b, CAST(:d AS jsonb))"""),
+                 {"c": run.case_id, "o": run.org_id, "u": actor.user_id, "l": actor.label, "b": line, "d": json.dumps(summary)})
+    return line
+
+
+def _enrich(conn: Connection, run) -> str:
+    """Threat Insights enrichment: matches recorded on the case's alerts, plus indicators whose value is one of the
+    case's source addresses or accounts. A value without a match is NOT evidence of safety."""
+    matches = conn.execute(text("""SELECT count(*) FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca
+                                   ON ca.alert_id = m.alert_id AND ca.org_id = m.org_id WHERE ca.case_id = :c"""),
+                           {"c": run.case_id}).scalar()
+    values = [r[0] for r in conn.execute(text("""SELECT DISTINCT v FROM (
+                 SELECT host(a.src_ip) AS v FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id AND a.org_id = ca.org_id
+                 WHERE ca.case_id = :c AND a.src_ip IS NOT NULL
+                 UNION SELECT a.user_name FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id AND a.org_id = ca.org_id
+                 WHERE ca.case_id = :c AND a.user_name <> '') x"""), {"c": run.case_id})]
+    known = conn.execute(text("""SELECT count(DISTINCT value) FROM novrsoc.ti_indicators WHERE value = ANY(:v)
+                                 AND (valid_until IS NULL OR valid_until > now())"""), {"v": values}).scalar() if values else 0
+    return (f"{matches} Threat Insights match(es) on the case's alerts; {known} of {len(values)} source value(s) are known "
+            "indicators (no match is not proof of safety)")
+
+
+def _request_analysis(conn: Connection, settings: Settings, actor: Actor, run, step) -> tuple[str, str]:
+    from app.modules.nhai import queue_system_job
+    from app.nhai.evidence import case_bundle
+    if settings.nhai_backend == "unconfigured":
+        return "skipped_not_configured", "NHAAI inference is not configured for this installation; no analysis was requested"
+    case = _case_row(conn, run.case_id)
+    minimum = str((step.parameters or {}).get("min_severity") or "medium")
+    if SEV.get(case.severity, 0) < SEV.get(minimum, 2):
+        return "skipped_not_applicable", f"NHAAI analysis is requested for {minimum} or more severe cases (this case is {case.severity})"
+    bundle = case_bundle(conn, run.org_id, actor.user_id or ZERO_USER, run.case_id, max_chars=settings.nhai_max_prompt_chars,
+                         include_findings=True)
+    job, created = queue_system_job(conn, settings, actor, bundle)
+    return "succeeded", (f"NHAAI case analysis queued (job {job.id})" if created
+                         else f"An NHAAI case analysis is already queued or running (job {job.id})")
+
+
+def _notify_step(conn: Connection, settings: Settings, run) -> tuple[str, str]:
+    from app.notify import email as mail
+    case = _case_row(conn, run.case_id)
+    users = activity.users_with_roles(conn, ["soc_manager", "analyst", "super_admin"])
+    title = f"Case #{case.number} ({case.severity}): {case.title}"[:200]
+    body = "NovrSOAR opened or updated this case. Review the evidence and any pending approval."
+    n = activity.notify(conn, [u.user_id for u in users], "soar_case", title, body, f"/app/cases/{case.id}")
+    sent = mail.send_operational(settings, [str(u.email) for u in users], title, body, link=f"/app/cases/{case.id}")
+    return "succeeded", f"In-app notification to {n} analyst(s); email: {sent}"
+
+
+def _verify(conn: Connection, actor: Actor, run, step) -> tuple[str, str]:
+    """Verify every earlier step's outcome (a receipt for every executed or dry-run action) and record the report."""
+    rows = conn.execute(text("""SELECT step_key, action, state, message, target, receipt FROM novrsoc.soar_steps
+                                WHERE run_id = :r AND position < :p ORDER BY position"""), {"r": run.id, "p": step.position}).all()
+    report, problems = [], []
+    for r in rows:
+        ok = r.state in ("succeeded", "dry_run", "skipped_not_configured", "skipped_not_applicable", "rejected", "refused_by_policy",
+                         "expired")
+        if r.action in CONSEQUENTIAL and r.state in ("succeeded", "dry_run") and not r.receipt:
+            ok = False
+        if not ok:
+            problems.append(r.step_key)
+        report.append({"step": r.step_key, "action": r.action, "state": r.state, "target": r.target, "message": (r.message or "")[:300],
+                       "receipt_status": (r.receipt or {}).get("status")})
+    counts: dict[str, int] = {}
+    for r in report:
+        counts[r["state"]] = counts.get(r["state"], 0) + 1
+    line = "; ".join(f"{k} {v}" for k, v in sorted(counts.items()))
+    body = f"NovrSOAR execution report ({run.mode}): {line}." + (f" Needs attention: {', '.join(problems)}." if problems else "")
+    conn.execute(text("""INSERT INTO novrsoc.case_events (case_id, org_id, actor_id, actor_label, kind, body, details)
+                         VALUES (:c, :o, :u, :l, 'soar_report', :b, CAST(:d AS jsonb))"""),
+                 {"c": run.case_id, "o": run.org_id, "u": actor.user_id, "l": actor.label, "b": body[:4000],
+                  "d": json.dumps({"run_id": str(run.id), "mode": run.mode, "steps": report})})
+    return ("failed" if problems else "succeeded"), body[:500]
+
+
+def _execute_step(conn: Connection, settings: Settings, req_actor: Actor, actor: Actor, run, step, policy: SoarPolicyView, *,
+                  builtin: bool, justification: str) -> bool:
+    """Execute ONE pending step. Returns True when the run must wait at this step (an approval, or a missing receipt)."""
+    action = step.action
+    params = step.parameters or {}
+    if action == "gather_evidence":
+        _step(conn, step.id, "succeeded", _gather_evidence(conn, actor, run))
+        return False
+    if action == "enrich_iocs":
+        _step(conn, step.id, "succeeded", _enrich(conn, run))
+        return False
+    if action == "request_analysis":
+        state, msg = _request_analysis(conn, settings, req_actor, run, step)
+        _step(conn, step.id, state, msg)
+        return False
+    if action == "create_task":
+        conn.execute(text("""INSERT INTO novrsoc.case_events (case_id, org_id, actor_id, actor_label, kind, body)
+                             VALUES (:c, :o, :u, :l, 'note', :b)"""),
+                     {"c": run.case_id, "o": run.org_id, "u": actor.user_id, "l": actor.label,
+                      "b": f"Task: {params.get('title', step.step_key)}"})
+        _step(conn, step.id, "succeeded", "Task added to the case timeline")
+        return False
+    if action in ("notify_email", "notify_ciso"):
+        state, msg = _notify_step(conn, settings, run)
+        _step(conn, step.id, state, msg)
+        return False
+    if action == "verify":
+        state, msg = _verify(conn, actor, run, step)
+        _step(conn, step.id, state, msg)
+        return False
+    if action not in CONSEQUENTIAL:
+        _step(conn, step.id, "failed", f"Unknown action {action}")
+        return False
+    # ---- consequential: target from the case's own evidence, every guard, then an approval (or a pre-authorization)
+    alerts = _case_alerts(conn, run.case_id, run.trigger_alert_id)
+    target, agent_id, groups = _target(action, params, alerts)
+    conn.execute(text("UPDATE novrsoc.soar_steps SET target = :t, parameters = parameters || CAST(:x AS jsonb) WHERE id = :s"),
+                 {"t": target, "x": json.dumps({"_agent_id": agent_id, "_agent_groups": groups}), "s": step.id})
+    allowed = [a.value for a in policy.allowed_actions]
+    if params.get("when_applicable") and (target is None or action not in allowed):
+        why = "the case's evidence names no target" if target is None else f"{action} is not in the organization's response policy"
+        _step(conn, step.id, "skipped_not_applicable", f"Not proposed: {why}")
+        return False
+    guard = protected_match(action, target, agent_id, policy.automation.protected_targets) if target else None
+    if policy.emergency_stop:
+        _step(conn, step.id, "refused_by_policy", f"The SOAR emergency stop is on: {policy.emergency_reason}")
+    elif target is None:
+        _step(conn, step.id, "refused_by_policy", "The case's alerts contain no target for this action")
+    elif action not in allowed:
+        _step(conn, step.id, "refused_by_policy", f"{action} is not in the organization's response policy")
+    elif not set(groups) & set(policy.allowed_agent_groups):
+        _step(conn, step.id, "refused_by_policy", "The endpoint's NovrAgent groups are not authorized by the response policy")
+    elif guard is not None:
+        _step(conn, step.id, "refused_by_policy", f"{target} is a protected target ({guard}); no response action may target it")
+    elif run.mode == "live" and not policy.live_enabled:
+        _step(conn, step.id, "refused_by_policy", "Live mode is not enabled in the organization's response policy")
+        _audit(actor, "SOAR_LIVE_REFUSED", run.id, {"step": step.step_key})
+    else:
+        auto = policy.automation
+        why_human = None
+        if run.origin != "automatic":
+            why_human = ""
+        elif builtin:
+            why_human = "the NovrSOC standard playbook never pre-authorizes a consequential action"
+        elif action not in {a.value for a in auto.pre_authorized_actions}:
+            why_human = f"{action} is not pre-authorized by the automation policy"
+        elif run.confidence is None or run.confidence < auto.min_confidence:
+            why_human = f"detection confidence {run.confidence} is below the pre-authorization threshold {auto.min_confidence}"
+        elif _policy_dispatches_last_hour(conn) >= auto.max_dispatches_per_hour:
+            why_human = f"the automatic dispatch limit ({auto.max_dispatches_per_hour} per hour) is reached"
+        just = (justification if not why_human else f"{justification} (needs a person: {why_human})")[:2000].ljust(10, ".")
+        if why_human is None:
+            aid = conn.execute(text("""INSERT INTO novrsoc.soar_approvals (org_id, step_id, action, target, justification, requested_by,
+                                         requested_label, decision, decided_label, reason, decided_at, expires_at, auth_kind)
+                                       VALUES (:o, :s, :a, :t, :j, NULL, :l, 'approve', 'automation policy', :r, now(), :e, 'policy')
+                                       RETURNING id"""),
+                               {"o": run.org_id, "s": step.id, "a": action, "t": target, "j": just, "l": AUTOMATION_LABEL,
+                                "r": f"Pre-authorized {action}: detection confidence {run.confidence} >= {auto.min_confidence}",
+                                "e": _now() + DISPATCH_TTL}).scalar()
+            _audit(actor, "SOAR_POLICY_AUTHORIZED", run.id, {"approval_id": str(aid), "action": action, "target": target,
+                                                             "confidence": run.confidence, "threshold": auto.min_confidence})
+            conn.execute(text("UPDATE novrsoc.soar_steps SET request_id = :q WHERE id = :s"), {"q": uuid.uuid4(), "s": step.id})
+            fresh = conn.execute(text("SELECT * FROM novrsoc.soar_steps WHERE id = :s"), {"s": step.id}).one()
+            approval = conn.execute(text("SELECT * FROM novrsoc.soar_approvals WHERE id = :a"), {"a": aid}).one()
+            _dispatch(conn, settings, actor, fresh, run, approval)
+            return conn.execute(text("SELECT state FROM novrsoc.soar_steps WHERE id = :s"), {"s": step.id}).scalar() == "dispatched"
+        aid = conn.execute(text("""INSERT INTO novrsoc.soar_approvals (org_id, step_id, action, target, justification,
+                                     requested_by, requested_label, expires_at)
+                                   VALUES (:o, :s, :a, :t, :j, :u, :l, :e) RETURNING id"""),
+                           {"o": run.org_id, "s": step.id, "a": action, "t": target, "j": just, "u": req_actor.user_id,
+                            "l": req_actor.label if req_actor.user_id else AUTOMATION_LABEL,
+                            "e": _now() + timedelta(minutes=policy.approval_ttl_minutes)}).scalar()
+        _step(conn, step.id, "awaiting_approval", "Awaiting a human approval" + (f" ({why_human})" if why_human else " (not the requester)"))
+        _audit(actor, "SOAR_APPROVAL_REQUESTED", run.id, {"approval_id": str(aid), "action": action, "target": target})
+        return True
+    return False
+
+
+# ---------------------------------------------------------------- the built-in NovrSOC standard playbook
+STANDARD_NAME = "novrsoc-standard"
+STANDARD_VERSION_TITLE = "NovrSOC standard incident workflow"
+STANDARD_STEPS = [
+    {"step_key": "evidence", "action": "gather_evidence"},
+    {"step_key": "enrich", "action": "enrich_iocs"},
+    {"step_key": "analysis", "action": "request_analysis", "parameters": {"min_severity": "medium"}},
+    {"step_key": "triage_task", "action": "create_task",
+     "parameters": {"title": "Review the evidence, the NHAAI draft and any pending response approval"}},
+    {"step_key": "notify", "action": "notify_email"},
+    {"step_key": "contain_source", "action": "block_ip", "parameters": {"when_applicable": True}},
+    {"step_key": "disable_account", "action": "disable_account", "parameters": {"when_applicable": True}},
+    {"step_key": "verify", "action": "verify"},
+]
+STANDARD_DESCRIPTION = ("Runs once when a case qualifies (created, reopened or escalated by the verified rule catalogue): gathers the "
+                        "case evidence, enriches it from Threat Insights, requests an NHAAI case analysis for medium or more severe "
+                        "cases, adds an analyst task, notifies the SOC, proposes response actions the organization's policy allows "
+                        "(each waits for an independent person's approval; never pre-authorized), then verifies every step and "
+                        "records the execution report. Dry run only.")
+STANDARD_POLICY = {"modes": ["dry_run"], "min_case_severity": "low", "max_runs_per_day": 500, "automatic": False}
+
+
+def ensure_standard_playbook(conn: Connection, org_id: uuid.UUID):
+    """The approved built-in version for this organization (installed once per release, in its own RLS context)."""
+    steps = [PlaybookStep(**{"parameters": {}, **s}).model_dump(mode="json") for s in STANDARD_STEPS]
+    current = conn.execute(text("""SELECT * FROM novrsoc.soar_playbooks WHERE name = :n AND builtin AND status = 'approved'
+                                   ORDER BY version DESC LIMIT 1"""), {"n": STANDARD_NAME}).first()
+    if current is not None and current.steps == steps and (current.execution_policy or {}) == STANDARD_POLICY:
+        return current
+    version = (conn.execute(text("SELECT max(version) FROM novrsoc.soar_playbooks WHERE name = :n"), {"n": STANDARD_NAME}).scalar() or 0) + 1
+    conn.execute(text("""UPDATE novrsoc.soar_playbooks SET status = 'retired', retired_at = now()
+                         WHERE name = :n AND status = 'approved'"""), {"n": STANDARD_NAME})
+    val = {"valid": True, "errors": [], "warnings": ["Built-in: consequential steps always wait for an independent person."],
+           "checked_at": _now().isoformat()}
+    return conn.execute(text("""INSERT INTO novrsoc.soar_playbooks (org_id, name, version, title, steps, triggers, created_by, status, description,
+                                  execution_policy, validation, builtin, approved_label, approved_at, review_note)
+                                VALUES (:o, :n, :v, :t, CAST(:s AS jsonb), '{}'::jsonb, NULL, 'approved', :d, CAST(:ep AS jsonb),
+                                        CAST(:val AS jsonb), true, 'NovrSOC platform release', now(), 'Built-in standard workflow')
+                                RETURNING *"""),
+                        {"o": org_id, "n": STANDARD_NAME, "v": version, "t": STANDARD_VERSION_TITLE, "s": json.dumps(steps),
+                         "d": STANDARD_DESCRIPTION, "ep": json.dumps(STANDARD_POLICY), "val": json.dumps(val)}).one()
 
 
 @router.get("/runs", response_model=RunList, summary="Runs of the organization (newest first)")
@@ -775,7 +996,7 @@ def decide(approval_id: uuid.UUID, body: ApprovalDecisionRequest, request: Reque
     if a.expires_at <= _now():
         # Returned, not raised: the expiry must be committed with the run's new state.
         _step(conn, step.id, "expired", "The approval expired before a decision")
-        _settle_run(conn, run.id)
+        advance_run(conn, settings, run.id, actor=actor)
         return JSONResponse({"error": {"code": "conflict", "message": "This approval has expired",
                                        "request_id": request.state.request_id}}, status_code=409)
     conn.execute(text("""UPDATE novrsoc.soar_approvals SET decision = :d, decided_by = :u, decided_label = :l, reason = :r,
@@ -788,7 +1009,7 @@ def decide(approval_id: uuid.UUID, body: ApprovalDecisionRequest, request: Reque
         step = conn.execute(text("SELECT * FROM novrsoc.soar_steps WHERE id = :s"), {"s": step.id}).one()
         approval = conn.execute(text("SELECT * FROM novrsoc.soar_approvals WHERE id = :id"), {"id": a.id}).one()
         _dispatch(conn, settings, actor, step, run, approval)
-    _audit(actor, "SOAR_RUN_STATE", run.id, {"to": _settle_run(conn, run.id)})
+    advance_run(conn, settings, run.id, actor=actor)   # resume the later steps in order
     return _run_view(conn, run.id)
 
 
@@ -805,8 +1026,9 @@ def redispatch(step_id: uuid.UUID, request: Request, p: Principal = Depends(requ
         raise ApiError(409, "emergency_stop", f"The SOAR emergency stop is on: {stop.emergency_reason}")
     run = conn.execute(text("SELECT * FROM novrsoc.soar_runs WHERE id = :r"), {"r": step.run_id}).one()
     approval = conn.execute(text("SELECT * FROM novrsoc.soar_approvals WHERE step_id = :s"), {"s": step.id}).one()
-    _dispatch(conn, settings, actor_of(p, request), step, run, approval)
-    _settle_run(conn, run.id)
+    actor = actor_of(p, request)
+    _dispatch(conn, settings, actor, step, run, approval)
+    advance_run(conn, settings, run.id, actor=actor)
     return _run_view(conn, run.id)
 
 

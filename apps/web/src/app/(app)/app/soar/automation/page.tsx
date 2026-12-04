@@ -25,7 +25,7 @@ export default function AutomationPage() {
             <PageHeader title="Automation" icon={Bot}
                 description="Decisions NovrSOAR took by itself for new alerts. Consequential steps run only under the pre-authorization policy; the rest wait for a person." />
             <Loaded title="Automation decisions" data={ev.data} error={ev.error} reload={ev.reload} testid="soar-automation-events"
-                hint={ev.data ? `Automatic playbooks ${ev.data.enabled ? 'on' : 'off'} · automatic cases ${ev.data.case_creation ? 'on' : 'off'}`
+                hint={ev.data ? `Automatic playbooks ${ev.data.enabled ? 'on' : 'off'} · managed cases from the verified rule catalogue`
                     + (ev.data.since ? ` · since ${fmt(ev.data.since)}` : '') : undefined}>
                 {(d) => (
                     <DataTable rows={d.items} rowKey={(e) => e.id} empty="No automation decision yet. Switch automation on in the response policy."

@@ -71,7 +71,7 @@ export default function SoarOperationsPage() {
                         <Card className="lg:col-span-2">
                             <SectionTitle title="Live timeline" hint="Engine, approvals, policy and playbooks; AI analysis is labelled and never executes" />
                             <ol className="mt-3 divide-y divide-border max-h-[32rem] overflow-y-auto" data-testid="soar-timeline">
-                                {o.timeline.length === 0 && <li><EmptyState compact title="No activity yet" body="Runs start from a case; AI analyses appear as NHAI jobs finish." /></li>}
+                                {o.timeline.length === 0 && <li><EmptyState compact title="No activity yet" body="Runs start from a case; AI analyses appear as NHAAI jobs finish." /></li>}
                                 {o.timeline.map((t, i) => (
                                     <li key={`${t.at}-${i}`} className="py-2 flex items-start gap-3 text-xs" data-category={t.category}>
                                         <span className="w-28 shrink-0 text-foreground-muted tabular-nums">{new Date(t.at).toLocaleTimeString('en-GB')}<span className="block">{new Date(t.at).toLocaleDateString('en-GB')}</span></span>

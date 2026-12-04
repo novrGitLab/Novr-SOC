@@ -139,11 +139,11 @@ try {
     step('dashboard labels the NovrSIEM data as local fixture data (never live telemetry)', banner === 'local_fixture', String(banner));
     const ready = await waitFor(A.tab, `(() => { const r = document.querySelector('[data-testid=readiness]'); if (!r) return null;
         return [...r.querySelectorAll('[data-connector]')].map((li) => li.dataset.connector + '=' + li.dataset.state).join(','); })()`);
-    // The orchestrator runs NHAI with the labelled test adapter, which the API reports as local_fixture (never connected).
+    // The orchestrator runs NHAAI with the labelled test adapter, which the API reports as local_fixture (never connected).
     step('readiness lists connector states from the API and claims no live connection', !!ready && !/=connected/.test(ready) && /ollama=local_fixture/.test(ready), String(ready));
     const mods = await waitFor(A.tab, `(() => { const m = document.querySelector('[data-testid=modules]'); if (!m) return null;
         return Object.fromEntries([...m.querySelectorAll('[data-module]')].map((li) => [li.dataset.module, li.dataset.state])); })()`);
-    step('module states from the API: built modules live; NHAI (no inference backend) not available',
+    step('module states from the API: built modules live; NHAAI (no inference backend) not available',
         !!mods && mods.alerts === 'live' && mods.endpoints === 'live' && mods.reports === 'live' && mods.vms === 'live' && mods.soar === 'live'
         && mods.email_security === 'live' && mods.brand_protection === 'live' && mods.nhai === 'not_available' && mods.collectors === 'live'
         && mods.assets === 'live' && mods.chat === 'live', JSON.stringify(mods));
@@ -334,11 +334,11 @@ try {
         await go(N.tab, `/app/alerts/${brute.id}`);
         nhai = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-result]')?.textContent || null`, 8000);
     }
-    step('NHAI explanation is produced asynchronously by the worker, branded NHAI and labelled as the test adapter', !!nhai && /NHAI Local Intelligence/.test(nhai) && /Test adapter \(not a language model\)/.test(nhai) && !/test-adapter/.test(nhai), (nhai ?? '').slice(0, 120));
+    step('NHAAI explanation is produced asynchronously by the worker, branded NHAAI and labelled as the test adapter', !!nhai && /NHAAI Local Intelligence/.test(nhai) && /Test adapter \(not a language model\)/.test(nhai) && !/test-adapter/.test(nhai), (nhai ?? '').slice(0, 120));
     await N.tab.screenshot(join(OUT, 'pilot-alert-nhai.png'));
     await go(N.tab, '/app/nhai');
     const readiness = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-readiness]')?.dataset.state || null`);
-    step('NHAI analysis page shows readiness read from records (backend, worker heartbeat, queue)', !!readiness, String(readiness));
+    step('NHAAI analysis page shows readiness read from records (backend, worker heartbeat, queue)', !!readiness, String(readiness));
     await click(N.tab, '[data-testid=nhai-analyse-org]');
     let latest = null;
     for (let i = 0; i < 6 && !/succeeded/.test(latest ?? ''); i++) {   // the page polls while a job waits or runs

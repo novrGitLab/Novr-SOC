@@ -8,7 +8,7 @@ NOVRSOC_WAZUH_MODE:
                  against the real service succeeded within the last HEALTH_TTL seconds; otherwise `unavailable`
                  (unreachable, timeout, TLS failure), `error` (credentials refused, unexpected answer) or
                  `unconfigured` (missing settings, named).
-Ollama: no inference connector is mounted in the API process; NHAI inference runs in the NHAI worker
+Ollama: no inference connector is mounted in the API process; NHAAI inference runs in the NHAAI worker
 (app/nhai/worker.py), whose backend is reported by nhai_state().
 """
 from __future__ import annotations
@@ -106,9 +106,9 @@ def wazuh_states(settings: Settings) -> list[ConnectorState]:
 
 
 def ollama_state() -> ConnectorState:
-    """The API process never calls Ollama. Inference state is reported per NHAI job and by the NHAI worker."""
+    """The API process never calls Ollama. Inference state is reported per NHAAI job and by the NHAAI worker."""
     return ConnectorState(connector="ollama", state="unconfigured",
-                          detail="NHAI analyses run through the NHAI interface, outside the API; see NHAI status.")
+                          detail="NHAAI analyses run through the NHAAI interface, outside the API; see NHAAI status.")
 
 
 # ---------------------------------------------------------------- server-controlled agent enrollment (write-capable)

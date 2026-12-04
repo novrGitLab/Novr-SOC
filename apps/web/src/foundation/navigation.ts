@@ -61,12 +61,12 @@ export const FOUNDATION_NAV: NavSection[] = [
         ],
     },
     {
-        title: 'NHAI threat intelligence',
+        title: 'NHAAI threat intelligence',
         items: [
             live('insights', 'Threat Insights', 'insights', '/app/insights', 'intel:read'),
             live('actors', 'Threat actors', 'actors', '/app/insights/actors', 'intel:read'),
             live('cves', 'CVE intelligence', 'cves', '/app/insights/cves', 'intel:read'),
-            live('nhai', 'NHAI analysis', 'nhai', '/app/nhai', 'nhai:analyze'),
+            live('nhai', 'NHAAI analysis', 'nhai', '/app/nhai', 'nhai:analyze'),
         ],
     },
     {
@@ -79,7 +79,8 @@ export const FOUNDATION_NAV: NavSection[] = [
     },
     {
         title: 'Assets',
-        items: [live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read')],
+        items: [live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read'),
+            live('integrations', 'Integrations', 'collectors', '/app/integrations', 'org:read')],
     },
     {
         title: 'Assistant and continuity',

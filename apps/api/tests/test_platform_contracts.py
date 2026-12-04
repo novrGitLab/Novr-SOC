@@ -28,7 +28,10 @@ from tests.helpers.rls import assert_tenant_isolation
 PUBLIC_ROUTES = {("POST", "/api/v1/auth/login"), ("GET", "/api/v1/portal"), ("GET", "/api/v1/portal/logo"),
                  ("POST", "/api/v1/invitations/preview"), ("POST", "/api/v1/invitations/accept"), ("GET", "/api/v1/install/{script}"),
                  ("POST", "/api/v1/install/enroll")}
-GLOBAL_TABLES_WITHOUT_RLS = {"roles", "permissions", "role_permissions", "alembic_version"}
+GLOBAL_TABLES_WITHOUT_RLS = {"roles", "permissions", "role_permissions", "alembic_version",
+                             # migration 0025 (reviewed): the platform's verified rule catalogue (no tenant data) and the
+                             # owner-only log of the membership migration
+                             "alert_rule_policies", "membership_migration_log"}
 MIGRATIONS = Path(__file__).resolve().parents[3] / "packages" / "db" / "migrations" / "versions"
 
 

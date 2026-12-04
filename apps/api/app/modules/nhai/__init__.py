@@ -1,7 +1,7 @@
-"""Novr Human-Assisted Intelligence (NHAI) API (Phase 5, workstream F).
+"""Novr Human-Assisted Intelligence (NHAAI) API (Phase 5, workstream F).
 
 The API never calls the model. It assembles the context bundle (server-side, the active organization only,
-redacted, bounded), queues an asynchronous job, and serves jobs, draft results and human reviews. The NHAI worker
+redacted, bounded), queues an asynchronous job, and serves jobs, draft results and human reviews. The NHAAI worker
 (app/nhai/worker.py) runs inference and deterministic validation. A result is a DRAFT until a human with
 nhai:review accepts or rejects it; nothing is ever executed from a result.
 
@@ -52,7 +52,8 @@ def _job(r) -> NhaiJob:
                                  decision=r.review_decision, note=r.review_note, reviewed_at=r.reviewed_at)
             result = result.model_copy(update={"review": review, "status": "rejected" if r.review_decision == "reject" else "accepted"})
     return NhaiJob(id=r.id, task=r.task, subject=ResourceRef(type=r.subject_type, id=r.subject_id), status=r.status,
-                   requested_by=ActorRef(type="user", id=r.requested_by, label=r.requested_label), queued_at=r.queued_at,
+                   requested_by=ActorRef(type="user" if r.requested_by else "system", id=r.requested_by, label=r.requested_label),
+                   queued_at=r.queued_at,
                    started_at=r.started_at, finished_at=r.finished_at, deadline_at=r.deadline_at, attempts=r.attempts,
                    error_code=r.error_code, result=result)
 
@@ -60,7 +61,7 @@ def _job(r) -> NhaiJob:
 def _get(conn: Connection, job_id: uuid.UUID):
     r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE id = :id"), {"id": job_id}).first()
     if r is None:
-        raise not_found("NHAI job not found")
+        raise not_found("NHAAI job not found")
     return r
 
 
@@ -69,7 +70,7 @@ MODULE_OF = {"alert": "soc", "vms_finding": "vms", "asset": "assets", "chat_mess
 
 
 def queue_job(conn: Connection, p: Principal, settings: Settings, request: Request, bundle: ContextBundle):
-    """Queue one NHAI job for the bundle's subject (an identical queued/running job is returned instead).
+    """Queue one NHAAI job for the bundle's subject (an identical queued/running job is returned instead).
     Returns (job row, created)."""
     task, stype, sid = bundle.task.value, bundle.subject.type, bundle.subject.id
     existing = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE task = :t AND subject_type = :st
@@ -84,7 +85,7 @@ def queue_job(conn: Connection, p: Principal, settings: Settings, request: Reque
                       "b": bundle.model_dump_json()}).one()
     activity.ai(conn, "analysis_requested", MODULE_OF.get(stype, "nhai"), task=task, subject_type=stype, subject_id=sid,
                 actor_id=p.user_id, actor_label=p.email, outcome="pending", nhai_job_id=r.id,
-                summary=f"NHAI {task.replace('_', ' ')} requested ({len(bundle.evidence)} evidence items)",
+                summary=f"NHAAI {task.replace('_', ' ')} requested ({len(bundle.evidence)} evidence items)",
                 details={"evidence_items": len(bundle.evidence)})
     audit.record("NHAI_JOB_QUEUED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="nhai_job",
                  resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request),
@@ -92,9 +93,36 @@ def queue_job(conn: Connection, p: Principal, settings: Settings, request: Reque
     return r, True
 
 
+def queue_system_job(conn: Connection, settings: Settings, actor, bundle: ContextBundle):
+    """Queue one NHAAI job on behalf of a SOAR run (case analysis inside the standard workflow, never per alert). The
+    requester is the run's person, or the automation (requested_by NULL, label 'NovrSOAR automation'; migration 0025).
+    An identical queued/running job is returned instead. Returns (job row, created)."""
+    task, stype, sid = bundle.task.value, bundle.subject.type, bundle.subject.id
+    existing = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE task = :t AND subject_type = :st
+                                     AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()
+    if existing is not None:
+        return existing, False
+    deadline = datetime.now(timezone.utc) + timedelta(seconds=settings.nhai_job_deadline_seconds)
+    label = actor.label if actor.user_id else "NovrSOAR automation"
+    r = conn.execute(text(f"""INSERT INTO novrsoc.nhai_jobs (org_id, task, subject_type, subject_id, requested_by, requested_label,
+                                                              deadline_at, bundle)
+                              VALUES (:o, :t, :st, :s, :u, :l, :d, CAST(:b AS jsonb)) RETURNING {_COLS}"""),
+                     {"o": actor.org_id, "t": task, "st": stype, "s": sid, "u": actor.user_id, "l": label, "d": deadline,
+                      "b": bundle.model_dump_json()}).one()
+    activity.ai(conn, "analysis_requested", MODULE_OF.get(stype, "nhai"), task=task, subject_type=stype, subject_id=sid,
+                actor_type="user" if actor.user_id else "system", actor_id=actor.user_id, actor_label=label, outcome="pending",
+                nhai_job_id=r.id, summary=f"NHAAI {task.replace('_', ' ')} requested by the SOAR workflow "
+                                          f"({len(bundle.evidence)} evidence items)",
+                details={"evidence_items": len(bundle.evidence), "origin": "soar"})
+    audit.record("NHAI_JOB_QUEUED", "success", org_id=actor.org_id, actor_type="user" if actor.user_id else "system",
+                 actor_id=actor.user_id, actor_label=label, resource_type="nhai_job", resource_id=str(r.id),
+                 details={"task": task, "subject": sid, "evidence_items": len(bundle.evidence), "origin": "soar"})
+    return r, True
+
+
 def _require_backend(settings: Settings) -> None:
     if settings.nhai_backend == "unconfigured":
-        raise ApiError(503, "integration_unconfigured", "NHAI inference is not configured for this installation")
+        raise ApiError(503, "integration_unconfigured", "NHAAI inference is not configured for this installation")
 
 
 def _answer(row, created: bool):
@@ -151,7 +179,7 @@ def jobs_for_subject(conn: Connection, subject_type: str, subject_id: str, limit
     return [_job(r) for r in rows]
 
 
-@router.get("/jobs", response_model=NhaiJobList, summary="NHAI jobs of the active organization (newest first)")
+@router.get("/jobs", response_model=NhaiJobList, summary="NHAAI jobs of the active organization (newest first)")
 def list_jobs(subject_id: str | None = Query(None, max_length=200), limit: int = Query(50, ge=1, le=200),
               p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection)) -> NhaiJobList:
     rows = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE (CAST(:s AS text) IS NULL OR subject_id = :s)
@@ -159,7 +187,7 @@ def list_jobs(subject_id: str | None = Query(None, max_length=200), limit: int =
     return NhaiJobList(items=[_job(r) for r in rows])
 
 
-@router.get("/jobs/{job_id}", response_model=NhaiJob, summary="One NHAI job, with its draft result when finished")
+@router.get("/jobs/{job_id}", response_model=NhaiJob, summary="One NHAAI job, with its draft result when finished")
 def get_job(job_id: uuid.UUID, p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection)) -> NhaiJob:
     return _job(_get(conn, job_id))
 
@@ -195,10 +223,10 @@ _SIZE = re.compile(r":(\d+(?:\.\d+)?)b\b")
 
 
 def _pilot(model: str | None) -> tuple[bool, str]:
-    """A model under 7B parameters runs NHAI as a limited, labelled pilot (its drafts are less reliable)."""
+    """A model under 7B parameters runs NHAAI as a limited, labelled pilot (its drafts are less reliable)."""
     m = _SIZE.search(model or "")
     if m and float(m.group(1)) < 7:
-        return True, (f"{model} is a small model: NHAI runs as a limited pilot. Drafts are less reliable; every statement "
+        return True, (f"{model} is a small model: NHAAI runs as a limited pilot. Drafts are less reliable; every statement "
                       "must still cite evidence, deterministic checks still apply, and an analyst reviews each draft.")
     return False, ""
 
@@ -224,15 +252,15 @@ def readiness(conn: Connection, settings: Settings) -> NhaiReadiness:
         m = re.search(r"model=([a-z0-9._:-]{1,80})", hb.detail or "")
         model = m.group(1) if m else None
         if not fresh:
-            reasons.append(f"The NHAI worker has not reported since {hb.last_seen_at:%Y-%m-%d %H:%M} UTC.")
+            reasons.append(f"The NHAAI worker has not reported since {hb.last_seen_at:%Y-%m-%d %H:%M} UTC.")
         elif hb.state != "ok":
-            reasons.append(f"The NHAI worker reports {hb.state}: {hb.detail}")
+            reasons.append(f"The NHAAI worker reports {hb.state}: {hb.detail}")
     else:
-        reasons.append("The NHAI worker has never reported a heartbeat.")
+        reasons.append("The NHAAI worker has never reported a heartbeat.")
     configured = settings.nhai_backend != "unconfigured"
     model = model or (settings.nhai_model if configured else None)
     if not configured:
-        reasons.insert(0, "NHAI inference is not configured for this installation.")
+        reasons.insert(0, "NHAAI inference is not configured for this installation.")
     if q.oldest is not None and q.oldest > QUEUE_STUCK_SECONDS:
         reasons.append(f"The oldest queued job has waited {q.oldest // 60} minutes.")
     if q.bad24 and not q.ok24:
@@ -245,13 +273,13 @@ def readiness(conn: Connection, settings: Settings) -> NhaiReadiness:
                          last_success_at=q.last_ok)
 
 
-@router.get("/readiness", response_model=NhaiReadiness, summary="NHAI readiness from records: backend, worker heartbeat, queue, outcomes")
+@router.get("/readiness", response_model=NhaiReadiness, summary="NHAAI readiness from records: backend, worker heartbeat, queue, outcomes")
 def get_readiness(p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection),
                   settings: Settings = Depends(get_settings)) -> NhaiReadiness:
     return readiness(conn, settings)
 
 
-@router.get("/overview", response_model=NhaiOverview, summary="NHAI across the command scope (platform staff), per organization")
+@router.get("/overview", response_model=NhaiOverview, summary="NHAAI across the command scope (platform staff), per organization")
 def overview(p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection),
              settings: Settings = Depends(get_settings)) -> NhaiOverview:
     from app.modules.command import command_scope
@@ -293,7 +321,7 @@ def retry_job(job_id: uuid.UUID, request: Request, p: Principal = Depends(requir
     _require_backend(settings)
     r = conn.execute(text("SELECT task, subject_type, subject_id, status, bundle FROM novrsoc.nhai_jobs WHERE id = :id"), {"id": job_id}).first()
     if r is None:
-        raise not_found("NHAI job not found")
+        raise not_found("NHAAI job not found")
     if r.status not in ("failed", "timed_out"):
         raise ApiError(409, "conflict", "Only a failed or timed-out job can be retried")
     mc = settings.nhai_max_prompt_chars

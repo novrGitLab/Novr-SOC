@@ -2,7 +2,7 @@
 
 Read-only tools, chosen deterministically from the question (contracts v1/chat.py). Each tool checks its permission
 and runs under the organization's row-level security; retrieved records become citations C1..Cn. The immediate answer
-restates the records only. When NHAI is configured and the caller holds nhai:analyze, a `chat_answer` NHAI job drafts
+restates the records only. When NHAAI is configured and the caller holds nhai:analyze, a `chat_answer` NHAAI job drafts
 prose from the same citations through the shared worker, gateway and validator (never a second AI engine).
 Requests to act (block, isolate, disable, approve, delete, run) are refused: NovrChat never changes a record, except
 a report it generates on request for a caller with reports:manage. Every exchange is audited and in ai_activity.
@@ -286,7 +286,7 @@ def t_soar(c: Ctx) -> None:
                        + ". Last 24 hours: " + (", ".join(f"{v} {k.replace('_', ' ')}" for k, v in auto.items()) or "no decision") + f" [{cid}].")
 
 
-ROLE_LABEL = {"soc_manager": "SOC managers", "analyst": "analysts", "executive": "executives", "portal_user": "portal users",
+ROLE_LABEL = {"soc_manager": "SOC managers", "analyst": "analysts", "executive": "executives", "portal_user": "portal users", "client_admin": "organization administrators",
               "super_admin": "platform administrators"}
 
 

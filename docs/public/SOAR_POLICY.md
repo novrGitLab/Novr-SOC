@@ -105,7 +105,7 @@ policies can be rolled back:
 
 ## 9. AI
 
-NHAI produces drafts: explanations, recommendations and proposed actions. Every recommendation carries
+NHAAI produces drafts: explanations, recommendations and proposed actions. Every recommendation carries
 `requires_human_approval: true` and `executes_automatically: false`.
 
 **AI never authorizes, approves or executes an action.** Every AI request, result, failure, recommendation, proposed

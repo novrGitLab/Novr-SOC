@@ -18,7 +18,7 @@ Every live integration is off until its approval gate (§6) is signed. A fresh i
 | | Server 2 | Server 1 |
 |---|---|---|
 | OS | Linux with systemd (Ubuntu 22.04+ or Debian 12+) | the existing Wazuh host |
-| Runtime | Docker Engine with the Compose plugin ≥ 2.24; NGINX; certbot | Python 3.12 (NHAI worker venv); system `python3` for the standard-library services |
+| Runtime | Docker Engine with the Compose plugin ≥ 2.24; NGINX; certbot | Python 3.12 (NHAAI worker venv); system `python3` for the standard-library services |
 | Size | 2 vCPU, 4 GB RAM, 40 GB disk minimum | existing; the services add < 1 GB RAM |
 | Network in | 80/443 (NGINX), SSH (restricted), WireGuard | WireGuard from Server 2 only |
 | Network out | Server 1 over WireGuard | Server 2 API over WireGuard |
@@ -318,7 +318,7 @@ What changes:
   `quarantine` to keep the old behaviour. Unregistered or disabled syslog senders are still quarantined.
 - **VMS scan policy.** Every organization gets a scan policy, disabled by default. Nothing is scanned until
   `NOVRSOC_VMS_SCANNING=authorized_scopes` **and** an organization enables its policy (gate G-B2).
-- **NHAI worker grant.** `novrsoc_nhai` gains `SELECT (id, org_id)` on `cases`, for investigation assistance.
+- **NHAAI worker grant.** `novrsoc_nhai` gains `SELECT (id, org_id)` on `cases`, for investigation assistance.
 
 Rollback: `alembic downgrade 0017_org_management_log_sources`. This removes scan policies, enrollments, the scan-job
 progress columns and `collection_group_only` quarantine entries, and revokes the cases grant. Then restore
@@ -421,7 +421,7 @@ hardened unit and a configuration template:
 | Alert forwarder | `services/edge/forwarder/deploy/novrsoc-forwarder.service` | `/etc/novrsoc-forwarder/forwarder.env` | system `python3`, standard library |
 | Threat Insights (TAXII 2.1 / STIX 2.1) | `deploy/server1/novrsoc-ti.service` | `/etc/novrsoc-ti/config.json` (`ti-config.json.example`, every source disabled) | system `python3`, standard library plus `packages/contracts/python` on `PYTHONPATH` |
 | Response bridge | `deploy/server1/novrsoc-response-bridge.service` | `/etc/novrsoc-bridge/bridge.json` (`bridge.json.example`: simulated adapter, `allow_live: false`) | system `python3`, standard library |
-| NHAI worker | `deploy/server1/novrsoc-nhai-worker.service` | `/etc/novrsoc-nhai/nhai-worker.env` (database role `novrsoc_nhai`) | `/opt/novrsoc-v2/apps/api/.venv` (Python 3.12, `requirements.runtime.lock`) |
+| NHAAI worker | `deploy/server1/novrsoc-nhai-worker.service` | `/etc/novrsoc-nhai/nhai-worker.env` (database role `novrsoc_nhai`) | `/opt/novrsoc-v2/apps/api/.venv` (Python 3.12, `requirements.runtime.lock`) |
 
 Each unit runs as its own system user with `NoNewPrivileges` and `ProtectSystem=strict`. NovrSOC never changes the
 Wazuh configuration.
@@ -451,7 +451,7 @@ setting its API variable back to `unconfigured`.
 | G-T1 | TAXII service on Server 1, one vetted source | G-F1; one `ti_feeder` identity per subscribing organization |
 | G-S1 | response bridge with the **simulated** adapter | bridge key and TLS on WireGuard; each tenant entry generated read-only from that organization's SOAR policy (`python -m app.cli soar-bridge-tenant --org <slug>`: its own mapped groups only, never a collection group); a cross-tenant request is refused |
 | G-S2 | live Wazuh active response | a separate approval after G-S1; one designated non-production agent; the owner present |
-| G-F2 | NHAI worker | the `novrsoc_nhai` role (created NOLOGIN; grants from migrations 0016 and 0018) given a password and a `hostssl` rule for the Server 1 WireGuard address only; a TLS listener for it on the WireGuard address; `python -m app.nhai.diagnose --db` reports `"ready": true` on Server 1; an evaluation set reviewed by analysts |
+| G-F2 | NHAAI worker | the `novrsoc_nhai` role (created NOLOGIN; grants from migrations 0016 and 0018) given a password and a `hostssl` rule for the Server 1 WireGuard address only; a TLS listener for it on the WireGuard address; `python -m app.nhai.diagnose --db` reports `"ready": true` on Server 1; an evaluation set reviewed by analysts |
 | G-B | VMS worker on Server 2 (`vms` profile), heartbeat only | one `vms_worker` identity per organization (§3); production scanning stays `disabled` |
 | G-B2 | production scanning (`NOVRSOC_VMS_SCANNING=authorized_scopes`, engine `nmap_service`) | **a topology decision**: a scanner host with a route to the client network (the Server 2 container has none, by design), declared in `VMS_ALLOWED_NETWORKS`, image `vms-scanner.Dockerfile`; the organization's approved scope and **enabled scan policy** (authorization reference, windows, protected networks); one supervised first scan of a single host |
 | G-N | CNII monitoring of a designated asset | a recorded authorization with reference, scope and validity, approved by a second person |
@@ -494,3 +494,20 @@ Run `python scripts/release/preflight.py`. It checks:
 | Across a migration | take a backup; `docker compose run --rm migrate alembic downgrade <previous head>`; then deploy the previous tag. Or restore the pre-upgrade backup into a fresh volume |
 | A Server 1 service | `systemctl disable --now <unit>`; revoke its machine identity; set the API variable to `unconfigured` |
 | Whole host | the provider snapshot from step 1 |
+
+**Upgrading to migration 0025 (MSSP operations)**
+
+Back up and run a restore drill first, as for every upgrade. `docker compose up -d --wait` applies 0025:
+
+- Verified alert rule catalogue (empty after the upgrade: no case opens automatically until operators load verified
+  rules with `python -m app.cli rule-catalogue`), incident correlation, suppressions, the built-in standard playbook
+  (installed per organization on the first qualifying case; dry run; consequential steps always wait for a person).
+- Tenant guards: client-home `soc_manager` / `analyst` memberships become `executive`, and a client-home user's
+  memberships in other organizations are removed; every change is logged in `membership_migration_log` and restored by
+  the downgrade.
+- Credential vault, API connectors, Email Security events, shared threat actor catalogue.
+- New compose services: `connector-worker` (profile `connectors`) and `nhai-worker` (profile `nhaai`, Server 3 over
+  mutual TLS). Server 3 is installed with `deploy/server3/setup-nhaai.sh`.
+
+Every variable, secret file, restart and check is in [`ENVIRONMENT_CONFIGURATION.md`](../../ENVIRONMENT_CONFIGURATION.md).
+Rollback: `alembic downgrade 0024_cve_enrichment` with the new image, then the previous image tags.

@@ -6,7 +6,7 @@ never reachable from the internet or the browser.
 Two separate lanes:
   * general            general-purpose text inference. Gateway API key with scope `inference:general`.
                        No tenant data, no context assembly, no tools. Not organisation-bound.
-  * security_analysis  privileged cybersecurity analysis (NHAI). A signed-in user with `nhai:analyze`
+  * security_analysis  privileged cybersecurity analysis (NHAAI). A signed-in user with `nhai:analyze`
                        in the active organisation, OR an organisation-bound key with scope
                        `analysis:security` (for internal workers). Context is assembled server-side from
                        that organisation only. Separate model allowlist, quota, concurrency pool and audit.

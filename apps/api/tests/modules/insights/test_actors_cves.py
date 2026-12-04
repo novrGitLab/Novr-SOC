@@ -10,8 +10,25 @@ from tests.helpers.rls import assert_tenant_isolation
 SRC = [{"name": "Vendor report", "url": "https://example.org/report", "published": "2026-01-10"}]
 
 
+class _InOrg:
+    """A NovrSOC operator (platform-home) working in one client organization."""
+    def __init__(self, client, org):
+        self.client, self.org = client, org
+
+    def get(self, url):
+        return self.client.get(url, org=self.org)
+
+    def post(self, url, json=None):
+        return self.client.post(url, json, org=self.org)
+
+    def put(self, url, json=None):
+        return self.client.put(url, json, org=self.org)
+
+
 def test_attribution_rules_and_verified_links(as_user, fixture_alerts, world, owner):
-    a = as_user("analyst_a")
+    # Profiles are maintained by NovrSOC operators, never by a client organization's own members (MSSP, migration 0025).
+    assert as_user("analyst_a").post("/api/v1/insights/actors", {"name": "Client-made", "attribution": "unknown"}).status_code == 403
+    a = _InOrg(as_user("manager"), world.alpha)
     assert a.post("/api/v1/insights/actors", {"name": "Nameless", "attribution": "verified"}).status_code == 422    # no source
     assert a.post("/api/v1/insights/actors", {"name": "Nameless", "attribution": "unknown", "confidence": 40}).status_code == 422
     sus = a.post("/api/v1/insights/actors", {"name": f"Cluster-{uuid.uuid4().hex[:4]}", "attribution": "suspected", "confidence": 30,

@@ -271,7 +271,8 @@ class GreenboneConfig:
         return cls(env.get("VMS_ALLOWED_NETWORKS", ""), int(env.get("VMS_GREENBONE_MAX_TARGETS", "16")))
 
 
-def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None) -> tuple[list[dict], dict[str, str], dict[str, str]]:
+def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, credential: dict | None = None
+                  ) -> tuple[list[dict], dict[str, str], dict[str, str]]:
     """(observations, per-target outcome, per-target reason). Targets are checked exactly as for nmap_service (inside the
     declared networks, outside the job's protected networks) and handed to Greenbone as the ADDRESSES checked (pinned).
     Results are attributed only to those addresses (worker.openvas_results' attribution contract); anything OpenVAS
@@ -308,7 +309,7 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None) -
     report = progress or (lambda stage, pct=None, detail="": None)
     cancel = cancel or threading.Event()
     scan = worker.GreenboneScan(str(job["job_id"]), sub, cancel, factory=cfg.factory,
-                                on_progress=lambda status, pct: report("scanning", _pct(pct), status))
+                                on_progress=lambda status, pct: report("scanning", _pct(pct), status), credential=credential)
     try:
         scan.prepare()
         report("submitted", None, f"task {scan.name}")
@@ -375,7 +376,17 @@ def _run_greenbone_job(api: Api, job: dict, cfg: GreenboneConfig | None) -> str:
     if cancel.is_set():
         api.call(f"/jobs/{jid}/finish", {"outcome": "cancelled", "detail": "cancelled before the scan started"})
         return "cancelled"
-    obs, outcome, why = greenbone_gmp(job, cfg, cancel, progress)
+    credential = None
+    if job.get("credential_id"):
+        # Authenticated scan: the API hands the secret only to the worker holding this claimed job. Kept in memory only.
+        status, body = api.call(f"/jobs/{jid}/credential", {})
+        if status != 200 or not body.get("secret"):
+            api.call(f"/jobs/{jid}/finish", {"outcome": "failed", "detail": f"the scan credential could not be obtained (HTTP {status})"})
+            return "failed"
+        credential = {"kind": body["kind"], "username": body.get("username", ""), "secret": body["secret"]}
+        progress("credential_ready", None, f"authenticated scan ({body['kind']})")
+    obs, outcome, why = greenbone_gmp(job, cfg, cancel, progress, credential)
+    credential = None
     if cancel.is_set():
         api.call(f"/jobs/{jid}/finish", {"outcome": "cancelled", "detail": "cancelled on request: the Greenbone task was stopped and deleted"})
         return "cancelled"

@@ -13,7 +13,7 @@ import { useResource } from '@/foundation/ui/useResource';
 
 const PAGE = 100;
 const OUTCOMES = [['', 'Any outcome'], ['success', 'Success'], ['denied', 'Denied'], ['failure', 'Failure']] as const;
-const AREAS = [['', 'Every action'], ['LOGIN_', 'Sign-in'], ['PERMISSION_', 'Permission denials'], ['SOAR_', 'SOAR'], ['NHAI_', 'NHAI'], ['CASE_', 'Cases'],
+const AREAS = [['', 'Every action'], ['LOGIN_', 'Sign-in'], ['PERMISSION_', 'Permission denials'], ['SOAR_', 'SOAR'], ['NHAI_', 'NHAAI'], ['CASE_', 'Cases'],
     ['ALERT_', 'Alerts'], ['VMS_', 'VMS'], ['ASSET_', 'Assets'], ['TI_', 'Threat intelligence'], ['CNII_', 'CNII'], ['DATA_EXPORT_', 'Exports'],
     ['RECOVERY_', 'Recovery'], ['USER_', 'Users'], ['CHAT_', 'NovrChat'], ['SLA_', 'SLA'], ['HANDOVER_', 'Handover']] as const;
 

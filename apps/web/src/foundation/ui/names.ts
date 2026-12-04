@@ -1,7 +1,7 @@
 // Product names for values that come from the API as identifiers (contract values that are never renamed). Every place
 // that shows such a value goes through these maps, so infrastructure and vendor names never reach the screen.
 // Product vocabulary: NovrSIEM (detection engine), NovrAgent (endpoint agents), NovrVMS (scanning),
-// NovrFORWARDER (telemetry forwarding), NovrSOAR (response execution), NHAI (analysis; its model runtime: "NHAI interface").
+// NovrFORWARDER (telemetry forwarding), NovrSOAR (response execution), NHAAI (analysis; its model runtime: "NHAAI interface").
 
 const SOURCES: Record<string, string> = {
     wazuh: 'NovrAgent', wazuh_manager: 'NovrSIEM', wazuh_indexer: 'NovrSIEM event store', wazuh_sync: 'NovrAgent sync',

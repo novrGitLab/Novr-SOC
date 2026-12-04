@@ -23,7 +23,7 @@ type Tab = 'overview' | CommandView;
 
 const LABEL: Record<CommandView, string> = {
     alerts: 'Alerts', assets: 'Assets', vulnerabilities: 'Vulnerabilities', scans: 'Scans', cases: 'Cases', intel: 'Intelligence matches',
-    nhai: 'NHAI analyses', soar_runs: 'SOAR runs', soar_approvals: 'Approvals', reports: 'Reports',
+    nhai: 'NHAAI analyses', soar_runs: 'SOAR runs', soar_approvals: 'Approvals', reports: 'Reports',
 };
 const ORDER: CommandView[] = ['alerts', 'cases', 'vulnerabilities', 'scans', 'assets', 'intel', 'nhai', 'soar_runs', 'soar_approvals', 'reports'];
 const HAS_SEVERITY: CommandView[] = ['alerts', 'assets', 'vulnerabilities', 'cases', 'intel'];
@@ -147,7 +147,7 @@ function Overview({ onPick }: { onPick: (org: string) => void }) {
     const ov = useResource(useCallback(() => commandApi.overview(), []));
     const tiles: [string, string][] = [['organizations', 'Organizations'], ['posture_critical', 'Critical posture'], ['critical_alerts_24h', 'Critical alerts (24 h)'],
         ['open_cases', 'Open cases'], ['critical_findings', 'Critical findings'], ['soar_pending_approvals', 'Approvals waiting'],
-        ['nhai_awaiting_review', 'NHAI drafts to review'], ['scans_running', 'Scans running']];
+        ['nhai_awaiting_review', 'NHAAI drafts to review'], ['scans_running', 'Scans running']];
     return (
         <Loaded title="" data={ov.data} error={ov.error} reload={ov.reload} testid="command-overview">
             {(d) => (
@@ -169,7 +169,7 @@ function Overview({ onPick }: { onPick: (org: string) => void }) {
                             { key: 'c', header: 'Cases', render: (r) => <span className="text-xs">{r.open_cases} open{r.critical_cases ? ` · ${r.critical_cases} critical` : ''}</span> },
                             { key: 'v', header: 'Vulnerabilities', render: (r) => <span className="text-xs">{r.open_findings} open · {r.critical_findings} critical{r.overdue_remediation ? ` · ${r.overdue_remediation} overdue` : ''}
                                 <span className="block text-foreground-muted">scan policy {r.scan_policy_enabled ? 'enabled' : 'off'}</span></span> },
-                            { key: 'i', header: 'Intel / NHAI / SOAR', render: (r) => <span className="text-xs">{r.intel_matches_7d} matches (7 d) · {r.nhai_queued} NHAI queued
+                            { key: 'i', header: 'Intel / NHAAI / SOAR', render: (r) => <span className="text-xs">{r.intel_matches_7d} matches (7 d) · {r.nhai_queued} NHAAI queued
                                 <span className="block text-foreground-muted">{r.soar_pending_approvals} approvals · {r.soar_runs_7d} runs (7 d)</span></span> },
                             { key: 'l', header: 'Last alert', render: (r) => <span className="text-xs">{fmt(r.last_alert_at)}</span> },
                             { key: 'cfg', header: '', render: (r) => (session.role === 'super_admin'

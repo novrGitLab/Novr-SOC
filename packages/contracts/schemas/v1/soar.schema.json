@@ -8,7 +8,10 @@
         "create_task",
         "block_ip",
         "isolate_agent",
-        "disable_account"
+        "disable_account",
+        "gather_evidence",
+        "request_analysis",
+        "verify"
       ],
       "title": "ActionType",
       "type": "string"
@@ -484,7 +487,12 @@
         "skipped_emergency_stop",
         "skipped_limit",
         "skipped_severity",
-        "failed"
+        "failed",
+        "suppressed",
+        "threshold_pending",
+        "case_reopened",
+        "case_escalated",
+        "run_duplicate"
       ],
       "title": "AutomationDecision",
       "type": "string"
@@ -1206,6 +1214,12 @@
           ],
           "default": null
         },
+        "builtin": {
+          "default": false,
+          "description": "The NovrSOC standard playbook (platform release): runs on qualifying cases; its consequential steps always wait for an independent person",
+          "title": "Builtin",
+          "type": "boolean"
+        },
         "created_at": {
           "format": "date-time",
           "title": "Created At",
@@ -1662,6 +1676,12 @@
         "enabled": {
           "default": false,
           "title": "Enabled",
+          "type": "boolean"
+        },
+        "managed_cases": {
+          "default": true,
+          "description": "MSSP managed cases: alerts of the VERIFIED NovrSOC rule catalogue open or update cases and start the standard playbook once per case lifecycle. case_creation / case_min_severity are no longer used",
+          "title": "Managed Cases",
           "type": "boolean"
         },
         "max_dispatches_per_hour": {
@@ -2156,7 +2176,8 @@
             "failed",
             "dry_run",
             "skipped_not_configured",
-            "refused_by_policy"
+            "refused_by_policy",
+            "skipped_not_applicable"
           ],
           "title": "State",
           "type": "string"

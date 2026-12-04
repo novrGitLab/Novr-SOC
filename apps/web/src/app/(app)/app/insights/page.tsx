@@ -12,6 +12,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { insightsApi } from './api';
 import { RecordOverlay, Facts, Value } from '@/components/features/vms/RecordOverlay';
 import { useOpenParam } from '@/components/features/vms/kit';
+import { ThreatWorkspace } from './ThreatWorkspace';
 
 export default function InsightsPage() {
     const { orgId, can } = useSession();
@@ -43,9 +44,10 @@ export default function InsightsPage() {
                 title={(d) => <span className="font-mono wrap-any">{d.indicator.value}</span>} subtitle={(d) => <>{d.indicator.type} · source {d.indicator.provenance.source} · TLP:{d.indicator.tlp.toUpperCase()}</>}
                 sections={[{ title: 'Indicator', render: (d) => <Facts data={d.indicator as unknown as Record<string, unknown>} /> },
                            { title: 'STIX relationships', render: (d) => d.related.length ? <Value v={d.related.map((r) => ({ relationship: r.relationship_type, type: r.type, name: r.name }))} /> : <p className="text-sm text-foreground-muted">No STIX relationships.</p> }]} />}
-            <PageHeader title="Threat Insights" icon={Radar} description="Indicators of this organization (from STIX 2.1 bundles or the TAXII feeder), matched deterministically against its own alerts. Nothing is shared between organizations."
+            <PageHeader title="Threat Insights" icon={Radar} description="The organization's security-intelligence workspace: every attributed alert aggregated deterministically (no AI call per event), matched against Threat Insights indicators (STIX 2.1, TAXII, ThreatFox and URLhaus feeds). Nothing is shared between organizations."
                 actions={can('intel:manage') ? <button className={btn('primary')} onClick={() => void match()} data-testid="ti-match">Match last 31 days</button> : undefined} />
             <Notice msg={msg} />
+            {can('alerts:read') && <ThreatWorkspace />}
             <Loaded title="Matches" data={matches.data} error={matches.error} reload={matches.reload}>
                 {(d) => <DataTable testid="ti-matches" rows={d.items} rowKey={(m) => m.id} empty="No matches yet." columns={[
                     { key: 'i', header: 'Indicator', render: (m) => <span><Tag>{m.indicator.type}</Tag> <span className="font-mono">{m.indicator.value}</span></span> },

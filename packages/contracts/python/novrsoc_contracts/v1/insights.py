@@ -241,6 +241,8 @@ class ThreatActorCreate(Contract):
     first_seen: date | None = None
     last_seen: date | None = None
     sources: Annotated[list[ActorSource], Field(max_length=50)] = []
+    shared: bool = Field(default=False, description="MSSP: a profile of the NovrSOC platform organization made readable (never "
+                                                    "writable) by every client organization")
 
     @model_validator(mode="after")
     def _attribution(self):
@@ -273,6 +275,7 @@ class ThreatActorView(ThreatActorCreate):
     links: list[ActorLinkView] = []
     observed_in_organization: bool = Field(default=False, description="True only when a VERIFIED link ties the actor to "
                                                                       "this organization's own records")
+    central: bool = Field(default=False, description="Maintained centrally by NovrSOC operators (read-only here)")
 
 
 class ThreatActorList(Contract):

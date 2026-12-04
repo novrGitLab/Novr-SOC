@@ -87,7 +87,7 @@ export default function ActorsPage() {
         const body: Schemas['ThreatActorCreate'] = {
             name: f.name.trim(), aliases: split(f.aliases), attribution: f.attribution, confidence: f.attribution === 'unknown' ? 0 : f.confidence,
             description: f.description.trim(), target_sectors: split(f.sectors), target_regions: split(f.regions), techniques: split(f.techniques).map((t) => t.toUpperCase()),
-            motivations: split(f.motivations), first_seen: null, last_seen: null,
+            motivations: split(f.motivations), first_seen: null, last_seen: null, shared: true,
             sources: f.srcName.trim() ? [{ name: f.srcName.trim(), url: f.srcUrl.trim(), published: null }] : [],
         };
         if (await act.run(() => intelApi.createActor(orgId, body), 'Profile recorded.')) { list.reload(); setF({ ...f, name: '', aliases: '', description: '', srcName: '', srcUrl: '' }); }

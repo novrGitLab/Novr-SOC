@@ -24,7 +24,7 @@ MODULE = ModuleInfo(name="presence", workstream="E", prefix="/api/v1/presence",
 router = APIRouter(prefix="/api/v1/presence", tags=["presence"], responses=ERRORS)
 
 ONLINE_MINUTES = 2
-ROLE_ORDER = ["soc_manager", "analyst", "executive", "portal_user", "super_admin"]
+ROLE_ORDER = ["soc_manager", "analyst", "client_admin", "executive", "portal_user", "super_admin"]
 
 
 @router.post("/heartbeat", status_code=204, summary="I am here: the signed-in person has this organization open (every 60 s)")

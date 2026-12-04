@@ -455,15 +455,22 @@
           "type": "string"
         },
         "role": {
-          "default": "soc_manager",
+          "default": "client_admin",
           "enum": [
             "soc_manager",
             "analyst",
             "executive",
-            "portal_user"
+            "portal_user",
+            "client_admin"
           ],
           "title": "Role",
           "type": "string"
+        },
+        "send_email": {
+          "default": false,
+          "description": "Also email the one-time link through Brevo (when configured)",
+          "title": "Send Email",
+          "type": "boolean"
         }
       },
       "required": [
@@ -475,6 +482,12 @@
     "InvitationCreated": {
       "additionalProperties": false,
       "properties": {
+        "delivery": {
+          "default": "not requested",
+          "description": "Email delivery of the link: sent, not configured, failed (...)",
+          "title": "Delivery",
+          "type": "string"
+        },
         "invitation": {
           "$ref": "#/$defs/InvitationView"
         },
@@ -555,7 +568,8 @@
                 "soc_manager",
                 "analyst",
                 "executive",
-                "portal_user"
+                "portal_user",
+                "client_admin"
               ],
               "type": "string"
             },
@@ -644,7 +658,8 @@
             "soc_manager",
             "analyst",
             "executive",
-            "portal_user"
+            "portal_user",
+            "client_admin"
           ],
           "title": "Role",
           "type": "string"

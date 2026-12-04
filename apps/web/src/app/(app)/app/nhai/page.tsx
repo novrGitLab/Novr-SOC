@@ -1,9 +1,9 @@
 'use client';
 
-// NHAI analysis: readiness from records (backend, the worker's heartbeat, the queue, outcomes), combined analyses of the
+// NHAAI analysis: readiness from records (backend, the worker's heartbeat, the queue, outcomes), combined analyses of the
 // organization (SIEM, VMS, assets, cases, Threat Insights, SOAR, remediation, posture) or, for platform staff, of every
-// organization in scope, and every NHAI job with its progress, failure and retry. Results are drafts with citations
-// for a person to review; NHAI never acts.
+// organization in scope, and every NHAAI job with its progress, failure and retry. Results are drafts with citations
+// for a person to review; NHAAI never acts.
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { RotateCcw, Sparkles } from 'lucide-react';
@@ -45,7 +45,7 @@ function Readiness({ r }: { r: Schemas['NhaiReadiness'] }) {
     const admin = useSession().can('platform:monitor');
     return (
         <div className="space-y-2 text-sm" data-testid="nhai-readiness" data-state={r.state}>
-            <p className="flex flex-wrap items-center gap-2"><Tag>{NHAI_PRODUCT}</Tag><StatusPill tone={READY[r.state]} label={`NHAI readiness: ${r.state}`} />
+            <p className="flex flex-wrap items-center gap-2"><Tag>{NHAI_PRODUCT}</Tag><StatusPill tone={READY[r.state]} label={`NHAAI readiness: ${r.state}`} />
                 {r.pilot && <span data-testid="nhai-pilot"><StatusPill tone="warning" label="Limited pilot" /></span>}
                 {admin && r.model && <Tag>diagnostics: {r.model}</Tag>}
                 <span className="text-xs text-foreground-muted">investigation processing {r.worker_state}{r.worker_last_seen_at ? `, last seen ${fmt(r.worker_last_seen_at)}` : ''}</span></p>
@@ -85,8 +85,8 @@ export default function NhaiPage() {
     const latest = jobs.data?.items.find((j) => j.task === 'posture_analysis');
     return (
         <>
-            <PageHeader title="NHAI analysis" icon={Sparkles}
-                description="Evidence-grounded drafts for human review, across SIEM, VMS, assets, cases, Threat Insights, NovrSOAR, remediation and posture. Every statement cites the evidence; the SIEM and scanner severities stay authoritative; NHAI never acts." />
+            <PageHeader title="NHAAI analysis" icon={Sparkles}
+                description="Evidence-grounded drafts for human review, across SIEM, VMS, assets, cases, Threat Insights, NovrSOAR, remediation and posture. Every statement cites the evidence; the SIEM and scanner severities stay authoritative; NHAAI never acts." />
             {act.notice}
             <div className="grid gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
                 <Loaded title="Readiness" hint="From records: configuration, the worker's heartbeat, the queue and recent outcomes" data={ready.data} error={ready.error} reload={ready.reload}>
@@ -108,7 +108,7 @@ export default function NhaiPage() {
                 </Card>
             </div>
             {platform.data && (
-                <Loaded title="Organizations" hint="NHAI activity per organization of your command scope, read under each organization's own access rules" data={platform.data} error={null} reload={platform.reload}>
+                <Loaded title="Organizations" hint="NHAAI activity per organization of your command scope, read under each organization's own access rules" data={platform.data} error={null} reload={platform.reload}>
                     {(d) => <DataTable testid="nhai-orgs" rows={d.organizations} rowKey={(o) => o.org_id} empty="No organization in scope." columns={[
                         { key: 'o', header: 'Organization', render: (o) => <span className="wrap-any">{o.org_name}</span> },
                         { key: 'q', header: 'Queue', render: (o) => <span className="text-xs">{o.queued} waiting · {o.running} running</span> },
@@ -119,7 +119,7 @@ export default function NhaiPage() {
                 </Loaded>
             )}
             <Loaded title="Jobs" hint={active ? 'Refreshing every 5 seconds while a job is waiting or running' : undefined} data={jobs.data} error={jobs.error} reload={jobs.reload}>
-                {(d) => <DataTable testid="nhai-jobs" rows={d.items} rowKey={(j) => j.id} empty="No NHAI job yet. Ask for an analysis above, or an explanation from an alert, finding, asset or case." columns={[
+                {(d) => <DataTable testid="nhai-jobs" rows={d.items} rowKey={(j) => j.id} empty="No NHAAI job yet. Ask for an analysis above, or an explanation from an alert, finding, asset or case." columns={[
                     { key: 's', header: 'Request', render: (j) => {
                         const href = subjectLink(j);
                         const label = j.task === 'posture_analysis' ? (j.subject.type === 'platform' ? 'combined analysis · every organization' : 'combined analysis') : j.task.replace(/_/g, ' ');

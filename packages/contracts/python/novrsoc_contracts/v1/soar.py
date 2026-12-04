@@ -32,6 +32,10 @@ class ActionType(str, Enum):
     BLOCK_IP = "block_ip"
     ISOLATE_AGENT = "isolate_agent"
     DISABLE_ACCOUNT = "disable_account"
+    # MSSP standard workflow (additive): non-consequential engine steps
+    GATHER_EVIDENCE = "gather_evidence"
+    REQUEST_ANALYSIS = "request_analysis"
+    VERIFY = "verify"
 
     @property
     def consequential(self) -> bool:
@@ -260,6 +264,8 @@ class PlaybookView(Contract):
     approved_by: ActorRef | None = None
     approved_at: datetime | None = None
     review_note: str = ""
+    builtin: bool = Field(default=False, description="The NovrSOC standard playbook (platform release): runs on qualifying "
+                                                     "cases; its consequential steps always wait for an independent person")
 
 
 class PlaybookVersionList(Contract):
@@ -310,6 +316,9 @@ class SoarAutomationPolicy(Contract):
     min_confidence: Annotated[int, Field(ge=0, le=100)] = 80
     max_dispatches_per_hour: Annotated[int, Field(ge=1, le=500)] = 20
     protected_targets: Annotated[list[ProtectedTarget], Field(max_length=200)] = []
+    managed_cases: bool = Field(default=True, description="MSSP managed cases: alerts of the VERIFIED NovrSOC rule catalogue "
+                                                          "open or update cases and start the standard playbook once per case "
+                                                          "lifecycle. case_creation / case_min_severity are no longer used")
 
 
 SoarPolicyView.model_rebuild()
@@ -326,7 +335,7 @@ class SoarPolicyUpdate(Contract):
 
 
 StepState = Literal["pending", "awaiting_approval", "rejected", "expired", "dispatched", "succeeded", "failed", "dry_run",
-                    "skipped_not_configured", "refused_by_policy"]
+                    "skipped_not_configured", "refused_by_policy", "skipped_not_applicable"]
 
 
 class ExecutionReceipt(Contract):
@@ -473,6 +482,11 @@ class AutomationDecision(str, Enum):
     SKIPPED_LIMIT = "skipped_limit"
     SKIPPED_SEVERITY = "skipped_severity"
     FAILED = "failed"
+    SUPPRESSED = "suppressed"
+    THRESHOLD_PENDING = "threshold_pending"
+    CASE_REOPENED = "case_reopened"
+    CASE_ESCALATED = "case_escalated"
+    RUN_DUPLICATE = "run_duplicate"
 
 
 class AutomationEventView(Contract):

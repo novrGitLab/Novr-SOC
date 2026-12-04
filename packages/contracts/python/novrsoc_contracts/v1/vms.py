@@ -183,6 +183,8 @@ class ScanJobClaim(MachineOutbound):
     max_rate_pps: Annotated[int, Field(ge=1, le=1000)] | None = Field(
         default=None, description="The organization's scan-policy packet-rate ceiling; the worker never exceeds it (nor its own)")
     protected_networks: list[str] = Field(default=[], description="Never touched, whatever the targets say (scan policy)")
+    credential_id: uuid.UUID | None = Field(default=None, description="Authenticated scan: fetch the credential for THIS job from "
+                                                                      "/worker/jobs/{job_id}/credential (never stored by the worker)")
 
 
 class ObservationKind(str, Enum):
@@ -347,6 +349,8 @@ class VmsScanCreate(Contract):
     activity: ScanActivity
     targets: Annotated[list[Annotated[str, Field(min_length=1, max_length=253)]], Field(min_length=1, max_length=256)]
     profile: Literal["discovery", "standard", "full"] = "standard"
+    credential_id: uuid.UUID | None = Field(default=None, description="Authenticated (credential-based) vulnerability scan: a vault "
+                                                                      "credential of this organization (vuln_openvas only)")
 
 
 class VmsScanView(Contract):

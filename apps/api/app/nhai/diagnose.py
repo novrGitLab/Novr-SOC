@@ -1,4 +1,4 @@
-"""NHAI readiness diagnostics, run ON Server 1 next to Ollama, with the worker's own environment file:
+"""NHAAI readiness diagnostics, run ON Server 1 next to Ollama, with the worker's own environment file:
 
   sudo -u novrsoc-nhai env $(cat /etc/novrsoc-nhai/nhai-worker.env | xargs) \\
       /opt/novrsoc-v2/apps/api/.venv/bin/python -m app.nhai.diagnose [--db] [--skip-inference] [--json]
@@ -44,7 +44,7 @@ def synthetic_bundle():
     now = datetime.now(timezone.utc)
     excerpt = {"rule_id": "5710", "rule_description": "sshd: attempt to login using a non-existent user (DIAGNOSTIC SYNTHETIC)",
                "rule_level": 5, "siem_severity_authoritative": "low", "agent_name": "diagnostic-host", "src_ip": None,
-               "observed_at": now.isoformat(), "note": "synthetic record for the NHAI readiness check; not a real event"}
+               "observed_at": now.isoformat(), "note": "synthetic record for the NHAAI readiness check; not a real event"}
     return ContextBundle(bundle_id=uuid.uuid4(), org_id=uuid.uuid4(), task=NhaiTask.ALERT_EXPLANATION,
                          subject=ResourceRef(type="alert", id=str(uuid.uuid4())), assembled_at=now, assembled_for=uuid.uuid4(),
                          evidence=[EvidenceItem(citation_id="E1", ref=ResourceRef(type="alert", id="diagnostic"), excerpt=json.dumps(excerpt))])
@@ -157,7 +157,7 @@ def check_db(settings: Settings, out: dict) -> bool:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m app.nhai.diagnose", description="NHAI readiness diagnostics (Server 1)")
+    ap = argparse.ArgumentParser(prog="python -m app.nhai.diagnose", description="NHAAI readiness diagnostics (Server 1)")
     ap.add_argument("--db", action="store_true", help="also check the worker's database role (read-only)")
     ap.add_argument("--skip-inference", action="store_true", help="configuration and database checks only")
     ap.add_argument("--json", action="store_true", help="JSON only")

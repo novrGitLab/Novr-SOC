@@ -12,6 +12,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { useRouter } from 'next/navigation';
 import { request } from '@/foundation/api/client';
 import { useAction } from '@/foundation/ui/module';
+import { DomainCheck, EmailThreats } from './EmailLive';
 
 export default function EmailPage() {
     const { orgId, can } = useSession();
@@ -34,8 +35,9 @@ export default function EmailPage() {
     return (
         <>
             {act.notice}
-            <PageHeader title="Email security" icon={Mail} description="Your domains and their DMARC aggregate reports. Domain ownership verification needs a DNS adapter, which is not configured, so domains stay pending. Reports are uploaded or delivered by a safe adapter; nothing here sends mail." />
+            <PageHeader title="Email security" icon={Mail} description="Email threats reported by the connected mail providers, the authentication posture (SPF, DKIM, DMARC) of your domains, and their DMARC aggregate reports. Only capabilities of a configured provider are shown as working." />
             <Notice msg={msg} />
+            <EmailThreats />
             <Loaded title="Domains" data={domains.data} error={domains.error}>
                 {(d) => (
                     <>
@@ -44,7 +46,11 @@ export default function EmailPage() {
                             { key: 'v', header: 'Verification', render: (x) => <StatusPill tone={x.verification === 'verified' ? 'good' : 'neutral'} label={x.verification} /> },
                             { key: 'txt', header: 'TXT record', className: 'hidden md:table-cell', render: (x) => <span className="text-[11px] font-mono">{x.verification_txt_name}</span> },
                             { key: 'p', header: 'DMARC policy', render: (x) => x.dmarc_policy ? <Tag>p={x.dmarc_policy}</Tag> : <span className="text-xs text-foreground-muted">unknown</span> },
+                            { key: 'spf', header: 'SPF', className: 'hidden md:table-cell', render: (x) => x.spf_valid === null || x.spf_valid === undefined ? <span className="text-xs text-foreground-muted">not checked</span>
+                                : <StatusPill tone={x.spf_valid ? 'good' : 'critical'} label={x.spf_valid ? 'valid' : 'problem'} /> },
+                            { key: 'chk', header: 'Checked', className: 'hidden lg:table-cell', render: (x) => <span className="text-xs">{fmt(x.last_checked_at)}</span> },
                         ]} />
+                        <div className="mt-3 grid gap-3">{d.items.slice(0, 5).map((x) => <DomainCheck key={x.id} domainId={x.id} domain={x.domain} />)}</div>
                         {can('protection:manage') && (
                             <div className="mt-3 flex flex-wrap items-end gap-2">
                                 <Field label="Domain"><TextInput value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" /></Field>

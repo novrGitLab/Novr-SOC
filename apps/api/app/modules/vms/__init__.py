@@ -289,6 +289,15 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
     outside = [t for t in body.targets if not in_scope(t, s.kind, s.value)]
     if outside:
         raise ApiError(422, "target_out_of_scope", f"{len(outside)} target(s) are outside the approved scope", {"targets": outside[:20]})
+    if body.credential_id is not None:
+        if body.activity.value != "vuln_openvas":
+            raise ApiError(422, "validation_error", "Credential-based scanning applies to vulnerability scans (vuln_openvas)")
+        if not p.has("vms:scope"):
+            raise ApiError(403, "forbidden", "Insufficient permissions", {"required": "vms:scope"})
+        cred = conn.execute(text("""SELECT id FROM novrsoc.credential_vault WHERE id = :i AND purpose = 'vms_scan' AND revoked_at IS NULL"""),
+                            {"i": body.credential_id}).first()
+        if cred is None:
+            raise not_found("Scan credential not found (or revoked)")
     rate = None
     if _authorized(settings):
         pol, _ = vpolicy.load(conn)
@@ -301,13 +310,15 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
             raise ApiError(422, "target_protected", f"{len(refused)} target(s) are protected or not scannable", {"targets": refused[:20]})
         rate = pol["max_rate_pps"]
     r = conn.execute(text("""INSERT INTO novrsoc.vms_scan_jobs (org_id, scope_id, activity, targets, profile, idempotency_key, requested_by,
-                                                                max_rate_pps, progress)
-                             VALUES (:o, :s, :a, :t, :pr, :k, :u, :rate, CAST(:pg AS jsonb)) RETURNING *"""),
+                                                                max_rate_pps, progress, credential_id)
+                             VALUES (:o, :s, :a, :t, :pr, :k, :u, :rate, CAST(:pg AS jsonb), :cred) RETURNING *"""),
                      {"o": p.org_id, "s": s.id, "a": body.activity.value, "t": [t.lower() for t in body.targets], "pr": body.profile,
                       "k": body.idempotency_key, "u": p.user_id, "rate": rate,
-                      "pg": json.dumps({"targets_total": len(body.targets), "targets_reported": 0, "outcomes": {}})}).one()
+                      "pg": json.dumps({"targets_total": len(body.targets), "targets_reported": 0, "outcomes": {}}),
+                      "cred": body.credential_id}).one()
     audit.record("VMS_SCAN_REQUESTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_scan",
-                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request), details={"activity": body.activity.value})
+                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request), details={"activity": body.activity.value, "authenticated": body.credential_id is not None,
+                                                                         "credential_id": str(body.credential_id) if body.credential_id else None})
     return _scan_view(r)
 
 
@@ -488,7 +499,8 @@ def claim(request: Request, body: ScanClaimRequest | None = None, s: ServicePrin
     return ScanClaimResult(reason="job", job=ScanJobClaim(job_id=job.id, activity=job.activity, deadline_at=_now() + LEASE,
                                                           max_runtime_seconds=int(LEASE.total_seconds()),
                                                           targets=[ScopeEntry(kind=_kind(t), value=t) for t in job.targets],
-                                                          max_rate_pps=min(rates) if rates else None, protected_networks=protected_nets))
+                                                          max_rate_pps=min(rates) if rates else None, protected_networks=protected_nets,
+                                                          credential_id=job.credential_id))
 
 
 def _running_job(conn: Connection, s: ServicePrincipal, job_id: uuid.UUID):
@@ -999,3 +1011,32 @@ def set_exclusion(asset_id: uuid.UUID, body: VmsEnrollmentExclusion, request: Re
                  actor_label=p.email, resource_type="asset", resource_id=str(asset_id), request_id=request.state.request_id,
                  ip=client_ip(request), details={"reason": body.reason})
     return _enrollment(conn.execute(text(_ENROLL_SQL + " WHERE e.asset_id = :a"), {"a": asset_id}).one())
+
+
+
+# ---------------------------------------------------------------- authenticated scans: the job's credential, to its worker only
+from app import vault as _vault  # noqa: E402
+from novrsoc_contracts.v1.mssp import WorkerCredential  # noqa: E402
+
+
+@router.post("/worker/jobs/{job_id}/credential", response_model=WorkerCredential,
+             summary="VMS worker: the vault credential of the RUNNING job it holds (authenticated scans; audited)")
+def worker_credential(job_id: uuid.UUID, request: Request, s: ServicePrincipal = Depends(current_service),
+                      conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> WorkerCredential:
+    _worker(s, request, conn)
+    job = _running_job(conn, s, job_id)
+    if job.state != "running" or job.credential_id is None or job.activity != "vuln_openvas":
+        raise not_found("No credential for this job")
+    row = conn.execute(text("SELECT * FROM novrsoc.credential_vault WHERE id = :i AND purpose = 'vms_scan' AND revoked_at IS NULL"),
+                       {"i": job.credential_id}).first()
+    if row is None:
+        raise not_found("The job's credential was revoked")
+    try:
+        secret = _vault.decrypt(settings, row)
+    except _vault.VaultUnconfigured as e:
+        raise ApiError(503, "integration_unconfigured", str(e)) from None
+    conn.execute(text("UPDATE novrsoc.credential_vault SET last_used_at = now(), use_count = use_count + 1 WHERE id = :i"), {"i": row.id})
+    audit.record("VAULT_CREDENTIAL_USED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id,
+                 actor_label=f"{s.kind}:{s.identity_id}", resource_type="vault_credential", resource_id=str(row.id),
+                 request_id=request.state.request_id, ip=client_ip(request), details={"job_id": str(job_id), "kind": row.kind})
+    return WorkerCredential(credential_id=row.id, kind=row.kind, username=row.username, secret=secret)

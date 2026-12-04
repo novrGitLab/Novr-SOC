@@ -2,7 +2,7 @@
 
 One asset, one identity: Wazuh agents, VMS hosts, email domains and manual entries reconcile to the same record
 (app/assets/reconcile.py). Asset detail brings together the Wazuh agent (through the configured connector, labelled
-with its source state), VMS findings, alerts, cases, SOAR runs, Threat Insights matches, history, trends and NHAI
+with its source state), VMS findings, alerts, cases, SOAR runs, Threat Insights matches, history, trends and NHAAI
 summaries. Wazuh vulnerability detection is shown NEXT TO VMS findings and never merged into them.
 Collectors: a Wazuh sync reads the configured connector (fixture or live, read-only); active network discovery and
 cloud inventory are configuration only in this release: nothing scans or calls a cloud API.
@@ -220,6 +220,10 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                 counts["conflicts"] += out.conflicts
             if manager_state.state == "local_fixture":
                 detail = "Local fixture data (development); not live telemetry."
+            elif hasattr(source, "agent_vulnerabilities"):
+                n = ingest_agent_vulnerabilities(conn, source, scope)
+                detail = f"Agent-assisted assessment: {n} vulnerability finding(s) from the NovrAgent inventory." if n is not None else \
+                    "Agent-assisted assessment unavailable: vulnerability detection is not enabled on the NovrSIEM manager."
         except ConnectorError as e:
             outcome, detail = "source_unavailable", failed_state(manager_state, e).detail
     return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, observed, created,
@@ -227,6 +231,43 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                                 VALUES (:o, 'wazuh', :st, now(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),
                         {"o": org_id, "st": manager_state.state, "oc": outcome, "n": counts["observed"], "c": counts["created"],
                          "u": counts["updated"], "x": counts["conflicts"], "d": detail, "l": label}).one()
+
+
+def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
+    """Agent-assisted VMS assessment: Wazuh's own vulnerability inventory of the organization's agents becomes VMS findings
+    (source wazuh_agent, one per agent + CVE + package). Nothing is scanned; only what the agent's inventory reports."""
+    from app.modules.vms import risk as vms_risk
+    agents = {r[0]: r[1] for r in conn.execute(text("""SELECT i.value, coalesce(host(a.primary_ip), a.display_name)
+                                                       FROM novrsoc.asset_identifiers i JOIN novrsoc.assets a ON a.id = i.asset_id
+                                                       WHERE i.kind = 'wazuh_agent' AND a.status <> 'retired'"""))}
+    docs = source.agent_vulnerabilities(scope, list(agents))
+    if docs is None:
+        return None
+    n = 0
+    for d in docs:
+        v, pkg, agent = d.get("vulnerability") or {}, d.get("package") or {}, d.get("agent") or {}
+        cve = str(v.get("id") or "")
+        if not cve:
+            continue
+        sev = str(v.get("severity") or "").lower()
+        sev = sev if sev in ("critical", "high", "medium", "low") else "info"
+        try:
+            cvss = float((v.get("score") or {}).get("base")) if (v.get("score") or {}).get("base") is not None else None
+        except (TypeError, ValueError):
+            cvss = None
+        score, priority = vms_risk(sev, cvss)
+        host = agents.get(str(agent.get("id"))) or str(agent.get("name") or agent.get("id"))
+        title = f"{cve} in {pkg.get('name', 'a package')} {pkg.get('version', '')}".strip()[:300]
+        conn.execute(text("""
+            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source)
+            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent')
+            ON CONFLICT (org_id, dedupe_key) DO UPDATE SET last_seen_at = now(), severity = EXCLUDED.severity, cvss = EXCLUDED.cvss,
+              risk_score = EXCLUDED.risk_score, priority = EXCLUDED.priority,
+              status = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN 'reopened' ELSE vms_findings.status END"""),
+            {"k": f"wazuh_agent:{agent.get('id')}:{cve}:{pkg.get('name', '')}", "h": host[:253], "c": cve, "t": title, "sev": sev,
+             "cvss": cvss, "cves": [cve] if cve.startswith("CVE-") else [], "pri": priority, "score": score.score})
+        n += 1
+    return n
 
 
 @router.post("/sync/wazuh", response_model=SyncRunView, summary="Reconcile the organization's Wazuh agents into the inventory")

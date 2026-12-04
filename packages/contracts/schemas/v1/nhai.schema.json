@@ -8,7 +8,10 @@
         "create_task",
         "block_ip",
         "isolate_agent",
-        "disable_account"
+        "disable_account",
+        "gather_evidence",
+        "request_analysis",
+        "verify"
       ],
       "title": "ActionType",
       "type": "string"
@@ -535,7 +538,7 @@
     },
     "NhaiJob": {
       "additionalProperties": false,
-      "description": "One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
+      "description": "One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
       "properties": {
         "attempts": {
           "minimum": 0,
@@ -723,7 +726,7 @@
     },
     "NhaiOverview": {
       "additionalProperties": false,
-      "description": "NHAI across the caller's command scope (platform staff), read under each organization's own RLS.",
+      "description": "NHAAI across the caller's command scope (platform staff), read under each organization's own RLS.",
       "properties": {
         "organizations": {
           "items": {
@@ -745,7 +748,7 @@
     },
     "NhaiReadiness": {
       "additionalProperties": false,
-      "description": "What the API can verify about NHAI, from records only (the API never contacts the model). `state`:\nready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting\ntoo long, or recent failures only), unavailable (no backend configured).",
+      "description": "What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:\nready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting\ntoo long, or recent failures only), unavailable (no backend configured).",
       "properties": {
         "awaiting_review": {
           "minimum": 0,

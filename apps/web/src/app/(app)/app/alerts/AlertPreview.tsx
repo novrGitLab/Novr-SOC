@@ -1,7 +1,7 @@
 'use client';
 
 // One alert in the shared floating overlay, over the alert list (which keeps its filters and position). The full page
-// holds the workflow actions (status, NHAI investigation, case creation); this view shows the evidence at a glance.
+// holds the workflow actions (status, NHAAI investigation, case creation); this view shows the evidence at a glance.
 // Log content is untrusted data: it is shown as text, never interpreted.
 import Link from 'next/link';
 import { useCallback } from 'react';
@@ -38,7 +38,7 @@ export function AlertPreview({ alertId, onClose }: { alertId: string; onClose: (
                     </dl>
                     {log && <section><h3 className="text-sm font-bold mb-1">Original log line</h3>
                         <pre className="text-[11px] font-mono whitespace-pre-wrap break-all rounded-xl border border-border bg-card-muted p-3 max-h-64 overflow-auto">{log}</pre></section>}
-                    <p className="text-[11px] text-foreground-muted">NHAI investigation, case creation and status changes are on the full page.</p>
+                    <p className="text-[11px] text-foreground-muted">NHAAI investigation, case creation and status changes are on the full page.</p>
                 </>
             )}
         </DetailOverlay>

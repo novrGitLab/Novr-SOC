@@ -1161,6 +1161,20 @@
         "activity": {
           "$ref": "#/$defs/ScanActivity"
         },
+        "credential_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Authenticated scan: fetch the credential for THIS job from /worker/jobs/{job_id}/credential (never stored by the worker)",
+          "title": "Credential Id"
+        },
         "deadline_at": {
           "format": "date-time",
           "title": "Deadline At",
@@ -2419,6 +2433,20 @@
       "properties": {
         "activity": {
           "$ref": "#/$defs/ScanActivity"
+        },
+        "credential_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Authenticated (credential-based) vulnerability scan: a vault credential of this organization (vuln_openvas only)",
+          "title": "Credential Id"
         },
         "idempotency_key": {
           "description": "Client-chosen key; a repeat with the same key returns the first result",

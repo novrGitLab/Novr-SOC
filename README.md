@@ -9,7 +9,7 @@ organizations. It brings the following together in one interface:
 - threat intelligence (STIX 2.1 / TAXII 2.1);
 - CNII monitoring, email security and brand protection;
 - a reconciled asset inventory;
-- an evidence-grounded AI assistant (NHAI and NovrChat).
+- an evidence-grounded AI assistant (NHAAI and NovrChat).
 
 Tenant isolation is enforced by PostgreSQL row-level security. Permissions are enforced by the API on every route.
 Response actions always need a second person's approval. AI output is a draft: it never authorizes or executes
@@ -22,7 +22,7 @@ anything.
 | Workspace | Executive overview, Security posture, Reports |
 | Security operations | Alerts, Cases, Playbooks, SOAR (operations, runs, approvals, AI activity, policy), Shift handover, SLA management |
 | Vulnerability management | Overview, Attack surface, Findings, Scans and schedules, Risk prioritization, Remediation, Reporting and audit |
-| NHAI threat intelligence | Threat Insights (indicators, STIX/TAXII, snapshots), Threat actors, CVE intelligence, NHAI analyses |
+| NHAAI threat intelligence | Threat Insights (indicators, STIX/TAXII, snapshots), Threat actors, CVE intelligence, NHAAI analyses |
 | Protection | CNII monitoring, Email security, Brand protection |
 | Assets | Asset inventory, Endpoints, Sites, Collectors and discovery |
 | Assistant and continuity | NovrChat, Data loss recovery |
@@ -34,7 +34,7 @@ connected, the interface says so instead of showing placeholder figures.
 ## Repository layout
 
 ```
-apps/api/            FastAPI service, background jobs worker, NHAI worker, operator CLI
+apps/api/            FastAPI service, background jobs worker, NHAAI worker, operator CLI
 apps/web/            Next.js web application
 packages/contracts/  v1 API contracts (Pydantic → OpenAPI / JSON Schema → TypeScript)
 packages/db/         Alembic migrations (PostgreSQL 16, row-level security)

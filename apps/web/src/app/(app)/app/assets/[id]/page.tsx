@@ -2,7 +2,7 @@
 
 // One canonical asset across the platform: identity and identifiers, ownership and classification, the Wazuh agent (with
 // its source state), services and technologies, VMS findings next to Wazuh vulnerability detection (never merged),
-// alerts, cases, SOAR runs, Threat Insights matches, CNII designation, history, trends and an NHAI summary.
+// alerts, cases, SOAR runs, Threat Insights matches, CNII designation, history, trends and an NHAAI summary.
 import { identifierKindName, sourceName } from '@/foundation/ui/names';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -139,7 +139,7 @@ export default function AssetDetailPage() {
                             series={TREND} kind="line" stacked={false} label="Asset trend" markers />
                         <Legend series={TREND} />
                     </ChartCard>
-                    <NhaiSubjectPanel title="NHAI asset summary" testid="asset-nhai" initial={d.nhai_jobs[0] ?? null} request={() => assetsApi.summarize(orgId, id)} />
+                    <NhaiSubjectPanel title="NHAAI asset summary" testid="asset-nhai" initial={d.nhai_jobs[0] ?? null} request={() => assetsApi.summarize(orgId, id)} />
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Card><SectionTitle title="Discovery and change history" />
                             <div className="mt-3"><Timeline items={d.events.map((e) => ({ id: String(e.id), at: e.occurred_at, title: e.kind.replace(/_/g, ' '),

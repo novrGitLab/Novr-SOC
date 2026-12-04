@@ -213,3 +213,10 @@ body {
 /* Long security text (registry paths, file names, URLs, hashes, rule titles) wraps inside its box instead of widening
    the page; nothing is shortened. */
 .wrap-any { overflow-wrap: anywhere; word-break: normal; min-width: 0; }
+
+/* Bounded content (MSSP release): long evidence, JSON, indicators and report text wrap or scroll INSIDE their card or
+   overlay; no box grows without limit or breaks the page layout. */
+main pre, [role="dialog"] pre { max-width: 100%; max-height: 32rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+main code { overflow-wrap: anywhere; }
+main td { overflow-wrap: anywhere; }
+main section, main article { min-width: 0; }

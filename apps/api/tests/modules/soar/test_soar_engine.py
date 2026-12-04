@@ -60,7 +60,7 @@ def approve_playbook(author, approver, pb, org=None):
 def _setup(as_user, world, fixture_alerts, *, actions=("block_ip",), groups=("nv-alpha-servers",), live=False):
     m, a = as_user("manager"), as_user("analyst_a")
     assert m.c.put("/api/v1/soar/policy", json={"allowed_actions": list(actions), "allowed_agent_groups": list(groups),
-                                                "live_enabled": live, "approval_ttl_minutes": 60},
+                                                "live_enabled": live, "approval_ttl_minutes": 60, "max_runs_per_hour": 500},
                    headers={"X-CSRF-Token": m.csrf, "X-Org-Id": str(world.alpha)}).status_code == 200
     pb = m.post("/api/v1/soar/playbooks", {**PLAYBOOK, "name": f"ssh-{uuid.uuid4().hex[:6]}"}, org=world.alpha).json()
     pb = approve_playbook(m, as_user("admin"), pb, org=world.alpha)
@@ -84,7 +84,7 @@ def test_recommendation_approval_and_simulated_receipt(bridge, as_user, world, f
     assert mine["proposed_targets"] == {"block": "203.0.113.45"} and "rule 5712" in mine["matched_on"][0]
     run = _run(a, pb, case).json()
     states = {s["step_key"]: s["state"] for s in run["steps"]}
-    assert states == {"enrich": "succeeded", "task": "succeeded", "notify": "skipped_not_configured", "block": "awaiting_approval"}
+    assert states == {"enrich": "succeeded", "task": "succeeded", "notify": "succeeded", "block": "awaiting_approval"}
     assert run["state"] == "awaiting_approval" and adapter.executed == []
     approval = next(s["approval_id"] for s in run["steps"] if s["step_key"] == "block")
     assert a.post(f"/api/v1/soar/approvals/{approval}/decision", {"decision": "approve", "reason": "looks fine"}).status_code == 403  # analyst

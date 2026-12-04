@@ -14,8 +14,12 @@ import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot'
 import { selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
 
+// A client organization's members are reporting accounts; NovrSOC operators belong to the platform organization (API-enforced).
 const ROLES: readonly (readonly [Schemas['InvitationCreate']['role'], string])[] = [
-    ['soc_manager', 'Organization administrator'], ['analyst', 'Security analyst'], ['executive', 'Executive (read only)'], ['portal_user', 'Portal user']];
+    ['client_admin', 'Organization administrator (portal, read only)'], ['executive', 'Executive (reporting, read only)'],
+    ['portal_user', 'Portal user (reporting, read only)'],
+    ['soc_manager', 'Legacy: operator role (refused for client organizations)'], ['analyst', 'Legacy: analyst role (refused)']];
+const INVITE_ROLES = ROLES.slice(0, 3);
 
 export function PortalBrandingPanel({ orgId, orgName }: { orgId: string; orgName: string }) {
     const { orgId: active } = useSession();
@@ -80,11 +84,11 @@ export function InvitationsPanel({ orgId }: { orgId: string }) {
     const { orgId: active } = useSession();
     const list = useResource(useCallback(() => orgApi.invitations(active, orgId), [active, orgId]));
     const act = useAction();
-    const [f, setF] = useState({ email: '', role: 'soc_manager' as Schemas['InvitationCreate']['role'] });
+    const [f, setF] = useState({ email: '', role: 'client_admin' as Schemas['InvitationCreate']['role'], send_email: false });
     const [link, setLink] = useState<string | null>(null);
     async function invite(e: FormEvent) {
         e.preventDefault();
-        const r = await act.run(() => orgApi.invite(active, orgId, { email: f.email.trim(), role: f.role }), 'Invitation created. Send the link below to the person; it is shown only once.');
+        const r = await act.run(() => orgApi.invite(active, orgId, { email: f.email.trim(), role: f.role, send_email: f.send_email }), (x) => `Invitation created (email: ${x.delivery}). The link below is shown only once.`);
         if (r) { setLink(r.link); setF({ ...f, email: '' }); list.reload(); }
     }
     return (
@@ -101,7 +105,9 @@ export function InvitationsPanel({ orgId }: { orgId: string }) {
                     <form onSubmit={invite} className="flex flex-wrap items-end gap-2 mb-3">
                         <Field label="Email"><TextInput type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
                         <Field label="Role"><select className={selectCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as typeof f.role })}>
-                            {ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                            {INVITE_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={f.send_email} onChange={() => setF({ ...f, send_email: !f.send_email })} />
+                            Email the link (Brevo)</label>
                         <button className={btn('primary')} type="submit" disabled={act.busy}>Invite</button>
                     </form>
                     <DataTable rows={d.items} rowKey={(i) => i.id} empty="No invitation yet." columns={[

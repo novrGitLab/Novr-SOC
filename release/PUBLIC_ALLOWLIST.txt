@@ -26,6 +26,7 @@ apps/api/app/backup.py
 apps/api/app/cli.py
 apps/api/app/connectors/__init__.py
 apps/api/app/connectors/base.py
+apps/api/app/connectors/email_providers.py
 apps/api/app/connectors/enrollment.py
 apps/api/app/connectors/fixtures/local_wazuh.json
 apps/api/app/connectors/inference.py
@@ -34,6 +35,7 @@ apps/api/app/connectors/registry.py
 apps/api/app/connectors/wazuh.py
 apps/api/app/connectors/wazuh_fixture.py
 apps/api/app/connectors/wazuh_live.py
+apps/api/app/connectors/worker.py
 apps/api/app/core/__init__.py
 apps/api/app/core/config.py
 apps/api/app/core/errors.py
@@ -62,8 +64,10 @@ apps/api/app/modules/continuity/__init__.py
 apps/api/app/modules/endpoints/__init__.py
 apps/api/app/modules/insights/__init__.py
 apps/api/app/modules/install/__init__.py
+apps/api/app/modules/integrations/__init__.py
 apps/api/app/modules/invitations/__init__.py
 apps/api/app/modules/log_sources/__init__.py
+apps/api/app/modules/mssp/__init__.py
 apps/api/app/modules/nhai/__init__.py
 apps/api/app/modules/onboarding/__init__.py
 apps/api/app/modules/portal/__init__.py
@@ -75,6 +79,7 @@ apps/api/app/modules/secops/__init__.py
 apps/api/app/modules/soar/__init__.py
 apps/api/app/modules/soc/__init__.py
 apps/api/app/modules/soc/service.py
+apps/api/app/modules/vault/__init__.py
 apps/api/app/modules/vms/__init__.py
 apps/api/app/nhai/__init__.py
 apps/api/app/nhai/diagnose.py
@@ -82,10 +87,14 @@ apps/api/app/nhai/evidence.py
 apps/api/app/nhai/posture.py
 apps/api/app/nhai/validate.py
 apps/api/app/nhai/worker.py
+apps/api/app/notify/__init__.py
+apps/api/app/notify/email.py
 apps/api/app/portal/__init__.py
 apps/api/app/protection/__init__.py
 apps/api/app/protection/engine.py
 apps/api/app/protection/fixtures/registered_lookalikes.json
+apps/api/app/protection/live.py
+apps/api/app/protection/ops.py
 apps/api/app/routers/__init__.py
 apps/api/app/routers/_responses.py
 apps/api/app/routers/auth.py
@@ -97,6 +106,7 @@ apps/api/app/secops/sla.py
 apps/api/app/soar/__init__.py
 apps/api/app/soar/automation.py
 apps/api/app/soar/bridge_client.py
+apps/api/app/vault.py
 apps/api/app/vms/__init__.py
 apps/api/app/vms/policy.py
 apps/api/pyproject.toml
@@ -126,6 +136,8 @@ apps/api/tests/modules/insights/test_cve_feeds.py
 apps/api/tests/modules/insights/test_insights.py
 apps/api/tests/modules/insights/test_stix_taxii.py
 apps/api/tests/modules/log_sources/test_log_sources.py
+apps/api/tests/modules/mssp/__init__.py
+apps/api/tests/modules/mssp/test_mssp.py
 apps/api/tests/modules/nhai/test_nhai.py
 apps/api/tests/modules/nhai/test_nhai_analysis.py
 apps/api/tests/modules/nhai/test_nhai_consolidation.py
@@ -181,6 +193,7 @@ apps/web/scripts/contrast-tokens.test.mjs
 apps/web/scripts/e2e-foundation.mjs
 apps/web/scripts/foundation.test.mjs
 apps/web/scripts/lib/ts-graph.mjs
+apps/web/src/app/(app)/app/_overview/ClientPortal.tsx
 apps/web/src/app/(app)/app/_overview/PlatformPanel.tsx
 apps/web/src/app/(app)/app/_overview/shared.tsx
 apps/web/src/app/(app)/app/account/page.tsx
@@ -209,6 +222,7 @@ apps/web/src/app/(app)/app/assets/layout.tsx
 apps/web/src/app/(app)/app/assets/page.tsx
 apps/web/src/app/(app)/app/assets/tabs.ts
 apps/web/src/app/(app)/app/audit/page.tsx
+apps/web/src/app/(app)/app/brand/BrandAudit.tsx
 apps/web/src/app/(app)/app/brand/page.tsx
 apps/web/src/app/(app)/app/cases/[id]/CaseCorrelationPanel.tsx
 apps/web/src/app/(app)/app/cases/[id]/page.tsx
@@ -220,6 +234,7 @@ apps/web/src/app/(app)/app/cnii/designations/page.tsx
 apps/web/src/app/(app)/app/cnii/layout.tsx
 apps/web/src/app/(app)/app/cnii/page.tsx
 apps/web/src/app/(app)/app/command/page.tsx
+apps/web/src/app/(app)/app/email/EmailLive.tsx
 apps/web/src/app/(app)/app/email/page.tsx
 apps/web/src/app/(app)/app/endpoints/[agentId]/page.tsx
 apps/web/src/app/(app)/app/endpoints/api.ts
@@ -228,11 +243,13 @@ apps/web/src/app/(app)/app/endpoints/page.tsx
 apps/web/src/app/(app)/app/handover/page.tsx
 apps/web/src/app/(app)/app/insights/AlertIntelPanel.tsx
 apps/web/src/app/(app)/app/insights/NhaiSubjectPanel.tsx
+apps/web/src/app/(app)/app/insights/ThreatWorkspace.tsx
 apps/web/src/app/(app)/app/insights/actors/page.tsx
 apps/web/src/app/(app)/app/insights/api.ts
 apps/web/src/app/(app)/app/insights/cves/page.tsx
 apps/web/src/app/(app)/app/insights/layout.tsx
 apps/web/src/app/(app)/app/insights/page.tsx
+apps/web/src/app/(app)/app/integrations/page.tsx
 apps/web/src/app/(app)/app/nhai/page.tsx
 apps/web/src/app/(app)/app/onboarding/guides.ts
 apps/web/src/app/(app)/app/onboarding/page.tsx
@@ -258,6 +275,7 @@ apps/web/src/app/(app)/app/soar/layout.tsx
 apps/web/src/app/(app)/app/soar/page.tsx
 apps/web/src/app/(app)/app/soar/policy/AutomationPanel.tsx
 apps/web/src/app/(app)/app/soar/policy/page.tsx
+apps/web/src/app/(app)/app/soar/rules/page.tsx
 apps/web/src/app/(app)/app/soar/runs/[id]/page.tsx
 apps/web/src/app/(app)/app/soar/runs/page.tsx
 apps/web/src/app/(app)/app/vms/api.ts
@@ -269,6 +287,7 @@ apps/web/src/app/(app)/app/vms/reports/page.tsx
 apps/web/src/app/(app)/app/vms/risk/page.tsx
 apps/web/src/app/(app)/app/vms/scans/ScanDetail.tsx
 apps/web/src/app/(app)/app/vms/scans/ScanWizard.tsx
+apps/web/src/app/(app)/app/vms/scans/VaultPanel.tsx
 apps/web/src/app/(app)/app/vms/scans/page.tsx
 apps/web/src/app/(app)/app/vms/surface/page.tsx
 apps/web/src/app/(app)/layout.tsx
@@ -289,6 +308,7 @@ apps/web/src/foundation/api/client.ts
 apps/web/src/foundation/api/contracts.gen.ts
 apps/web/src/foundation/api/errors.ts
 apps/web/src/foundation/api/modules.ts
+apps/web/src/foundation/api/mssp.ts
 apps/web/src/foundation/api/paths.ts
 apps/web/src/foundation/api/platform.ts
 apps/web/src/foundation/api/schema.gen.ts
@@ -310,6 +330,10 @@ apps/web/src/lib/vmsFormat.ts
 apps/web/src/proxy.ts
 apps/web/tsconfig.json
 deploy/README.md
+deploy/catalogue/approved-rule-catalogue.json
+deploy/catalogue/proposed-rule-catalogue.json
+deploy/catalogue/ruleset-evidence.sh
+deploy/catalogue/wazuh-92213-tuning.xml
 deploy/dev/compose.yaml
 deploy/dev/postgres/init/01-roles.sh
 deploy/docker/api.Dockerfile
@@ -326,15 +350,19 @@ deploy/server2/api.env.example
 deploy/server2/backup.env.example
 deploy/server2/compose.env.example
 deploy/server2/compose.yaml
+deploy/server2/connector.env.example
 deploy/server2/greenbone/compose.yaml
 deploy/server2/greenbone/greenbone.env.example
 deploy/server2/migrate.env.example
 deploy/server2/nginx-novrsoc.conf
+deploy/server2/nhai-worker.env.example
 deploy/server2/novrsoc-backup.service
 deploy/server2/novrsoc-backup.timer
 deploy/server2/postgres-init/01-roles.sh
 deploy/server2/postgres-init/02-nhai-role.sh
 deploy/server2/vms-greenbone.env.example
+deploy/server3/nginx-nhaai.conf
+deploy/server3/setup-nhaai.sh
 docs/public/ARCHITECTURE.md
 docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
@@ -361,6 +389,7 @@ packages/contracts/python/novrsoc_contracts/v1/endpoints.py
 packages/contracts/python/novrsoc_contracts/v1/governance.py
 packages/contracts/python/novrsoc_contracts/v1/insights.py
 packages/contracts/python/novrsoc_contracts/v1/inventory.py
+packages/contracts/python/novrsoc_contracts/v1/mssp.py
 packages/contracts/python/novrsoc_contracts/v1/nhai.py
 packages/contracts/python/novrsoc_contracts/v1/operations.py
 packages/contracts/python/novrsoc_contracts/v1/platform.py
@@ -383,6 +412,7 @@ packages/contracts/schemas/v1/endpoints.schema.json
 packages/contracts/schemas/v1/governance.schema.json
 packages/contracts/schemas/v1/insights.schema.json
 packages/contracts/schemas/v1/inventory.schema.json
+packages/contracts/schemas/v1/mssp.schema.json
 packages/contracts/schemas/v1/nhai.schema.json
 packages/contracts/schemas/v1/operations.schema.json
 packages/contracts/schemas/v1/platform.schema.json
@@ -427,6 +457,8 @@ packages/db/migrations/versions/0021_nhai_analysis.py
 packages/db/migrations/versions/0022_presence.py
 packages/db/migrations/versions/0023_vms_platform_concurrency.py
 packages/db/migrations/versions/0024_cve_enrichment.py
+packages/db/migrations/versions/0025_mssp_operations.py
+packages/db/migrations/versions/0026_client_admin_role.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

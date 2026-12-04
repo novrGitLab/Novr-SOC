@@ -60,6 +60,9 @@ def test_teams_memberships_analytics_and_health(as_user, world):
     outsider = str(world.users["analyst_b"])
     assert admin.post(f"/api/v1/admin/teams/{team['id']}/members", {"user_id": outsider}, org=world.alpha).status_code == 422
     assert as_user("manager").get("/api/v1/admin/teams", org=world.alpha).status_code == 403
+    # MSSP guard: a client organization's member is never assigned elsewhere; NovrSOC (platform-home) staff are.
+    assert admin.post(f"/api/v1/admin/users/{analyst}/memberships", {"org_id": str(world.gamma), "access_scope": "operations"}).status_code == 422
+    analyst = str(world.users["analyst_assigned"])
     ms = admin.post(f"/api/v1/admin/users/{analyst}/memberships", {"org_id": str(world.gamma), "access_scope": "operations"}).json()
     assert {(x["org_id"], x["access_scope"]) for x in ms["items"]} >= {(str(world.gamma), "operations")}
     assert admin.post(f"/api/v1/admin/users/{analyst}/memberships", {"org_id": str(world.gamma), "access_scope": "operations"}).status_code == 409
@@ -67,7 +70,7 @@ def test_teams_memberships_analytics_and_health(as_user, world):
                                                                                     "access_scope": "operations"}).status_code == 422
     left = admin.delete(f"/api/v1/admin/users/{analyst}/memberships/{world.gamma}").json()
     assert all(x["org_id"] != str(world.gamma) for x in left["items"])
-    assert admin.delete(f"/api/v1/admin/users/{analyst}/memberships/{world.alpha}").status_code == 404     # never the home membership
+    assert admin.delete(f"/api/v1/admin/users/{analyst}/memberships/{world.platform}").status_code == 404  # never the home membership
     an = admin.get("/api/v1/admin/analytics").json()
     assert an["totals"]["organizations"] >= 4 and any(r["org_id"] == str(world.alpha) for r in an["organizations"])
     assert as_user("manager").get("/api/v1/admin/analytics").status_code == 403

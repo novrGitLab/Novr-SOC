@@ -1,4 +1,4 @@
-"""NHAI worker (Phase 5, workstream F): runs queued NHAI jobs, one at a time, outside the API process.
+"""NHAAI worker (Phase 5, workstream F): runs queued NHAAI jobs, one at a time, outside the API process.
 
   python -m app.nhai.worker            loop (systemd on Server 1, next to Ollama)
   python -m app.nhai.worker --once     process at most one job and exit
@@ -43,7 +43,7 @@ from novrsoc_contracts.v1.nhai import NHAI_NAME, ContextBundle
 
 log = logging.getLogger("novrsoc.nhai.worker")
 
-SYSTEM_PROMPT = f"""You are {NHAI_NAME} (NHAI), assisting a human security analyst. You explain; you never act.
+SYSTEM_PROMPT = f"""You are {NHAI_NAME} (NHAAI), assisting a human security analyst. You explain; you never act.
 Rules:
 - Use ONLY the evidence items provided. Cite them by id (E1, E2, ...) in every statement, recommendation and the
   severity assessment. Do not invent IP addresses, domains, URLs, hashes, CVEs, hosts or users.
@@ -74,7 +74,7 @@ def nhai_budget(settings: Settings) -> dict:
 def check_budget(settings: Settings) -> None:
     b = nhai_budget(settings)
     if not b["fits"]:
-        raise SystemExit(f"NHAI context budget does not fit: up to {b['needed_tokens']} tokens (input {b['estimated_input_tokens']} + "
+        raise SystemExit(f"NHAAI context budget does not fit: up to {b['needed_tokens']} tokens (input {b['estimated_input_tokens']} + "
                          f"answer {b['max_output_tokens']}) but NOVRSOC_NHAI_NUM_CTX={b['num_ctx']}. Raise NOVRSOC_NHAI_NUM_CTX or lower "
                          "NOVRSOC_NHAI_MAX_PROMPT_CHARS / NOVRSOC_NHAI_MAX_OUTPUT_TOKENS; otherwise Ollama drops the start of the prompt.")
 
@@ -86,7 +86,7 @@ def backend_for(settings: Settings):
         check_budget(settings)
         ep, token = ollama_worker_endpoint(os.environ, settings.env)
         return OllamaBackend(ep, token, num_ctx=settings.nhai_num_ctx, num_thread=settings.nhai_num_thread), settings.nhai_model
-    raise SystemExit("NOVRSOC_NHAI_BACKEND is unconfigured: the NHAI worker has nothing to run against")
+    raise SystemExit("NOVRSOC_NHAI_BACKEND is unconfigured: the NHAAI worker has nothing to run against")
 
 
 def gateway_for(settings: Settings, backend, model: str) -> Gateway:
@@ -165,7 +165,8 @@ def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, w
     elif not job.present:
         status, error, result = "failed", "subject_missing", None
     else:
-        caller = Caller(user_id=job.requested_by, org_id=org_id, permissions=frozenset({"nhai:analyze"}))
+        # A job the SOAR workflow queued has no person (requested_by NULL): the gateway's caller is then the automation.
+        caller = Caller(user_id=job.requested_by or uuid.UUID(int=0), org_id=org_id, permissions=frozenset({"nhai:analyze"}))
         status, error, result = "failed", None, None
         def attempt(repair: str | None = None):
             gen = gateway.generate(caller, Lane.SECURITY_ANALYSIS, model=model, messages=messages_for(bundle, repair),
@@ -224,7 +225,7 @@ def _record_activity(conn, job, job_id, worker_id, model, status, error, result)
     module = {"alert": "soc", "vms_finding": "vms", "asset": "assets", "chat_message": "chat", "case": "soc",
               "organization": "nhai", "platform": "nhai"}.get(job.subject_type, "nhai")
     if status != "succeeded":
-        activity.ai(conn, "analysis_failed", module, outcome="failure", summary=f"NHAI {job.task} ended {status} ({error})",
+        activity.ai(conn, "analysis_failed", module, outcome="failure", summary=f"NHAAI {job.task} ended {status} ({error})",
                     details={"status": status, "error_code": error}, **common)
         return
     res = json.loads(result)
@@ -270,7 +271,7 @@ def main(argv=None) -> int:
 
 
 def heartbeat(engine: Engine, worker_id: str, model: str, stats: dict) -> None:
-    """Liveness for NHAI readiness (migration 0021: the worker can write only its own row). Degraded after three
+    """Liveness for NHAAI readiness (migration 0021: the worker can write only its own row). Degraded after three
     consecutive failed jobs; the detail names the model so the readiness view shows what is actually running."""
     state = "degraded" if stats["failures"] >= 3 else "ok"
     detail = f"model={model}; jobs since start={stats['done']}; consecutive failures={stats['failures']}"

@@ -160,11 +160,42 @@ class GmpClient:
     def get_target(self, target_id: str) -> ET.Element:
         return self.send_command(_el("get_targets", {"target_id": target_id}))
 
-    def create_target(self, name: str, hosts: list[str], port_list_id: str, alive_test: str | None = None) -> ET.Element:
+    def create_target(self, name: str, hosts: list[str], port_list_id: str, alive_test: str | None = None,
+                      ssh_credential_id: str | None = None, ssh_port: int = 22, smb_credential_id: str | None = None,
+                      esxi_credential_id: str | None = None, snmp_credential_id: str | None = None) -> ET.Element:
         body = _text("name", name) + _text("hosts", ",".join(hosts)) + _el("port_list", {"id": port_list_id})
         if alive_test:
             body += _text("alive_tests", alive_test)
+        if ssh_credential_id:
+            body += _el("ssh_credential", {"id": ssh_credential_id}, children=_text("port", str(int(ssh_port))))
+        if smb_credential_id:
+            body += _el("smb_credential", {"id": smb_credential_id})
+        if esxi_credential_id:
+            body += _el("esxi_credential", {"id": esxi_credential_id})
+        if snmp_credential_id:
+            body += _el("snmp_credential", {"id": snmp_credential_id})
         return self.send_command(_el("create_target", children=body))
+
+    # Credentials for authenticated scans (GMP 22.4 create_credential). Types: up = username + password, usk = username +
+    # SSH private key, snmp = SNMP community. Created per job under the job's name and deleted with its task and target.
+    def create_credential(self, name: str, kind: str, login: str = "", password: str = "", private_key: str = "",
+                          community: str = "") -> ET.Element:
+        body = _text("name", name) + _text("type", kind) + _text("allow_insecure", "0")
+        if kind == "up":
+            body += _text("login", login) + _text("password", password)
+        elif kind == "usk":
+            body += _text("login", login) + _el("key", children=_text("private", private_key))
+        elif kind == "snmp":
+            body += _text("community", community) + _text("auth_algorithm", "sha1")
+        else:
+            raise ValueError(f"unsupported credential type {kind}")
+        return self.send_command(_el("create_credential", children=body))
+
+    def get_credentials(self, filter_string: str = "") -> ET.Element:
+        return self.send_command(_el("get_credentials", {"filter": filter_string or None}))
+
+    def delete_credential(self, credential_id: str, ultimate: bool = False) -> ET.Element:
+        return self.send_command(_el("delete_credential", {"credential_id": credential_id, "ultimate": "1" if ultimate else "0"}))
 
     def create_task(self, name: str, config_id: str, target_id: str, scanner_id: str) -> ET.Element:
         body = _text("name", name) + _el("config", {"id": config_id}) + _el("target", {"id": target_id}) + _el("scanner", {"id": scanner_id})

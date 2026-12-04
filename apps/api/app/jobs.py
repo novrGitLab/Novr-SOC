@@ -39,14 +39,16 @@ from app.db import session as db_session
 log = logging.getLogger("novrsoc.jobs")
 
 
-def _expire_approvals(conn) -> int:
-    from app.modules.soar import _settle_run, _step
+def _expire_approvals(conn, settings: Settings) -> int:
+    """Expire undecided approvals, then resume each run: its later steps (verification and report) still run in order."""
+    from app.modules.soar import _step, advance_run
     rows = conn.execute(text("""SELECT a.step_id, s.run_id FROM novrsoc.soar_approvals a JOIN novrsoc.soar_steps s ON s.id = a.step_id
                                 WHERE a.decision IS NULL AND a.expires_at <= now() AND s.state = 'awaiting_approval'
                                 FOR UPDATE OF s SKIP LOCKED""")).all()
     for r in rows:
         _step(conn, r.step_id, "expired", "The approval expired before a decision")
-        _settle_run(conn, r.run_id)
+    for run_id in dict.fromkeys(r.run_id for r in rows):
+        advance_run(conn, settings, run_id)
     return len(rows)
 
 
@@ -66,7 +68,7 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
                 totals["escalated"] += escalate(conn, "jobs-worker").escalated
                 totals["scan_jobs"] += run_due_schedules(conn, settings)
                 totals["cnii_checks"] += run_due_checks(conn)
-                totals["approvals_expired"] += _expire_approvals(conn)
+                totals["approvals_expired"] += _expire_approvals(conn, settings)
                 totals["assets_linked"] += link_unlinked(conn)
                 conn.execute(text("DELETE FROM novrsoc.user_presence WHERE last_seen_at < now() - interval '30 days'"))
             totals["orgs"] += 1

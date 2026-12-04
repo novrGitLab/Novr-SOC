@@ -10,8 +10,8 @@ designation (app/authz/cnii.py).
 from __future__ import annotations
 
 FOUNDATION = ["org:read", "sites:read", "sites:manage", "audit:read", "service_identities:manage"]
-# Migration 0002: NHAI and AI Gateway (docs/public/ARCHITECTURE.md).
-NHAI = ["nhai:analyze", "nhai:review", "ai_gateway:manage"]
+# Migration 0002: NHAAI and AI Gateway (docs/public/ARCHITECTURE.md).
+NHAAI = ["nhai:analyze", "nhai:review", "ai_gateway:manage"]
 # Phase 4 (migrations 0003, 0005): endpoint management and reports.
 ENDPOINTS = ["endpoints:read", "endpoints:manage"]
 REPORTS = ["reports:read", "reports:manage"]
@@ -23,10 +23,10 @@ CONSOLIDATION = ["assets:read", "assets:manage", "sla:manage", "chat:use", "reco
 LEGACY = ["alerts:read", "alerts:triage", "cases:read", "cases:write", "cases:close", "response:contain",
           "response:approve", "handover:write", "vms:read", "vms:scan", "vms:scope", "vms:manage",
           "intel:read", "intel:manage", "cnii:read", "cnii:manage", "cnii:sector", "vms:client", "secops:client"]
-PERMISSIONS: tuple[str, ...] = tuple(FOUNDATION + LEGACY + NHAI + ENDPOINTS + REPORTS + PILOT + CONSOLIDATION)
+PERMISSIONS: tuple[str, ...] = tuple(FOUNDATION + LEGACY + NHAAI + ENDPOINTS + REPORTS + PILOT + CONSOLIDATION)
 
 STAFF_ROLES = ("super_admin", "soc_manager", "analyst")
-ROLES = ("super_admin", "soc_manager", "analyst", "executive", "portal_user")
+ROLES = ("super_admin", "soc_manager", "analyst", "executive", "portal_user", "client_admin")
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "super_admin": frozenset(PERMISSIONS),
@@ -38,7 +38,12 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
                           "assets:read", "assets:manage", "chat:use", "recovery:read"]),
     "executive": frozenset(["org:read", "sites:read", "vms:read", "intel:read", "cnii:read", "endpoints:read",
                             "reports:read", "protection:read", "assets:read", "chat:use", "recovery:read"]),
-    "portal_user": frozenset(["org:read", "vms:client", "secops:client"]),
+    # Client organization administrator (migration 0026): read-only reporting, alerts and cases of its own organization.
+    "client_admin": frozenset(["org:read", "sites:read", "alerts:read", "cases:read", "reports:read", "vms:read", "vms:client",
+                               "secops:client", "assets:read", "endpoints:read", "protection:read", "intel:read"]),
+    # MSSP organization portal (migration 0025): read-only reporting of the member's own organization.
+    "portal_user": frozenset(["org:read", "vms:client", "secops:client", "reports:read", "vms:read", "assets:read", "endpoints:read",
+                              "protection:read"]),
 }
 
 

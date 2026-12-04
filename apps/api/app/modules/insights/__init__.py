@@ -211,7 +211,8 @@ def _actor(conn: Connection, r) -> ThreatActorView:
                            description=r.description, motivations=list(r.motivations), target_sectors=list(r.target_sectors),
                            target_regions=list(r.target_regions), techniques=list(r.techniques), first_seen=r.first_seen, last_seen=r.last_seen,
                            sources=[ActorSource(**s) for s in (r.sources or [])], created_label=r.created_label, created_at=r.created_at,
-                           updated_at=r.updated_at, links=views, observed_in_organization=observed)
+                           updated_at=r.updated_at, links=views, observed_in_organization=observed, shared=bool(getattr(r, "shared", False)),
+                           central=r.org_id != conn.execute(text("SELECT novrsoc.app_org()")).scalar())
 
 
 @router.get("/actors", response_model=ThreatActorList, summary="Threat actor profiles of the organization (nothing pre-loaded)")
@@ -224,8 +225,15 @@ def list_actors(q: str | None = Query(None, max_length=120), attribution: Litera
     return ThreatActorList(items=[_actor(conn, r) for r in rows])
 
 
+def _central_only(conn: Connection, p: Principal) -> None:
+    """Threat actor profiles are maintained by NovrSOC operators (platform-home staff), never by a client organization's
+    own members. Profiles of the platform organization marked `shared` are readable by every organization."""
+    if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": p.home.org_id}).scalar() != "platform":
+        raise ApiError(403, "forbidden", "Threat actor profiles are maintained centrally by NovrSOC operators")
+
+
 def _actor_params(body: ThreatActorCreate) -> dict:
-    return {"n": body.name, "al": body.aliases, "at": body.attribution, "c": body.confidence, "d": body.description, "m": body.motivations,
+    return {"sh": body.shared, "n": body.name, "al": body.aliases, "at": body.attribution, "c": body.confidence, "d": body.description, "m": body.motivations,
             "ts": body.target_sectors, "tr": body.target_regions, "te": body.techniques, "fs": body.first_seen, "ls": body.last_seen,
             "src": _json.dumps([s.model_dump(mode="json") for s in body.sources])}
 
@@ -233,11 +241,12 @@ def _actor_params(body: ThreatActorCreate) -> dict:
 @router.post("/actors", response_model=ThreatActorView, status_code=201, summary="Record a threat actor profile")
 def create_actor(body: ThreatActorCreate, request: Request, p: Principal = Depends(require("intel:manage")),
                  conn: Connection = Depends(request_connection)) -> ThreatActorView:
-    if conn.execute(text("SELECT 1 FROM novrsoc.ti_threat_actors WHERE name = :n"), {"n": body.name}).first():
+    _central_only(conn, p)
+    if conn.execute(text("SELECT 1 FROM novrsoc.ti_threat_actors WHERE name = :n AND org_id = novrsoc.app_org()"), {"n": body.name}).first():
         raise ApiError(409, "conflict", "An actor with this name already exists")
     r = conn.execute(text("""INSERT INTO novrsoc.ti_threat_actors (org_id, name, aliases, attribution, confidence, description, motivations,
-                                target_sectors, target_regions, techniques, first_seen, last_seen, sources, created_by, created_label)
-                             VALUES (:o, :n, :al, :at, :c, :d, :m, :ts, :tr, :te, :fs, :ls, CAST(:src AS jsonb), :u, :l) RETURNING *"""),
+                                target_sectors, target_regions, techniques, first_seen, last_seen, sources, created_by, created_label, shared)
+                             VALUES (:o, :n, :al, :at, :c, :d, :m, :ts, :tr, :te, :fs, :ls, CAST(:src AS jsonb), :u, :l, :sh) RETURNING *"""),
                      {**_actor_params(body), "o": p.org_id, "u": p.user_id, "l": p.email}).one()
     audit.record("TI_ACTOR_CREATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_actor",
                  resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request),
@@ -248,9 +257,10 @@ def create_actor(body: ThreatActorCreate, request: Request, p: Principal = Depen
 @router.put("/actors/{actor_id}", response_model=ThreatActorView, summary="Update a threat actor profile")
 def update_actor(actor_id: uuid.UUID, body: ThreatActorCreate, request: Request, p: Principal = Depends(require("intel:manage")),
                  conn: Connection = Depends(request_connection)) -> ThreatActorView:
-    r = conn.execute(text("""UPDATE novrsoc.ti_threat_actors SET name = :n, aliases = :al, attribution = :at, confidence = :c, description = :d,
+    _central_only(conn, p)
+    r = conn.execute(text("""UPDATE novrsoc.ti_threat_actors SET shared = :sh, name = :n, aliases = :al, attribution = :at, confidence = :c, description = :d,
                                motivations = :m, target_sectors = :ts, target_regions = :tr, techniques = :te, first_seen = :fs, last_seen = :ls,
-                               sources = CAST(:src AS jsonb), updated_at = now() WHERE id = :id RETURNING *"""),
+                               sources = CAST(:src AS jsonb), updated_at = now() WHERE id = :id AND org_id = novrsoc.app_org() RETURNING *"""),
                      {**_actor_params(body), "id": actor_id}).first()
     if r is None:
         raise not_found("Actor not found")
@@ -266,6 +276,9 @@ def link_actor(actor_id: uuid.UUID, body: ActorLinkCreate, request: Request, p: 
     r = conn.execute(text("SELECT * FROM novrsoc.ti_threat_actors WHERE id = :i"), {"i": actor_id}).first()
     if r is None:
         raise not_found("Actor not found")
+    if r.org_id != p.org_id:
+        raise ApiError(403, "forbidden", "This profile is maintained centrally by NovrSOC operators (read-only here)")
+    _central_only(conn, p)
     if body.association == "verified" and r.attribution != "verified":
         raise ApiError(422, "validation_error", "A verified association needs a verified actor profile (with cited sources)")
     ref = body.ref_id.strip().upper() if body.link_type == "cve" else body.ref_id.strip().lower()
@@ -427,3 +440,85 @@ def list_snapshots(subject: str | None = Query(None, max_length=300), p: Princip
     rows = conn.execute(text("""SELECT * FROM novrsoc.ti_snapshots WHERE (CAST(:s AS text) IS NULL OR subject = :s)
                                 ORDER BY captured_at DESC LIMIT 200"""), {"s": subject}).all()
     return SnapshotList(items=[_snapshot_view(r) for r in rows])
+
+
+# ---------------------------------------------------------------- MSSP: Threat Insights overview (deterministic, every alert)
+from datetime import datetime as _odt, timedelta as _otd, timezone as _otz  # noqa: E402
+
+from novrsoc_contracts.v1.mssp import CorrelatedSource, CountPoint, DayPoint, RecurringBehavior, ThreatOverview  # noqa: E402
+
+
+@router.get("/overview", response_model=ThreatOverview,
+            summary="Threat Insights overview: aggregation of EVERY attributed alert of the organization (no model involved)")
+def threat_overview(days: int = Query(7, ge=1, le=90), p: Principal = Depends(require("alerts:read")),
+                    conn: Connection = Depends(request_connection)) -> ThreatOverview:
+    w = {"d": days}
+    tot = conn.execute(text("""SELECT count(*) FILTER (WHERE observed_at > now() - make_interval(days => :d)) AS cur,
+                                      count(*) FILTER (WHERE observed_at <= now() - make_interval(days => :d)) AS prev
+                               FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d * 2)"""), w).one()
+    by_day = [DayPoint(day=r.day.isoformat(), total=r.total, critical=r.critical, high=r.high, medium=r.medium, low=r.low)
+              for r in conn.execute(text("""SELECT date_trunc('day', observed_at)::date AS day, count(*) AS total,
+                                                   count(*) FILTER (WHERE severity = 'critical') AS critical,
+                                                   count(*) FILTER (WHERE severity = 'high') AS high,
+                                                   count(*) FILTER (WHERE severity = 'medium') AS medium,
+                                                   count(*) FILTER (WHERE severity = 'low') AS low
+                                            FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d)
+                                            GROUP BY 1 ORDER BY 1"""), w)]
+    sev = [CountPoint(key=r[0], count=r[1], previous=r[2]) for r in conn.execute(text("""
+        SELECT severity, count(*) FILTER (WHERE observed_at > now() - make_interval(days => :d)),
+               count(*) FILTER (WHERE observed_at <= now() - make_interval(days => :d))
+        FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d * 2) GROUP BY 1
+        ORDER BY array_position(ARRAY['critical','high','medium','low'], severity)"""), w)]
+    rules = [CountPoint(key=r.rule_id, label=r.label, count=r.cur, previous=r.prev) for r in conn.execute(text("""
+        SELECT rule_id, max(rule_description) AS label,
+               count(*) FILTER (WHERE observed_at > now() - make_interval(days => :d)) AS cur,
+               count(*) FILTER (WHERE observed_at <= now() - make_interval(days => :d)) AS prev
+        FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d * 2) GROUP BY 1
+        HAVING count(*) FILTER (WHERE observed_at > now() - make_interval(days => :d)) > 0 ORDER BY 3 DESC LIMIT 15"""), w)]
+    endpoints = [CountPoint(key=r.k, label=r.label or r.k, count=r.n) for r in conn.execute(text("""
+        SELECT CASE WHEN agent_id IN ('000', '') THEN 'source:' || coalesce(log_source_id::text, 'manager') ELSE 'agent:' || agent_id END AS k,
+               max(CASE WHEN agent_id IN ('000', '') THEN coalesce(host(src_ip), 'Wazuh manager') ELSE agent_name END) AS label,
+               count(*) AS n
+        FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d) GROUP BY 1 ORDER BY 3 DESC LIMIT 10"""), w)]
+    mitre = [CountPoint(key=r[0], count=r[1]) for r in conn.execute(text("""
+        SELECT t, count(*) FROM novrsoc.alerts, unnest(mitre_techniques) t WHERE observed_at > now() - make_interval(days => :d)
+        GROUP BY 1 ORDER BY 2 DESC LIMIT 12"""), w)]
+    recurring = [RecurringBehavior(rule_id=r.rule_id, description=r.d or "", agent_name=r.agent or "", days_seen=r.days, count=r.n)
+                 for r in conn.execute(text("""
+        SELECT rule_id, max(rule_description) AS d, max(coalesce(nullif(agent_name, ''), agent_id)) AS agent,
+               count(DISTINCT date_trunc('day', observed_at)) AS days, count(*) AS n
+        FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d) AND rule_level >= 5
+        GROUP BY rule_id, agent_id HAVING count(DISTINCT date_trunc('day', observed_at)) >= LEAST(3, :d)
+        ORDER BY 4 DESC, 5 DESC LIMIT 10"""), w)]
+    corr = [CorrelatedSource(src_ip=r.ip, endpoints=r.endpoints, rules=r.rules, count=r.n, matched_indicator=r.matched)
+            for r in conn.execute(text("""
+        SELECT host(a.src_ip) AS ip, count(DISTINCT a.agent_id) AS endpoints, count(DISTINCT a.rule_id) AS rules, count(*) AS n,
+               EXISTS (SELECT 1 FROM novrsoc.ti_indicators i WHERE i.value = host(a.src_ip)) AS matched
+        FROM novrsoc.alerts a WHERE a.observed_at > now() - make_interval(days => :d) AND a.src_ip IS NOT NULL
+        GROUP BY a.src_ip HAVING count(DISTINCT a.agent_id) >= 2 OR count(DISTINCT a.rule_id) >= 3 ORDER BY 2 DESC, 4 DESC LIMIT 10"""), w)]
+    ti = conn.execute(text("""SELECT count(*) AS n, count(*) FILTER (WHERE m.verdict = 'true_positive') AS confirmed
+                              FROM novrsoc.ti_matches m JOIN novrsoc.alerts a ON a.id = m.alert_id AND a.org_id = m.org_id
+                              WHERE a.observed_at > now() - make_interval(days => :d)"""), w).one()
+    indicators = [CountPoint(key=r[0], label=r[1], count=r[2]) for r in conn.execute(text("""
+        SELECT m.observable_value, m.observable_type, count(*) FROM novrsoc.ti_matches m
+        JOIN novrsoc.alerts a ON a.id = m.alert_id AND a.org_id = m.org_id
+        WHERE a.observed_at > now() - make_interval(days => :d) AND m.verdict <> 'false_positive'
+        GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 10"""), w)]
+    cases = conn.execute(text("SELECT count(*) FROM novrsoc.cases WHERE created_at > now() - make_interval(days => :d)"), w).scalar()
+    in_cases = conn.execute(text("""SELECT count(DISTINCT ca.alert_id) FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id
+                                    WHERE a.observed_at > now() - make_interval(days => :d)"""), w).scalar()
+    limitations = []
+    if not conn.execute(text("SELECT 1 FROM novrsoc.ti_indicators LIMIT 1")).first():
+        limitations.append("No Threat Insights indicators are loaded for this organization: no alert could match an indicator.")
+    last = conn.execute(text("SELECT max(received_at) FROM novrsoc.alerts")).scalar()
+    if last is None or last < _odt.now(_otz.utc) - _otd(hours=24):
+        limitations.append("No alert was received in the last 24 hours: collection may be interrupted.")
+    limitations.append("An address or domain without an indicator match is not evidence that it is safe.")
+    limitations.append("Counts cover attributed alerts only; quarantined events (unattributed sources) are not included.")
+    prev = tot.prev
+    trend = ("no_data" if not tot.cur and not prev else
+             "rising" if tot.cur > prev * 1.2 else "falling" if tot.cur < prev * 0.8 else "stable")
+    return ThreatOverview(period_days=days, generated_at=_odt.now(_otz.utc), total=tot.cur, previous_total=prev, trend=trend,
+                          by_day=by_day, by_severity=sev, top_rules=rules, top_endpoints=endpoints, top_mitre=mitre, recurring=recurring,
+                          correlated_sources=corr, ti_matches=ti.n, ti_matches_confirmed=ti.confirmed, suspicious_indicators=indicators,
+                          cases_opened=cases, alerts_in_cases=in_cases, quarantined=0, limitations=limitations)

@@ -18,6 +18,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { useOpenParam } from '@/components/features/vms/kit';
 import { ScanDetail } from './ScanDetail';
 import { ScanWizard } from './ScanWizard';
+import { VaultPanel, useScanCredentials } from './VaultPanel';
 
 type Activity = 'vuln_openvas' | 'ports' | 'discovery' | 'vuln_nuclei';
 
@@ -30,7 +31,8 @@ export default function ScansPage() {
     const scans = useResource(useCallback(() => vmsxApi.scans(orgId), [orgId]));
     const schedules = useResource(useCallback(() => vmsxApi.schedules(orgId), [orgId]));
     const [scope, setScope] = useState({ kind: 'domain' as 'ip' | 'cidr' | 'domain', value: '', ref: '', days: 30 });
-    const [scan, setScan] = useState({ scopeId: '', targets: '', activity: 'vuln_openvas' as Activity });
+    const [scan, setScan] = useState({ scopeId: '', targets: '', activity: 'vuln_openvas' as Activity, credentialId: '' });
+    const creds = useScanCredentials();
     const [sch, setSch] = useState({ scopeId: '', name: '', targets: '', activity: 'vuln_openvas' as Activity, cadence: 'weekly' as 'daily' | 'weekly' | 'monthly' });
     const act = useAction();
     const all = () => { scopes.reload(); scans.reload(); schedules.reload(); };
@@ -43,7 +45,8 @@ export default function ScansPage() {
     async function requestScan(e: FormEvent) {
         e.preventDefault();
         if (await act.run(() => vmsxApi.createScan(orgId, { idempotency_key: newIdempotencyKey('scan'), scope_id: scan.scopeId, activity: scan.activity,
-            targets: scan.targets.split(',').map((t) => t.trim()).filter(Boolean), profile: 'standard' }), 'Scan queued. NovrVMS claims it on its next cycle.')) scans.reload();
+            targets: scan.targets.split(',').map((t) => t.trim()).filter(Boolean), profile: 'standard',
+            ...(scan.activity === 'vuln_openvas' && scan.credentialId ? { credential_id: scan.credentialId } : {}) }), 'Scan queued. NovrVMS claims it on its next cycle.')) scans.reload();
     }
     async function addSchedule(e: FormEvent) {
         e.preventDefault();
@@ -57,9 +60,11 @@ export default function ScansPage() {
             {wizard && <ScanWizard onClose={() => setWizard(false)} onDone={() => all()} />}
             <PageHeader title="Scans and schedules" icon={ScanSearch}
                 actions={can('vms:scan') ? <button className={btn('primary')} onClick={() => setWizard(true)} data-testid="scan-wizard-open">Request a scan</button> : undefined}
-                description="Scans run only inside an approved, unexpired scope and, in production, under the organization's scan policy (protected networks, windows, rate and concurrency limits). Scope is re-checked when a scan is requested, when it is claimed and for every result." />
+                description="Select assets, choose a method (network, credential-based, or agent-assisted from the NovrAgent inventory, which needs no scan), verify authorization, then start or schedule and review findings. Scans run only inside an approved scope and the organization's scan policy; scope is re-checked at request, claim and for every result." />
             {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {status.data.reason}</p>}
             {act.notice}
+            <p className="text-xs text-foreground-muted">Agent-assisted assessment: the vulnerability inventory of each NovrAgent is imported as findings at every endpoint sync (source wazuh_agent), without scanning.</p>
+            <VaultPanel />
             <div className="grid gap-5 lg:grid-cols-2">
                 <Loaded title="Approved scopes" data={scopes.data} error={scopes.error} reload={scopes.reload}>
                     {(d) => (
@@ -98,6 +103,10 @@ export default function ScansPage() {
                                     <Field label="Targets (comma separated)"><TextInput required value={scan.targets} onChange={(e) => setScan({ ...scan, targets: e.target.value })} /></Field>
                                     <Field label="Activity"><select className={selectCls} value={scan.activity} onChange={(e) => setScan({ ...scan, activity: e.target.value as Activity })}>
                                         <option value="vuln_openvas">{activityName('vuln_openvas')}</option><option value="ports">{activityName('ports')}</option></select></Field>
+                                    {scan.activity === 'vuln_openvas' && <Field label="Method"><select className={selectCls} value={scan.credentialId} onChange={(e) => setScan({ ...scan, credentialId: e.target.value })}>
+                                        <option value="">Network (unauthenticated)</option>
+                                        {(creds.data?.items ?? []).filter((c) => c.purpose === 'vms_scan' && !c.revoked_at).map((c) =>
+                                            <option key={c.id} value={c.id}>Credential-based: {c.name} ({c.kind})</option>)}</select></Field>}
                                     <button className={btn('primary')} type="submit" disabled={act.busy}>Request scan</button>
                                 </form>
                             )}

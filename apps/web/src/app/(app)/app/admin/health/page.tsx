@@ -1,6 +1,6 @@
 'use client';
 
-// Platform health: measured component states only (database, migrations, Wazuh connectors, NHAI, the SOAR bridge, local
+// Platform health: measured component states only (database, migrations, Wazuh connectors, NHAAI, the SOAR bridge, local
 // VMS workers, the forwarder, queues, backups, the jobs worker). A state that cannot be established is "unknown" or
 // "unconfigured", never "ok". Refreshes every 30 s.
 import { useCallback, useEffect, useState } from 'react';

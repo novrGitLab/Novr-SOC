@@ -1,9 +1,9 @@
-"""Novr Human-Assisted Intelligence (NHAI) contracts v1.
+"""Novr Human-Assisted Intelligence (NHAAI) contracts v1.
 
 Operating principle: **AI analyses and recommends. Human analysts validate and approve consequential actions.**
 
 Rules carried by these models (tested in packages/contracts/tests/test_nhai_gateway.py):
-  * Every NHAI request is made by a signed-in user in their ACTIVE organisation. Requests carry no
+  * Every NHAAI request is made by a signed-in user in their ACTIVE organisation. Requests carry no
     organisation field; the API assembles the context bundle server-side, from that organisation only.
   * Every statement the model makes cites evidence from the bundle ("E1", "E2", ...). A statement whose
     citations are missing or not in the bundle is dropped and counted, never shown as fact.
@@ -64,7 +64,7 @@ class PostureAnalysisRequest(Contract):
 
 
 class NhaiReadiness(Contract):
-    """What the API can verify about NHAI, from records only (the API never contacts the model). `state`:
+    """What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:
     ready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting
     too long, or recent failures only), unavailable (no backend configured)."""
     state: Literal["ready", "degraded", "unavailable"]
@@ -96,7 +96,7 @@ class NhaiOrgActivity(Contract):
 
 
 class NhaiOverview(Contract):
-    """NHAI across the caller's command scope (platform staff), read under each organization's own RLS."""
+    """NHAAI across the caller's command scope (platform staff), read under each organization's own RLS."""
     readiness: NhaiReadiness
     organizations: list[NhaiOrgActivity]
 
@@ -292,7 +292,7 @@ NhaiJobStatus = Literal["queued", "running", "succeeded", "failed", "timed_out"]
 
 
 class NhaiJob(Contract):
-    """One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.
+    """One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.
     `result` is present only when `status` is `succeeded`; `error_code` explains every other final state."""
     id: uuid.UUID
     task: NhaiTask

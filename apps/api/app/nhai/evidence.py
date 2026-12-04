@@ -1,4 +1,4 @@
-"""NHAI context bundles (Phase 5, workstream F): assembled server-side, from ONE organization, redacted, bounded.
+"""NHAAI context bundles (Phase 5, workstream F): assembled server-side, from ONE organization, redacted, bounded.
 
 The bundle for an alert explanation holds only facts NovrSOC already has, each with a citation id:
   E1  the stored alert (rule, level, AUTHORITATIVE Wazuh severity, agent, groups, time)

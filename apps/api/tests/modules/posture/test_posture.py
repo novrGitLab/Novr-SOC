@@ -27,9 +27,9 @@ def test_role_limits_are_not_permitted_not_zero(as_user):
     assert "sla_response" in ov["score"]["excluded"]
     kpi = {x["key"]: x for x in ov["kpis"]}
     assert kpi["open_incidents"]["state"] == "not_permitted" and kpi["open_incidents"]["value"] is None
-    assert as_user("portal_a").get("/api/v1/posture/overview").status_code == 200   # org:read; every section not permitted
+    assert as_user("portal_a").get("/api/v1/posture/overview").status_code == 200   # org:read; SOC sections not permitted
     pm = {x["key"]: x["state"] for x in as_user("portal_a").get("/api/v1/posture/overview").json()["measures"]}
-    assert set(pm.values()) == {"not_permitted"}
+    assert pm["sla_response"] == "not_permitted" and pm["alert_triage"] == "not_permitted"   # MSSP portal: reporting only
 
 
 def test_empty_organization_withholds_the_score_and_lists_gaps(as_user, world):

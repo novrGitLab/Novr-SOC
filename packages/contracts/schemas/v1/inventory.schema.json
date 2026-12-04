@@ -8,7 +8,10 @@
         "create_task",
         "block_ip",
         "isolate_agent",
-        "disable_account"
+        "disable_account",
+        "gather_evidence",
+        "request_analysis",
+        "verify"
       ],
       "title": "ActionType",
       "type": "string"
@@ -1867,7 +1870,7 @@
     },
     "NhaiJob": {
       "additionalProperties": false,
-      "description": "One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
+      "description": "One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
       "properties": {
         "attempts": {
           "minimum": 0,

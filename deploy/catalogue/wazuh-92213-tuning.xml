@@ -1,0 +1,24 @@
+<!--
+  PROPOSED (not installed): targeted tuning of Wazuh rule 92213 "Executable file dropped in folder commonly used by
+  malware". Install on the NovrSIEM manager (Server 1) in /var/ossec/etc/rules/local_rules.xml only after owner review,
+  then `/var/ossec/bin/wazuh-analysisd -t` and a manager restart in a quiet window.
+
+  Evidence (30 days, read-only aggregation, 2026-11-27): 102,534 hits on one developer workstation. Of a 3,000-hit
+  sample, node.exe wrote 1,833 files, 1,809 of them .js build output under the user's Temp build-cache directories
+  (a coding-agent scratch build and playwright-transform-cache). This child rule matches ONLY that combination:
+    image = ...\nodejs\node.exe  AND  target under ...\AppData\Local\Temp\{<agent scratch build> | playwright-transform-cache}
+    AND  extension .js or .map
+  Everything else 92213 detects stays at level 15: node.exe writing .cmd/.ps1/.exe anywhere, node.exe writing .js
+  anywhere else, and every other process (powershell.exe, python.exe, ...). The child keeps the event searchable at
+  level 3 (no case: 100210 is not in the NovrSOC rule catalogue).
+-->
+<group name="local,sysmon,novrsoc_tuning,">
+  <rule id="100210" level="3">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\nodejs\\node\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\AppData\\Local\\Temp\\(claude\\[^\\]+\\[^\\]+\\scratchpad|playwright-transform-cache)\\.+\.(js|map)$</field>
+    <description>NovrSOC tuning: node.exe build output (.js/.map) in developer Temp build caches (rule 92213 kept for every other case)</description>
+    <mitre><id>T1105</id></mitre>
+    <options>no_full_log</options>
+  </rule>
+</group>

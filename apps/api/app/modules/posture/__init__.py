@@ -248,7 +248,8 @@ def _gaps(conn: Connection, p: Principal) -> list[PostureGap]:
     if not q("SELECT count(*) FROM novrsoc.wazuh_group_mappings"):
         g.append(PostureGap(key="no_wazuh_mapping", title="No NovrAgent groups mapped",
                             detail="No alert or endpoint can be attributed to this organization.", severity="high", href="/app/admin/wazuh-groups"))
-    if not q("SELECT count(*) FROM novrsoc.soar_policies"):
+    # A policy row the automation created with its defaults is not a configured policy (migration 0025).
+    if not q("SELECT count(*) FROM novrsoc.soar_policies WHERE updated_by IS NOT NULL OR cardinality(allowed_actions) > 0"):
         g.append(PostureGap(key="no_response_policy", title="No response policy", detail="Every consequential SOAR step is refused until one is set.",
                             severity="medium", href="/app/soar"))
     n = q("""SELECT count(*) FROM novrsoc.assets a WHERE a.status = 'active' AND a.kind = 'host'

@@ -1522,6 +1522,12 @@
           "title": "Name",
           "type": "string"
         },
+        "shared": {
+          "default": false,
+          "description": "MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization",
+          "title": "Shared",
+          "type": "boolean"
+        },
         "sources": {
           "default": [],
           "items": {
@@ -1609,6 +1615,12 @@
           "title": "Attribution",
           "type": "string"
         },
+        "central": {
+          "default": false,
+          "description": "Maintained centrally by NovrSOC operators (read-only here)",
+          "title": "Central",
+          "type": "boolean"
+        },
         "confidence": {
           "default": 0,
           "maximum": 100,
@@ -1690,6 +1702,12 @@
           "default": false,
           "description": "True only when a VERIFIED link ties the actor to this organization's own records",
           "title": "Observed In Organization",
+          "type": "boolean"
+        },
+        "shared": {
+          "default": false,
+          "description": "MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization",
+          "title": "Shared",
           "type": "boolean"
         },
         "sources": {

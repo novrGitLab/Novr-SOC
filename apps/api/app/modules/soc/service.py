@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import uuid
 from dataclasses import dataclass, field
 
@@ -59,6 +60,25 @@ def _manager_source(conn: Connection, alert: WazuhAlertIn):
     if not row.enabled or row.org_status == "archived":
         return None, "log_source_disabled"
     return row, None
+
+
+_USER = re.compile(r"^[A-Za-z0-9._@\\-]{1,128}$")   # DOMAIN\user, user@domain, user.name
+# Where Wazuh decoders put the account an event is about (first match wins): sshd / PAM / sudo, then Windows logons.
+_USER_PATHS = (("data", "dstuser"), ("data", "srcuser"), ("data", "user"), ("data", "win", "eventdata", "targetUserName"),
+               ("data", "win", "eventdata", "subjectUserName"))
+
+
+def user_of(raw: dict | None) -> str:
+    """The account named by the alert, or ''. Machine accounts (ending in $) and placeholders are ignored."""
+    for path in _USER_PATHS:
+        v = raw or {}
+        for k in path:
+            v = v.get(k) if isinstance(v, dict) else None
+        if isinstance(v, str):
+            v = v.strip()
+            if v and v not in ("-", "SYSTEM", "N/A") and not v.endswith("$") and _USER.match(v):
+                return v[:128]
+    return ""
 
 
 def _ip(v: str | None) -> str | None:
@@ -136,14 +156,14 @@ def ingest_alerts(conn: Connection, alerts: list[WazuhAlertIn], *, source: str,
         conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
         inserted = conn.execute(text("""
             INSERT INTO novrsoc.alerts (org_id, source, external_id, rule_id, rule_level, rule_description, severity,
-                                        agent_id, agent_name, agent_groups, src_ip, mitre_techniques, observed_at, raw)
+                                        agent_id, agent_name, agent_groups, src_ip, mitre_techniques, observed_at, raw, user_name)
             VALUES (:org, :src, :xid, :rid, :lvl, :desc, :sev, :aid, :aname, :groups, CAST(:ip AS inet), :mitre, :ts,
-                    CAST(:raw AS jsonb))
+                    CAST(:raw AS jsonb), :user)
             ON CONFLICT (org_id, source, external_id) DO NOTHING RETURNING id"""),
             {"org": org, "src": source, "xid": a.id, "rid": a.rule.id, "lvl": a.rule.level,
              "desc": a.rule.description[:1000], "sev": severity_from_level(a.rule.level), "aid": a.agent.id,
              "aname": a.agent.name, "groups": list(a.agent.groups), "ip": _ip(a.src_ip),
-             "mitre": list(a.rule.mitre_ids), "ts": a.timestamp, "raw": _raw(a)}).first()
+             "mitre": list(a.rule.mitre_ids), "ts": a.timestamp, "raw": _raw(a), "user": user_of(a.raw)}).first()
         if inserted and src is not None:
             counts.accepted += 1
             conn.execute(text("UPDATE novrsoc.alerts SET log_source_id = :s, asset_id = :a WHERE id = :id"),

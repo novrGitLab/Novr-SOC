@@ -15,7 +15,7 @@ from .common import Contract
 
 HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 Subdomain = Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$")]
-InviteRole = Literal["soc_manager", "analyst", "executive", "portal_user"]
+InviteRole = Literal["soc_manager", "analyst", "executive", "portal_user", "client_admin"]
 AgentOs = Literal["windows", "linux", "macos"]
 
 
@@ -82,7 +82,8 @@ class LogoUpload(Contract):
 # ---------------------------------------------------------------- invitations
 class InvitationCreate(Contract):
     email: Annotated[str, Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
-    role: InviteRole = "soc_manager"
+    role: InviteRole = "client_admin"
+    send_email: bool = Field(default=False, description="Also email the one-time link through Brevo (when configured)")
 
 
 class InvitationView(Contract):
@@ -99,6 +100,7 @@ class InvitationView(Contract):
 class InvitationCreated(Contract):
     invitation: InvitationView
     link: str = Field(description="Shown ONCE: only its SHA-256 is stored. The token is in the URL fragment, never sent to a server log")
+    delivery: str = Field(default="not requested", description="Email delivery of the link: sent, not configured, failed (...)")
 
 
 class InvitationList(Contract):

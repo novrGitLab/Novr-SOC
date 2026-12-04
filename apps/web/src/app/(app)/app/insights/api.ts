@@ -1,4 +1,4 @@
-// Threat Insights and NHAI APIs (workstream F).
+// Threat Insights and NHAAI APIs (workstream F).
 import { request, type Schemas } from '@/foundation/api/client';
 import { fillPath, queryString, type ApiPath } from '@/foundation/api/paths';
 

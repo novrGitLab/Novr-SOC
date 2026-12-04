@@ -176,7 +176,7 @@ function UsersTab({ o }: { o: Org }) {
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                     <Field label="E-mail"><TextInput type="email" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} /></Field>
                     <Field label="Role"><select className={selectCls} value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value as typeof newUser.role })}>
-                        {(['analyst', 'soc_manager', 'executive', 'portal_user'] as const).map((r) => <option key={r}>{r}</option>)}</select></Field>
+                        {(['client_admin', 'executive', 'portal_user', 'analyst', 'soc_manager'] as const).map((r) => <option key={r}>{r}</option>)}</select></Field>
                     <button className={btn('primary')} disabled={act.busy || !newUser.email.includes('@')} onClick={() => void act.run(async () => {
                         const r = await orgApi.createUser(o.id, { email: newUser.email.trim(), role: newUser.role, display_name: '', access_scope: 'home' });
                         setSecret(`Temporary password for ${r.user.email}: ${r.temporary_password} (shown once; it must be changed at first sign-in)`);

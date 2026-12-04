@@ -5,8 +5,8 @@ How an answer is made:
      threat intelligence, SLA, reports. Each tool checks the caller's permission and runs under the organization's
      row-level security. A tool the caller may not use reports `not_permitted` and returns nothing.
   2. The retrieved records become the answer's citations (C1, C2, ...). The immediate answer restates them only.
-  3. When NHAI is configured, a `chat_answer` NHAI job drafts a prose answer from the SAME citations, validated like
-     every NHAI result (grounding, no invented indicators). It is labelled as an AI draft.
+  3. When NHAAI is configured, a `chat_answer` NHAAI job drafts a prose answer from the SAME citations, validated like
+     every NHAAI result (grounding, no invented indicators). It is labelled as an AI draft.
 NovrChat never changes a record, except a report it generates on request for a caller with reports:manage.
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ class ChatMessageView(Contract):
     tools: list[ChatToolCall] = []
     citations: list[ChatCitation] = []
     state: Literal["complete", "refused"]
-    nhai: NhaiJob | None = Field(default=None, description="The AI-drafted answer job, when NHAI is configured")
+    nhai: NhaiJob | None = Field(default=None, description="The AI-drafted answer job, when NHAAI is configured")
     created_at: datetime
 
 

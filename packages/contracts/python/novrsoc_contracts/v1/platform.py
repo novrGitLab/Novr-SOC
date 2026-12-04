@@ -11,7 +11,7 @@ from pydantic import Field, field_validator
 
 from .common import Contract, ShortText
 
-Role = Literal["super_admin", "soc_manager", "analyst", "executive", "portal_user"]
+Role = Literal["super_admin", "soc_manager", "analyst", "executive", "portal_user", "client_admin"]
 AccessScope = Literal["home", "operations", "reporting"]
 
 
@@ -167,7 +167,7 @@ PlatformStatus.model_rebuild()
 
 
 # ---------------------------------------------------------------- Phase 6 pilot (additive): administration
-RoleName = Literal["super_admin", "soc_manager", "analyst", "executive", "portal_user"]
+RoleName = Literal["super_admin", "soc_manager", "analyst", "executive", "portal_user", "client_admin"]
 ServiceKind = Literal["collector", "vms_worker", "forwarder", "email_gateway", "backup_agent", "ti_feeder"]
 # The ONE definition of machine identity kinds and the scopes each may hold. The API (admin), the operator CLI and the
 # database CHECK on service_identities.kind must agree with it (tests/test_identity_kinds.py). Every kind is bound to

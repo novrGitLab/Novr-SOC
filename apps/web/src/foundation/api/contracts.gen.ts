@@ -9,7 +9,7 @@ export interface components {
          * ActionType
          * @enum {string}
          */
-        ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account";
+        ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account" | "gather_evidence" | "request_analysis" | "verify";
         /** ActorLinkCreate */
         ActorLinkCreate: {
             /**
@@ -210,7 +210,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             /**
              * Status
              * @enum {string}
@@ -236,7 +236,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
         };
         /**
          * AdminUserCreated
@@ -1531,7 +1531,7 @@ export interface components {
          * AutomationDecision
          * @enum {string}
          */
-        AutomationDecision: "case_created" | "case_joined" | "run_started" | "skipped_emergency_stop" | "skipped_limit" | "skipped_severity" | "failed";
+        AutomationDecision: "case_created" | "case_joined" | "run_started" | "skipped_emergency_stop" | "skipped_limit" | "skipped_severity" | "failed" | "suppressed" | "threshold_pending" | "case_reopened" | "case_escalated" | "run_duplicate";
         /** AutomationEventList */
         AutomationEventList: {
             /** Case Creation */
@@ -1885,6 +1885,52 @@ export interface components {
              * @description Price in the currency's minor unit (kobo, cents)
              */
             price_minor: number;
+        };
+        /** BrandAuditReport */
+        BrandAuditReport: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Resolver */
+            resolver: string;
+            /** Subjects */
+            subjects: components["schemas"]["BrandAuditSubject"][];
+        };
+        /** BrandAuditSubject */
+        BrandAuditSubject: {
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** By Source */
+            by_source: {
+                [key: string]: number;
+            };
+            /** Findings Total */
+            findings_total: number;
+            /**
+             * Last Outcome
+             * @default null
+             */
+            last_outcome: string | null;
+            /**
+             * Last Run At
+             * @default null
+             */
+            last_run_at: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Value */
+            value: string;
         };
         /** BrandFinding */
         BrandFinding: {
@@ -2480,7 +2526,7 @@ export interface components {
              */
             id: string;
             /**
-             * @description The AI-drafted answer job, when NHAI is configured
+             * @description The AI-drafted answer job, when NHAAI is configured
              * @default null
              */
             nhai: components["schemas"]["NhaiJob"] | null;
@@ -2542,6 +2588,73 @@ export interface components {
             /** Excerpt */
             excerpt: string;
             ref: components["schemas"]["ResourceRef"];
+        };
+        /** ClientIncident */
+        ClientIncident: {
+            /** Alerts */
+            alerts: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Severity */
+            severity: string;
+            /**
+             * Sla Resolution Due At
+             * @default null
+             */
+            sla_resolution_due_at: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ClientOverview */
+        ClientOverview: {
+            /** Alerts 30D */
+            alerts_30d: number;
+            /** Alerts Previous 30D */
+            alerts_previous_30d: number;
+            /** Endpoints */
+            endpoints: number;
+            /** Endpoints Active */
+            endpoints_active: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Incidents */
+            incidents: components["schemas"]["ClientIncident"][];
+            /** Integrations */
+            integrations: components["schemas"]["IntegrationItem"][];
+            /** Notifications Unread */
+            notifications_unread: number;
+            /** Open Incidents */
+            open_incidents: number;
+            /** Organization */
+            organization: string;
+            /** Reports Available */
+            reports_available: number;
+            /** Resolved Incidents 30D */
+            resolved_incidents_30d: number;
+            /** Vulnerabilities Open */
+            vulnerabilities_open: {
+                [key: string]: number;
+            };
         };
         /** CniiAccessResponse */
         CniiAccessResponse: {
@@ -3526,6 +3639,21 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** ConnectorCreate */
+        ConnectorCreate: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * External Tenant Id
+             * @description Microsoft Entra tenant id or verified domain; for Google Workspace the admin address the service account acts as
+             */
+            external_tenant_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "microsoft_graph" | "google_workspace" | "cisco_umbrella" | "cisco_duo" | "cisco_meraki" | "cisco_secure_endpoint";
+        };
         /**
          * ConnectorState
          * @description State of one internal connector, as established by the API. Never claims a connection it has not made.
@@ -3552,6 +3680,23 @@ export interface components {
              * @enum {string}
              */
             state: "unconfigured" | "local_fixture" | "connected" | "unavailable" | "error";
+        };
+        /** ConnectorTestResult */
+        ConnectorTestResult: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "pending" | "error" | "disconnected" | "not_supported" | "unconfigured" | "stale";
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
         };
         /**
          * ContextBundle
@@ -3622,6 +3767,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CorrelatedSource */
+        CorrelatedSource: {
+            /** Count */
+            count: number;
+            /** Endpoints */
+            endpoints: number;
+            /** Matched Indicator */
+            matched_indicator: boolean;
+            /** Rules */
+            rules: number;
+            /** Src Ip */
+            src_ip: string;
+        };
         /**
          * CorrelationGroup
          * @description Alerts of ONE organization that share a basis within a window.
@@ -3655,6 +3813,64 @@ export interface components {
             /** Window Hours */
             window_hours: number;
         };
+        /** CountPoint */
+        CountPoint: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Previous
+             * @default null
+             */
+            previous: number | null;
+        };
+        /** CredentialCreate */
+        CredentialCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Name */
+            name: string;
+            /**
+             * Purpose
+             * @default vms_scan
+             * @enum {string}
+             */
+            purpose: "vms_scan" | "connector";
+            /**
+             * Secret
+             * @description Write-only: never returned by any API
+             */
+            secret: string;
+            /**
+             * Username
+             * @default
+             */
+            username: string;
+        };
+        /** CredentialList */
+        CredentialList: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Items */
+            items: components["schemas"]["CredentialView"][];
+            /**
+             * Vault
+             * @enum {string}
+             */
+            vault: "ready" | "unconfigured";
+        };
         /**
          * CredentialRevocation
          * @description Operator action (human API). Effective immediately; audited.
@@ -3667,6 +3883,16 @@ export interface components {
             identity_id: string;
             /** Reason */
             reason: string;
+        };
+        /** CredentialRotate */
+        CredentialRotate: {
+            /** Secret */
+            secret: string;
+            /**
+             * Username
+             * @default null
+             */
+            username: string | null;
         };
         /** CredentialRotationRequest */
         CredentialRotationRequest: {
@@ -3686,6 +3912,57 @@ export interface components {
              * @description Overlap window; the old credential stops working after this
              */
             previous_valid_until: string;
+        };
+        /**
+         * CredentialView
+         * @description Metadata only. The fingerprint is the first 16 hex characters of HMAC-SHA256(key, secret): it changes on rotation
+         *     and proves nothing about the secret itself.
+         */
+        CredentialView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /**
+             * Last Used At
+             * @default null
+             */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Revoked At
+             * @default null
+             */
+            revoked_at: string | null;
+            /**
+             * Rotated At
+             * @default null
+             */
+            rotated_at: string | null;
+            /** Use Count */
+            use_count: number;
+            /** Username */
+            username: string;
+            /** Version */
+            version: number;
         };
         /**
          * Criticality
@@ -3951,6 +4228,33 @@ export interface components {
             /** Truncated */
             truncated: boolean;
         };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Critical
+             * @default 0
+             */
+            critical: number;
+            /** Day */
+            day: string;
+            /**
+             * High
+             * @default 0
+             */
+            high: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Medium
+             * @default 0
+             */
+            medium: number;
+            /** Total */
+            total: number;
+        };
         /** DependencyCheck */
         DependencyCheck: {
             /**
@@ -4143,6 +4447,45 @@ export interface components {
             /** Verification Txt Name */
             verification_txt_name: string;
         };
+        /**
+         * EmailDomainCheck
+         * @description SPF, DKIM (known selectors), DMARC and MX of one domain over DNS-over-HTTPS, with the evidence of each finding.
+         */
+        EmailDomainCheck: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Dkim */
+            dkim: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Dkim Note
+             * @default
+             */
+            dkim_note: string;
+            /** Dmarc */
+            dmarc: {
+                [key: string]: unknown;
+            };
+            /** Domain */
+            domain: string;
+            /** Mx */
+            mx: string[];
+            /** Score */
+            score: number;
+            /** Spf */
+            spf: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "healthy" | "warning" | "critical";
+        };
         /** EmailDomainCreate */
         EmailDomainCreate: {
             /** Domain */
@@ -4152,6 +4495,85 @@ export interface components {
         EmailDomainList: {
             /** Items */
             items: components["schemas"]["EmailDomain"][];
+        };
+        /** EmailEventList */
+        EmailEventList: {
+            /** Connectors */
+            connectors: number;
+            /** Items */
+            items: components["schemas"]["EmailEventView"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "collecting" | "no_connector" | "no_events";
+        };
+        /** EmailEventTriage */
+        EmailEventTriage: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "investigating" | "confirmed" | "dismissed";
+        };
+        /** EmailEventView */
+        EmailEventView: {
+            /** Action */
+            action: string;
+            /** Action By */
+            action_by: string;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Categories */
+            categories: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Recipient */
+            recipient: string;
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "informational" | "low" | "medium" | "high" | "critical";
+            /** Risk Signals */
+            risk_signals: {
+                [key: string]: unknown;
+            }[];
+            /** Sender */
+            sender: string;
+            /** Sender Domain */
+            sender_domain: string;
+            /**
+             * Source Ip
+             * @default null
+             */
+            source_ip: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "investigating" | "confirmed" | "dismissed";
+            /** Subject */
+            subject: string;
+            /** Urls */
+            urls: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * EmergencyStopRequest
@@ -5363,6 +5785,90 @@ export interface components {
              */
             os: "windows" | "linux" | "macos";
         };
+        /** IntegrationItem */
+        IntegrationItem: {
+            /**
+             * Auth State
+             * @default
+             */
+            auth_state: string;
+            /**
+             * Can Disconnect
+             * @default false
+             */
+            can_disconnect: boolean;
+            /**
+             * Can Test
+             * @default false
+             */
+            can_test: boolean;
+            /**
+             * Configuration
+             * @default
+             */
+            configuration: string;
+            /**
+             * Data Received
+             * @default 0
+             */
+            data_received: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /** Name */
+            name: string;
+            /** Organization */
+            organization: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "pending" | "error" | "disconnected" | "not_supported" | "unconfigured" | "stale";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "agent" | "syslog" | "api";
+        };
+        /** IntegrationList */
+        IntegrationList: {
+            /** Items */
+            items: components["schemas"]["IntegrationItem"][];
+            /** Providers */
+            providers: components["schemas"]["IntegrationProvider"][];
+        };
+        /** IntegrationProvider */
+        IntegrationProvider: {
+            /** Detail */
+            detail: string;
+            /** Implemented */
+            implemented: boolean;
+            /** Label */
+            label: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Setup
+             * @default []
+             */
+            setup: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "agent" | "syslog" | "api";
+        };
         /** InvestigationAssistRequest */
         InvestigationAssistRequest: {
             /**
@@ -5395,13 +5901,25 @@ export interface components {
             email: string;
             /**
              * Role
-             * @default soc_manager
+             * @default client_admin
              * @enum {string}
              */
-            role: "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
+            /**
+             * Send Email
+             * @description Also email the one-time link through Brevo (when configured)
+             * @default false
+             */
+            send_email: boolean;
         };
         /** InvitationCreated */
         InvitationCreated: {
+            /**
+             * Delivery
+             * @description Email delivery of the link: sent, not configured, failed (...)
+             * @default not requested
+             */
+            delivery: string;
             invitation: components["schemas"]["InvitationView"];
             /**
              * Link
@@ -5435,7 +5953,7 @@ export interface components {
              * Role
              * @default null
              */
-            role: ("soc_manager" | "analyst" | "executive" | "portal_user") | null;
+            role: ("soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin") | null;
             /**
              * State
              * @enum {string}
@@ -5477,7 +5995,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             /**
              * State
              * @enum {string}
@@ -5990,7 +6508,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
         };
         /** MembershipView */
         MembershipView: {
@@ -6117,7 +6635,7 @@ export interface components {
         };
         /**
          * NhaiJob
-         * @description One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.
+         * @description One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.
          *     `result` is present only when `status` is `succeeded`; `error_code` explains every other final state.
          */
         NhaiJob: {
@@ -6196,7 +6714,7 @@ export interface components {
         };
         /**
          * NhaiOverview
-         * @description NHAI across the caller's command scope (platform staff), read under each organization's own RLS.
+         * @description NHAAI across the caller's command scope (platform staff), read under each organization's own RLS.
          */
         NhaiOverview: {
             /** Organizations */
@@ -6205,7 +6723,7 @@ export interface components {
         };
         /**
          * NhaiReadiness
-         * @description What the API can verify about NHAI, from records only (the API never contacts the model). `state`:
+         * @description What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:
          *     ready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting
          *     too long, or recent failures only), unavailable (no backend configured).
          */
@@ -7474,6 +7992,12 @@ export interface components {
             /** @default null */
             approved_by: components["schemas"]["ActorRef"] | null;
             /**
+             * Builtin
+             * @description The NovrSOC standard playbook (platform release): runs on qualifying cases; its consequential steps always wait for an independent person
+             * @default false
+             */
+            builtin: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -8144,6 +8668,19 @@ export interface components {
              */
             result: "verified" | "failed" | "not_applicable";
         };
+        /** RecurringBehavior */
+        RecurringBehavior: {
+            /** Agent Name */
+            agent_name: string;
+            /** Count */
+            count: number;
+            /** Days Seen */
+            days_seen: number;
+            /** Description */
+            description: string;
+            /** Rule Id */
+            rule_id: string;
+        };
         /**
          * RejectReason
          * @enum {string}
@@ -8637,6 +9174,175 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** RuleCatalogue */
+        RuleCatalogue: {
+            /**
+             * Expected Count
+             * @description The number of operated rules the owner expects (16)
+             */
+            expected_count: number;
+            /** Items */
+            items: components["schemas"]["RulePolicyView"][];
+            /** Message */
+            message: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "incomplete" | "matches" | "discrepancy";
+            /** Verified Active */
+            verified_active: number;
+        };
+        /**
+         * RulePolicyUpsert
+         * @description One NovrSOC-operated Wazuh rule. `verified` needs a verification reference: where the real rule definition was
+         *     read (for example "Server 1 /var/ossec/etc/rules/local_rules.xml sha256:..."). Only verified, enabled rules act.
+         */
+        RulePolicyUpsert: {
+            /**
+             * Case Severity
+             * @description Overrides the severity derived from the rule level
+             * @default null
+             */
+            case_severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "A" | "B" | "C";
+            /**
+             * Correlation Window Minutes
+             * @default 1440
+             */
+            correlation_window_minutes: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Entity
+             * @default endpoint
+             * @enum {string}
+             */
+            entity: "endpoint" | "endpoint_source_ip" | "endpoint_user" | "source_ip" | "user";
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reopen Window Minutes
+             * @default 4320
+             */
+            reopen_window_minutes: number;
+            /**
+             * Threshold Count
+             * @default null
+             */
+            threshold_count: number | null;
+            /**
+             * Threshold Window Minutes
+             * @default null
+             */
+            threshold_window_minutes: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Verification Reference
+             * @default
+             */
+            verification_reference: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
+        /** RulePolicyView */
+        RulePolicyView: {
+            /**
+             * Alerts 30D
+             * @description Alerts of this rule in the active organization over 30 days
+             * @default 0
+             */
+            alerts_30d: number;
+            /**
+             * Case Severity
+             * @description Overrides the severity derived from the rule level
+             * @default null
+             */
+            case_severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "A" | "B" | "C";
+            /**
+             * Correlation Window Minutes
+             * @default 1440
+             */
+            correlation_window_minutes: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Entity
+             * @default endpoint
+             * @enum {string}
+             */
+            entity: "endpoint" | "endpoint_source_ip" | "endpoint_user" | "source_ip" | "user";
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reopen Window Minutes
+             * @default 4320
+             */
+            reopen_window_minutes: number;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Threshold Count
+             * @default null
+             */
+            threshold_count: number | null;
+            /**
+             * Threshold Window Minutes
+             * @default null
+             */
+            threshold_window_minutes: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated Label
+             * @default
+             */
+            updated_label: string;
+            /**
+             * Verification Reference
+             * @default
+             */
+            verification_reference: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
         /**
          * RunCreate
          * @description PlaybookExecutionRequest plus the human justification recorded on any approval it creates.
@@ -8902,6 +9608,12 @@ export interface components {
          */
         ScanJobClaim: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Credential Id
+             * @description Authenticated scan: fetch the credential for THIS job from /worker/jobs/{job_id}/credential (never stored by the worker)
+             * @default null
+             */
+            credential_id: string | null;
             /**
              * Deadline At
              * Format: date-time
@@ -9239,7 +9951,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             user: components["schemas"]["UserSummary"];
         };
         /**
@@ -9581,6 +10293,12 @@ export interface components {
              */
             enabled: boolean;
             /**
+             * Managed Cases
+             * @description MSSP managed cases: alerts of the VERIFIED NovrSOC rule catalogue open or update cases and start the standard playbook once per case lifecycle. case_creation / case_min_severity are no longer used
+             * @default true
+             */
+            managed_cases: boolean;
+            /**
              * Max Dispatches Per Hour
              * @default 20
              */
@@ -9853,7 +10571,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "pending" | "awaiting_approval" | "rejected" | "expired" | "dispatched" | "succeeded" | "failed" | "dry_run" | "skipped_not_configured" | "refused_by_policy";
+            state: "pending" | "awaiting_approval" | "rejected" | "expired" | "dispatched" | "succeeded" | "failed" | "dry_run" | "skipped_not_configured" | "refused_by_policy" | "skipped_not_applicable";
             /** Step Key */
             step_key: string;
             /** Target */
@@ -9998,6 +10716,83 @@ export interface components {
              * @enum {string}
              */
             status: "trial" | "active" | "past_due" | "cancelled";
+        };
+        /** SuppressionCreate */
+        SuppressionCreate: {
+            /**
+             * Agent Id
+             * @default
+             */
+            agent_id: string;
+            /**
+             * Expires In Hours
+             * @default 72
+             */
+            expires_in_hours: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Rule Id
+             * @default
+             */
+            rule_id: string;
+            /**
+             * Src Cidr
+             * @default
+             */
+            src_cidr: string;
+            /**
+             * User Name
+             * @default
+             */
+            user_name: string;
+        };
+        /** SuppressionList */
+        SuppressionList: {
+            /** Items */
+            items: components["schemas"]["SuppressionView"][];
+        };
+        /** SuppressionView */
+        SuppressionView: {
+            /** Active */
+            active: boolean;
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hits */
+            hits: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Revoked At
+             * @default null
+             */
+            revoked_at: string | null;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Src Cidr
+             * @default null
+             */
+            src_cidr: string | null;
+            /** User Name */
+            user_name: string;
         };
         /** SyncRunList */
         SyncRunList: {
@@ -10344,6 +11139,12 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Shared
+             * @description MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization
+             * @default false
+             */
+            shared: boolean;
+            /**
              * Sources
              * @default []
              */
@@ -10381,6 +11182,12 @@ export interface components {
              * @enum {string}
              */
             attribution: "verified" | "suspected" | "unknown";
+            /**
+             * Central
+             * @description Maintained centrally by NovrSOC operators (read-only here)
+             * @default false
+             */
+            central: boolean;
             /**
              * Confidence
              * @default 0
@@ -10432,6 +11239,12 @@ export interface components {
              */
             observed_in_organization: boolean;
             /**
+             * Shared
+             * @description MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization
+             * @default false
+             */
+            shared: boolean;
+            /**
              * Sources
              * @default []
              */
@@ -10456,6 +11269,53 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ThreatOverview */
+        ThreatOverview: {
+            /** Alerts In Cases */
+            alerts_in_cases: number;
+            /** By Day */
+            by_day: components["schemas"]["DayPoint"][];
+            /** By Severity */
+            by_severity: components["schemas"]["CountPoint"][];
+            /** Cases Opened */
+            cases_opened: number;
+            /** Correlated Sources */
+            correlated_sources: components["schemas"]["CorrelatedSource"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Period Days */
+            period_days: number;
+            /** Previous Total */
+            previous_total: number;
+            /** Quarantined */
+            quarantined: number;
+            /** Recurring */
+            recurring: components["schemas"]["RecurringBehavior"][];
+            /** Suspicious Indicators */
+            suspicious_indicators: components["schemas"]["CountPoint"][];
+            /** Ti Matches */
+            ti_matches: number;
+            /** Ti Matches Confirmed */
+            ti_matches_confirmed: number;
+            /** Top Endpoints */
+            top_endpoints: components["schemas"]["CountPoint"][];
+            /** Top Mitre */
+            top_mitre: components["schemas"]["CountPoint"][];
+            /** Top Rules */
+            top_rules: components["schemas"]["CountPoint"][];
+            /** Total */
+            total: number;
+            /**
+             * Trend
+             * @enum {string}
+             */
+            trend: "rising" | "falling" | "stable" | "no_data";
         };
         /** Timestamped */
         Timestamped: {
@@ -10969,6 +11829,12 @@ export interface components {
         /** VmsScanCreate */
         VmsScanCreate: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Credential Id
+             * @description Authenticated (credential-based) vulnerability scan: a vault credential of this organization (vuln_openvas only)
+             * @default null
+             */
+            credential_id: string | null;
             /**
              * Idempotency Key
              * @description Client-chosen key; a repeat with the same key returns the first result
@@ -11620,6 +12486,26 @@ export interface components {
              * @default []
              */
             mitre_ids: string[];
+        };
+        /**
+         * WorkerCredential
+         * @description Sent only to the VMS worker that holds the claimed job referencing this credential (same organization).
+         */
+        WorkerCredential: {
+            /**
+             * Credential Id
+             * Format: uuid
+             */
+            credential_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Secret */
+            secret: string;
+            /** Username */
+            username: string;
         };
         /** WorkerFinish */
         WorkerFinish: {

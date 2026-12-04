@@ -67,7 +67,7 @@ class FakeInferenceBackend:
         return ConnectorHealth("OLLAMA", configured=True, reachable=None, tls_verified=False, detail="fake backend")
 
 
-# ---------------------------------------------------------------- Phase 5: real and test backends (NHAI worker only)
+# ---------------------------------------------------------------- Phase 5: real and test backends (NHAAI worker only)
 import json as _json  # noqa: E402
 import time as _time  # noqa: E402
 from urllib.parse import urlsplit as _urlsplit  # noqa: E402
@@ -78,7 +78,7 @@ from app.connectors.base import LOOPBACK, ConnectorRejected, ConnectorTimeout, C
 
 
 def ollama_worker_endpoint(env: Mapping[str, str], app_env: str) -> tuple[Endpoint, str | None]:
-    """Endpoint for the NHAI worker. Two accepted shapes:
+    """Endpoint for the NHAAI worker. Two accepted shapes:
       * co-located with Ollama (Server 1): OLLAMA_URL=http://127.0.0.1:11434 - plain HTTP is accepted ONLY for a
         loopback address, so prompts never leave the host; no token (Ollama has none);
       * remote: https behind an authenticated reverse proxy, OLLAMA_PROXY_TOKEN required, TLS verified.
@@ -98,7 +98,7 @@ def ollama_worker_endpoint(env: Mapping[str, str], app_env: str) -> tuple[Endpoi
 
 
 class OllamaBackend:
-    """Local Ollama (/api/chat, non-streaming, JSON-schema constrained output). Never exposed publicly; only the NHAI
+    """Local Ollama (/api/chat, non-streaming, JSON-schema constrained output). Never exposed publicly; only the NHAAI
     worker uses it, through the AI Gateway's limits."""
 
     def __init__(self, ep: Endpoint, token: str | None, *, transport: httpx.BaseTransport | None = None,
@@ -118,17 +118,17 @@ class OllamaBackend:
         try:
             r = self.client.request(method, path, json=json, timeout=timeout or self.ep.timeout_seconds)
         except httpx.TimeoutException:
-            raise ConnectorTimeout("The NHAI interface did not answer in time") from None
+            raise ConnectorTimeout("The NHAAI interface did not answer in time") from None
         except httpx.HTTPError:
-            raise ConnectorUnavailable("The NHAI interface could not be reached") from None
+            raise ConnectorUnavailable("The NHAAI interface could not be reached") from None
         if r.status_code in (401, 403):
-            raise ConnectorRejected("The NHAI interface (or its proxy) refused the request")
+            raise ConnectorRejected("The NHAAI interface (or its proxy) refused the request")
         if r.status_code != 200:
-            raise ConnectorUnavailable(f"The NHAI interface answered {r.status_code}")
+            raise ConnectorUnavailable(f"The NHAAI interface answered {r.status_code}")
         try:
             return r.json()
         except ValueError:
-            raise ConnectorUnavailable("The NHAI interface returned a response that is not JSON") from None
+            raise ConnectorUnavailable("The NHAAI interface returned a response that is not JSON") from None
 
     def generate(self, *, model, messages, max_tokens, temperature, timeout_seconds, json_schema=None) -> Generation:
         started = _time.monotonic()

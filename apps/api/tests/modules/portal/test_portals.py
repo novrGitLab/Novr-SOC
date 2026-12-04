@@ -188,7 +188,7 @@ def test_invitations_are_single_use_bound_to_their_portal_and_never_duplicate_ac
     a = admin(papp)
     email = f"ciso-{uuid.uuid4().hex[:6]}@acme.example"
     assert client(papp, t.sub, t.mgr).post(f"/api/v1/admin/organizations/{t.id}/invitations", json={"email": email}).status_code == 403
-    r = a.post(f"/api/v1/admin/organizations/{t.id}/invitations", json={"email": email, "role": "soc_manager"})
+    r = a.post(f"/api/v1/admin/organizations/{t.id}/invitations", json={"email": email, "role": "executive"})
     assert r.status_code == 201, r.text
     link = r.json()["link"]
     assert link.startswith(f"https://{t.sub}.{BASE}/invite#")
@@ -200,7 +200,7 @@ def test_invitations_are_single_use_bound_to_their_portal_and_never_duplicate_ac
     assert client(papp).post("/api/v1/invitations/preview", json={"token": token}).status_code == 404              # wrong address
     assert client(papp, tenants["zeta"].sub).post("/api/v1/invitations/preview", json={"token": token}).status_code == 404
     p = client(papp, t.sub).post("/api/v1/invitations/preview", json={"token": token}).json()
-    assert p == {"state": "open", "email": email, "role": "soc_manager", "organization": f"{t.slug} SOC", "expires_at": p["expires_at"]}
+    assert p == {"state": "open", "email": email, "role": "executive", "organization": f"{t.slug} SOC", "expires_at": p["expires_at"]}
     tc = client(papp, t.sub)
     assert tc.post("/api/v1/invitations/accept", json={"token": token, "display_name": "CISO", "password": "short"}).status_code == 422
     ok = tc.post("/api/v1/invitations/accept", json={"token": token, "display_name": "CISO", "password": "a long enough passphrase"})

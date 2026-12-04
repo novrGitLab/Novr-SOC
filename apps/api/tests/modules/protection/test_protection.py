@@ -82,7 +82,8 @@ def test_brand_monitoring_unconfigured_then_test_adapter(app, brand_app, world):
 
 
 def test_permissions_and_isolation(as_user, owner, app_engine, world):
-    assert as_user("portal_a").get("/api/v1/protection/email/domains").status_code == 403
+    assert as_user("portal_a").get("/api/v1/protection/email/domains").status_code == 200   # MSSP portal: read-only reporting
+    assert as_user("portal_a").post("/api/v1/protection/email/domains", {"domain": "x.example"}).status_code == 403
     assert as_user("exec_a").post("/api/v1/protection/email/domains", {"domain": "exec.test"}).status_code == 403
     assert_tenant_isolation(owner, app_engine, table="novrsoc.email_domains", org_a=world.alpha, org_b=world.beta,
                             make_row=lambda org: {"org_id": org, "domain": f"iso{uuid.uuid4().hex[:6]}.test", "verification_token": "t"},

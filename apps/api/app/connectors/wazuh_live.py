@@ -284,6 +284,24 @@ class LiveWazuhIndexer:
                 counts[key] += int(b.get("doc_count") or 0)
         return counts
 
+    def agent_vulnerabilities(self, agent_ids: list[str], size: int = 5000) -> list[dict] | None:
+        """Wazuh's own vulnerability inventory (states index) for these agents only. None = index not present."""
+        if not agent_ids:
+            return []
+        body = self._search(VULN_INDEX, {"size": size, "query": {"terms": {"agent.id": sorted(agent_ids)}},
+                                         "_source": ["agent.id", "agent.name", "vulnerability.id", "vulnerability.severity",
+                                                     "vulnerability.score.base", "vulnerability.description", "package.name",
+                                                     "package.version", "vulnerability.detected_at"]})
+        if body is None:
+            return None
+        out = []
+        for h in ((body.get("hits") or {}).get("hits") or []):
+            doc = h.get("_source") or {}
+            if str((doc.get("agent") or {}).get("id")) not in agent_ids:
+                raise ScopeViolation("the NovrSIEM event store returned a vulnerability outside the organization scope")
+            out.append(doc)
+        return out
+
     def alert_document(self, agent_ids: list[str], external_id: str) -> dict | None:
         if not agent_ids:
             return None
@@ -324,6 +342,12 @@ class LiveWazuh:
 
     def sca_checks(self, scope: OrgScope, agent_id: str, policy_id: str) -> list[ScaCheck]:
         return self.manager.sca_checks(scope, agent_id, policy_id)
+
+    def agent_vulnerabilities(self, scope: OrgScope, agent_ids: list[str]) -> list[dict] | None:
+        if self.indexer is None:
+            return None
+        allowed = [a for a in agent_ids if self.get_agent(scope, a) is not None]
+        return self.indexer.agent_vulnerabilities(allowed)
 
     def vulnerability_counts(self, scope: OrgScope, agent_id: str) -> dict[str, int] | None:
         if self.indexer is None or self.manager.get_agent(scope, agent_id) is None:

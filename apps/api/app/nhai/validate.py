@@ -1,4 +1,4 @@
-"""Deterministic validation of NHAI model output (Phase 5, workstream F). The model proposes; this module decides
+"""Deterministic validation of NHAAI model output (Phase 5, workstream F). The model proposes; this module decides
 what may be shown, and records every change it makes in `validation_notes`.
 
 Rules (in order):
@@ -86,7 +86,7 @@ def _salvage(data: dict) -> tuple[dict, list[str], int]:
                     and it.get("requires_human_approval") is not True):
                 # never shown, never executable: the whole recommendation is removed (not "fixed") and noted
                 dropped += 1
-                notes.append("A consequential action proposed without human approval was removed; NHAI recommendations "
+                notes.append("A consequential action proposed without human approval was removed; NHAAI recommendations "
                              "always need an analyst's approval and never execute.")
                 continue
             try:

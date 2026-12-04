@@ -1,6 +1,6 @@
 'use client';
 
-// Intelligence for one alert: Threat Insights matches (deterministic), the NHAI explanation (asynchronous draft for
+// Intelligence for one alert: Threat Insights matches (deterministic), the NHAAI explanation (asynchronous draft for
 // human review; never authoritative) and the original source evidence (redacted, with its source state).
 import { useCallback, useState } from 'react';
 import { Info } from 'lucide-react';
@@ -74,12 +74,12 @@ export function AlertIntelPanel({ alertId }: { alertId: string }) {
                             from {m.observable.source_field} · {m.indicator.provenance.source} · confidence {m.confidence.score} ({m.confidence.band}) · {m.verdict}</span></li>))}</ul>
                 )}
             </Loaded>
-            <Loaded title="Novr Human-Assisted Intelligence (NHAI)" hint="A draft explanation for a human. It never changes the alert or acts."
+            <Loaded title="Novr Human-Assisted Intelligence (NHAAI)" hint="A draft explanation for a human. It never changes the alert or acts."
                 data={jobs.data} error={jobs.error} reload={jobs.reload} testid="alert-nhai"
                 action={can('nhai:analyze') ? <button className={btn('secondary')} onClick={() => void explain()} data-testid="nhai-explain">{job ? 'Refresh / ask again' : 'Explain this alert'}</button> : undefined}>
                 {() => (
                     <>
-                        {!can('nhai:analyze') ? <p className="text-xs text-foreground-muted">Your role cannot request NHAI analysis.</p>
+                        {!can('nhai:analyze') ? <p className="text-xs text-foreground-muted">Your role cannot request NHAAI analysis.</p>
                             : job ? <NhaiResult job={job} onChange={() => jobs.reload()} /> : <p className="text-xs text-foreground-muted">No explanation requested yet.</p>}
                         <Notice msg={msg} />
                     </>

@@ -28,7 +28,7 @@ The script:
 5. Seeds development organizations and users, only if the database is empty.
 6. Runs `python -m app.cli check-env`.
 7. Starts the API on `127.0.0.1:8000`, the jobs worker, the web app and, in the default `pilot` setup, a loopback
-   response bridge with the **simulated** adapter and the NHAI worker with the **test** adapter.
+   response bridge with the **simulated** adapter and the NHAAI worker with the **test** adapter.
 8. Seeds synthetic demonstrations through the API when a demo seeder (`scripts/dev/seed_demo.py`) is present. The
    public repository does not include one, so a fresh clone starts with only the development accounts and the
    labelled fixture alerts. Skip the demonstrations with `-NoDemo`.

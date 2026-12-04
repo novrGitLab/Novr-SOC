@@ -64,6 +64,17 @@ def service_tls(prefix: str, env: Mapping[str, str] | None = None) -> ServiceTls
         ctx.load_verify_locations(cadata=pem)
     ctx.check_hostname = True
     ctx.verify_mode = ssl.CERT_REQUIRED
+    # Mutual TLS (MSSP release): <PREFIX>_CLIENT_CERT and <PREFIX>_CLIENT_KEY are FILE paths of this client's certificate
+    # and key (e.g. the NHAAI worker presenting itself to the Server 3 inference proxy). Both or neither.
+    cert = (env.get(f"{prefix}_CLIENT_CERT") or "").strip()
+    key = (env.get(f"{prefix}_CLIENT_KEY") or "").strip()
+    if bool(cert) != bool(key):
+        raise TlsConfigError(f"{prefix}_CLIENT_CERT and {prefix}_CLIENT_KEY must be set together")
+    if cert:
+        try:
+            ctx.load_cert_chain(certfile=cert, keyfile=key)
+        except (OSError, ssl.SSLError):
+            raise TlsConfigError(f"{prefix}_CLIENT_CERT / {prefix}_CLIENT_KEY could not be loaded; refusing to connect") from None
     return ServiceTls(context=ctx, server_hostname=name)
 
 

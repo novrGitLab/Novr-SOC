@@ -55,6 +55,6 @@ def open_findings(conn: Connection, asset_ids: list[uuid.UUID], *, per_asset: in
 
 
 def findings_line(rows: list[Row]) -> str:
-    """One evidence line for NHAI: priority, severity, title, status and CVEs of each finding."""
+    """One evidence line for NHAAI: priority, severity, title, status and CVEs of each finding."""
     return "; ".join(f"{r.priority} {r.severity} '{r.title}'" + (f" port {r.port}" if r.port else "")
                      + f" ({r.status}; CVEs: {', '.join(r.cves) or 'none'})" for r in rows)

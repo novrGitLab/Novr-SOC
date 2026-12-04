@@ -113,6 +113,46 @@ services:
     depends_on:
       api: {condition: service_healthy}
 
+  # ---- Connector worker (MSSP release): vendor API collection (Microsoft Graph, Google Workspace), Brand Protection
+  # monitoring (RDAP, certificate transparency) and Email Security DNS checks. The ONLY process holding the provider
+  # secrets (connector.env + files/connectors/, 0400 uid 10001) and the only one with egress to the providers
+  # (network `egress`). The API and jobs worker hold no provider secret. App database role, RLS per organization.
+  connector-worker:
+    <<: [*hardening, *api-image]
+    profiles: [connectors]
+    restart: unless-stopped
+    command: ["python", "-m", "app.connectors.worker"]
+    env_file:
+      - "${NOVRSOC_CONFIG_DIR:-/etc/novrsoc-v2}/api.env"
+      - "${NOVRSOC_CONFIG_DIR:-/etc/novrsoc-v2}/connector.env"
+    volumes:
+      - ${NOVRSOC_CONFIG_DIR:-/etc/novrsoc-v2}/files/connectors:/run/novrsoc-connectors:ro
+    networks: [db, egress]
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 384m
+    pids_limit: 64
+    depends_on:
+      api: {condition: service_healthy}
+
+  # ---- NHAAI worker (MSSP release): runs queued NHAAI jobs NEXT TO the database (role novrsoc_nhai, least privilege)
+  # and calls the private inference host (Server 3) over mutual TLS + bearer token (OLLAMA_URL, OLLAMA_CA_CERT,
+  # OLLAMA_CLIENT_CERT / _KEY, OLLAMA_PROXY_TOKEN). No model runs on Server 2; the database is never exposed.
+  # One job at a time per replica (jobs are claimed FOR UPDATE SKIP LOCKED with a lease).
+  nhai-worker:
+    <<: [*hardening, *api-image]
+    profiles: [nhaai]
+    restart: unless-stopped
+    command: ["python", "-m", "app.nhai.worker"]
+    env_file: ["${NOVRSOC_CONFIG_DIR:-/etc/novrsoc-v2}/nhai-worker.env"]
+    volumes:
+      - ${NOVRSOC_CONFIG_DIR:-/etc/novrsoc-v2}/files/nhaai:/run/novrsoc-nhaai:ro
+    networks: [db, egress]
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 512m
+    pids_limit: 64
+    depends_on:
+      api: {condition: service_healthy}
+
   web:
     <<: *hardening
     image: novrsoc-web:${NOVRSOC_IMAGE_TAG:?set NOVRSOC_IMAGE_TAG in .env}
@@ -239,6 +279,9 @@ networks:
   app:
     ipam:
       config: [{subnet: "${NOVRSOC_APP_SUBNET:-172.30.10.0/24}"}]
+  egress:                   # outbound HTTPS only for the connector and NHAAI workers (no published port)
+    ipam:
+      config: [{subnet: "${NOVRSOC_EGRESS_SUBNET:-172.30.12.0/24}"}]
 
 volumes:
   pgdata: {}

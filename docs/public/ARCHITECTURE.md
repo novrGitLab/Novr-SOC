@@ -12,7 +12,7 @@
 | Alert forwarder | `services/edge/forwarder` | Python standard library | Server 1 |
 | Threat Insights feeder | `services/edge/threat_intel` | Python standard library, TAXII 2.1 / STIX 2.1 | Server 1 |
 | Response bridge | `services/edge/response_bridge` | Python standard library | Server 1 |
-| NHAI worker | `apps/api/app/nhai/worker.py` | API code, local model runtime; database role `novrsoc_nhai` (least privilege) | Server 1 |
+| NHAAI worker | `apps/api/app/nhai/worker.py` | API code, local model runtime; database role `novrsoc_nhai` (least privilege) | Server 1 |
 | VMS worker | `services/vms-worker` | Python, own image; scanning disabled by default | Server 2 (`vms` profile, internal network to the API only) |
 
 The jobs worker does the timed work:
@@ -105,7 +105,7 @@ wildcard DNS and TLS).
 
 ## Command Center
 
-Platform staff see every organization's alerts, assets, vulnerabilities, scans, cases, intelligence matches, NHAI
+Platform staff see every organization's alerts, assets, vulnerabilities, scans, cases, intelligence matches, NHAAI
 analyses, SOAR runs and approvals, and reports in one place (`/api/v1/command`).
 
 - **How records are read.** For each organization in scope, the API switches the transaction's organization context
@@ -179,10 +179,10 @@ never moved silently. Alerts, VMS findings and cases link to assets.
 ```
 Wazuh ─▶ forwarder ─▶ alerts ─▶ cases (SLA, assignment, notes) ─▶ SOAR run ─▶ approval or pre-authorization ─▶ bridge ─▶ signed receipt
                          │                                    ▲
-                         └─▶ Threat Insights matches ─────────┘   NHAI drafts (explanations, recommendations: never actions)
+                         └─▶ Threat Insights matches ─────────┘   NHAAI drafts (explanations, recommendations: never actions)
 ```
 
-- **Correlation.** Alerts and VMS findings both point at the canonical asset. A case's page and its NHAI evidence
+- **Correlation.** Alerts and VMS findings both point at the canonical asset. A case's page and its NHAAI evidence
   join the open findings of the assets its alerts came from; findings are shown only to callers with `vms:read`.
 - **Policy-driven orchestration.** When an organization switches it on, the jobs worker considers each NEW alert:
   it computes a deterministic detection confidence, opens or joins an automation case, and starts approved playbook
@@ -194,9 +194,9 @@ Wazuh ─▶ forwarder ─▶ alerts ─▶ cases (SLA, assignment, notes) ─�
 
 SOAR rules are in [`SOAR_POLICY.md`](SOAR_POLICY.md).
 
-## NHAI and NovrChat
+## NHAAI and NovrChat
 
-NHAI tasks are queued in the database and processed asynchronously by the worker:
+NHAAI tasks are queued in the database and processed asynchronously by the worker:
 
 - alert triage;
 - finding explanation;
@@ -214,7 +214,7 @@ authoritative severity; a proposal lower than it is flagged. The output is store
 NovrChat answers questions with read-only, permission-checked tools over the same records. Each answer cites the
 records it used. NovrChat refuses requests to act.
 
-NHAI readiness is read from records only: the backend setting, the worker's own heartbeat (it can write only its
+NHAAI readiness is read from records only: the backend setting, the worker's own heartbeat (it can write only its
 own row), the queue and recent outcomes. A model under 7B parameters is labelled a limited pilot. A failed job can be
 retried with evidence assembled afresh.
 

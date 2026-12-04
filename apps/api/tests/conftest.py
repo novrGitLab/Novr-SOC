@@ -159,7 +159,7 @@ def world(owner) -> World:
             "analyst_b": ("analyst", beta, {}),
             "analyst_assigned": ("analyst", platform, {beta: "operations"}),
             "exec_a": ("executive", alpha, {}),
-            "exec_reporting": ("executive", alpha, {gamma: "reporting"}),
+            "exec_reporting": ("executive", platform, {gamma: "reporting"}),
             "portal_a": ("portal_user", alpha, {}),
             "manager_b": ("soc_manager", beta, {}),
             "locked": ("analyst", alpha, {}),

@@ -419,6 +419,95 @@ def _from_env_file(key: str) -> str | None:
     return None
 
 
+
+def rule_catalogue(action: str, file: Path | None, approve: str | None, evidence: Path | None = None) -> int:
+    """The verified NovrSOC alert rule catalogue (alert_rule_policies).
+
+      show     print the catalogue and its state against the expected count (read-only)
+      verify   read each catalogue rule's REAL definition from the NovrSIEM manager API (GET /rules?rule_ids=...) and
+               report id, level, description and file; mismatches with the catalogue title are flagged (read-only)
+      import   load a JSON file [{rule_id, title, classification, incident_group, ...}] (fields of RulePolicyUpsert).
+               Every rule is checked against the manager first; the import refuses a rule the manager does not define.
+               It needs --approve <sha256 of the file>, so the exact reviewed file is the one loaded. Rows are written
+               verified only when the file says so AND the manager confirms the rule; the reference records the manager
+               rule file and the file hash. Run on Server 2 in the api container (it reaches the manager API)."""
+    import hashlib
+    from app.connectors import registry
+    from app.modules.mssp import catalogue, upsert_rule
+    from novrsoc_contracts.v1.mssp import RulePolicyUpsert
+    settings = Settings()  # type: ignore[call-arg]
+    owner_url = os.environ.get("NOVRSOC_MIGRATION_DATABASE_URL") or _from_env_file("NOVRSOC_MIGRATION_DATABASE_URL")
+    eng = create_engine(owner_url or settings.database_url.get_secret_value())
+
+    def manager_rules(ids: list[str]) -> dict[str, dict]:
+        if evidence is not None:
+            # Fallback when the manager API user lacks rules:read: a READ-ONLY extract of the installed ruleset made on the
+            # manager host (deploy/catalogue/ruleset-evidence.sh), each rule with its file and the file's SHA-256.
+            ev = json.loads(evidence.read_text(encoding="utf-8"))
+            return {i: {"level": ev[i]["level"], "description": ev[i]["description"], "file": f"{ev[i]['file']} sha256:{ev[i]['sha256']}",
+                        "groups": [], "mitre": []} for i in ids if i in ev}
+        live = registry.wazuh(settings)
+        mgr = getattr(live, "manager", None)
+        if mgr is None:
+            raise SystemExit("the NovrSIEM manager API is not configured (NOVRSOC_WAZUH_MODE=live and WAZUH_*): cannot verify rules")
+        out = {}
+        for i in range(0, len(ids), 50):
+            body = mgr._get("/rules", {"rule_ids": ",".join(ids[i:i + 50]), "limit": 500})
+            for r in mgr._items(body):
+                out[str(r.get("id"))] = {"level": r.get("level"), "description": r.get("description"), "file": r.get("filename"),
+                                         "groups": r.get("groups") or [], "mitre": (r.get("mitre") or {}).get("id") or []}
+        return out
+
+    if action == "show":
+        with eng.connect() as c:
+            print(catalogue(c, settings).model_dump_json(indent=2))
+        return 0
+    if action == "verify":
+        with eng.connect() as c:
+            ids = [r[0] for r in c.execute(text("SELECT rule_id FROM novrsoc.alert_rule_policies ORDER BY rule_id"))]
+            titles = dict(c.execute(text("SELECT rule_id, title FROM novrsoc.alert_rule_policies")).all())
+        real = manager_rules(ids) if ids else {}
+        report = [{"rule_id": i, "defined_on_manager": i in real, **real.get(i, {}), "catalogue_title": titles.get(i)} for i in ids]
+        print(json.dumps({"rules": report, "missing_on_manager": [i for i in ids if i not in real],
+                          "expected_count": settings.expected_rule_count}, indent=2, default=str))
+        return 0
+    if action == "import":
+        if file is None or not file.is_file():
+            print("--file is required", file=sys.stderr)
+            return 2
+        raw = file.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if approve != digest:
+            print(json.dumps({"refused": "re-run with --approve <sha256> of the reviewed file", "sha256": digest}))
+            return 78
+        items = json.loads(raw)
+        real = manager_rules([str(x["rule_id"]) for x in items])
+        missing = [str(x["rule_id"]) for x in items if str(x["rule_id"]) not in real]
+        if missing:
+            print(json.dumps({"refused": "rules not defined on the NovrSIEM manager", "rule_ids": missing}))
+            return 65
+        import re as _re
+        mismatch = []
+        for x in items:   # the catalogue states the Wazuh level it was reviewed against ("Level N" in notes): it must still hold
+            m = _re.search(r"\blevel (\d+)\b", str(x.get("notes", "")), _re.I)
+            lvl = real[str(x["rule_id"])].get("level")
+            if m and lvl is not None and int(m.group(1)) != int(lvl):
+                mismatch.append({"rule_id": str(x["rule_id"]), "catalogue_level": int(m.group(1)), "manager_level": int(lvl)})
+        if mismatch:
+            print(json.dumps({"refused": "catalogue entries differ from the live Wazuh definitions", "rules": mismatch}))
+            return 65
+        with eng.begin() as c:
+            for x in items:
+                rid = str(x.pop("rule_id"))
+                ref = f"NovrSIEM manager rule {rid} ({real[rid]['file']}, level {real[rid]['level']}); catalogue file sha256:{digest[:16]}"
+                body = RulePolicyUpsert(**{**x, "verification_reference": ref, "verified": bool(x.get("verified"))})
+                upsert_rule(c, rid, body, user_id=None, label="operator CLI")
+        with eng.connect() as c:
+            cat = catalogue(c, settings)
+        print(json.dumps({"imported": len(items), "state": cat.state, "message": cat.message}))
+        return 0
+    return 2
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="python -m app.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -453,7 +542,21 @@ def main() -> int:
     sb.add_argument("--org", required=True, help="organization slug")
     aa = sub.add_parser("attribution-audit", help="read-only report of alert attribution and mapping inconsistencies")
     aa.add_argument("--days", type=int, default=7, choices=range(1, 91), metavar="1..90")
+    rc = sub.add_parser("rule-catalogue", help="the verified NovrSOC alert rule catalogue: show | verify | import")
+    rc.add_argument("action", choices=("show", "verify", "import"))
+    rc.add_argument("--file", type=Path)
+    rc.add_argument("--approve", help="sha256 of the reviewed catalogue file (import)")
+    rc.add_argument("--ruleset-evidence", type=Path, help="read-only extract of the manager's installed ruleset (when the API "
+                                                           "user lacks rules:read)")
+    sub.add_parser("mail-check", help="Brevo authentication and sender/domain verification (sends nothing, prints no key)")
     args = ap.parse_args()
+    if args.cmd == "mail-check":
+        from app.notify import email as mail
+        st = mail.provider_status(Settings())  # type: ignore[call-arg]
+        print(json.dumps(st, indent=2))
+        return 0 if st.get("authenticated") and st.get("sender_active") else 1
+    if args.cmd == "rule-catalogue":
+        return rule_catalogue(args.action, args.file, args.approve, args.ruleset_evidence)
     if args.cmd == "soar-bridge-tenant":
         return soar_bridge_tenant(args.org)
     if args.cmd == "attribution-audit":
