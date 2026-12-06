@@ -18,14 +18,40 @@ function LoginForm() {
     const [password, setPassword] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // Second step: set when the password was correct and an authenticator code is required. No session exists yet.
+    const [challenge, setChallenge] = useState<string | null>(null);
+    const [code, setCode] = useState('');
+    const [useRecovery, setUseRecovery] = useState(false);
 
     async function submit(e: FormEvent) {
         e.preventDefault();
         setBusy(true); setError(null);
         try {
-            await api.login(email, password);
+            if (challenge) {
+                await api.mfaVerify(challenge, useRecovery ? undefined : code, useRecovery ? code : undefined);
+                router.replace(safeNext(params.get('next')));
+                return;
+            }
+            const res = await api.login(email, password);
+            if ('mfa_required' in res && res.mfa_challenge_token) {
+                setChallenge(res.mfa_challenge_token);
+                setCode('');
+                setBusy(false);
+                return;
+            }
             router.replace(safeNext(params.get('next')));
         } catch (err) {
+            if (challenge && err instanceof ApiError && err.code === 'mfa_challenge_invalid') {
+                setChallenge(null); setPassword(''); setCode('');
+                setError('Your sign-in expired. Enter your password again.');
+                setBusy(false);
+                return;
+            }
+            if (challenge && err instanceof ApiError && err.code === 'mfa_invalid') {
+                setError('That code is not correct. Try again.');
+                setBusy(false);
+                return;
+            }
             setError(err instanceof ApiError && err.code === 'invalid_credentials' ? 'Invalid email or password.'
                 : err instanceof ApiError && err.code === 'use_organization_portal'
                     ? "Your organization has its own NovrSOC portal: sign in at your organization's address."
@@ -37,14 +63,32 @@ function LoginForm() {
 
     return (
         <form onSubmit={submit} className="space-y-4" aria-describedby={error ? 'login-error' : undefined}>
-            <AuthField label="Email" type="email" name="email" autoComplete="username" required value={email}
-                onChange={(e) => setEmail(e.target.value)} error={!!error} data-testid="login-email" />
-            <AuthField label="Password" type="password" name="password" autoComplete="current-password" required value={password}
-                onChange={(e) => setPassword(e.target.value)} error={!!error} data-testid="login-password" />
+            {!challenge && (
+                <>
+                    <AuthField label="Email" type="email" name="email" autoComplete="username" required value={email}
+                        onChange={(e) => setEmail(e.target.value)} error={!!error} data-testid="login-email" />
+                    <AuthField label="Password" type="password" name="password" autoComplete="current-password" required value={password}
+                        onChange={(e) => setPassword(e.target.value)} error={!!error} data-testid="login-password" />
+                </>
+            )}
+            {challenge && (
+                <>
+                    <p className="text-xs text-foreground-muted">
+                        {useRecovery ? 'Enter one of your recovery codes. Each code works once.'
+                            : 'Enter the 6-digit code from your authenticator app.'}</p>
+                    <AuthField label={useRecovery ? 'Recovery code' : 'Authenticator code'} name="one-time-code"
+                        autoComplete="one-time-code" inputMode={useRecovery ? 'text' : 'numeric'} required value={code}
+                        onChange={(e) => setCode(e.target.value)} error={!!error} data-testid="login-mfa-code" />
+                    <button type="button" className="text-xs font-semibold underline" data-testid="login-mfa-toggle"
+                        onClick={() => { setUseRecovery(!useRecovery); setCode(''); setError(null); }}>
+                        {useRecovery ? 'Use an authenticator code instead' : 'Use a recovery code instead'}
+                    </button>
+                </>
+            )}
             {error && <p id="login-error" role="alert" className="text-xs font-semibold text-red" data-testid="login-error">{error}</p>}
             <button type="submit" disabled={busy} className={`${btn('primary', 'md')} w-full`} data-testid="login-submit">
                 {busy ? <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden /> : <LogIn className="w-4 h-4" aria-hidden />}
-                Sign in
+                {challenge ? 'Verify' : 'Sign in'}
             </button>
         </form>
     );

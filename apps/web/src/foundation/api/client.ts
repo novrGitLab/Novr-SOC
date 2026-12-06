@@ -12,6 +12,7 @@ export type SiteCreate = Schemas['SiteCreate'];
 
 const P = {
     login: '/api/v1/auth/login',
+    mfaVerify: '/api/v1/auth/mfa/verify',
     logout: '/api/v1/auth/logout',
     me: '/api/v1/auth/me',
     password: '/api/v1/auth/password',
@@ -54,7 +55,13 @@ const sitePath = (id: string) => P.site.replace('{site_id}', encodeURIComponent(
 
 export const api = {
     login: (email: string, password: string) =>
-        request<Schemas['LoginResponse']>(P.login, { method: 'POST', body: { email, password } satisfies Schemas['LoginRequest'] }),
+        request<Schemas['LoginResponse'] | Schemas['MfaChallengeResponse']>(P.login, { method: 'POST', body: { email, password } satisfies Schemas['LoginRequest'] }),
+    /** Second factor after a password sign-in that returned mfa_required. Exactly one of code or recovery code. */
+    mfaVerify: (challengeToken: string, code?: string, recoveryCode?: string) =>
+        request<Schemas['LoginResponse']>(P.mfaVerify, {
+            method: 'POST',
+            body: { challenge_token: challengeToken, code: code ?? null, recovery_code: recoveryCode ?? null } satisfies Schemas['MfaVerifyRequest'],
+        }),
     logout: () => request<void>(P.logout, { method: 'POST' }),
     changePassword: (body: Schemas['PasswordChangeRequest']) => request<void>(P.password, { method: 'POST', body }),
     me: (orgId?: string | null, signal?: AbortSignal) => request<SessionInfo>(P.me, { orgId, signal }),

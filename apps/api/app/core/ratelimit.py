@@ -37,6 +37,12 @@ LIMITS: dict[str, Limit] = {
     "invitation": Limit(20, 600),
     "installer": Limit(30, 600),
     "enroll": Limit(120, 600),
+    # Sign-in: per client address across ALL accounts (defeats password spraying that per-account lockout cannot see).
+    # Counted before the password is checked, so successful sign-ins count too; 30 per 5 minutes is far above a person.
+    "login": Limit(30, 300),
+    # Second factor: enrolment, confirmation, recovery and the login challenge. Tight, because each attempt guesses a
+    # 6-digit code (or a recovery code); the challenge also stops after five wrong codes.
+    "mfa": Limit(20, 300),
 }
 
 

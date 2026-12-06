@@ -196,6 +196,55 @@ def revoke_service_identity(ident: str) -> int:
     return 0
 
 
+def mfa_reset(email: str, operator: str, approver: str, ticket: str, execute: bool) -> int:
+    """Operator-assisted MFA recovery for an account that lost its authenticator AND its recovery codes.
+
+    It is NOT a bypass. It removes the second factor so the owner must sign in with the password, which is also forced to
+    be changed, and then re-enrol. Every session of the account is revoked. Dual control: an operator and a different
+    approver are both named and both recorded in the audit event, together with the ticket that verified the identity.
+    The names are procedural (this command cannot authenticate people), so the runbook in docs/public/MFA_RECOVERY.md
+    makes the approval a prerequisite. A dry run (default) changes nothing and prints what would happen."""
+    owner_url = os.environ.get("NOVRSOC_MIGRATION_DATABASE_URL") or _from_env_file("NOVRSOC_MIGRATION_DATABASE_URL")
+    if not owner_url:
+        print("NOVRSOC_MIGRATION_DATABASE_URL is required (schema owner)", file=sys.stderr)
+        return 2
+    operator, approver, ticket = operator.strip(), approver.strip(), ticket.strip()
+    if not operator or not approver or not ticket:
+        print("--operator, --approver and --ticket are all required", file=sys.stderr)
+        return 2
+    if operator.lower() == approver.lower():
+        print("the approver must be a different person from the operator", file=sys.stderr)
+        return 2
+    with create_engine(owner_url).begin() as conn:
+        u = conn.execute(text("""SELECT u.id, u.status, u.mfa_enabled_at IS NOT NULL AS enabled, u.mfa_secret_ct IS NOT NULL AS has_secret,
+                                        (SELECT m.org_id FROM novrsoc.memberships m WHERE m.user_id = u.id
+                                          ORDER BY (m.access_scope = 'home') DESC LIMIT 1) AS org_id
+                                   FROM novrsoc.users u WHERE u.email = :e"""), {"e": email.strip()}).first()
+        if u is None:
+            print("no such account", file=sys.stderr)
+            return 1
+        if not (u.enabled or u.has_secret):
+            print("this account has no second factor to reset", file=sys.stderr)
+            return 1
+        live_sessions = conn.execute(text("""SELECT count(*) FROM novrsoc.sessions
+                                              WHERE user_id = :u AND revoked_at IS NULL AND expires_at > now()"""), {"u": u.id}).scalar()
+        if not execute:
+            print(json.dumps({"dry_run": True, "user_id": str(u.id), "mfa_enabled": bool(u.enabled),
+                              "live_sessions_to_revoke": int(live_sessions or 0), "password_change_forced": True,
+                              "note": "re-run with --execute after the approver has confirmed the ticket"}))
+            return 0
+        conn.execute(text("SELECT set_config('app.user_id', :v, true)"), {"v": str(u.id)})
+        revoked = conn.execute(text("SELECT novrsoc.auth_mfa_disable(:u)"), {"u": u.id}).scalar() or 0
+        conn.execute(text("UPDATE novrsoc.users SET password_change_required = true WHERE id = :u"), {"u": u.id})
+        conn.execute(text("""INSERT INTO novrsoc.audit_events (org_id, actor_type, actor_label, action, outcome, resource_type,
+                                                              resource_id, details)
+                             VALUES (:o, 'system', 'app.cli', 'MFA_RESET_BY_OPERATOR', 'success', 'user', :u, CAST(:d AS jsonb))"""),
+                     {"o": u.org_id, "u": str(u.id), "d": json.dumps({"operator": operator[:100], "approver": approver[:100],
+                                                                      "ticket": ticket[:100], "sessions_revoked": int(revoked)})})
+    print(json.dumps({"reset": True, "user_id": str(u.id), "sessions_revoked": int(revoked), "password_change_forced": True}))
+    return 0
+
+
 def backfill_rollback(ledger: Path, execute: bool) -> int:
     """Undo a historical backfill import from its ledger (backfill-ledger.jsonl, copied from Server 1). Removes ONLY
     alerts the import inserted: the ids the API classified as not yet stored just before each batch was sent
@@ -548,6 +597,12 @@ def main() -> int:
     rc.add_argument("--approve", help="sha256 of the reviewed catalogue file (import)")
     rc.add_argument("--ruleset-evidence", type=Path, help="read-only extract of the manager's installed ruleset (when the API "
                                                            "user lacks rules:read)")
+    mr = sub.add_parser("mfa-reset", help="operator-assisted MFA recovery (dual control, audited, dry run unless --execute)")
+    mr.add_argument("--email", required=True)
+    mr.add_argument("--operator", required=True, help="who runs this")
+    mr.add_argument("--approver", required=True, help="a different person who approved the verified request")
+    mr.add_argument("--ticket", required=True, help="the ticket/reference recording identity verification")
+    mr.add_argument("--execute", action="store_true")
     sub.add_parser("mail-check", help="Brevo authentication and sender/domain verification (sends nothing, prints no key)")
     args = ap.parse_args()
     if args.cmd == "mail-check":
@@ -555,6 +610,8 @@ def main() -> int:
         st = mail.provider_status(Settings())  # type: ignore[call-arg]
         print(json.dumps(st, indent=2))
         return 0 if st.get("authenticated") and st.get("sender_active") else 1
+    if args.cmd == "mfa-reset":
+        return mfa_reset(args.email, args.operator, args.approver, args.ticket, args.execute)
     if args.cmd == "rule-catalogue":
         return rule_catalogue(args.action, args.file, args.approve, args.ruleset_evidence)
     if args.cmd == "soar-bridge-tenant":

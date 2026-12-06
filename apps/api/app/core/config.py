@@ -57,6 +57,24 @@ class Settings(BaseSettings):
     # Ollama context window (tokens). The whole prompt (system rules, evidence, output schema) plus the answer must fit:
     # Ollama silently drops the BEGINNING of an over-long prompt, which is where the rules are (see nhai_budget()).
     nhai_num_ctx: int = Field(default=8192, ge=2048, le=32768)
+    # NOVR INTELLIGENCE provider boundary. An external provider is NOT selected: nhai_external_provider_enabled stays
+    # False until DEC-1 (provider) and DEC-2 (outbound data) are approved. Ollama remains the fallback.
+    nhai_external_provider_enabled: bool = False
+    # Evidence reference types allowed to leave the platform for an external provider (DEC-2). Empty = nothing leaves.
+    # Comma-separated, e.g. "alert,finding". Credential, session and identity types are refused even when listed.
+    nhai_external_allowed_ref_types: str = ""
+    # Daily token budget per organization (DEC-4). 0 = unlimited (the default until plan limits are set).
+    ai_org_token_budget_daily: int = Field(default=0, ge=0, le=1_000_000_000)
+    # Retention (DEC-12). 0 = keep. Retention is reported by dry run only; nothing is deleted by these settings alone.
+    retention_ai_usage_days: int = Field(default=0, ge=0, le=3650)
+    retention_indicators_days: int = Field(default=0, ge=0, le=3650)
+    # Destructive retention is OFF. Enabling it needs DEC-12 approval and an explicit per-environment decision.
+    retention_apply_enabled: bool = False
+    # Scheduled NON-destructive dry run (reports what retention would affect). Runs only while at least one period above is > 0.
+    retention_dry_run_interval_hours: int = Field(default=24, ge=1, le=720)
+    # TOTP MFA. The issuer label shown in authenticator apps. Enforcement per role is off until the enrolment flow is live.
+    mfa_issuer: str = Field(default="NovrSOC", min_length=1, max_length=64)
+    mfa_required_roles: str = ""
     # SOAR execution bridge on Server 1 (pilot: a local bridge on loopback with the simulated adapter). Unset = no
     # consequential step can be dispatched (it fails honestly; nothing executes).
     soar_bridge_url: str = ""
@@ -185,6 +203,13 @@ class Settings(BaseSettings):
             raise ConfigError("NOVRSOC_TRUST_FORWARDED_HOST is a development setting: production nginx passes the real Host")
         if self.env == "production" and self.public_scheme != "https":
             raise ConfigError("NOVRSOC_PUBLIC_SCHEME must be https in production")
+        # The login, MFA and public-endpoint limits are the only brake on password spraying and code guessing across
+        # accounts. Tests switch them off through their own settings object; production cannot be started that way.
+        if self.env == "production" and not self.rate_limits_enabled:
+            raise ConfigError("NOVRSOC_RATE_LIMITS_ENABLED must be true in production (sign-in, MFA and public-endpoint limits)")
+        # Requiring a second factor without a vault key would lock every required role out (the secret cannot be sealed).
+        if self.env == "production" and self.mfa_required_roles.strip() and not self.vault_key_file.strip():
+            raise ConfigError("NOVRSOC_MFA_REQUIRED_ROLES needs NOVRSOC_VAULT_KEY_FILE: without the vault key nobody can enrol")
         if self.docs_enabled is None:
             self.docs_enabled = self.env != "production"
         return self
