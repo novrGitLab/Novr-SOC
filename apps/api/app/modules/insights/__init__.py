@@ -14,15 +14,17 @@ from sqlalchemy.engine import Connection
 
 from app.audit import service as audit
 from app.auth.deps import Principal, ServicePrincipal, client_ip, current_service, require
+from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
 from app.insights import engine, stix_store
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.insights import (CorrelationGroup, CorrelationList, FeedRun, FeedRunList, IndicatorContext, IndicatorImport,
+from novrsoc_contracts.v1.insights import (CorrelationGroup, CorrelationList, FeedRun, FeedRunList, FeedSourceStatus, FeedStatus,
+                                           IndicatorContext, IndicatorImport,
                                            IndicatorImportResult, IndicatorList, RelatedObject, StixIngest, StixIngestResult,
                                            IndicatorProvenance, IndicatorRecord, InsightFeedback, InsightMatchList,
-                                           InsightMatchView, MatchConfidence, MatchRunResult, Observable)
+                                           InsightMatchView, MatchConfidence, MatchRunResult, Observable, RetentionDryRun, RetentionStatus)
 
 MODULE = ModuleInfo(name="insights", workstream="F", prefix="/api/v1/insights",
                     summary="Threat Insights: organization-scoped indicators, deterministic matching, correlation, STIX 2.1")
@@ -63,7 +65,7 @@ def import_indicators(body: IndicatorImport, request: Request, p: Principal = De
 @router.get("/indicators", response_model=IndicatorList, summary="Indicators of the active organization")
 def list_indicators(limit: int = Query(200, ge=1, le=1000), p: Principal = Depends(require("intel:read")),
                     conn: Connection = Depends(request_connection)) -> IndicatorList:
-    rows = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators ORDER BY imported_at DESC LIMIT :n"), {"n": limit}).all()
+    rows = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators ORDER BY imported_at DESC LIMIT :n"), {"n": limit}).all()  # nosec B608  # interpolates the module constant(s) _IND_COLS only; values bound
     return IndicatorList(items=[_record(r) for r in rows])
 
 
@@ -84,7 +86,7 @@ def list_matches(alert_id: uuid.UUID | None = None, limit: int = Query(200, ge=1
                                         {', '.join('i.' + c for c in _IND_COLS.split(', '))}
                                  FROM novrsoc.ti_matches m JOIN novrsoc.ti_indicators i ON i.id = m.indicator_id AND i.org_id = m.org_id
                                  WHERE (CAST(:a AS uuid) IS NULL OR m.alert_id = CAST(:a AS uuid))
-                                 ORDER BY m.matched_at DESC LIMIT :n"""), {"a": alert_id, "n": limit}).all()
+                                 ORDER BY m.matched_at DESC LIMIT :n"""), {"a": alert_id, "n": limit}).all()  # nosec B608  # constant column list, prefixed in code
     return InsightMatchList(items=[InsightMatchView(
         id=r.mid, indicator=_record(r), alert_id=r.alert_id, matched_at=r.matched_at, verdict=r.verdict,
         observable=Observable(type=r.observable_type, value=r.observable_value, source_field=r.source_field),
@@ -115,7 +117,7 @@ def correlations(hours: int = Query(24, ge=1, le=24 * 31), p: Principal = Depend
 @router.get("/stix", summary="STIX 2.1 bundle: the organization's indicators and sightings in its alerts")
 def stix_export(kind: Literal["indicators", "all"] = "all", p: Principal = Depends(require("intel:read")),
                 conn: Connection = Depends(request_connection)) -> dict:
-    inds = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators ORDER BY imported_at LIMIT 5000")).all()
+    inds = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators ORDER BY imported_at LIMIT 5000")).all()  # nosec B608  # interpolates the module constant(s) _IND_COLS only; values bound
     objects = [engine.stix_indicator(r) for r in inds]
     if kind == "all":
         by_id = {r.id: r.stix_id for r in inds}
@@ -163,10 +165,72 @@ def feed_runs(p: Principal = Depends(require("intel:read")), conn: Connection = 
                                       received_at=r.received_at) for r in rows])
 
 
+@router.get("/feed-status", response_model=FeedStatus,
+            summary="Per-source ingestion status for the organization: last delivery, 7-day totals, indicators and TLP (read-only)")
+def feed_status(p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> FeedStatus:
+    """Built only from records the organization already holds (RLS-scoped), so another organization's feeds never appear.
+    A source with no delivery is `never`, not `failed`: the API cannot observe a feeder that fails before it delivers."""
+    now = datetime.now(timezone.utc)
+    runs = {r.source: r for r in conn.execute(text("""
+        SELECT source,
+               (array_agg(id ORDER BY received_at DESC))[1] AS last_id,
+               (array_agg(collection ORDER BY received_at DESC))[1] AS last_collection,
+               max(received_at) AS last_at,
+               count(*) FILTER (WHERE received_at > now() - interval '7 days') AS runs7,
+               COALESCE(sum(objects_received) FILTER (WHERE received_at > now() - interval '7 days'), 0)::bigint AS recv7,
+               COALESCE(sum(objects_stored) FILTER (WHERE received_at > now() - interval '7 days'), 0)::bigint AS stored7,
+               COALESCE(sum(indicators_imported) FILTER (WHERE received_at > now() - interval '7 days'), 0)::bigint AS ind7,
+               COALESCE(sum(rejected) FILTER (WHERE received_at > now() - interval '7 days'), 0)::bigint AS rej7
+          FROM novrsoc.ti_feed_runs GROUP BY source""")).all()}
+    inds = {r.source: r for r in conn.execute(text("""
+        SELECT source, count(*) AS total,
+               count(*) FILTER (WHERE valid_until IS NULL OR valid_until > now()) AS active,
+               max(imported_at) AS last_imported,
+               count(*) FILTER (WHERE tlp = 'clear') AS clear_n, count(*) FILTER (WHERE tlp = 'green') AS green_n,
+               count(*) FILTER (WHERE tlp = 'amber') AS amber_n, count(*) FILTER (WHERE tlp = 'amber_strict') AS amber_strict_n,
+               count(*) FILTER (WHERE tlp = 'red') AS red_n
+          FROM novrsoc.ti_indicators GROUP BY source""")).all()}
+    out = []
+    for name in sorted(set(runs) | set(inds)):
+        r, i = runs.get(name), inds.get(name)
+        state = "never" if r is None else ("receiving" if now - r.last_at <= timedelta(hours=24) else "stale")
+        tlp = {k: int(getattr(i, f"{k}_n")) for k in ("clear", "green", "amber", "amber_strict", "red") if i and getattr(i, f"{k}_n")}
+        out.append(FeedSourceStatus(
+            source=name, state=state, last_run_id=r.last_id if r else None, last_delivery_at=r.last_at if r else None,
+            last_collection=(r.last_collection if r else "") or "", runs_7d=int(r.runs7) if r else 0,
+            objects_received_7d=int(r.recv7) if r else 0, objects_stored_7d=int(r.stored7) if r else 0,
+            indicators_imported_7d=int(r.ind7) if r else 0, rejected_7d=int(r.rej7) if r else 0,
+            indicators_total=int(i.total) if i else 0, indicators_active=int(i.active) if i else 0,
+            last_indicator_imported_at=i.last_imported if i else None, tlp_counts=tlp))
+    return FeedStatus(generated_at=now, sources=out)
+
+
+@router.get("/retention", response_model=RetentionStatus,
+            summary="Retention dry-run report: what a purge WOULD affect, the last run and its history (nothing is ever deleted)")
+def retention_status(p: Principal = Depends(require("intel:manage")), conn: Connection = Depends(request_connection),
+                     settings: Settings = Depends(get_settings)) -> RetentionStatus:
+    from app.insights import retention
+    rows = [RetentionDryRun(id=r.id, ran_at=r.ran_at, status=r.status, indicators_days=r.indicators_days, ai_usage_days=r.ai_usage_days,
+                            indicator_candidates=r.indicator_candidates, indicator_with_matches=r.indicator_with_matches,
+                            ai_usage_candidates=r.ai_usage_candidates, duration_ms=r.duration_ms, error_code=r.error_code)
+            for r in retention.history(conn, 10)]
+    ok = next((r for r in rows if r.status == "succeeded"), None)
+    if not retention.configured(settings):
+        state = "disabled"
+    elif not rows:
+        state = "never_run"
+    else:
+        state = "ok" if rows[0].status == "succeeded" else "last_failed"
+    return RetentionStatus(state=state, indicators_days=settings.retention_indicators_days, ai_usage_days=settings.retention_ai_usage_days,
+                           interval_hours=settings.retention_dry_run_interval_hours, apply_requested=settings.retention_apply_enabled,
+                           destructive_available=False, latest=rows[0] if rows else None,
+                           last_success_at=ok.ran_at if ok else None, history=rows)
+
+
 @router.get("/indicators/{indicator_id}/context", response_model=IndicatorContext, summary="STIX relationship context of an indicator")
 def indicator_context(indicator_id: uuid.UUID, p: Principal = Depends(require("intel:read")),
                       conn: Connection = Depends(request_connection)) -> IndicatorContext:
-    r = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators WHERE id = :i"), {"i": indicator_id}).first()
+    r = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators WHERE id = :i"), {"i": indicator_id}).first()  # nosec B608  # interpolates the module constant(s) _IND_COLS only; values bound
     if r is None:
         raise not_found("Indicator not found")
     ids = {r.stix_id, *stix_store.indicator_stix_ids(conn, r.type, r.value)}
@@ -368,11 +432,7 @@ def import_cves_from_stix(request: Request, p: Principal = Depends(require("inte
     return CveImportResult(imported=n, skipped=skipped[:200])
 
 
-@router.get("/cves", response_model=CveIntelList, summary="CVE intelligence, correlated with the organization's open findings")
-def list_cves(kev_only: bool = False, q: str | None = Query(None, max_length=40), p: Principal = Depends(require("intel:read")),
-              conn: Connection = Depends(request_connection)) -> CveIntelList:
-    rows = conn.execute(text("""
-        WITH latest AS (""" + _cve_merged() + """)
+_CVE_LIST_TAIL = """
         SELECT l.*,
                (SELECT count(*) FROM novrsoc.vms_findings f WHERE l.cve_id = ANY(f.cves) AND f.status NOT IN ('verified', 'risk_accepted')) AS findings,
                (SELECT count(DISTINCT f.asset_id) FROM novrsoc.vms_findings f WHERE l.cve_id = ANY(f.cves)
@@ -381,7 +441,14 @@ def list_cves(kev_only: bool = False, q: str | None = Query(None, max_length=40)
                   JOIN novrsoc.ti_threat_actors a ON a.id = k.actor_id WHERE k.link_type = 'cve' AND k.ref_id = l.cve_id) AS actors
         FROM latest l WHERE (NOT :kev OR l.kev) AND (CAST(:q AS text) IS NULL OR l.cve_id ILIKE :ql)
         ORDER BY (SELECT count(*) FROM novrsoc.vms_findings f WHERE l.cve_id = ANY(f.cves)) DESC, l.kev DESC, l.cvss_v3 DESC NULLS LAST
-        LIMIT 500"""), {"kev": kev_only, "q": q, "ql": f"%{q}%" if q else None}).all()
+        LIMIT 500"""
+
+
+@router.get("/cves", response_model=CveIntelList, summary="CVE intelligence, correlated with the organization's open findings")
+def list_cves(kev_only: bool = False, q: str | None = Query(None, max_length=40), p: Principal = Depends(require("intel:read")),
+              conn: Connection = Depends(request_connection)) -> CveIntelList:
+    rows = conn.execute(text("WITH latest AS (" + _cve_merged() + ")" + _CVE_LIST_TAIL),  # nosec B608  # both parts are fixed constants; q is bound
+                        {"kev": kev_only, "q": q, "ql": f"%{q}%" if q else None}).all()
     missing = [r[0] for r in conn.execute(text("""SELECT DISTINCT c FROM novrsoc.vms_findings f, unnest(f.cves) c
                                                   WHERE f.status NOT IN ('verified', 'risk_accepted')
                                                   AND NOT EXISTS (SELECT 1 FROM novrsoc.ti_cve_records r WHERE r.cve_id = c) ORDER BY c LIMIT 200"""))]
@@ -416,7 +483,7 @@ def create_snapshot(body: SnapshotCreate, request: Request, p: Principal = Depen
     else:
         if not _UUID.match(body.subject.strip().lower()):
             raise ApiError(422, "validation_error", "An IOC snapshot names an indicator id")
-        ind = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators WHERE id = CAST(:i AS uuid)"), {"i": body.subject.strip()}).first()
+        ind = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators WHERE id = CAST(:i AS uuid)"), {"i": body.subject.strip()}).first()  # nosec B608  # interpolates the module constant(s) _IND_COLS only; values bound
         if ind is None:
             raise not_found("Indicator not found")
         matches = conn.execute(text("""SELECT verdict, count(*) AS n, max(matched_at) AS last FROM novrsoc.ti_matches WHERE indicator_id = :i

@@ -56,7 +56,7 @@ class TaxiiClientTests(unittest.TestCase):
             req = urllib.request.Request(srv.url + "/taxii2/", headers={"Accept": "application/json",
                                          "Authorization": "Basic " + __import__("base64").b64encode(f"{USER}:{PASSWORD}".encode()).decode()})
             with self.assertRaises(urllib.error.HTTPError) as e:
-                urllib.request.urlopen(req)
+                urllib.request.urlopen(req)  # nosec B310  # request to the in-process loopback test server
             self.assertEqual(e.exception.code, 406)
 
 
@@ -69,7 +69,7 @@ class FeederTests(unittest.TestCase):
         self.events = []
 
     def cfg(self, url, enabled=True):
-        return {"api_url": "http://127.0.0.1:1", "state_file": os.path.join(self.dir, "state.json"),
+        return {"api_url": "http://127.0.0.1:1", "allow_loopback_http": True, "state_file": os.path.join(self.dir, "state.json"),
                 "sources": [{"name": "demo-feed", "api_root": url + "/api1/", "collection_id": COLLECTION, "user": USER,
                              "token_file": self.token, "enabled": enabled, "page_size": 2}]}
 

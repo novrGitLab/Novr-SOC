@@ -6,9 +6,9 @@ export type NhaiJob = Schemas['NhaiJob'];
 const P = {
     indicators: '/api/v1/insights/indicators', context: '/api/v1/insights/indicators/{indicator_id}/context', match: '/api/v1/insights/match',
     matches: '/api/v1/insights/matches', verdict: '/api/v1/insights/matches/{match_id}/verdict', correlations: '/api/v1/insights/correlations',
-    bundles: '/api/v1/insights/stix/bundles', feedRuns: '/api/v1/insights/feed-runs',
+    bundles: '/api/v1/insights/stix/bundles', feedRuns: '/api/v1/insights/feed-runs', feedStatus: '/api/v1/insights/feed-status', retention: '/api/v1/insights/retention',
     explain: '/api/v1/nhai/alert-explanations', jobs: '/api/v1/nhai/jobs', job: '/api/v1/nhai/jobs/{job_id}', review: '/api/v1/nhai/jobs/{job_id}/review',
-    readiness: '/api/v1/nhai/readiness', overview: '/api/v1/nhai/overview', posture: '/api/v1/nhai/posture-analyses',
+    readiness: '/api/v1/nhai/readiness', adminStatus: '/api/v1/nhai/admin/status', overview: '/api/v1/nhai/overview', posture: '/api/v1/nhai/posture-analyses',
     retry: '/api/v1/nhai/jobs/{job_id}/retry',
 } as const satisfies Record<string, ApiPath>;
 
@@ -23,6 +23,8 @@ export const insightsApi = {
     uploadBundle: (orgId: string | null, source: string, bundle: Record<string, unknown>) =>
         request<Schemas['StixIngestResult']>(P.bundles, { method: 'POST', orgId, body: { source, collection: '', bundle } }),
     feedRuns: (orgId: string | null) => request<Schemas['FeedRunList']>(P.feedRuns, { orgId }),
+    feedStatus: (orgId: string | null) => request<Schemas['FeedStatus']>(P.feedStatus, { orgId }),
+    retention: (orgId: string | null) => request<Schemas['RetentionStatus']>(P.retention, { orgId }),
 };
 
 export const nhaiApi = {
@@ -33,6 +35,7 @@ export const nhaiApi = {
         request<NhaiJob>(fillPath(P.review, { job_id: id }), { method: 'POST', orgId, body: { decision, note } }),
     readiness: (orgId: string | null) => request<Schemas['NhaiReadiness']>(P.readiness, { orgId }),
     overview: (orgId: string | null) => request<Schemas['NhaiOverview']>(P.overview, { orgId }),
+    adminStatus: (orgId: string | null) => request<Schemas['NhaiAdminStatus']>(P.adminStatus, { orgId }),
     analyse: (orgId: string | null, scope: 'organization' | 'platform', windowDays: number) =>
         request<NhaiJob>(P.posture, { method: 'POST', orgId, body: { scope, window_days: windowDays } satisfies Schemas['PostureAnalysisRequest'] }),
     retry: (orgId: string | null, id: string) => request<NhaiJob>(fillPath(P.retry, { job_id: id }), { method: 'POST', orgId }),

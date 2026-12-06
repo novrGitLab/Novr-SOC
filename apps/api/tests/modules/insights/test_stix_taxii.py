@@ -44,7 +44,7 @@ def test_taxii_feed_to_api_to_match_to_nhai_evidence(fixture_app, fixture_alerts
     with owner.begin() as c:
         _, token = devseed.create_service_identity(c, world.alpha, "ti_feeder", "alpha-taxii", scopes=["intel:ingest"])
     (tmp_path / "t").write_text(token)
-    cfg = {"api_url": "http://127.0.0.1:1", "state_file": str(tmp_path / "state.json"),
+    cfg = {"api_url": "http://127.0.0.1:1", "allow_loopback_http": True, "state_file": str(tmp_path / "state.json"),
            "sources": [{"name": "demo-isac", "api_root": None, "collection_id": server.COLLECTION, "user": server.USER,
                         "token_file": str(tmp_path / "t"), "enabled": True, "page_size": 2}]}
     with server.TaxiiTestServer() as srv:

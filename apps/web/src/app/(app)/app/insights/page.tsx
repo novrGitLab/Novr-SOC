@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { Radar } from 'lucide-react';
 import { Notice, PageHeader, Tag, btn, type Msg } from '@/components/features/vms/kit';
-import { SectionTitle } from '@/components/features/vms/ui';
+import { SectionTitle, StatusPill } from '@/components/features/vms/ui';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, errorText, fmt } from '@/foundation/ui/pilot';
 import { inputCls } from '@/foundation/ui/sources';
@@ -20,6 +20,9 @@ export default function InsightsPage() {
     const matches = useResource(useCallback(() => insightsApi.matches(orgId), [orgId]));
     const corr = useResource(useCallback(() => insightsApi.correlations(orgId, 168), [orgId]));
     const feeds = useResource(useCallback(() => insightsApi.feedRuns(orgId), [orgId]));
+    const feedStatus = useResource(useCallback(() => insightsApi.feedStatus(orgId), [orgId]));
+    const canManage = can('intel:manage');
+    const retention = useResource(useCallback(() => (canManage ? insightsApi.retention(orgId) : Promise.resolve(null)), [orgId, canManage]));
     const [bundle, setBundle] = useState('');
     const [source, setSource] = useState('manual-upload');
     const [msg, setMsg] = useState<Msg>(null);
@@ -30,7 +33,7 @@ export default function InsightsPage() {
         try {
             const r = await insightsApi.uploadBundle(orgId, source, JSON.parse(bundle));
             setMsg({ ok: true, text: `Stored ${r.objects_stored} STIX object(s), ${r.indicators_imported} indicator(s), ${r.relationships} relationship(s); ${r.rejected.length} rejected.` });
-            indicators.reload(); feeds.reload();
+            indicators.reload(); feeds.reload(); feedStatus.reload();
         } catch (e) { setMsg({ ok: false, text: e instanceof SyntaxError ? 'The bundle is not valid JSON.' : errorText(e) }); }
     }
     async function match() {
@@ -60,7 +63,8 @@ export default function InsightsPage() {
                 <Loaded title="Indicators" data={indicators.data} error={indicators.error}>
                     {(d) => <DataTable testid="ti-indicators" rows={d.items} rowKey={(i) => i.id} empty="No indicators yet." columns={[
                         { key: 'v', header: 'Indicator', render: (i) => <span><Tag>{i.type}</Tag> <span className="font-mono text-xs break-all">{i.value}</span></span> },
-                        { key: 'p', header: 'Provenance', render: (i) => <span className="text-xs">{i.provenance.source} · TLP:{i.tlp.toUpperCase()} · {i.confidence}</span> },
+                        { key: 'p', header: 'Provenance', render: (i) => <span className="text-xs wrap-any">{i.provenance.source} · TLP:{i.tlp.toUpperCase()} · confidence {i.confidence}
+                            <span className="block text-foreground-muted">ingested {fmt(i.provenance.imported_at)}{i.provenance.imported_by ? ` by ${i.provenance.imported_by}` : ''}{i.provenance.source_ref ? ` · ref ${i.provenance.source_ref}` : ''}{i.valid_until ? ` · valid until ${fmt(i.valid_until)}` : ''}</span></span> },
                         { key: 'x', header: '', render: (i) => <button className={btn('ghost')} onClick={() => setOpen(i.id)} data-testid="ti-context">Details</button> },
                     ]} />}
                 </Loaded>
@@ -70,10 +74,39 @@ export default function InsightsPage() {
                             <li key={g.basis + g.key}><Tag>{g.basis.replace(/_/g, ' ')}</Tag> {g.key} — {g.alert_ids.length} alerts, max {g.max_severity}</li>))}</ul>)}
                 </Loaded>
             </div>
+            <Loaded title="Ingestion status by source" hint="What this organization has received. A feeder that is off or failing before delivery leaves no record here" data={feedStatus.data} error={feedStatus.error} reload={feedStatus.reload}>
+                {(d) => <DataTable testid="ti-feed-status" rows={d.sources} rowKey={(x) => x.source} empty="Nothing has been received. Feeds are off until a source is configured and enabled." columns={[
+                    { key: 's', header: 'Source', render: (x) => <span className="wrap-any">{x.source}</span> },
+                    { key: 'st', header: 'Status', render: (x) => <span data-state={x.state}><StatusPill tone={x.state === 'receiving' ? 'good' : x.state === 'stale' ? 'warning' : 'neutral'}
+                        label={x.state === 'receiving' ? 'Receiving' : x.state === 'stale' ? 'No delivery in 24 h' : 'No feed run recorded'} /></span> },
+                    { key: 'l', header: 'Last delivery', render: (x) => <span className="text-xs">{x.last_delivery_at ? fmt(x.last_delivery_at) : 'never'}</span> },
+                    { key: 'w', header: 'Last 7 days', render: (x) => <span className="text-xs">{x.runs_7d} runs · {x.indicators_imported_7d} imported · {x.rejected_7d} rejected</span> },
+                    { key: 'i', header: 'Indicators', render: (x) => <span className="text-xs">{x.indicators_active} active of {x.indicators_total}{Object.keys(x.tlp_counts).length ? ` · ${Object.entries(x.tlp_counts).map(([k, v]) => `TLP:${k.toUpperCase()} ${v}`).join(', ')}` : ''}</span> },
+                ]} />}
+            </Loaded>
+            {canManage && (
+                <Loaded title="Retention (dry run)" hint="Reports what a purge would affect. Nothing is deleted: no purge exists until the retention periods are approved" data={retention.data} error={retention.error} reload={retention.reload}>
+                    {(d) => d && (
+                        <div className="space-y-2 text-sm" data-testid="ti-retention" data-state={d.state}>
+                            <p className="flex flex-wrap items-center gap-2">
+                                <StatusPill tone={d.state === 'ok' ? 'good' : d.state === 'last_failed' ? 'critical' : 'neutral'}
+                                    label={d.state === 'disabled' ? 'Disabled (no retention period set)' : d.state === 'never_run' ? 'Scheduled, not run yet' : d.state === 'ok' ? 'Last dry run succeeded' : 'Last dry run failed'} />
+                                <span className="text-xs text-foreground-muted">Indicators: {d.indicators_days ? `${d.indicators_days} days` : 'not set'} · AI usage: {d.ai_usage_days ? `${d.ai_usage_days} days` : 'not set'} · every {d.interval_hours} h · deletion: not available</span>
+                            </p>
+                            {d.latest && d.latest.status === 'succeeded' && (
+                                <p className="text-xs" data-testid="ti-retention-latest">{fmt(d.latest.ran_at)}: {d.latest.indicator_candidates} indicator(s) past validity would be eligible ({d.latest.indicator_with_matches} with matches) · {d.latest.ai_usage_candidates} AI usage row(s)</p>
+                            )}
+                            {d.latest && d.latest.status === 'failed' && (
+                                <p className="text-xs text-red" role="alert">{fmt(d.latest.ran_at)}: the dry run failed ({(d.latest.error_code ?? 'error').replace(/_/g, ' ')}). It is retried after an hour. {d.last_success_at ? `Last success ${fmt(d.last_success_at)}.` : 'It has not succeeded yet.'}</p>
+                            )}
+                        </div>
+                    )}
+                </Loaded>
+            )}
             <div className="grid gap-5 lg:grid-cols-2">
                 <Loaded title="Feed runs" hint="STIX uploads and TAXII deliveries" data={feeds.data} error={feeds.error}>
                     {(d) => <DataTable rows={d.items} rowKey={(f) => f.id} empty="No feed has delivered yet. The TAXII feeder is disabled until a source is configured." columns={[
-                        { key: 's', header: 'Source', render: (f) => f.source },
+                        { key: 's', header: 'Source', render: (f) => <span className="wrap-any">{f.source}<span className="block text-[11px] text-foreground-muted font-mono">run {f.id.slice(0, 8)}{f.collection ? ` · ${f.collection}` : ''}</span></span> },
                         { key: 'n', header: 'Objects', render: (f) => `${f.objects_stored}/${f.objects_received} stored, ${f.rejected} rejected` },
                         { key: 't', header: 'When', render: (f) => <span className="text-xs">{fmt(f.received_at)}</span> },
                     ]} />}
