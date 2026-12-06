@@ -1,12 +1,22 @@
 {
-  "_comment": "/etc/novrsoc-ti/config.json. Disabled until a source has enabled: true. Passwords and tokens are files (0400).",
+  "_comment": "/etc/novrsoc-ti/config.json. EVERY source below is disabled (enabled: false) and uses placeholders. Nothing is polled until a source is reviewed, its credentials are placed on the host, and it is set to enabled: true. Passwords, tokens and keys are FILES (owner = the feeder user, mode 0400); never put a secret in this file. Each source is bound to ONE organization by the feeder token in token_file; the organization is never named in a request. A source that fails validation is skipped and reported (source_invalid), never polled. Feed licensing and credentials need management approval first (DEC-10).",
   "api_url": "https://<api name on WireGuard>",
   "api_ca": "/etc/novrsoc-ti/api-ca.pem",
   "state_file": "/var/lib/novrsoc-ti/state.json",
   "poll_seconds": 900,
+  "allowed_hosts": ["<taxii server host, exactly as in api_root>"],
   "sources": [
-    {"name": "<vetted-feed-name>", "api_root": "https://<taxii server>/<api root>/", "collection_id": "<collection uuid>",
+    {"_comment": "TAXII 2.1 collection. https only; no credentials, query or fragment in api_root; private, loopback and link-local addresses are refused; the host must be in allowed_hosts. page_size 1-1000, max_pages 1-100. The cursor moves only after the NovrSOC API acknowledges a page. Failures are logged by the feeder as source_failed and nothing is delivered. Invalid STIX objects are counted and dropped.",
+     "name": "<vetted-feed-name>", "api_root": "https://<taxii server>/<api root>/", "collection_id": "<collection uuid>",
      "user": "<taxii user>", "password_file": "/etc/novrsoc-ti/<feed>.password", "ca_file": null,
-     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "page_size": 100, "max_pages": 20}
+     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "page_size": 100, "max_pages": 20},
+
+    {"_comment": "abuse.ch ThreatFox (recent IOCs). The provider address is fixed in the feeder: do NOT add api_root. An abuse.ch Auth-Key is REQUIRED; keep it in auth_key_file only (never logged, sent only as a header). days 1-7, ttl_days 1-90 (how long an indicator stays valid in NovrSOC). Each indicator keeps its provenance: source name, provider reference URL, TLP (the platform default, amber), ingestion time. Check abuse.ch terms and licence before enabling (DEC-10).",
+     "name": "threatfox", "kind": "threatfox", "auth_key_file": "/etc/novrsoc-ti/abusech.key", "ca_file": null,
+     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "days": 1, "ttl_days": 30},
+
+    {"_comment": "abuse.ch URLhaus (recent malware URLs). Fixed provider address; Auth-Key required in auth_key_file; limit 1-1000, ttl_days 1-90. Poll no more often than the provider permits (the global poll_seconds applies to every source). Same provenance, TLP and error handling as ThreatFox. Check abuse.ch terms and licence before enabling (DEC-10).",
+     "name": "urlhaus", "kind": "urlhaus", "auth_key_file": "/etc/novrsoc-ti/abusech.key", "ca_file": null,
+     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "limit": 1000, "ttl_days": 14}
   ]
 }

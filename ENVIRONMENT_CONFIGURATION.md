@@ -20,7 +20,7 @@ P="--profile vms --profile greenbone --profile connectors --profile nhaai"
 | Item | State |
 |---|---|
 | Server 2 release | api, jobs, web on `mssp20261128`; vms-worker, vms-greenbone, connector-worker, nhai-worker on `mssp20261126`; schema `0026_client_admin_role` |
-| Server 3 NHAAI inference | Ollama 0.40.16 on `127.0.0.1:11434`, model `qwen2.5:1.5b`; nginx 443 with mutual TLS + bearer token; ufw: 443 from `169.58.19.0` only |
+| Server 3 NHAAI inference | Ollama 0.40.16 on `127.0.0.1:11434`, model `qwen2.5:1.5b`; nginx 443 with mutual TLS + bearer token; ufw: 443 from the Server 2 address only |
 | Server 1 legacy NHAI worker + Ollama | **retired 2026-11-27** (stopped and disabled; files and models kept for rollback, §9) |
 | Credential vault | key installed; ready |
 | Brevo email | **enabled** (key installed, authenticates; sender `soc@cybernovr.com` active). Domain `cybernovr.com` **not yet authenticated at Brevo** (duplicate DMARC records; §4) |
@@ -46,6 +46,18 @@ Existing values were kept. New or changed by this release:
 | `NOVRSOC_MAIL_FROM` | Sender address verified at Brevo (owner's choice) | Required when `brevo` | **You** | `soc@cybernovr.com` |
 | `NOVRSOC_MAIL_FROM_NAME` | Sender display name | Optional (default `NovrSOC`) | You | default |
 | `NOVRSOC_SOC_NOTIFY_EMAIL` | Operations mailbox copied on SOC notifications | Optional | You | empty |
+| `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` | Gate for any external AI provider (also set in `nhai-worker.env`) | Optional | Fixed | `false` — **do not change**: no provider is selected (DEC-1) |
+| `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` | Outbound evidence allow-list (comma-separated) | Optional | Management (DEC-2) | empty = nothing may leave |
+| `NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY` | Daily AI token budget per organization (also in `nhai-worker.env`) | Optional | Management (DEC-4) | `0` = unlimited |
+| `NOVRSOC_MFA_ISSUER` | Name shown in authenticator apps | Optional | Fixed | `NovrSOC` |
+| `NOVRSOC_MFA_REQUIRED_ROLES` | Roles that must have MFA to sign in | Optional | Management (DEC-7) | **empty** — enforcement off until policy and recovery are approved (`docs/public/MFA_RECOVERY.md`) |
+| `NOVRSOC_RETENTION_INDICATORS_DAYS` / `NOVRSOC_RETENTION_AI_USAGE_DAYS` | Retention periods used by the dry run only | Optional | Management (DEC-12) | `0` = disabled |
+| `NOVRSOC_RETENTION_DRY_RUN_INTERVAL_HOURS` | How often the jobs worker reports eligible rows | Optional | Fixed | `24` |
+| `NOVRSOC_RETENTION_APPLY_ENABLED` | Reserved. No purge exists, so this has no effect | Optional | Fixed | `false` |
+
+The MFA, usage and retention rows depend on migrations `0027_ai_usage_mfa` and `0028_retention_dry_runs`, which have **not**
+been applied. Applying them is a separate, approved step. MFA also needs the vault key above (it encrypts authenticator
+secrets); without it, enrolled accounts cannot sign in (`mfa_unavailable`).
 
 Unchanged existing values that are reused (not shown): `NOVRSOC_DATABASE_URL`, `WAZUH_*`, `WAZUH_INDEXER_*`,
 `NOVRSOC_SOAR_BRIDGE_*`, `NOVRSOC_NHAI_BACKEND`, `NOVRSOC_NHAI_MODEL`, `NOVRSOC_VMS_*`, `NOVRSOC_PLATFORM_HOSTS`,
@@ -86,7 +98,7 @@ Used for: portal invitations (when "Email the link" is ticked), SOC case notific
    (Senders → Add a sender), e.g. `soc@<domain>`, named `NovrSOC`.
    You can check the published records from NovrSOC itself: Email security → add the domain → **Check now**.
 2. **API key**: SMTP & API → API keys → Generate (name `novrsoc-server2`). Restrict it to Server 2: Security →
-   Authorised IPs → add `169.58.19.0`. Copy the key to your clipboard only, then install it on Server 2 with §8.1 as
+   Authorised IPs → add the Server 2 public address. Copy the key to your clipboard only, then install it on Server 2 with §8.1 as
    `/etc/novrsoc-v2/files/brevo.key` (the prompt does not echo; never paste it into chat, a ticket or a shell argument).
 3. In `api.env`: `NOVRSOC_MAIL_PROVIDER=brevo`, `NOVRSOC_BREVO_API_KEY_FILE=/run/novrsoc/brevo.key`,
    `NOVRSOC_MAIL_FROM=<your verified sender>`; optionally `NOVRSOC_SOC_NOTIFY_EMAIL`.
@@ -211,11 +223,11 @@ grep -q '^NOVRSOC_MAIL_FROM=' /etc/novrsoc-v2/api.env || echo 'NOVRSOC_MAIL_FROM
 |---|---|---|---|
 | Server 2 `nhai-worker.env` | `NOVRSOC_DATABASE_URL` | role `novrsoc_nhai` inside the internal `db` network, `sslmode=require` (password reused from `secrets/pg_nhai_password`) | installed |
 | | `NOVRSOC_NHAI_BACKEND=ollama`, `NOVRSOC_NHAI_MODEL=qwen2.5:1.5b`, `NOVRSOC_NHAI_NUM_THREAD=8`, `NOVRSOC_NHAI_MAX_OUTPUT_TOKENS=768`, `NOVRSOC_NHAI_NUM_CTX=8192`, timeouts | worker and model limits | installed |
-| | `OLLAMA_URL=https://45.94.67.87`, `OLLAMA_TLS_SERVERNAME=nhaai.novrsoc.internal` | Server 3 proxy | installed |
+| | `OLLAMA_URL=https://<server3-address>`, `OLLAMA_TLS_SERVERNAME=nhaai.novrsoc.internal` | Server 3 proxy | installed |
 | | `OLLAMA_CA_CERT` | NovrSOC NHAAI private CA (base64 PEM) | installed |
 | | `OLLAMA_CLIENT_CERT`, `OLLAMA_CLIENT_KEY` | mutual TLS client certificate (`files/nhaai/`, `0400` uid 10001) | installed |
 | | `OLLAMA_PROXY_TOKEN` | bearer token (same value as Server 3 `/etc/novrsoc-nhaai/proxy.token`) | installed |
-| Server 3 | `/etc/novrsoc-nhaai/tls/{ca,server,client}.{pem,key}` | private CA (key never leaves Server 3), server cert (SAN `nhaai.novrsoc.internal`, `45.94.67.87`), client cert | installed, valid 825 days |
+| Server 3 | `/etc/novrsoc-nhaai/tls/{ca,server,client}.{pem,key}` | private CA (key never leaves Server 3), server cert (SAN `nhaai.novrsoc.internal` and the Server 3 address), client cert | installed, valid 825 days |
 | Server 3 | `/etc/nginx/nhaai-token.map`, `/etc/systemd/system/ollama.service.d/nhaai.conf` | token map; Ollama loopback, 1 parallel request, 1 loaded model, 30 min keep-alive | installed |
 | `pg_hba.conf` (postgres volume) | `hostssl novrsoc novrsoc_nhai 172.18.0.0/16 scram-sha-256` | the worker inside the db network (backup `pg_hba.conf.pre-mssp-*`) | installed |
 
@@ -234,7 +246,8 @@ ssh novrsoc-mssp-s1 'sudo systemctl enable --now ollama novrsoc-nhai-worker'
 ```
 
 Rotate the Server 3 token: on Server 3 delete `/etc/novrsoc-nhaai/proxy.token`, rerun
-`sh deploy/server3/setup-nhaai.sh`, copy the new token into `OLLAMA_PROXY_TOKEN`, recreate `nhai-worker`.
+`SERVER2_IP=<server2-address> SERVER3_IP=<server3-address> sh deploy/server3/setup-nhaai.sh` (both are required; the
+script stops without them), copy the new token into `OLLAMA_PROXY_TOKEN`, recreate `nhai-worker`.
 
 ## 10. Restarting only what changed
 
@@ -257,7 +270,7 @@ Rotate the Server 3 token: on Server 3 delete `/etc/novrsoc-nhaai/proxy.token`, 
 | Email DNS | Email security → domain → Check now | score and SPF/DMARC findings |
 | Vault | VMS → Scans → Scan credentials | no "Vault not configured" |
 | NHAAI | §9 check; NHAAI analysis page readiness | ok; worker heartbeat fresh |
-| Server 3 exposure | from any host other than Server 2: `curl -k --connect-timeout 5 https://45.94.67.87/` | no connection |
+| Server 3 exposure | from any host other than Server 2: `curl -k --connect-timeout 5 https://<server3-address>/` | no connection |
 | SOAR stays dry run | Server 1: `/etc/novrsoc-bridge/bridge.json` | `adapter: simulated`, `allow_live: false` |
 
 ## 12. Rollback

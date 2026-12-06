@@ -18,6 +18,7 @@ apps/api/app/audit/activity.py
 apps/api/app/audit/service.py
 apps/api/app/auth/__init__.py
 apps/api/app/auth/deps.py
+apps/api/app/auth/mfa.py
 apps/api/app/authz/__init__.py
 apps/api/app/authz/catalog.py
 apps/api/app/authz/cnii.py
@@ -30,7 +31,9 @@ apps/api/app/connectors/email_providers.py
 apps/api/app/connectors/enrollment.py
 apps/api/app/connectors/fixtures/local_wazuh.json
 apps/api/app/connectors/inference.py
+apps/api/app/connectors/inference_errors.py
 apps/api/app/connectors/insights_telemetry.py
+apps/api/app/connectors/provider_policy.py
 apps/api/app/connectors/registry.py
 apps/api/app/connectors/wazuh.py
 apps/api/app/connectors/wazuh_fixture.py
@@ -43,6 +46,7 @@ apps/api/app/core/ratelimit.py
 apps/api/app/core/redact.py
 apps/api/app/core/security.py
 apps/api/app/core/tls.py
+apps/api/app/core/totp.py
 apps/api/app/correlation.py
 apps/api/app/db/__init__.py
 apps/api/app/db/session.py
@@ -51,6 +55,7 @@ apps/api/app/insights/__init__.py
 apps/api/app/insights/cve.py
 apps/api/app/insights/engine.py
 apps/api/app/insights/feeds.py
+apps/api/app/insights/retention.py
 apps/api/app/insights/stix_store.py
 apps/api/app/jobs.py
 apps/api/app/main.py
@@ -83,8 +88,10 @@ apps/api/app/modules/vault/__init__.py
 apps/api/app/modules/vms/__init__.py
 apps/api/app/nhai/__init__.py
 apps/api/app/nhai/diagnose.py
+apps/api/app/nhai/egress.py
 apps/api/app/nhai/evidence.py
 apps/api/app/nhai/posture.py
+apps/api/app/nhai/usage.py
 apps/api/app/nhai/validate.py
 apps/api/app/nhai/worker.py
 apps/api/app/notify/__init__.py
@@ -170,15 +177,19 @@ apps/api/tests/test_backup.py
 apps/api/tests/test_cli_identities.py
 apps/api/tests/test_connectors.py
 apps/api/tests/test_database_isolation.py
+apps/api/tests/test_mfa.py
 apps/api/tests/test_migrations.py
+apps/api/tests/test_migrations_v2.py
 apps/api/tests/test_org_resolution.py
 apps/api/tests/test_platform_contracts.py
 apps/api/tests/test_platform_guards.py
 apps/api/tests/test_platform_status.py
 apps/api/tests/test_production_init.py
+apps/api/tests/test_provider_policy.py
 apps/api/tests/test_redact.py
 apps/api/tests/test_service_identity_and_cnii.py
 apps/api/tests/test_sites_workflow.py
+apps/api/tests/test_v2_closeout.py
 apps/web/eslint.config.mjs
 apps/web/next.config.ts
 apps/web/package-lock.json
@@ -251,6 +262,7 @@ apps/web/src/app/(app)/app/insights/layout.tsx
 apps/web/src/app/(app)/app/insights/page.tsx
 apps/web/src/app/(app)/app/integrations/page.tsx
 apps/web/src/app/(app)/app/nhai/page.tsx
+apps/web/src/app/(app)/app/nhai/status/page.tsx
 apps/web/src/app/(app)/app/onboarding/guides.ts
 apps/web/src/app/(app)/app/onboarding/page.tsx
 apps/web/src/app/(app)/app/page.tsx
@@ -366,6 +378,9 @@ deploy/server3/setup-nhaai.sh
 docs/public/ARCHITECTURE.md
 docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
+docs/public/MFA_RECOVERY.md
+docs/public/NOVR_INTELLIGENCE.md
+docs/public/SECURITY_HARDENING.md
 docs/public/SOAR_POLICY.md
 packages/contracts/README.md
 packages/contracts/baseline/v1/novrsoc-api.v1.json
@@ -459,6 +474,8 @@ packages/db/migrations/versions/0023_vms_platform_concurrency.py
 packages/db/migrations/versions/0024_cve_enrichment.py
 packages/db/migrations/versions/0025_mssp_operations.py
 packages/db/migrations/versions/0026_client_admin_role.py
+packages/db/migrations/versions/0027_ai_usage_mfa.py
+packages/db/migrations/versions/0028_retention_dry_runs.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py
@@ -500,6 +517,7 @@ services/edge/threat_intel/novrsoc_ti/feeder.py
 services/edge/threat_intel/novrsoc_ti/taxii.py
 services/edge/threat_intel/tests/taxii_test_server.py
 services/edge/threat_intel/tests/test_abusech.py
+services/edge/threat_intel/tests/test_config_boundary.py
 services/edge/threat_intel/tests/test_taxii.py
 services/vms-worker/README.md
 services/vms-worker/fixtures/evidence-targets.json

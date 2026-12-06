@@ -1,5 +1,5 @@
 #!/bin/sh
-# Server 3 (45.94.67.87): NHAAI private inference host. Idempotent; run as root. No WireGuard, no browser IDE.
+# Server 3: NHAAI private inference host. Idempotent; run as root. No WireGuard, no browser IDE.
 #   * Ollama (pinned version), loopback only, one request at a time, all cores for the one model
 #   * nginx: TLS 1.2+, mutual TLS (private CA), bearer token, source allow-list = Server 2, inference endpoints only
 #   * private CA + server and client certificates (CA key stays on this host, 0400 root)
@@ -8,7 +8,11 @@
 set -eu
 OLLAMA_VERSION="${OLLAMA_VERSION:-0.40.16}"
 MODEL="${NHAAI_MODEL:-qwen2.5:1.5b}"
-SERVER2_IP="${SERVER2_IP:-169.58.19.0}"
+# Both addresses are deployment inputs (never committed): SERVER2_IP = the NHAAI worker host that may connect,
+# SERVER3_IP = this host's address as Server 2 reaches it (certificate SAN, nginx server_name).
+: "${SERVER2_IP:?set SERVER2_IP to the address of the NHAAI worker host (Server 2)}"
+: "${SERVER3_IP:?set SERVER3_IP to this host's address as Server 2 reaches it}"
+case "$SERVER2_IP$SERVER3_IP" in *[!0-9a-fA-F.:]*) echo "SERVER2_IP / SERVER3_IP must be plain IP addresses" >&2; exit 2;; esac
 SRC="$(cd "$(dirname "$0")" && pwd)"
 umask 077
 
@@ -43,7 +47,7 @@ if [ ! -f "$D/ca.key" ]; then
 fi
 if [ ! -f "$D/server.key" ]; then
     openssl req -newkey rsa:3072 -nodes -subj "/CN=nhaai.novrsoc.internal" -keyout "$D/server.key" -out "$D/server.csr" 2>/dev/null
-    printf 'subjectAltName=DNS:nhaai.novrsoc.internal,IP:45.94.67.87\nextendedKeyUsage=serverAuth\n' > "$D/server.ext"
+    printf 'subjectAltName=DNS:nhaai.novrsoc.internal,IP:%s\nextendedKeyUsage=serverAuth\n' "$SERVER3_IP" > "$D/server.ext"
     openssl x509 -req -in "$D/server.csr" -CA "$D/ca.pem" -CAkey "$D/ca.key" -CAcreateserial -days 825 -extfile "$D/server.ext" \
         -out "$D/server.pem" 2>/dev/null
 fi
@@ -65,7 +69,7 @@ printf '"Bearer %s" 1;\n' "$(cat /etc/novrsoc-nhaai/proxy.token)" > /etc/nginx/n
 chown root:www-data /etc/nginx/nhaai-token.map; chmod 0640 /etc/nginx/nhaai-token.map
 
 # ---- nginx
-sed "s/allow 169.58.19.0;/allow ${SERVER2_IP};/" "$SRC/nginx-nhaai.conf" > /etc/nginx/sites-available/nhaai
+sed -e "s/__SERVER2_IP__/${SERVER2_IP}/" -e "s/__SERVER3_IP__/${SERVER3_IP}/" "$SRC/nginx-nhaai.conf" > /etc/nginx/sites-available/nhaai
 rm -f /etc/nginx/sites-enabled/default
 ln -sf /etc/nginx/sites-available/nhaai /etc/nginx/sites-enabled/nhaai
 sed -i 's/^\s*# *server_tokens off;/\tserver_tokens off;/' /etc/nginx/nginx.conf

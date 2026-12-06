@@ -12,7 +12,7 @@
 | Alert forwarder | `services/edge/forwarder` | Python standard library | Server 1 |
 | Threat Insights feeder | `services/edge/threat_intel` | Python standard library, TAXII 2.1 / STIX 2.1 | Server 1 |
 | Response bridge | `services/edge/response_bridge` | Python standard library | Server 1 |
-| NHAAI worker | `apps/api/app/nhai/worker.py` | API code, local model runtime; database role `novrsoc_nhai` (least privilege) | Server 1 |
+| NHAAI worker | `apps/api/app/nhai/worker.py` | API code; NHAAI investigation engine (NOVR INTELLIGENCE) through a provider-neutral backend; database role `novrsoc_nhai` (least privilege). Compose profile `nhaai`. | Server 2 |
 | VMS worker | `services/vms-worker` | Python, own image; scanning disabled by default | Server 2 (`vms` profile, internal network to the API only) |
 
 The jobs worker does the timed work:
@@ -217,6 +217,23 @@ records it used. NovrChat refuses requests to act.
 NHAAI readiness is read from records only: the backend setting, the worker's own heartbeat (it can write only its
 own row), the queue and recent outcomes. A model under 7B parameters is labelled a limited pilot. A failed job can be
 retried with evidence assembled afresh.
+
+Administrators who hold `ai_gateway:manage` also get a read-only status page (`GET /api/v1/nhai/admin/status`, page
+`/app/nhai/status`): worker and backend state, queue, usage, the daily token budget and the external-inference gate. It is
+built from records and settings. A component is shown healthy only when the worker's own recent heartbeat says so, and the
+page never shows keys, prompts, completions or evidence. Inference is provider-neutral: local Ollama is the only
+implemented backend (`app/connectors/provider_policy.py` holds the registry and the retry and fallback rules; a request may
+fall back from an external provider to a local one, never the reverse). An external provider is not selected, and any
+future one must receive evidence only through `app/nhai/egress.py` (default deny, with identifier masking). Usage is recorded per organization in `ai_usage_events` (counts only). See
+[NOVR_INTELLIGENCE.md](NOVR_INTELLIGENCE.md).
+
+Sign-in supports TOTP two-factor authentication (secrets encrypted by the credential vault; one session-creating helper
+serves both password and second-factor routes). Enforcement by role is off. Recovery is an audited, dual-control operator
+procedure: [MFA_RECOVERY.md](MFA_RECOVERY.md).
+
+Threat Insights shows, per source, what the organization actually received (last delivery, 7-day totals, TLP) and a
+retention dry-run report. The feeder on Server 1 validates every source against a configuration boundary and skips an
+invalid one; the API cannot see a feeder that fails before delivering. No retention purge exists.
 
 NovrChat's team tool counts the organization's members by role. "Online" comes only from presence heartbeats that an
 open, visible NovrSOC tab sends every 60 seconds; until one exists, presence is reported as not tracked.

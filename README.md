@@ -12,8 +12,9 @@ organizations. It brings the following together in one interface:
 - an evidence-grounded AI assistant (NHAAI and NovrChat).
 
 Tenant isolation is enforced by PostgreSQL row-level security. Permissions are enforced by the API on every route.
-Response actions always need a second person's approval. AI output is a draft: it never authorizes or executes
-anything.
+Response actions need a second person's approval, unless the organization's automation policy pre-authorises a
+specific playbook step (see the SOAR policy; live containment is disabled). AI output is a draft: it never authorizes
+or executes anything.
 
 ## Modules
 
@@ -51,6 +52,8 @@ docs/public/         documentation
 - [Architecture](docs/public/ARCHITECTURE.md): components, tenancy, asset reconciliation and AI boundaries.
 - [Deployment](docs/public/DEPLOYMENT.md): Server 2 (Docker Compose), Server 1 (systemd), first administrator,
   approval gates, security checks and rollback.
+- [NHAAI and NOVR INTELLIGENCE](docs/public/NOVR_INTELLIGENCE.md): inference boundary, outbound-data rules, usage and budgets, vault, MFA.
+- [MFA recovery](docs/public/MFA_RECOVERY.md): the audited, dual-control procedure for a locked-out account.
 - [SOAR policy](docs/public/SOAR_POLICY.md): authorization, approvals, limits, emergency stop and audit.
 
 ## Quick start (Windows)

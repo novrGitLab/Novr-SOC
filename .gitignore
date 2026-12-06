@@ -68,6 +68,7 @@ first-admin.txt
 /provenance/
 /docs/*
 !/docs/public/
+!/docs/v2-audit/
 /apps/web/docs/
 /apps/web/EXTRACTION_STATUS.md
 /scripts/dev/demo/
@@ -80,6 +81,8 @@ first-admin.txt
 /docs/*
 !/docs/public/
 !/docs/public/**
+!/docs/v2-audit/
+!/docs/v2-audit/**
 /reference/
 /provenance/
 /.run/

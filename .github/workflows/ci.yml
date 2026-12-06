@@ -67,6 +67,14 @@ jobs:
         run: python scripts/contracts/compat.py
       - name: Production runtime lock matches the tested lock
         run: python scripts/release/runtime_lock.py --check
+      - name: Python dependency vulnerability scan (pip-audit, production lock)
+        run: |
+          python -m pip install --disable-pip-version-check "pip-audit==2.7.3"
+          python -m pip_audit -r apps/api/requirements.runtime.lock --strict --progress-spinner off
+      - name: Python static security analysis (bandit, medium and high severity, application code)
+        run: |
+          python -m pip install --disable-pip-version-check "bandit==1.7.10"
+          python -m bandit -r apps/api/app services/edge -ll -q
 
   images:
     name: Container images and deployment manifests (built, never pushed)

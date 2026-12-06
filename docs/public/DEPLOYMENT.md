@@ -411,6 +411,34 @@ runs and their approvals stay.
 - They run only as the schema owner, never as the API role.
 - Every downgrade is exercised in the test suite.
 
+## 5a. V2 closeout release: MFA, AI usage, retention report (not applied)
+
+Source for this release is complete but **nothing has been applied, tested or deployed**. Migrations `0027_ai_usage_mfa`
+and `0028_retention_dry_runs` are written and unrun. Before applying them in the testing phase:
+
+1. The contracts are already generated and the compatibility check is clean: `LoginResponse` is unchanged, and the second
+   step is a separate `MfaChallengeResponse` returned by the same route. Re-run `python scripts/contracts/export.py --check`
+   and `python scripts/contracts/compat.py` on the release you build, and regenerate only if either reports a difference.
+2. Take an encrypted backup, run the restore drill, copy it off the host.
+3. Confirm the vault key file is in place and backed up apart from the database (MFA secrets depend on it).
+4. Apply `0027` then `0028` on a copy first. Check that `\d novrsoc.users` shows the `mfa_*` columns, that
+   `novrsoc.ai_usage_events` and `novrsoc.retention_dry_runs` have row-level security, and that the application role can
+   execute only the `auth_mfa_*` functions.
+5. Leave `NOVRSOC_MFA_REQUIRED_ROLES` empty. Enrol one test administrator, sign in with a code and with a recovery code,
+   disable MFA and confirm every session is revoked, then rehearse `python -m app.cli mfa-reset` (dry run first). See
+   [MFA_RECOVERY.md](MFA_RECOVERY.md).
+6. Leave retention periods at 0 until DEC-12. With a period set, the jobs worker records a dry run per organization and the
+   Threat Insights page shows it. Nothing is deleted at any setting.
+
+Order: `migrate` finishes first, then the new API image. The new image must never start against the old schema (sign-in
+reads the `mfa_*` columns). Production sets `NOVRSOC_RATE_LIMITS_ENABLED` to its default (`true`): the API refuses to start in
+production with it off, and refuses `NOVRSOC_MFA_REQUIRED_ROLES` without a vault key file.
+
+Rollback: the previous image should run against the new schema because the changes are additive (by reasoning, not tested).
+`downgrade` of `0027` drops the MFA columns and therefore every enrolment, and the AI usage ledger; `0028` drops the
+retention dry-run history. Roll the image back first, and prefer leaving the schema in place and turning the feature off
+by not enrolling. Restore from backup only for data loss. Full review: `docs/v2-audit/CLOSEOUT_STABILISATION_2026-12-06.md`.
+
 ## 6. Server 1 and approval gates
 
 Server 1 keeps its existing Python/systemd environment; NovrSOC adds no container runtime there. Each service has a
@@ -507,7 +535,9 @@ Back up and run a restore drill first, as for every upgrade. `docker compose up 
   the downgrade.
 - Credential vault, API connectors, Email Security events, shared threat actor catalogue.
 - New compose services: `connector-worker` (profile `connectors`) and `nhai-worker` (profile `nhaai`, Server 3 over
-  mutual TLS). Server 3 is installed with `deploy/server3/setup-nhaai.sh`.
+  mutual TLS). Server 3 is installed with `deploy/server3/setup-nhaai.sh`, which refuses to run unless `SERVER2_IP` (the
+  only address allowed to connect) and `SERVER3_IP` (this host, for the certificate SAN) are given in the environment:
+  `SERVER2_IP=<server2-address> SERVER3_IP=<server3-address> sh deploy/server3/setup-nhaai.sh`. No address is committed.
 
 Every variable, secret file, restart and check is in [`ENVIRONMENT_CONFIGURATION.md`](../../ENVIRONMENT_CONFIGURATION.md).
 Rollback: `alembic downgrade 0024_cve_enrichment` with the new image, then the previous image tags.
