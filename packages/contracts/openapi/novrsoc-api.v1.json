@@ -9138,6 +9138,157 @@
         "title": "FeedRunList",
         "type": "object"
       },
+      "FeedSourceStatus": {
+        "additionalProperties": false,
+        "description": "What this organization has actually RECEIVED from one source. The API sees deliveries only: a feeder that fails\nbefore delivering leaves no record here (its failures are in the feeder's own log on its host). So `state` is\n`receiving` (delivered within 24 h), `stale` (delivered, but not within 24 h) or `never` (indicators exist from\nanother route, such as a manual upload, but no feed run was recorded). It is never `failed` or `healthy`.",
+        "properties": {
+          "indicators_active": {
+            "description": "Not past valid_until",
+            "minimum": 0.0,
+            "title": "Indicators Active",
+            "type": "integer"
+          },
+          "indicators_imported_7d": {
+            "minimum": 0.0,
+            "title": "Indicators Imported 7D",
+            "type": "integer"
+          },
+          "indicators_total": {
+            "minimum": 0.0,
+            "title": "Indicators Total",
+            "type": "integer"
+          },
+          "last_collection": {
+            "default": "",
+            "title": "Last Collection",
+            "type": "string"
+          },
+          "last_delivery_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Delivery At"
+          },
+          "last_indicator_imported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Indicator Imported At"
+          },
+          "last_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Id"
+          },
+          "objects_received_7d": {
+            "minimum": 0.0,
+            "title": "Objects Received 7D",
+            "type": "integer"
+          },
+          "objects_stored_7d": {
+            "minimum": 0.0,
+            "title": "Objects Stored 7D",
+            "type": "integer"
+          },
+          "rejected_7d": {
+            "minimum": 0.0,
+            "title": "Rejected 7D",
+            "type": "integer"
+          },
+          "runs_7d": {
+            "minimum": 0.0,
+            "title": "Runs 7D",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "receiving",
+              "stale",
+              "never"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "tlp_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Tlp Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "state",
+          "runs_7d",
+          "objects_received_7d",
+          "objects_stored_7d",
+          "indicators_imported_7d",
+          "rejected_7d",
+          "indicators_total",
+          "indicators_active"
+        ],
+        "title": "FeedSourceStatus",
+        "type": "object"
+      },
+      "FeedStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "note": {
+            "default": "Status is built from deliveries this organization received. The API cannot see a feeder that is disabled, unconfigured or failing before delivery; check the feeder log on its host for that.",
+            "title": "Note",
+            "type": "string"
+          },
+          "organization_scope": {
+            "const": "active_organization",
+            "default": "active_organization",
+            "title": "Organization Scope",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FeedSourceStatus"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "sources"
+        ],
+        "title": "FeedStatus",
+        "type": "object"
+      },
       "FindingCveIntel": {
         "additionalProperties": false,
         "properties": {
@@ -11408,6 +11559,7 @@
       },
       "LoginResponse": {
         "additionalProperties": false,
+        "description": "A completed sign-in: the session and its CSRF token. Unchanged since v1 was frozen. An account with a second\nfactor never receives this from /auth/login; it receives MfaChallengeResponse, and this only from /auth/mfa/verify.",
         "properties": {
           "csrf_token": {
             "description": "Send back as X-CSRF-Token on POST/PUT/PATCH/DELETE (also set as a cookie)",
@@ -11729,6 +11881,171 @@
         "title": "MembershipView",
         "type": "object"
       },
+      "MfaChallengeResponse": {
+        "additionalProperties": false,
+        "description": "Password accepted, second factor required. NO session exists yet: post the code (or a recovery code) with\n`mfa_challenge_token` to /api/v1/auth/mfa/verify. The token is single-use, bound to the portal it was issued at, and\nexpires after five minutes; five wrong codes void it.",
+        "properties": {
+          "mfa_challenge_token": {
+            "description": "Single-use, short-lived challenge for /auth/mfa/verify",
+            "title": "Mfa Challenge Token",
+            "type": "string"
+          },
+          "mfa_required": {
+            "const": true,
+            "default": true,
+            "title": "Mfa Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mfa_challenge_token"
+        ],
+        "title": "MfaChallengeResponse",
+        "type": "object"
+      },
+      "MfaCodeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 12,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "MfaCodeRequest",
+        "type": "object"
+      },
+      "MfaDisableRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 12,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "code"
+        ],
+        "title": "MfaDisableRequest",
+        "type": "object"
+      },
+      "MfaEnrolmentStart": {
+        "additionalProperties": false,
+        "properties": {
+          "otpauth_uri": {
+            "description": "otpauth:// URI for authenticator apps. Shown once.",
+            "title": "Otpauth Uri",
+            "type": "string"
+          },
+          "secret": {
+            "description": "Base32 secret for manual entry. Shown once; stored only encrypted.",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "title": "MfaEnrolmentStart",
+        "type": "object"
+      },
+      "MfaRecoveryCodes": {
+        "additionalProperties": false,
+        "properties": {
+          "recovery_codes": {
+            "description": "Single-use codes, shown once. Store them offline.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Recovery Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "MfaRecoveryCodes",
+        "type": "object"
+      },
+      "MfaStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "enrolment_pending": {
+            "title": "Enrolment Pending",
+            "type": "boolean"
+          },
+          "recovery_codes_remaining": {
+            "minimum": 0.0,
+            "title": "Recovery Codes Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "enrolment_pending",
+          "recovery_codes_remaining"
+        ],
+        "title": "MfaStatus",
+        "type": "object"
+      },
+      "MfaVerifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Challenge Token",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          }
+        },
+        "required": [
+          "challenge_token"
+        ],
+        "title": "MfaVerifyRequest",
+        "type": "object"
+      },
       "ModelRef": {
         "additionalProperties": false,
         "properties": {
@@ -11876,6 +12193,271 @@
           "items"
         ],
         "title": "MonitoringRunList",
+        "type": "object"
+      },
+      "NhaiAdminStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "backend": {
+            "$ref": "#/components/schemas/NhaiStatusCheck"
+          },
+          "backend_name": {
+            "title": "Backend Name",
+            "type": "string"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/NhaiBudgetStatus"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NhaiStatusCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "external_gate": {
+            "$ref": "#/components/schemas/NhaiExternalGate"
+          },
+          "failed_24h": {
+            "minimum": 0.0,
+            "title": "Failed 24H",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "last_failure_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure At"
+          },
+          "last_failure_code": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z_]{2,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure Code"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "oldest_queued_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Queued Seconds"
+          },
+          "organization_scope": {
+            "const": "active_organization",
+            "default": "active_organization",
+            "title": "Organization Scope",
+            "type": "string"
+          },
+          "outcomes_24h": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NhaiOutcomeCount"
+            },
+            "title": "Outcomes 24H",
+            "type": "array"
+          },
+          "queued": {
+            "minimum": 0.0,
+            "title": "Queued",
+            "type": "integer"
+          },
+          "running": {
+            "minimum": 0.0,
+            "title": "Running",
+            "type": "integer"
+          },
+          "service": {
+            "enum": [
+              "healthy",
+              "degraded",
+              "disabled",
+              "unconfigured",
+              "unavailable",
+              "unknown"
+            ],
+            "title": "Service",
+            "type": "string"
+          },
+          "succeeded_24h": {
+            "minimum": 0.0,
+            "title": "Succeeded 24H",
+            "type": "integer"
+          },
+          "usage_7d": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NhaiUsageDay"
+            },
+            "title": "Usage 7D",
+            "type": "array"
+          },
+          "usage_retention_days": {
+            "description": "0 keeps usage rows indefinitely; nothing is deleted automatically",
+            "minimum": 0.0,
+            "title": "Usage Retention Days",
+            "type": "integer"
+          },
+          "worker": {
+            "$ref": "#/components/schemas/NhaiStatusCheck"
+          },
+          "worker_last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Last Seen At"
+          }
+        },
+        "required": [
+          "generated_at",
+          "service",
+          "worker",
+          "backend",
+          "backend_name",
+          "external_gate",
+          "queued",
+          "running",
+          "succeeded_24h",
+          "failed_24h",
+          "budget",
+          "usage_retention_days"
+        ],
+        "title": "NhaiAdminStatus",
+        "type": "object"
+      },
+      "NhaiBudgetStatus": {
+        "additionalProperties": false,
+        "description": "`unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.",
+        "properties": {
+          "daily_budget": {
+            "minimum": 0.0,
+            "title": "Daily Budget",
+            "type": "integer"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "state": {
+            "enum": [
+              "unlimited",
+              "within",
+              "near",
+              "exhausted"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "used_today": {
+            "minimum": 0.0,
+            "title": "Used Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "daily_budget",
+          "used_today"
+        ],
+        "title": "NhaiBudgetStatus",
+        "type": "object"
+      },
+      "NhaiExternalGate": {
+        "additionalProperties": false,
+        "description": "The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external\nprovider exists in this release, so nothing can be sent.",
+        "properties": {
+          "approved_ref_types": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Approved Ref Types",
+            "type": "array"
+          },
+          "never_external_ref_types": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Never External Ref Types",
+            "type": "array"
+          },
+          "provider_implemented": {
+            "default": false,
+            "title": "Provider Implemented",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "closed",
+              "open_without_approved_types",
+              "open"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "NhaiExternalGate",
         "type": "object"
       },
       "NhaiJob": {
@@ -12059,6 +12641,26 @@
           "awaiting_review"
         ],
         "title": "NhaiOrgActivity",
+        "type": "object"
+      },
+      "NhaiOutcomeCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "count"
+        ],
+        "title": "NhaiOutcomeCount",
         "type": "object"
       },
       "NhaiOverview": {
@@ -12386,6 +12988,45 @@
         "title": "NhaiReviewRequest",
         "type": "object"
       },
+      "NhaiStatusCheck": {
+        "additionalProperties": false,
+        "description": "One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[a-z_]{2,40}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "healthy",
+              "degraded",
+              "disabled",
+              "unconfigured",
+              "unavailable",
+              "unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state"
+        ],
+        "title": "NhaiStatusCheck",
+        "type": "object"
+      },
       "NhaiTask": {
         "enum": [
           "alert_explanation",
@@ -12399,6 +13040,39 @@
         ],
         "title": "NhaiTask",
         "type": "string"
+      },
+      "NhaiUsageDay": {
+        "additionalProperties": false,
+        "properties": {
+          "completion_tokens": {
+            "minimum": 0.0,
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "day": {
+            "description": "UTC date, YYYY-MM-DD",
+            "title": "Day",
+            "type": "string"
+          },
+          "prompt_tokens": {
+            "minimum": 0.0,
+            "title": "Prompt Tokens",
+            "type": "integer"
+          },
+          "requests": {
+            "minimum": 0.0,
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "requests",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "NhaiUsageDay",
+        "type": "object"
       },
       "NotificationList": {
         "additionalProperties": false,
@@ -16448,6 +17122,176 @@
           "id"
         ],
         "title": "ResourceRef",
+        "type": "object"
+      },
+      "RetentionDryRun": {
+        "additionalProperties": false,
+        "description": "One scheduled, NON-destructive retention dry run: counts of rows that WOULD be eligible. Nothing was deleted.",
+        "properties": {
+          "ai_usage_candidates": {
+            "minimum": 0.0,
+            "title": "Ai Usage Candidates",
+            "type": "integer"
+          },
+          "ai_usage_days": {
+            "minimum": 0.0,
+            "title": "Ai Usage Days",
+            "type": "integer"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z_]{2,40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indicator_candidates": {
+            "minimum": 0.0,
+            "title": "Indicator Candidates",
+            "type": "integer"
+          },
+          "indicator_with_matches": {
+            "description": "Eligible indicators that also have matches (a purge would need a decision on these)",
+            "minimum": 0.0,
+            "title": "Indicator With Matches",
+            "type": "integer"
+          },
+          "indicators_days": {
+            "minimum": 0.0,
+            "title": "Indicators Days",
+            "type": "integer"
+          },
+          "ran_at": {
+            "format": "date-time",
+            "title": "Ran At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ran_at",
+          "status",
+          "indicators_days",
+          "ai_usage_days",
+          "indicator_candidates",
+          "indicator_with_matches",
+          "ai_usage_candidates"
+        ],
+        "title": "RetentionDryRun",
+        "type": "object"
+      },
+      "RetentionStatus": {
+        "additionalProperties": false,
+        "description": "`disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge\nexists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says.",
+        "properties": {
+          "ai_usage_days": {
+            "minimum": 0.0,
+            "title": "Ai Usage Days",
+            "type": "integer"
+          },
+          "apply_requested": {
+            "title": "Apply Requested",
+            "type": "boolean"
+          },
+          "destructive_available": {
+            "default": false,
+            "title": "Destructive Available",
+            "type": "boolean"
+          },
+          "history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RetentionDryRun"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "indicators_days": {
+            "minimum": 0.0,
+            "title": "Indicators Days",
+            "type": "integer"
+          },
+          "interval_hours": {
+            "minimum": 1.0,
+            "title": "Interval Hours",
+            "type": "integer"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RetentionDryRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "organization_scope": {
+            "const": "active_organization",
+            "default": "active_organization",
+            "title": "Organization Scope",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "disabled",
+              "never_run",
+              "ok",
+              "last_failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "indicators_days",
+          "ai_usage_days",
+          "interval_hours",
+          "apply_requested"
+        ],
+        "title": "RetentionStatus",
         "type": "object"
       },
       "RetestRequest": {
@@ -27754,7 +28598,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LoginResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MfaChallengeResponse"
+                    }
+                  ],
+                  "title": "Response Login Api V1 Auth Login Post"
                 }
               }
             },
@@ -27811,7 +28663,7 @@
             "description": "Validation error"
           }
         },
-        "summary": "Sign in (sets an httpOnly session cookie)",
+        "summary": "Sign in (sets an httpOnly session cookie, or returns a second-factor challenge and no session)",
         "tags": [
           "auth"
         ]
@@ -27947,6 +28799,465 @@
           }
         },
         "summary": "The signed-in user, role, active organization and permissions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa": {
+      "get": {
+        "operationId": "mfa_status_api_v1_auth_mfa_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Your two-factor sign-in status",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/disable": {
+      "post": {
+        "operationId": "mfa_disable_api_v1_auth_mfa_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaDisableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Turn off two-factor sign-in (needs your password and a current authenticator code)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/enrol": {
+      "post": {
+        "operationId": "mfa_enrol_start_api_v1_auth_mfa_enrol_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEnrolmentStart"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Start authenticator enrolment (returns the secret once; it stays pending until confirmed)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/enrol/confirm": {
+      "post": {
+        "operationId": "mfa_enrol_confirm_api_v1_auth_mfa_enrol_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaRecoveryCodes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Confirm enrolment with a code from the app; returns the recovery codes once",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/recovery-codes": {
+      "post": {
+        "operationId": "mfa_regenerate_recovery_api_v1_auth_mfa_recovery_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaRecoveryCodes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Replace all recovery codes (needs a current authenticator code); returns them once",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mfa/verify": {
+      "post": {
+        "operationId": "mfa_verify_api_v1_auth_mfa_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Complete sign-in with an authenticator code or a recovery code",
         "tags": [
           "auth"
         ]
@@ -32430,6 +33741,78 @@
         ]
       }
     },
+    "/api/v1/insights/feed-status": {
+      "get": {
+        "description": "Built only from records the organization already holds (RLS-scoped), so another organization's feeds never appear.\nA source with no delivery is `never`, not `failed`: the API cannot observe a feeder that fails before it delivers.",
+        "operationId": "feed_status_api_v1_insights_feed_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Per-source ingestion status for the organization: last delivery, 7-day totals, indicators and TLP (read-only)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
     "/api/v1/insights/indicators": {
       "get": {
         "operationId": "list_indicators_api_v1_insights_indicators_get",
@@ -33118,6 +34501,77 @@
           }
         },
         "summary": "Threat Insights overview: aggregation of EVERY attributed alert of the organization (no model involved)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/retention": {
+      "get": {
+        "operationId": "retention_status_api_v1_insights_retention_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Retention dry-run report: what a purge WOULD affect, the last run and its history (nothing is ever deleted)",
         "tags": [
           "insights"
         ]
@@ -35264,6 +36718,77 @@
         "summary": "Revoke a suppression",
         "tags": [
           "mssp"
+        ]
+      }
+    },
+    "/api/v1/nhai/admin/status": {
+      "get": {
+        "operationId": "get_admin_status_api_v1_nhai_admin_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NhaiAdminStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "NHAAI administrator status: worker, backend, queue, usage, budget and the external gate (read-only)",
+        "tags": [
+          "nhai"
         ]
       }
     },

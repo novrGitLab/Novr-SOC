@@ -699,6 +699,160 @@
       "title": "FeedRunList",
       "type": "object"
     },
+    "FeedSourceStatus": {
+      "additionalProperties": false,
+      "description": "What this organization has actually RECEIVED from one source. The API sees deliveries only: a feeder that fails\nbefore delivering leaves no record here (its failures are in the feeder's own log on its host). So `state` is\n`receiving` (delivered within 24 h), `stale` (delivered, but not within 24 h) or `never` (indicators exist from\nanother route, such as a manual upload, but no feed run was recorded). It is never `failed` or `healthy`.",
+      "properties": {
+        "indicators_active": {
+          "description": "Not past valid_until",
+          "minimum": 0,
+          "title": "Indicators Active",
+          "type": "integer"
+        },
+        "indicators_imported_7d": {
+          "minimum": 0,
+          "title": "Indicators Imported 7D",
+          "type": "integer"
+        },
+        "indicators_total": {
+          "minimum": 0,
+          "title": "Indicators Total",
+          "type": "integer"
+        },
+        "last_collection": {
+          "default": "",
+          "title": "Last Collection",
+          "type": "string"
+        },
+        "last_delivery_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Delivery At"
+        },
+        "last_indicator_imported_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Indicator Imported At"
+        },
+        "last_run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Run Id"
+        },
+        "objects_received_7d": {
+          "minimum": 0,
+          "title": "Objects Received 7D",
+          "type": "integer"
+        },
+        "objects_stored_7d": {
+          "minimum": 0,
+          "title": "Objects Stored 7D",
+          "type": "integer"
+        },
+        "rejected_7d": {
+          "minimum": 0,
+          "title": "Rejected 7D",
+          "type": "integer"
+        },
+        "runs_7d": {
+          "minimum": 0,
+          "title": "Runs 7D",
+          "type": "integer"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "receiving",
+            "stale",
+            "never"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "tlp_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Tlp Counts",
+          "type": "object"
+        }
+      },
+      "required": [
+        "source",
+        "state",
+        "runs_7d",
+        "objects_received_7d",
+        "objects_stored_7d",
+        "indicators_imported_7d",
+        "rejected_7d",
+        "indicators_total",
+        "indicators_active"
+      ],
+      "title": "FeedSourceStatus",
+      "type": "object"
+    },
+    "FeedStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "note": {
+          "default": "Status is built from deliveries this organization received. The API cannot see a feeder that is disabled, unconfigured or failing before delivery; check the feeder log on its host for that.",
+          "title": "Note",
+          "type": "string"
+        },
+        "organization_scope": {
+          "const": "active_organization",
+          "default": "active_organization",
+          "title": "Organization Scope",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/FeedSourceStatus"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "generated_at",
+        "sources"
+      ],
+      "title": "FeedStatus",
+      "type": "object"
+    },
     "Indicator": {
       "additionalProperties": false,
       "properties": {
@@ -1255,6 +1409,180 @@
         "id"
       ],
       "title": "ResourceRef",
+      "type": "object"
+    },
+    "RetentionDryRun": {
+      "additionalProperties": false,
+      "description": "One scheduled, NON-destructive retention dry run: counts of rows that WOULD be eligible. Nothing was deleted.",
+      "properties": {
+        "ai_usage_candidates": {
+          "minimum": 0,
+          "title": "Ai Usage Candidates",
+          "type": "integer"
+        },
+        "ai_usage_days": {
+          "minimum": 0,
+          "title": "Ai Usage Days",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z_]{2,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "indicator_candidates": {
+          "minimum": 0,
+          "title": "Indicator Candidates",
+          "type": "integer"
+        },
+        "indicator_with_matches": {
+          "description": "Eligible indicators that also have matches (a purge would need a decision on these)",
+          "minimum": 0,
+          "title": "Indicator With Matches",
+          "type": "integer"
+        },
+        "indicators_days": {
+          "minimum": 0,
+          "title": "Indicators Days",
+          "type": "integer"
+        },
+        "ran_at": {
+          "format": "date-time",
+          "title": "Ran At",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ran_at",
+        "status",
+        "indicators_days",
+        "ai_usage_days",
+        "indicator_candidates",
+        "indicator_with_matches",
+        "ai_usage_candidates"
+      ],
+      "title": "RetentionDryRun",
+      "type": "object"
+    },
+    "RetentionStatus": {
+      "additionalProperties": false,
+      "description": "`disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge\nexists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says.",
+      "properties": {
+        "ai_usage_days": {
+          "minimum": 0,
+          "title": "Ai Usage Days",
+          "type": "integer"
+        },
+        "apply_requested": {
+          "title": "Apply Requested",
+          "type": "boolean"
+        },
+        "destructive_available": {
+          "default": false,
+          "title": "Destructive Available",
+          "type": "boolean"
+        },
+        "history": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RetentionDryRun"
+          },
+          "title": "History",
+          "type": "array"
+        },
+        "indicators_days": {
+          "minimum": 0,
+          "title": "Indicators Days",
+          "type": "integer"
+        },
+        "interval_hours": {
+          "minimum": 1,
+          "title": "Interval Hours",
+          "type": "integer"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetentionDryRun"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "organization_scope": {
+          "const": "active_organization",
+          "default": "active_organization",
+          "title": "Organization Scope",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "disabled",
+            "never_run",
+            "ok",
+            "last_failed"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "indicators_days",
+        "ai_usage_days",
+        "interval_hours",
+        "apply_requested"
+      ],
+      "title": "RetentionStatus",
       "type": "object"
     },
     "Severity": {

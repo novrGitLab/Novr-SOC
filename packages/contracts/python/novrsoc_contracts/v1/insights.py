@@ -216,6 +216,64 @@ class FeedRunList(Contract):
     items: list[FeedRun]
 
 
+class RetentionDryRun(Contract):
+    """One scheduled, NON-destructive retention dry run: counts of rows that WOULD be eligible. Nothing was deleted."""
+    id: uuid.UUID
+    ran_at: datetime
+    status: Literal["succeeded", "failed"]
+    indicators_days: int = Field(ge=0)
+    ai_usage_days: int = Field(ge=0)
+    indicator_candidates: int = Field(ge=0)
+    indicator_with_matches: int = Field(ge=0, description="Eligible indicators that also have matches (a purge would need a decision on these)")
+    ai_usage_candidates: int = Field(ge=0)
+    duration_ms: int | None = None
+    error_code: Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")] | None = None
+
+
+class RetentionStatus(Contract):
+    """`disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge
+    exists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says."""
+    organization_scope: Literal["active_organization"] = "active_organization"
+    state: Literal["disabled", "never_run", "ok", "last_failed"]
+    indicators_days: int = Field(ge=0)
+    ai_usage_days: int = Field(ge=0)
+    interval_hours: int = Field(ge=1)
+    apply_requested: bool
+    destructive_available: bool = False
+    latest: RetentionDryRun | None = None
+    last_success_at: datetime | None = None
+    history: list[RetentionDryRun] = []
+
+
+class FeedSourceStatus(Contract):
+    """What this organization has actually RECEIVED from one source. The API sees deliveries only: a feeder that fails
+    before delivering leaves no record here (its failures are in the feeder's own log on its host). So `state` is
+    `receiving` (delivered within 24 h), `stale` (delivered, but not within 24 h) or `never` (indicators exist from
+    another route, such as a manual upload, but no feed run was recorded). It is never `failed` or `healthy`."""
+    source: str
+    state: Literal["receiving", "stale", "never"]
+    last_run_id: uuid.UUID | None = None
+    last_delivery_at: datetime | None = None
+    last_collection: str = ""
+    runs_7d: int = Field(ge=0)
+    objects_received_7d: int = Field(ge=0)
+    objects_stored_7d: int = Field(ge=0)
+    indicators_imported_7d: int = Field(ge=0)
+    rejected_7d: int = Field(ge=0)
+    indicators_total: int = Field(ge=0)
+    indicators_active: int = Field(ge=0, description="Not past valid_until")
+    last_indicator_imported_at: datetime | None = None
+    tlp_counts: dict[str, int] = {}
+
+
+class FeedStatus(Contract):
+    organization_scope: Literal["active_organization"] = "active_organization"
+    generated_at: datetime
+    sources: list[FeedSourceStatus]
+    note: str = ("Status is built from deliveries this organization received. The API cannot see a feeder that is disabled, "
+                 "unconfigured or failing before delivery; check the feeder log on its host for that.")
+
+
 # ---------------------------------------------------------------- consolidation (additive): threat actors
 Attribution = Literal["verified", "suspected", "unknown"]
 

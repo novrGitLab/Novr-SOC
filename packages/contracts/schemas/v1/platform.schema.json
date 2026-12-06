@@ -716,6 +716,7 @@
     },
     "LoginResponse": {
       "additionalProperties": false,
+      "description": "A completed sign-in: the session and its CSRF token. Unchanged since v1 was frozen. An account with a second\nfactor never receives this from /auth/login; it receives MfaChallengeResponse, and this only from /auth/mfa/verify.",
       "properties": {
         "csrf_token": {
           "description": "Send back as X-CSRF-Token on POST/PUT/PATCH/DELETE (also set as a cookie)",
@@ -767,6 +768,173 @@
         "access_scope"
       ],
       "title": "MembershipSummary",
+      "type": "object"
+    },
+    "MfaChallengeResponse": {
+      "additionalProperties": false,
+      "description": "Password accepted, second factor required. NO session exists yet: post the code (or a recovery code) with\n`mfa_challenge_token` to /api/v1/auth/mfa/verify. The token is single-use, bound to the portal it was issued at, and\nexpires after five minutes; five wrong codes void it.",
+      "properties": {
+        "mfa_challenge_token": {
+          "description": "Single-use, short-lived challenge for /auth/mfa/verify",
+          "title": "Mfa Challenge Token",
+          "type": "string"
+        },
+        "mfa_required": {
+          "const": true,
+          "default": true,
+          "title": "Mfa Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mfa_challenge_token"
+      ],
+      "title": "MfaChallengeResponse",
+      "type": "object"
+    },
+    "MfaCodeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 12,
+          "minLength": 6,
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "MfaCodeRequest",
+      "type": "object"
+    },
+    "MfaDisableRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 12,
+          "minLength": 6,
+          "title": "Code",
+          "type": "string"
+        },
+        "password": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Password",
+          "type": "string"
+        }
+      },
+      "required": [
+        "password",
+        "code"
+      ],
+      "title": "MfaDisableRequest",
+      "type": "object"
+    },
+    "MfaEnrolmentStart": {
+      "additionalProperties": false,
+      "properties": {
+        "otpauth_uri": {
+          "description": "otpauth:// URI for authenticator apps. Shown once.",
+          "title": "Otpauth Uri",
+          "type": "string"
+        },
+        "secret": {
+          "description": "Base32 secret for manual entry. Shown once; stored only encrypted.",
+          "title": "Secret",
+          "type": "string"
+        }
+      },
+      "required": [
+        "secret",
+        "otpauth_uri"
+      ],
+      "title": "MfaEnrolmentStart",
+      "type": "object"
+    },
+    "MfaRecoveryCodes": {
+      "additionalProperties": false,
+      "properties": {
+        "recovery_codes": {
+          "description": "Single-use codes, shown once. Store them offline.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Recovery Codes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "recovery_codes"
+      ],
+      "title": "MfaRecoveryCodes",
+      "type": "object"
+    },
+    "MfaStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "enrolment_pending": {
+          "title": "Enrolment Pending",
+          "type": "boolean"
+        },
+        "recovery_codes_remaining": {
+          "minimum": 0,
+          "title": "Recovery Codes Remaining",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled",
+        "enrolment_pending",
+        "recovery_codes_remaining"
+      ],
+      "title": "MfaStatus",
+      "type": "object"
+    },
+    "MfaVerifyRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "challenge_token": {
+          "maxLength": 200,
+          "minLength": 20,
+          "title": "Challenge Token",
+          "type": "string"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "maxLength": 12,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "recovery_code": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recovery Code"
+        }
+      },
+      "required": [
+        "challenge_token"
+      ],
+      "title": "MfaVerifyRequest",
       "type": "object"
     },
     "ModuleState": {

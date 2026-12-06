@@ -536,6 +536,278 @@
       "title": "ModelRef",
       "type": "object"
     },
+    "NhaiAdminStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "$ref": "#/$defs/NhaiStatusCheck"
+        },
+        "backend_name": {
+          "title": "Backend Name",
+          "type": "string"
+        },
+        "budget": {
+          "$ref": "#/$defs/NhaiBudgetStatus"
+        },
+        "checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NhaiStatusCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "external_gate": {
+          "$ref": "#/$defs/NhaiExternalGate"
+        },
+        "failed_24h": {
+          "minimum": 0,
+          "title": "Failed 24H",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "last_failure_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Failure At"
+        },
+        "last_failure_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z_]{2,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Failure Code"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "oldest_queued_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Oldest Queued Seconds"
+        },
+        "organization_scope": {
+          "const": "active_organization",
+          "default": "active_organization",
+          "title": "Organization Scope",
+          "type": "string"
+        },
+        "outcomes_24h": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NhaiOutcomeCount"
+          },
+          "title": "Outcomes 24H",
+          "type": "array"
+        },
+        "queued": {
+          "minimum": 0,
+          "title": "Queued",
+          "type": "integer"
+        },
+        "running": {
+          "minimum": 0,
+          "title": "Running",
+          "type": "integer"
+        },
+        "service": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "disabled",
+            "unconfigured",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "Service",
+          "type": "string"
+        },
+        "succeeded_24h": {
+          "minimum": 0,
+          "title": "Succeeded 24H",
+          "type": "integer"
+        },
+        "usage_7d": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NhaiUsageDay"
+          },
+          "title": "Usage 7D",
+          "type": "array"
+        },
+        "usage_retention_days": {
+          "description": "0 keeps usage rows indefinitely; nothing is deleted automatically",
+          "minimum": 0,
+          "title": "Usage Retention Days",
+          "type": "integer"
+        },
+        "worker": {
+          "$ref": "#/$defs/NhaiStatusCheck"
+        },
+        "worker_last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Worker Last Seen At"
+        }
+      },
+      "required": [
+        "generated_at",
+        "service",
+        "worker",
+        "backend",
+        "backend_name",
+        "external_gate",
+        "queued",
+        "running",
+        "succeeded_24h",
+        "failed_24h",
+        "budget",
+        "usage_retention_days"
+      ],
+      "title": "NhaiAdminStatus",
+      "type": "object"
+    },
+    "NhaiBudgetStatus": {
+      "additionalProperties": false,
+      "description": "`unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.",
+      "properties": {
+        "daily_budget": {
+          "minimum": 0,
+          "title": "Daily Budget",
+          "type": "integer"
+        },
+        "remaining": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remaining"
+        },
+        "state": {
+          "enum": [
+            "unlimited",
+            "within",
+            "near",
+            "exhausted"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "used_today": {
+          "minimum": 0,
+          "title": "Used Today",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "state",
+        "daily_budget",
+        "used_today"
+      ],
+      "title": "NhaiBudgetStatus",
+      "type": "object"
+    },
+    "NhaiExternalGate": {
+      "additionalProperties": false,
+      "description": "The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external\nprovider exists in this release, so nothing can be sent.",
+      "properties": {
+        "approved_ref_types": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Approved Ref Types",
+          "type": "array"
+        },
+        "never_external_ref_types": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Never External Ref Types",
+          "type": "array"
+        },
+        "provider_implemented": {
+          "default": false,
+          "title": "Provider Implemented",
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "closed",
+            "open_without_approved_types",
+            "open"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "NhaiExternalGate",
+      "type": "object"
+    },
     "NhaiJob": {
       "additionalProperties": false,
       "description": "One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
@@ -722,6 +994,26 @@
         "awaiting_review"
       ],
       "title": "NhaiOrgActivity",
+      "type": "object"
+    },
+    "NhaiOutcomeCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome",
+        "count"
+      ],
+      "title": "NhaiOutcomeCount",
       "type": "object"
     },
     "NhaiOverview": {
@@ -1055,6 +1347,45 @@
       "title": "NhaiReviewRequest",
       "type": "object"
     },
+    "NhaiStatusCheck": {
+      "additionalProperties": false,
+      "description": "One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "key": {
+          "pattern": "^[a-z_]{2,40}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "disabled",
+            "unconfigured",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "state"
+      ],
+      "title": "NhaiStatusCheck",
+      "type": "object"
+    },
     "NhaiTask": {
       "enum": [
         "alert_explanation",
@@ -1068,6 +1399,39 @@
       ],
       "title": "NhaiTask",
       "type": "string"
+    },
+    "NhaiUsageDay": {
+      "additionalProperties": false,
+      "properties": {
+        "completion_tokens": {
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "day": {
+          "description": "UTC date, YYYY-MM-DD",
+          "title": "Day",
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "requests": {
+          "minimum": 0,
+          "title": "Requests",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "day",
+        "requests",
+        "prompt_tokens",
+        "completion_tokens"
+      ],
+      "title": "NhaiUsageDay",
+      "type": "object"
     },
     "PostureAnalysisRequest": {
       "additionalProperties": false,

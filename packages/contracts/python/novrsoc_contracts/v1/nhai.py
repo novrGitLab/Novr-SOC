@@ -10,7 +10,8 @@ Rules carried by these models (tested in packages/contracts/tests/test_nhai_gate
   * Results are DRAFTS. They become usable (e.g. a case note) only through an explicit human review.
   * A recommendation may name an action, but the AI never executes it. Consequential actions
     (v1/soar.CONSEQUENTIAL_ACTIONS) always require a human approval through the SOAR approval flow.
-  * Inference is local (Ollama through the AI Gateway). Candidate models: qwen3:4b, qwen2.5:3b.
+  * Inference runs through the AI Gateway. Today the only implemented backend is local Ollama (candidate models: qwen3:4b,
+    qwen2.5:3b). An external provider is not selected (DEC-1) and nothing leaves the platform.
 """
 from __future__ import annotations
 
@@ -335,3 +336,69 @@ def ground_severity(output: ModelOutput, bundle: ContextBundle) -> tuple[Severit
         return None, 0
     known = {e.citation_id for e in bundle.evidence}
     return (sa, 0) if set(sa.citation_ids) <= known else (None, 1)
+
+
+# ---- Administrator status (ai_gateway:manage). Read-only; built from records and settings, never from a live call. ----
+ComponentState = Literal["healthy", "degraded", "disabled", "unconfigured", "unavailable", "unknown"]
+
+
+class NhaiStatusCheck(Contract):
+    """One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it."""
+    key: Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")]
+    label: str
+    state: ComponentState
+    detail: str = ""
+
+
+class NhaiUsageDay(Contract):
+    day: str = Field(description="UTC date, YYYY-MM-DD")
+    requests: int = Field(ge=0)
+    prompt_tokens: int = Field(ge=0)
+    completion_tokens: int = Field(ge=0)
+
+
+class NhaiOutcomeCount(Contract):
+    outcome: str
+    count: int = Field(ge=0)
+
+
+class NhaiBudgetStatus(Contract):
+    """`unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization."""
+    state: Literal["unlimited", "within", "near", "exhausted"]
+    daily_budget: int = Field(ge=0)
+    used_today: int = Field(ge=0)
+    remaining: int | None = None
+
+
+class NhaiExternalGate(Contract):
+    """The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external
+    provider exists in this release, so nothing can be sent."""
+    state: Literal["closed", "open_without_approved_types", "open"]
+    provider_implemented: bool = False
+    approved_ref_types: list[str] = []
+    never_external_ref_types: list[str] = []
+
+
+class NhaiAdminStatus(Contract):
+    organization_scope: Literal["active_organization"] = "active_organization"
+    generated_at: datetime
+    service: ComponentState
+    worker: NhaiStatusCheck
+    worker_last_seen_at: datetime | None = None
+    backend: NhaiStatusCheck
+    backend_name: str
+    model: str | None = None
+    external_gate: NhaiExternalGate
+    queued: int = Field(ge=0)
+    running: int = Field(ge=0)
+    oldest_queued_seconds: int | None = None
+    succeeded_24h: int = Field(ge=0)
+    failed_24h: int = Field(ge=0)
+    last_success_at: datetime | None = None
+    last_failure_at: datetime | None = None
+    last_failure_code: Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")] | None = None
+    budget: NhaiBudgetStatus
+    usage_7d: list[NhaiUsageDay] = []
+    outcomes_24h: list[NhaiOutcomeCount] = []
+    usage_retention_days: int = Field(ge=0, description="0 keeps usage rows indefinitely; nothing is deleted automatically")
+    checks: list[NhaiStatusCheck] = []

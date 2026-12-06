@@ -4959,6 +4959,87 @@ export interface components {
             /** Items */
             items: components["schemas"]["FeedRun"][];
         };
+        /**
+         * FeedSourceStatus
+         * @description What this organization has actually RECEIVED from one source. The API sees deliveries only: a feeder that fails
+         *     before delivering leaves no record here (its failures are in the feeder's own log on its host). So `state` is
+         *     `receiving` (delivered within 24 h), `stale` (delivered, but not within 24 h) or `never` (indicators exist from
+         *     another route, such as a manual upload, but no feed run was recorded). It is never `failed` or `healthy`.
+         */
+        FeedSourceStatus: {
+            /**
+             * Indicators Active
+             * @description Not past valid_until
+             */
+            indicators_active: number;
+            /** Indicators Imported 7D */
+            indicators_imported_7d: number;
+            /** Indicators Total */
+            indicators_total: number;
+            /**
+             * Last Collection
+             * @default
+             */
+            last_collection: string;
+            /**
+             * Last Delivery At
+             * @default null
+             */
+            last_delivery_at: string | null;
+            /**
+             * Last Indicator Imported At
+             * @default null
+             */
+            last_indicator_imported_at: string | null;
+            /**
+             * Last Run Id
+             * @default null
+             */
+            last_run_id: string | null;
+            /** Objects Received 7D */
+            objects_received_7d: number;
+            /** Objects Stored 7D */
+            objects_stored_7d: number;
+            /** Rejected 7D */
+            rejected_7d: number;
+            /** Runs 7D */
+            runs_7d: number;
+            /** Source */
+            source: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "receiving" | "stale" | "never";
+            /**
+             * Tlp Counts
+             * @default {}
+             */
+            tlp_counts: {
+                [key: string]: number;
+            };
+        };
+        /** FeedStatus */
+        FeedStatus: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Note
+             * @default Status is built from deliveries this organization received. The API cannot see a feeder that is disabled, unconfigured or failing before delivery; check the feeder log on its host for that.
+             */
+            note: string;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /** Sources */
+            sources: components["schemas"]["FeedSourceStatus"][];
+        };
         /** Finding */
         Finding: {
             /**
@@ -6370,7 +6451,11 @@ export interface components {
             /** Password */
             password: string;
         };
-        /** LoginResponse */
+        /**
+         * LoginResponse
+         * @description A completed sign-in: the session and its CSRF token. Unchanged since v1 was frozen. An account with a second
+         *     factor never receives this from /auth/login; it receives MfaChallengeResponse, and this only from /auth/mfa/verify.
+         */
         LoginResponse: {
             /**
              * Csrf Token
@@ -6525,6 +6610,82 @@ export interface components {
             role: string;
         };
         /**
+         * MfaChallengeResponse
+         * @description Password accepted, second factor required. NO session exists yet: post the code (or a recovery code) with
+         *     `mfa_challenge_token` to /api/v1/auth/mfa/verify. The token is single-use, bound to the portal it was issued at, and
+         *     expires after five minutes; five wrong codes void it.
+         */
+        MfaChallengeResponse: {
+            /**
+             * Mfa Challenge Token
+             * @description Single-use, short-lived challenge for /auth/mfa/verify
+             */
+            mfa_challenge_token: string;
+            /**
+             * Mfa Required
+             * @default true
+             * @constant
+             */
+            mfa_required: true;
+        };
+        /** MfaCodeRequest */
+        MfaCodeRequest: {
+            /** Code */
+            code: string;
+        };
+        /** MfaDisableRequest */
+        MfaDisableRequest: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /** MfaEnrolmentStart */
+        MfaEnrolmentStart: {
+            /**
+             * Otpauth Uri
+             * @description otpauth:// URI for authenticator apps. Shown once.
+             */
+            otpauth_uri: string;
+            /**
+             * Secret
+             * @description Base32 secret for manual entry. Shown once; stored only encrypted.
+             */
+            secret: string;
+        };
+        /** MfaRecoveryCodes */
+        MfaRecoveryCodes: {
+            /**
+             * Recovery Codes
+             * @description Single-use codes, shown once. Store them offline.
+             */
+            recovery_codes: string[];
+        };
+        /** MfaStatus */
+        MfaStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enrolment Pending */
+            enrolment_pending: boolean;
+            /** Recovery Codes Remaining */
+            recovery_codes_remaining: number;
+        };
+        /** MfaVerifyRequest */
+        MfaVerifyRequest: {
+            /** Challenge Token */
+            challenge_token: string;
+            /**
+             * Code
+             * @default null
+             */
+            code: string | null;
+            /**
+             * Recovery Code
+             * @default null
+             */
+            recovery_code: string | null;
+        };
+        /**
          * ModelOutput
          * @description The JSON shape the model is asked to produce (validated before anything is stored or shown).
          */
@@ -6633,6 +6794,136 @@ export interface components {
             /** Items */
             items: components["schemas"]["MonitoringRun"][];
         };
+        /** NhaiAdminStatus */
+        NhaiAdminStatus: {
+            backend: components["schemas"]["NhaiStatusCheck"];
+            /** Backend Name */
+            backend_name: string;
+            budget: components["schemas"]["NhaiBudgetStatus"];
+            /**
+             * Checks
+             * @default []
+             */
+            checks: components["schemas"]["NhaiStatusCheck"][];
+            external_gate: components["schemas"]["NhaiExternalGate"];
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Last Failure At
+             * @default null
+             */
+            last_failure_at: string | null;
+            /**
+             * Last Failure Code
+             * @default null
+             */
+            last_failure_code: string | null;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Model
+             * @default null
+             */
+            model: string | null;
+            /**
+             * Oldest Queued Seconds
+             * @default null
+             */
+            oldest_queued_seconds: number | null;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /**
+             * Outcomes 24H
+             * @default []
+             */
+            outcomes_24h: components["schemas"]["NhaiOutcomeCount"][];
+            /** Queued */
+            queued: number;
+            /** Running */
+            running: number;
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "healthy" | "degraded" | "disabled" | "unconfigured" | "unavailable" | "unknown";
+            /** Succeeded 24H */
+            succeeded_24h: number;
+            /**
+             * Usage 7D
+             * @default []
+             */
+            usage_7d: components["schemas"]["NhaiUsageDay"][];
+            /**
+             * Usage Retention Days
+             * @description 0 keeps usage rows indefinitely; nothing is deleted automatically
+             */
+            usage_retention_days: number;
+            worker: components["schemas"]["NhaiStatusCheck"];
+            /**
+             * Worker Last Seen At
+             * @default null
+             */
+            worker_last_seen_at: string | null;
+        };
+        /**
+         * NhaiBudgetStatus
+         * @description `unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.
+         */
+        NhaiBudgetStatus: {
+            /** Daily Budget */
+            daily_budget: number;
+            /**
+             * Remaining
+             * @default null
+             */
+            remaining: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unlimited" | "within" | "near" | "exhausted";
+            /** Used Today */
+            used_today: number;
+        };
+        /**
+         * NhaiExternalGate
+         * @description The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external
+         *     provider exists in this release, so nothing can be sent.
+         */
+        NhaiExternalGate: {
+            /**
+             * Approved Ref Types
+             * @default []
+             */
+            approved_ref_types: string[];
+            /**
+             * Never External Ref Types
+             * @default []
+             */
+            never_external_ref_types: string[];
+            /**
+             * Provider Implemented
+             * @default false
+             */
+            provider_implemented: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "closed" | "open_without_approved_types" | "open";
+        };
         /**
          * NhaiJob
          * @description One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.
@@ -6711,6 +7002,13 @@ export interface components {
             running: number;
             /** Succeeded 24H */
             succeeded_24h: number;
+        };
+        /** NhaiOutcomeCount */
+        NhaiOutcomeCount: {
+            /** Count */
+            count: number;
+            /** Outcome */
+            outcome: string;
         };
         /**
          * NhaiOverview
@@ -6873,10 +7171,44 @@ export interface components {
             note: string;
         };
         /**
+         * NhaiStatusCheck
+         * @description One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it.
+         */
+        NhaiStatusCheck: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "degraded" | "disabled" | "unconfigured" | "unavailable" | "unknown";
+        };
+        /**
          * NhaiTask
          * @enum {string}
          */
         NhaiTask: "alert_explanation" | "behavioural_insight_summary" | "investigation_assistance" | "case_note_draft" | "finding_explanation" | "asset_summary" | "chat_answer" | "posture_analysis";
+        /** NhaiUsageDay */
+        NhaiUsageDay: {
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Day
+             * @description UTC date, YYYY-MM-DD
+             */
+            day: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Requests */
+            requests: number;
+        };
         /** NotificationList */
         NotificationList: {
             /** Items */
@@ -9082,6 +9414,93 @@ export interface components {
              * @enum {string}
              */
             status: "succeeded" | "failed";
+        };
+        /**
+         * RetentionDryRun
+         * @description One scheduled, NON-destructive retention dry run: counts of rows that WOULD be eligible. Nothing was deleted.
+         */
+        RetentionDryRun: {
+            /** Ai Usage Candidates */
+            ai_usage_candidates: number;
+            /** Ai Usage Days */
+            ai_usage_days: number;
+            /**
+             * Duration Ms
+             * @default null
+             */
+            duration_ms: number | null;
+            /**
+             * Error Code
+             * @default null
+             */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Indicator Candidates */
+            indicator_candidates: number;
+            /**
+             * Indicator With Matches
+             * @description Eligible indicators that also have matches (a purge would need a decision on these)
+             */
+            indicator_with_matches: number;
+            /** Indicators Days */
+            indicators_days: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+        };
+        /**
+         * RetentionStatus
+         * @description `disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge
+         *     exists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says.
+         */
+        RetentionStatus: {
+            /** Ai Usage Days */
+            ai_usage_days: number;
+            /** Apply Requested */
+            apply_requested: boolean;
+            /**
+             * Destructive Available
+             * @default false
+             */
+            destructive_available: boolean;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["RetentionDryRun"][];
+            /** Indicators Days */
+            indicators_days: number;
+            /** Interval Hours */
+            interval_hours: number;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /** @default null */
+            latest: components["schemas"]["RetentionDryRun"] | null;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "never_run" | "ok" | "last_failed";
         };
         /** RetestRequest */
         RetestRequest: {

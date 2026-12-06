@@ -76,8 +76,48 @@ class PasswordChangeRequest(Contract):
 
 
 class LoginResponse(Contract):
+    """A completed sign-in: the session and its CSRF token. Unchanged since v1 was frozen. An account with a second
+    factor never receives this from /auth/login; it receives MfaChallengeResponse, and this only from /auth/mfa/verify."""
     session: SessionInfo
     csrf_token: str = Field(description="Send back as X-CSRF-Token on POST/PUT/PATCH/DELETE (also set as a cookie)")
+
+
+class MfaChallengeResponse(Contract):
+    """Password accepted, second factor required. NO session exists yet: post the code (or a recovery code) with
+    `mfa_challenge_token` to /api/v1/auth/mfa/verify. The token is single-use, bound to the portal it was issued at, and
+    expires after five minutes; five wrong codes void it."""
+    mfa_required: Literal[True] = True
+    mfa_challenge_token: str = Field(description="Single-use, short-lived challenge for /auth/mfa/verify")
+
+
+class MfaVerifyRequest(Contract):
+    challenge_token: Annotated[str, Field(min_length=20, max_length=200)]
+    code: Annotated[str | None, Field(default=None, max_length=12)] = None
+    recovery_code: Annotated[str | None, Field(default=None, max_length=32)] = None
+
+
+class MfaStatus(Contract):
+    enabled: bool
+    enrolment_pending: bool
+    recovery_codes_remaining: int = Field(ge=0)
+
+
+class MfaEnrolmentStart(Contract):
+    secret: str = Field(description="Base32 secret for manual entry. Shown once; stored only encrypted.")
+    otpauth_uri: str = Field(description="otpauth:// URI for authenticator apps. Shown once.")
+
+
+class MfaCodeRequest(Contract):
+    code: Annotated[str, Field(min_length=6, max_length=12)]
+
+
+class MfaDisableRequest(Contract):
+    password: Annotated[str, Field(min_length=1, max_length=1024)]
+    code: Annotated[str, Field(min_length=6, max_length=12)]
+
+
+class MfaRecoveryCodes(Contract):
+    recovery_codes: list[str] = Field(description="Single-use codes, shown once. Store them offline.")
 
 
 class OrgList(Contract):
