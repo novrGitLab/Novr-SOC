@@ -214,13 +214,13 @@ def list_alerts(status: Literal["new", "acknowledged", "in_progress", "closed"] 
     if log_source_id:
         where.append("a.log_source_id = :src"); params["src"] = log_source_id
     cond = " AND ".join(where)
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.alerts a WHERE {cond}"), params).scalar()
-    rows = conn.execute(text(f"SELECT {_ALERT_COLS} FROM novrsoc.alerts a WHERE {cond} ORDER BY a.observed_at DESC, a.id LIMIT :limit OFFSET :offset"), params).all()
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.alerts a WHERE {cond}"), params).scalar()  # nosec B608  # cond is joined from fixed clauses; values bound
+    rows = conn.execute(text(f"SELECT {_ALERT_COLS} FROM novrsoc.alerts a WHERE {cond} ORDER BY a.observed_at DESC, a.id LIMIT :limit OFFSET :offset"), params).all()  # nosec B608  # cond is joined from fixed clauses; values bound
     return AlertList(items=[_alert(r) for r in rows], total=total, limit=limit, offset=offset)
 
 
 def _alert_detail(conn: Connection, alert_id: uuid.UUID) -> AlertDetail:
-    r = conn.execute(text(f"SELECT {_ALERT_COLS}, a.agent_groups, a.status_reason, a.raw FROM novrsoc.alerts a WHERE a.id = :id"),
+    r = conn.execute(text(f"SELECT {_ALERT_COLS}, a.agent_groups, a.status_reason, a.raw FROM novrsoc.alerts a WHERE a.id = :id"),  # nosec B608  # interpolates the module constant(s) _ALERT_COLS only; values bound
                      {"id": alert_id}).first()
     if not r:
         raise not_found("Alert not found")
@@ -343,18 +343,18 @@ def list_cases(status: Literal["open", "in_progress", "resolved", "closed"] | No
                p: Principal = Depends(require("cases:read")), conn: Connection = Depends(request_connection)) -> CaseList:
     cond, params = ("c.status = :status", {"status": status}) if status else ("true", {})
     params.update(limit=limit, offset=offset)
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.cases c WHERE {cond}"), params).scalar()
-    rows = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE {cond} ORDER BY c.created_at DESC LIMIT :limit OFFSET :offset"), params).all()
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.cases c WHERE {cond}"), params).scalar()  # nosec B608  # cond is joined from fixed clauses; values bound
+    rows = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE {cond} ORDER BY c.created_at DESC LIMIT :limit OFFSET :offset"), params).all()  # nosec B608  # cond is joined from fixed clauses; values bound
     return CaseList(items=[_case(r) for r in rows], total=total, limit=limit, offset=offset)
 
 
 def _case_detail(conn: Connection, case_id: uuid.UUID) -> CaseDetail:
-    r = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE c.id = :id"), {"id": case_id}).first()
+    r = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE c.id = :id"), {"id": case_id}).first()  # nosec B608  # interpolates the module constant(s) _CASE_COLS only; values bound
     if not r:
         raise not_found("Case not found")
     base = _case(r)
     alerts = conn.execute(text(f"""SELECT {_ALERT_COLS} FROM novrsoc.alerts a JOIN novrsoc.case_alerts l ON l.alert_id = a.id
-                                    WHERE l.case_id = :id ORDER BY a.observed_at"""), {"id": case_id}).all()
+                                    WHERE l.case_id = :id ORDER BY a.observed_at"""), {"id": case_id}).all()  # nosec B608  # interpolates the module constant(s) _ALERT_COLS only; values bound
     events = conn.execute(text("""SELECT id, occurred_at, kind, actor_label, body FROM novrsoc.case_events
                                   WHERE case_id = :id ORDER BY id"""), {"id": case_id}).all()  # noqa: E501
     return CaseDetail(**base.model_dump(), alerts=[_alert(a) for a in alerts],

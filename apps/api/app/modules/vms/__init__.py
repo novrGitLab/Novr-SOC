@@ -360,7 +360,7 @@ def list_findings(status: str | None = Query(None, pattern=r"^[a-z_]{2,40}$"), l
         where.append("(f.title ILIKE :q OR f.host ILIKE :q OR :qx = ANY(f.cves))"); params["q"], params["qx"] = f"%{q.strip()}%", q.strip().upper()
     cond = " AND ".join(where)
     rows = conn.execute(text(_FINDING_SQL + f" WHERE {cond} ORDER BY f.risk_score DESC, f.last_seen_at DESC LIMIT :n OFFSET :off"), params).all()
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.vms_findings f WHERE {cond}"), params).scalar()
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.vms_findings f WHERE {cond}"), params).scalar()  # nosec B608  # cond is joined from fixed clauses; values bound
     return VmsFindingList(items=[_finding(r) for r in rows], total=total)
 
 
@@ -389,8 +389,10 @@ def transition(finding_id: uuid.UUID, body: FindingTransition, request: Request,
 def report(p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection),
            settings: Settings = Depends(get_settings)) -> VmsReport:
     def counts(col: str) -> dict[str, int]:
+        if col not in ("priority", "severity", "status"):            # the only grouping columns; never caller-supplied
+            raise ValueError(col)
         return {r[0]: r[1] for r in conn.execute(text(f"SELECT {col}, count(*) FROM novrsoc.vms_findings "
-                                                      f"WHERE status NOT IN ('verified', 'risk_accepted') GROUP BY {col}"))}
+                                                      f"WHERE status NOT IN ('verified', 'risk_accepted') GROUP BY {col}"))}  # nosec B608  # col allow-listed to priority/severity/status
     top = conn.execute(text(_FINDING_SQL + " WHERE f.status NOT IN ('verified', 'risk_accepted') ORDER BY f.risk_score DESC LIMIT 10")).all()
     overdue = conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()")).scalar()
     scans = conn.execute(text("SELECT count(*) FROM novrsoc.vms_scan_jobs WHERE state = 'completed' AND finished_at > now() - interval '30 days'")).scalar()
@@ -685,7 +687,7 @@ def finding_detail(finding_id: uuid.UUID, p: Principal = Depends(require("vms:re
     if r is None:
         raise not_found("Finding not found")
     from app.insights.cve import merged
-    intel = conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": list(r.cves)}).all()
+    intel = conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": list(r.cves)}).all()  # nosec B608  # merged() returns a fixed constant; CVE ids bound
     known = {i.cve_id for i in intel}
     task = conn.execute(text(_TASK_SQL + " WHERE t.finding_id = :f"), {"f": finding_id}).first()
     ver = conn.execute(text("SELECT * FROM novrsoc.vms_verification_requests WHERE finding_id = :f ORDER BY created_at DESC"), {"f": finding_id}).all()
@@ -774,19 +776,19 @@ def update_task(task_id: uuid.UUID, body: RemediationTaskUpdate, request: Reques
 @router.get("/risk", response_model=VmsRiskOverview, summary="Risk prioritization: priorities, KEV, exposure and the riskiest assets")
 def risk_overview(p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection)) -> VmsRiskOverview:
     open_ = "f.status NOT IN ('verified', 'risk_accepted')"
-    by_pri = {r[0]: r[1] for r in conn.execute(text(f"SELECT f.priority, count(*) FROM novrsoc.vms_findings f WHERE {open_} GROUP BY 1"))}
-    by_sev = {r[0]: r[1] for r in conn.execute(text(f"SELECT f.severity, count(*) FROM novrsoc.vms_findings f WHERE {open_} GROUP BY 1"))}
+    by_pri = {r[0]: r[1] for r in conn.execute(text(f"SELECT f.priority, count(*) FROM novrsoc.vms_findings f WHERE {open_} GROUP BY 1"))}  # nosec B608  # open_ is a fixed constant clause
+    by_sev = {r[0]: r[1] for r in conn.execute(text(f"SELECT f.severity, count(*) FROM novrsoc.vms_findings f WHERE {open_} GROUP BY 1"))}  # nosec B608  # open_ is a fixed constant clause
     kev = conn.execute(text(f"""SELECT count(*) FROM novrsoc.vms_findings f WHERE {open_}
-                                AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""")).scalar()
+                                AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""")).scalar()  # nosec B608  # open_ is a fixed constant clause
     exposed = conn.execute(text(f"""SELECT count(*) FROM novrsoc.vms_findings f JOIN novrsoc.assets a ON a.id = f.asset_id
-                                    WHERE {open_} AND a.exposure = 'internet_facing'""")).scalar()
+                                    WHERE {open_} AND a.exposure = 'internet_facing'""")).scalar()  # nosec B608  # open_ is a fixed constant clause
     overdue = conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()")).scalar()
     rows = conn.execute(text(f"""SELECT f.asset_id, coalesce(a.display_name, min(f.host)) AS name, a.criticality, a.exposure, count(*) AS n,
                                         max(f.risk_score) AS max_risk, count(*) FILTER (WHERE f.priority = 'P1') AS p1,
                                         count(*) FILTER (WHERE EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)) AS kev
                                  FROM novrsoc.vms_findings f LEFT JOIN novrsoc.assets a ON a.id = f.asset_id
                                  WHERE {open_} GROUP BY f.asset_id, a.display_name, a.criticality, a.exposure
-                                 ORDER BY max(f.risk_score) DESC, count(*) DESC LIMIT 20""")).all()
+                                 ORDER BY max(f.risk_score) DESC, count(*) DESC LIMIT 20""")).all()  # nosec B608  # open_ is a fixed constant clause
     return VmsRiskOverview(generated_at=_now(), by_priority=by_pri, by_severity=by_sev, kev_findings=kev, internet_facing_findings=exposed,
                            overdue=overdue, formula=f"Risk formula {FORMULA}: CVSS x 10 when known, else a severity default "
                                                     "(critical 95, high 75, medium 50, low 25, info 5); P1 >= 90, P2 >= 70, P3 >= 40, else P4.",

@@ -37,14 +37,14 @@ def _site(r) -> Site:
 def list_sites(p: Principal = Depends(require("sites:read")), conn: Connection = Depends(request_connection)) -> SiteList:
     # No WHERE org_id here on purpose: row-level security restricts rows to app.org_id. The tenant tests
     # prove a second organization's rows never appear.
-    rows = conn.execute(text(f"SELECT {_SITE_COLS} FROM novrsoc.sites ORDER BY name")).all()
+    rows = conn.execute(text(f"SELECT {_SITE_COLS} FROM novrsoc.sites ORDER BY name")).all()  # nosec B608  # interpolates the module constant(s) _SITE_COLS only; values bound
     return SiteList(items=[_site(r) for r in rows])
 
 
 @sites.get("/{site_id}", response_model=Site, summary="One site of the active organization")
 def get_site(site_id: uuid.UUID, p: Principal = Depends(require("sites:read")),
              conn: Connection = Depends(request_connection)) -> Site:
-    r = conn.execute(text(f"SELECT {_SITE_COLS} FROM novrsoc.sites WHERE id = :id AND org_id = :org"),
+    r = conn.execute(text(f"SELECT {_SITE_COLS} FROM novrsoc.sites WHERE id = :id AND org_id = :org"),  # nosec B608  # interpolates the module constant(s) _SITE_COLS only; values bound
                      {"id": site_id, "org": p.org_id}).first()
     if not r:
         raise not_found("Site not found")
@@ -58,7 +58,7 @@ def create_site(body: SiteCreate, request: Request, p: Principal = Depends(requi
         with conn.begin_nested():
             r = conn.execute(text(f"""
                 INSERT INTO novrsoc.sites (org_id, name, description, network_cidrs, created_by)
-                VALUES (:org, :name, :desc, CAST(:cidrs AS cidr[]), :by) RETURNING {_SITE_COLS}"""),
+                VALUES (:org, :name, :desc, CAST(:cidrs AS cidr[]), :by) RETURNING {_SITE_COLS}"""),  # nosec B608  # interpolates the module constant(s) _SITE_COLS only; values bound
                 {"org": p.org_id, "name": body.name.strip(), "desc": body.description, "cidrs": body.network_cidrs,
                  "by": p.user_id}).one()
     except IntegrityError:
@@ -90,10 +90,10 @@ def list_audit(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=
     if until:
         where.append("occurred_at < :u"); params["u"] = until
     cond = " AND ".join(where)
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.audit_events WHERE {cond}"), params).scalar()
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.audit_events WHERE {cond}"), params).scalar()  # nosec B608  # cond is joined from fixed clauses; values bound
     rows = conn.execute(text(f"""
         SELECT id, occurred_at, org_id, actor_type, actor_id, actor_label, action, outcome, resource_type,
-               resource_id, request_id, details FROM novrsoc.audit_events WHERE {cond} ORDER BY id DESC LIMIT :n OFFSET :off"""), params).all()
+               resource_id, request_id, details FROM novrsoc.audit_events WHERE {cond} ORDER BY id DESC LIMIT :n OFFSET :off"""), params).all()  # nosec B608  # cond is joined from fixed clauses; values bound
     return AuditEventList(items=[AuditEvent(**r._mapping) for r in rows], total=total)
 
 

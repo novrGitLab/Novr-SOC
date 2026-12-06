@@ -43,7 +43,7 @@ def team(conn: Connection) -> TeamPresence:
         FROM novrsoc.memberships m JOIN novrsoc.users u ON u.id = m.user_id AND u.status = 'active'
         LEFT JOIN novrsoc.user_presence pr ON pr.user_id = m.user_id AND pr.org_id = m.org_id
         WHERE m.org_id = novrsoc.app_org() AND m.access_scope IN ('home', 'operations')
-        GROUP BY 1, 2""")).all()
+        GROUP BY 1, 2""")).all()  # nosec B608  # ONLINE_MINUTES is an int constant
     tracked = conn.execute(text("SELECT EXISTS (SELECT 1 FROM novrsoc.user_presence)")).scalar()
     roles: dict[str, list[int]] = {}
     for r in rows:

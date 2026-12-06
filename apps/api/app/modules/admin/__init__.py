@@ -160,6 +160,9 @@ def get_org(org_id: uuid.UUID, p: Principal = Depends(require("users:manage")), 
     return _detail(conn, org_id)
 
 
+_ORG_EDITABLE = frozenset(OrgUpdate.model_fields)      # the only organization columns this endpoint may write
+
+
 @router.patch("/organizations/{org_id}", response_model=OrgDetail, summary="Edit an organization's profile (audited)")
 def update_org(org_id: uuid.UUID, body: OrgUpdate, request: Request, p: Principal = Depends(require("users:manage")),
                conn: Connection = Depends(request_connection)) -> OrgDetail:
@@ -168,10 +171,10 @@ def update_org(org_id: uuid.UUID, body: OrgUpdate, request: Request, p: Principa
     if cur is None:
         raise not_found("Organization not found")
     new = {k: v for k, v in body.model_dump().items() if v is not None}
-    changed = sorted(k for k, v in new.items() if getattr(cur, k) != v)
+    changed = sorted(k for k, v in new.items() if k in _ORG_EDITABLE and getattr(cur, k) != v)
     if changed:
-        sets = ", ".join(f"{k} = :{k}" for k in changed)
-        conn.execute(text(f"UPDATE novrsoc.organizations SET {sets}, updated_at = now() WHERE id = :o"), {**{k: new[k] for k in changed}, "o": org_id})
+        sets = ", ".join(f"{k} = :{k}" for k in changed)        # k is allow-listed above; values are bound
+        conn.execute(text(f"UPDATE novrsoc.organizations SET {sets}, updated_at = now() WHERE id = :o"), {**{k: new[k] for k in changed}, "o": org_id})  # nosec B608  # column names allow-listed in code; values bound
         _audit(p, request, "ORG_UPDATED", "organization", str(org_id), {"fields": changed})
     return _detail(conn, org_id)
 
@@ -463,7 +466,7 @@ _EXPORT_COLS = ("id, dataset, format, period_start, period_end, justification, r
 
 @router.get("/exports", response_model=DataExportList, summary="Authorized data exports of the active organization")
 def list_exports(p: Principal = Depends(require("exports:manage")), conn: Connection = Depends(request_connection)) -> DataExportList:
-    rows = conn.execute(text(f"SELECT {_EXPORT_COLS} FROM novrsoc.data_exports ORDER BY created_at DESC LIMIT 200")).all()
+    rows = conn.execute(text(f"SELECT {_EXPORT_COLS} FROM novrsoc.data_exports ORDER BY created_at DESC LIMIT 200")).all()  # nosec B608  # interpolates the module constant(s) _EXPORT_COLS only; values bound
     return DataExportList(items=[_export_view(r) for r in rows], max_rows=EXPORT_MAX_ROWS)
 
 
@@ -490,7 +493,7 @@ def create_export(body: DataExportCreate, request: Request, p: Principal = Depen
     digest = _hashlib.sha256(content.encode()).hexdigest()
     r = conn.execute(text(f"""INSERT INTO novrsoc.data_exports (org_id, dataset, format, period_start, period_end, justification, recipient,
                                                                 row_count, truncated, content, sha256, requested_by, requested_label, expires_at)
-                              VALUES (:o, :d, :f, :s, :e, :j, :rc, :n, :t, :c, :h, :u, :l, :x) RETURNING {_EXPORT_COLS}"""),
+                              VALUES (:o, :d, :f, :s, :e, :j, :rc, :n, :t, :c, :h, :u, :l, :x) RETURNING {_EXPORT_COLS}"""),  # nosec B608  # interpolates the module constant(s) _EXPORT_COLS only; values bound
                      {"o": p.org_id, "d": body.dataset, "f": body.format, "s": body.period_start, "e": body.period_end, "j": body.justification,
                       "rc": body.recipient, "n": len(rows), "t": truncated, "c": content, "h": digest, "u": p.user_id, "l": p.email,
                       "x": _NOW() + _td(days=body.expires_in_days)}).one()
@@ -522,7 +525,7 @@ def download_export(export_id: uuid.UUID, request: Request, p: Principal = Depen
 @router.post("/exports/{export_id}/revoke", response_model=DataExportView, summary="Revoke an export (it can no longer be downloaded)")
 def revoke_export(export_id: uuid.UUID, request: Request, p: Principal = Depends(require("exports:manage")),
                   conn: Connection = Depends(request_connection)) -> DataExportView:
-    r = conn.execute(text(f"UPDATE novrsoc.data_exports SET revoked_at = now() WHERE id = :i AND revoked_at IS NULL RETURNING {_EXPORT_COLS}"),
+    r = conn.execute(text(f"UPDATE novrsoc.data_exports SET revoked_at = now() WHERE id = :i AND revoked_at IS NULL RETURNING {_EXPORT_COLS}"),  # nosec B608  # interpolates the module constant(s) _EXPORT_COLS only; values bound
                      {"i": export_id}).first()
     if r is None:
         raise not_found("Active export not found")

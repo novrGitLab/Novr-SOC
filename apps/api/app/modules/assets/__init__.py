@@ -70,7 +70,7 @@ SELECT a.*, host(a.primary_ip) AS ip_text, s.name AS site_name,
        (SELECT count(*) FROM novrsoc.vms_findings f WHERE f.asset_id = a.id AND f.status NOT IN {OPEN_FINDING} AND f.severity = 'critical') AS crit_findings,
        (SELECT count(*) FROM novrsoc.alerts al WHERE al.asset_id = a.id AND al.status <> 'closed') AS open_alerts,
        EXISTS (SELECT 1 FROM novrsoc.cnii_monitored_assets c WHERE c.asset_id = a.id AND c.status = 'active') AS cnii
-FROM novrsoc.assets a LEFT JOIN novrsoc.sites s ON s.id = a.site_id"""
+FROM novrsoc.assets a LEFT JOIN novrsoc.sites s ON s.id = a.site_id"""  # nosec B608  # interpolates the module constant(s) OPEN_FINDING only; values bound
 
 
 def _summary(r) -> AssetSummary:
@@ -466,19 +466,22 @@ def detail(asset_id: uuid.UUID, p: Principal = Depends(require("assets:read")), 
                              "authorization": cnii.reference} if cnii else None)
 
 
+_ASSET_EDITABLE = frozenset(AssetUpdate.model_fields)   # the only asset columns this endpoint may write
+
+
 @router.patch("/{asset_id}", response_model=AssetSummary, summary="Classify or update an asset")
 def update_asset(asset_id: uuid.UUID, body: AssetUpdate, request: Request, p: Principal = Depends(require("assets:manage")),
                  conn: Connection = Depends(request_connection)) -> AssetSummary:
     before = get_summary(conn, asset_id)
     if before.status != "active":
         raise ApiError(409, "conflict", "A retired asset cannot be changed")
-    changes = body.model_dump(exclude_none=True)
+    changes = {k: v for k, v in body.model_dump(exclude_none=True).items() if k in _ASSET_EDITABLE}
     if not changes:
         return before
     if "site_id" in changes and conn.execute(text("SELECT 1 FROM novrsoc.sites WHERE id = :s"), {"s": body.site_id}).first() is None:
         raise not_found("Site not found")
     sets = ", ".join(f"{k} = :{k}" for k in changes)
-    conn.execute(text(f"UPDATE novrsoc.assets SET {sets}, updated_at = now() WHERE id = :id"), {**changes, "id": asset_id})
+    conn.execute(text(f"UPDATE novrsoc.assets SET {sets}, updated_at = now() WHERE id = :id"), {**changes, "id": asset_id})  # nosec B608  # column names allow-listed in code; values bound
     diff = {k: {"from": getattr(before, k, None), "to": v} for k, v in changes.items()}
     kind = "reclassified" if {"classification", "criticality", "exposure"} & set(changes) else "updated"
     reconcile._event(conn, asset_id, kind, "manual", p.email, {"changes": diff})

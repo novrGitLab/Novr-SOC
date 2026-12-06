@@ -49,7 +49,7 @@ def _ticket(conn: Connection, request: Request, settings: Settings, token: str, 
     if org_id is None:
         raise gone
     set_context(conn, org_id=org_id)
-    t = conn.execute(text("SELECT * FROM novrsoc.agent_enrollment_tickets WHERE token_hash = :h" + (" FOR UPDATE" if lock else "")),
+    t = conn.execute(text("SELECT * FROM novrsoc.agent_enrollment_tickets WHERE token_hash = :h" + (" FOR UPDATE" if lock else "")),  # nosec B608  # fixed ' FOR UPDATE' suffix toggled by a bool; token hash bound
                      {"h": sha256(token)}).one()
     org = conn.execute(text("SELECT id, slug::text AS slug, name, brand_display_name, portal_subdomain::text AS sub, portal_enabled, "
                             "status, kind FROM novrsoc.organizations WHERE id = :o"), {"o": org_id}).one()

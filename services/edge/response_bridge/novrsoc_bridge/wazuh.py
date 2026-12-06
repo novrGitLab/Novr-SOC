@@ -27,7 +27,7 @@ class WazuhAdapter:
         req = urllib.request.Request(self.url + path, method=method, data=json.dumps(body).encode() if body else None,
                                      headers={"Authorization": f"Bearer {token}" if token else self.basic,
                                               "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, context=self.ctx, timeout=15) as r:
+        with urllib.request.urlopen(req, context=self.ctx, timeout=15) as r:  # nosec B310  # self.url must start with https:// (enforced in __init__)
             return json.loads(r.read() or b"{}")
 
     def _token(self) -> str:

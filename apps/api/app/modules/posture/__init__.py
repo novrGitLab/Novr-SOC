@@ -69,7 +69,7 @@ def measures(conn: Connection, p: Principal) -> list[Measure]:
             FROM novrsoc.assets a WHERE a.status = 'active'""")).one()
     exposed = conn.execute(text(f"""SELECT count(DISTINCT a.id) AS with_findings,
             count(DISTINCT a.id) FILTER (WHERE f.severity IN ('critical', 'high')) AS crit
-            FROM novrsoc.assets a JOIN novrsoc.vms_findings f ON f.asset_id = a.id AND f.status NOT IN {OPEN} WHERE a.status = 'active'""")).one()
+            FROM novrsoc.assets a JOIN novrsoc.vms_findings f ON f.asset_id = a.id AND f.status NOT IN {OPEN} WHERE a.status = 'active'""")).one()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     scanned_assets = conn.execute(text("SELECT count(DISTINCT asset_id) FROM novrsoc.vms_findings WHERE asset_id IS NOT NULL")).scalar()
     tasks = conn.execute(text("""SELECT count(*) FILTER (WHERE status <> 'cancelled') AS n,
             count(*) FILTER (WHERE status <> 'cancelled' AND NOT (status IN ('open', 'in_progress') AND due_at < now())
@@ -120,7 +120,7 @@ def score(ms: list[Measure]) -> PostureScore:
 def _weeks(conn: Connection, sql: str) -> list[TrendPoint]:
     rows = conn.execute(text(f"""SELECT w::date AS wk, {sql}
                                  FROM generate_series(date_trunc('week', now()) - interval '11 weeks', date_trunc('week', now()), interval '7 days') w
-                                 ORDER BY w""")).mappings().all()
+                                 ORDER BY w""")).mappings().all()  # nosec B608  # sql is a literal at every call site
     return [TrendPoint(period_start=r["wk"], values={k: int(v) for k, v in r.items() if k != "wk"}) for r in rows]
 
 
@@ -144,7 +144,7 @@ def _priorities(conn: Connection, p: Principal) -> list[Priority]:
             out.append(Priority(kind="p1_overdue", title=f"{n} P1 remediation task(s) overdue", detail="Highest-risk findings past their due date.",
                                 severity="critical", href="/app/vms/remediation"))
         k = conn.execute(text(f"""SELECT count(*) FROM novrsoc.vms_findings f WHERE f.status NOT IN {OPEN}
-                                  AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""")).scalar()
+                                  AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""")).scalar()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         if k:
             out.append(Priority(kind="kev", title=f"{k} open finding(s) with a known exploited CVE", detail="Listed in the organization's KEV intelligence.",
                                 severity="critical", href="/app/vms/findings?kev=1"))
@@ -184,7 +184,7 @@ def overview(p: Principal = Depends(require("org:read")), conn: Connection = Dep
         _count("assets", "Monitored assets", q("SELECT count(*) FROM novrsoc.assets WHERE status = 'active'"), href="/app/assets", perm_ok=a, higher=True),
         by_key["endpoint_coverage"],
         _count("open_incidents", "Open incidents", q("SELECT count(*) FROM novrsoc.cases WHERE status IN ('open', 'in_progress')"), href="/app/cases", perm_ok=c),
-        _count("critical_vulns", "Open critical vulnerabilities", q(f"SELECT count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} AND severity = 'critical'"),
+        _count("critical_vulns", "Open critical vulnerabilities", q(f"SELECT count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} AND severity = 'critical'"),  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
                href="/app/vms/findings?severity=critical", perm_ok=v),
         _count("overdue_remediation", "Overdue remediation", q("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()"),
                href="/app/vms/remediation", perm_ok=v),
@@ -192,7 +192,7 @@ def overview(p: Principal = Depends(require("org:read")), conn: Connection = Dep
         _count("critical_alerts_24h", "Critical alerts (24 h)", q("SELECT count(*) FROM novrsoc.alerts WHERE severity = 'critical' AND observed_at > now() - interval '24 hours'"),
                href="/app/alerts?severity=critical", perm_ok=al),
     ]
-    vuln = _weeks(conn, f"""(SELECT count(*) FROM novrsoc.vms_findings f WHERE f.first_seen_at >= w AND f.first_seen_at < w + interval '7 days') AS new,
+    vuln = _weeks(conn, """(SELECT count(*) FROM novrsoc.vms_findings f WHERE f.first_seen_at >= w AND f.first_seen_at < w + interval '7 days') AS new,
                             (SELECT count(*) FROM novrsoc.vms_remediation_tasks t WHERE t.status = 'done' AND t.updated_at >= w
                                AND t.updated_at < w + interval '7 days') AS resolved""") if v else []
     inc = _weeks(conn, """(SELECT count(*) FROM novrsoc.cases c WHERE c.created_at >= w AND c.created_at < w + interval '7 days') AS opened,
@@ -203,7 +203,7 @@ def overview(p: Principal = Depends(require("org:read")), conn: Connection = Dep
     org = conn.execute(text("SELECT name FROM novrsoc.organizations WHERE id = :o"), {"o": p.org_id}).scalar()
     return ExecutiveOverview(
         generated_at=_now(), organization=org, score=score(ms), kpis=kpis, measures=ms, vulnerability_trend=vuln, incident_trend=inc,
-        findings_by_severity=group(f"SELECT severity, count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} GROUP BY 1") if v else {},
+        findings_by_severity=group(f"SELECT severity, count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} GROUP BY 1") if v else {},  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         assets_by_criticality=group("SELECT criticality, count(*) FROM novrsoc.assets WHERE status = 'active' GROUP BY 1") if a else {},
         remediation_by_state=group("SELECT status, count(*) FROM novrsoc.vms_remediation_tasks GROUP BY 1") if v else {},
         priorities=_priorities(conn, p), sources=[*registry.wazuh_states(settings), _nhai(conn, settings)[1]])
@@ -273,7 +273,7 @@ def _gaps(conn: Connection, p: Principal) -> list[PostureGap]:
     if n:
         g.append(PostureGap(key="untested_recovery", title=f"{n} recovery plan(s) untested in 90 days", detail="Untested recovery is assumed, not known.",
                             severity="low", href="/app/recovery"))
-    n = q(f"SELECT count(*) FROM novrsoc.vms_findings WHERE asset_id IS NULL AND status NOT IN {OPEN}")
+    n = q(f"SELECT count(*) FROM novrsoc.vms_findings WHERE asset_id IS NULL AND status NOT IN {OPEN}")  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     if n:
         g.append(PostureGap(key="unlinked_findings", title=f"{n} open finding(s) not linked to an asset", detail="Their owner and criticality are unknown.",
                             severity="low", href="/app/vms/findings"))
@@ -301,7 +301,7 @@ def assessment(p: Principal = Depends(require("org:read")), conn: Connection = D
                    href="/app/cases", perm_ok=p.has("cases:read"))
     kev = _count("kev_findings", "Open findings with a known exploited CVE",
                  q(f"""SELECT count(*) FROM novrsoc.vms_findings f WHERE f.status NOT IN {OPEN}
-                       AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)"""),
+                       AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)"""),  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
                  href="/app/insights/cves", perm_ok=v)
     areas = [
         ControlArea(key="coverage", title="Asset coverage", description="Whether the platform can see the organization's assets.",

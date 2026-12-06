@@ -166,7 +166,7 @@ def t_assets(c: Ctx) -> None:
     c.tool("assets", "assets:read", "ok", f"{len(seen)} matching asset(s)", len(seen))
     for r in list(seen.values())[:6]:
         f = c.conn.execute(text(f"""SELECT count(*) FILTER (WHERE true) AS n, count(*) FILTER (WHERE severity = 'critical') AS crit
-                                    FROM novrsoc.vms_findings WHERE asset_id = :a AND status NOT IN {OPEN}"""), {"a": r.id}).one()
+                                    FROM novrsoc.vms_findings WHERE asset_id = :a AND status NOT IN {OPEN}"""), {"a": r.id}).one()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         al = c.conn.execute(text("SELECT count(*) FROM novrsoc.alerts WHERE asset_id = :a AND status <> 'closed'"), {"a": r.id}).scalar()
         cid = c.cite("asset", r.id, r.display_name, f"{r.kind}, {r.classification}, criticality {r.criticality}, {r.status}; "
                                                     f"{f.n} open findings ({f.crit} critical); {al} open alerts", f"/app/assets/{r.id}")
@@ -177,9 +177,9 @@ def t_vulns(c: Ctx) -> None:
     cves = sorted({x.upper() for x in CVE.findall(c.q)})
     if cves:
         rows = c.conn.execute(text(f"""SELECT id, title, host, severity, status, priority FROM novrsoc.vms_findings WHERE cves && :c
-                                       AND status NOT IN {OPEN} ORDER BY risk_score DESC LIMIT 10"""), {"c": cves}).all()
+                                       AND status NOT IN {OPEN} ORDER BY risk_score DESC LIMIT 10"""), {"c": cves}).all()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         from app.insights.cve import merged
-        intel = c.conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": cves}).all()
+        intel = c.conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": cves}).all()  # nosec B608  # merged() returns a fixed constant; CVE ids bound
         c.tool("vulnerabilities", "vms:read", "ok" if rows or intel else "empty", f"{len(rows)} open finding(s) for {', '.join(cves)}", len(rows))
         for i in intel:
             cid = c.cite("cve_intel", i.cve_id, i.cve_id, f"CVSS {i.cvss_v3 if i.cvss_v3 is not None else 'unknown'}; EPSS "
@@ -195,14 +195,14 @@ def t_vulns(c: Ctx) -> None:
             c.lines.append(f"  - {r.priority} {r.title} on {r.host} ({r.status}) [{cid}]")
         return
     stats = c.conn.execute(text(f"""SELECT count(*) AS n, count(*) FILTER (WHERE severity = 'critical') AS crit,
-                                    count(*) FILTER (WHERE priority = 'P1') AS p1 FROM novrsoc.vms_findings WHERE status NOT IN {OPEN}""")).one()
+                                    count(*) FILTER (WHERE priority = 'P1') AS p1 FROM novrsoc.vms_findings WHERE status NOT IN {OPEN}""")).one()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     overdue = c.conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()")).scalar()
     if not stats.n:
         c.tool("vulnerabilities", "vms:read", "empty", "No open findings.")
         c.lines.append("Vulnerabilities: no open findings are recorded (this does not mean every asset was scanned).")
         return
     rows = c.conn.execute(text(f"""SELECT id, title, host, severity, priority, status, cves FROM novrsoc.vms_findings WHERE status NOT IN {OPEN}
-                                   ORDER BY risk_score DESC LIMIT 6""")).all()
+                                   ORDER BY risk_score DESC LIMIT 6""")).all()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     c.tool("vulnerabilities", "vms:read", "ok", f"{stats.n} open findings", len(rows))
     c.lines.append(f"Vulnerabilities: {stats.n} open findings, {stats.crit} critical, {stats.p1} P1; {overdue} remediation task(s) overdue.")
     for r in rows:

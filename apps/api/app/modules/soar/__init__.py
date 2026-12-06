@@ -126,7 +126,7 @@ def _pb(conn: Connection, playbook_id: uuid.UUID):
 @router.get("/playbooks", response_model=PlaybookList, summary="Playbooks of the organization (latest version of each)")
 def list_playbooks(p: Principal = Depends(require("cases:read")), conn: Connection = Depends(request_connection)) -> PlaybookList:
     rows = conn.execute(text(f"SELECT * FROM ({_PB_SQL}) x WHERE (x.name, x.version) IN "
-                             "(SELECT name, max(version) FROM novrsoc.soar_playbooks GROUP BY name) ORDER BY x.name")).all()
+                             "(SELECT name, max(version) FROM novrsoc.soar_playbooks GROUP BY name) ORDER BY x.name")).all()  # nosec B608  # interpolates the module constant(s) _PB_SQL only; values bound
     return PlaybookList(items=[_playbook(r) for r in rows])
 
 
@@ -521,9 +521,14 @@ def _settle_run(conn: Connection, run_id: uuid.UUID) -> str:
     return state
 
 
+_STEP_EXTRA = frozenset({"receipt"})        # columns of soar_steps that _step may set besides state / message
+
+
 def _step(conn, step_id, state, message, **extra) -> None:
+    if not set(extra) <= _STEP_EXTRA:
+        raise ValueError(f"unsupported soar_steps column: {sorted(set(extra) - _STEP_EXTRA)}")
     sets = ", ".join(["state = :s", "message = :m", "updated_at = now()"] + [f"{k} = :{k}" for k in extra])
-    conn.execute(text(f"UPDATE novrsoc.soar_steps SET {sets} WHERE id = :id"), {"s": state, "m": message[:500], "id": step_id, **extra})
+    conn.execute(text(f"UPDATE novrsoc.soar_steps SET {sets} WHERE id = :id"), {"s": state, "m": message[:500], "id": step_id, **extra})  # nosec B608  # column names allow-listed in code; values bound
 
 
 @router.post("/runs", response_model=RunView, status_code=201, summary="Run a playbook for a case (dry run by default)")

@@ -61,7 +61,7 @@ def list_credentials(p: Principal = Depends(current_principal), conn: Connection
     purposes = [k for k, perm in PERMISSION.items() if p.has(perm)]
     if not purposes:
         raise forbidden("Insufficient permissions", {"required": " or ".join(PERMISSION.values())})
-    rows = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.credential_vault WHERE purpose = ANY(:p) ORDER BY revoked_at NULLS FIRST, name"),
+    rows = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.credential_vault WHERE purpose = ANY(:p) ORDER BY revoked_at NULLS FIRST, name"),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                         {"p": purposes}).all()
     ok, why = vault.ready(settings)
     return CredentialList(items=[_view(r) for r in rows], vault="ready" if ok else "unconfigured", detail=why)
@@ -82,7 +82,7 @@ def create_credential(body: CredentialCreate, request: Request, p: Principal = D
         with conn.begin_nested():
             r = conn.execute(text(f"""INSERT INTO novrsoc.credential_vault (id, org_id, purpose, kind, name, username, key_id, nonce, ciphertext,
                                                                            fingerprint, created_by, created_label)
-                                      VALUES (:i, :o, :p, :k, :n, :u, :kid, :nonce, :ct, :fp, :by, :lbl) RETURNING {_COLS}"""),
+                                      VALUES (:i, :o, :p, :k, :n, :u, :kid, :nonce, :ct, :fp, :by, :lbl) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                              {"i": cid, "o": p.org_id, "p": body.purpose, "k": body.kind, "n": body.name, "u": body.username.strip(),
                               "kid": settings.vault_key_id, "nonce": nonce, "ct": ct, "fp": vault.fingerprint(settings, body.secret),
                               "by": p.user_id, "lbl": p.email}).one()
@@ -111,7 +111,7 @@ def rotate_credential(cred_id: uuid.UUID, body: CredentialRotate, request: Reque
     nonce, ct = vault.encrypt(settings, p.org_id, cur.id, cur.purpose, version, body.secret)
     r = conn.execute(text(f"""UPDATE novrsoc.credential_vault SET nonce = :nonce, ciphertext = :ct, version = :v, key_id = :kid,
                                 fingerprint = :fp, rotated_at = now(), username = coalesce(:u, username)
-                              WHERE id = :i RETURNING {_COLS}"""),
+                              WHERE id = :i RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                      {"nonce": nonce, "ct": ct, "v": version, "kid": settings.vault_key_id, "fp": vault.fingerprint(settings, body.secret),
                       "u": body.username.strip() if body.username is not None else None, "i": cur.id}).one()
     _audit(p, request, "VAULT_CREDENTIAL_ROTATED", str(cur.id), {"version": version})
@@ -131,6 +131,6 @@ def revoke_credential(cred_id: uuid.UUID, request: Request, p: Principal = Depen
         raise ApiError(409, "conflict", f"{queued} queued or running scan(s) use this credential; cancel them first")
     # The ciphertext is overwritten: a revoked credential is unrecoverable, its metadata stays for the audit trail.
     r = conn.execute(text(f"""UPDATE novrsoc.credential_vault SET revoked_at = now(), ciphertext = '\\x00'::bytea, nonce = '\\x00'::bytea
-                              WHERE id = :i RETURNING {_COLS}"""), {"i": cur.id}).one()
+                              WHERE id = :i RETURNING {_COLS}"""), {"i": cur.id}).one()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     _audit(p, request, "VAULT_CREDENTIAL_REVOKED", str(cur.id), {"purpose": cur.purpose})
     return _view(r)

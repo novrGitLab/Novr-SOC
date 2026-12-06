@@ -179,7 +179,7 @@ def _query(v: View, *, q: str | None, severity: str | None, status: str | None, 
         where.append(f"{v.at} > now() - make_interval(hours => :since)")
         params["since"] = since_hours
     order = f"{SEV_RANK.format(c='s.severity')}, s.at DESC NULLS LAST" if sort == "severity" and v.severity else "s.at DESC NULLS LAST"
-    return text(f"SELECT * FROM ({v.sql} WHERE {' AND '.join(where)}) s ORDER BY {order} LIMIT :n"), params
+    return text(f"SELECT * FROM ({v.sql} WHERE {' AND '.join(where)}) s ORDER BY {order} LIMIT :n"), params  # nosec B608  # fixed per-view SQL fragments and a fixed ORDER BY; values bound
 
 
 def _collect(conn: Connection, p: Principal, orgs: list[CommandOrg], name: str, *, q, severity, status, since_hours, sort, limit):

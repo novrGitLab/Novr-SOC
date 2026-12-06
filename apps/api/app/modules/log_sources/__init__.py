@@ -55,7 +55,7 @@ def _view(r) -> LogSourceView:
 
 
 def _get(conn: Connection, source_id: uuid.UUID):
-    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.log_sources s WHERE s.id = :id"), {"id": source_id}).first()
+    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.log_sources s WHERE s.id = :id"), {"id": source_id}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     if r is None:
         raise not_found("Source not found")
     return r
@@ -111,7 +111,7 @@ def _conflict() -> ApiError:
 def list_sources(include_retired: bool = Query(False), p: Principal = Depends(require("endpoints:read")),
                  conn: Connection = Depends(request_connection)) -> LogSourceList:
     cond = "true" if include_retired else "s.retired_at IS NULL"
-    rows = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.log_sources s WHERE {cond} ORDER BY s.retired_at NULLS FIRST, s.name")).all()
+    rows = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.log_sources s WHERE {cond} ORDER BY s.retired_at NULLS FIRST, s.name")).all()  # nosec B608  # cond is joined from fixed clauses; values bound
     return LogSourceList(items=[_view(r) for r in rows])
 
 
