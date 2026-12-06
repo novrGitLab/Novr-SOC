@@ -88,6 +88,7 @@ export default function NhaiPage() {
             <PageHeader title="NHAAI analysis" icon={Sparkles}
                 description="Evidence-grounded drafts for human review, across SIEM, VMS, assets, cases, Threat Insights, NovrSOAR, remediation and posture. Every statement cites the evidence; the SIEM and scanner severities stay authoritative; NHAAI never acts." />
             {act.notice}
+            {can('ai_gateway:manage') && <p className="text-xs" data-testid="nhai-status-link"><Link className="underline" href="/app/nhai/status">Service status, usage and external gate</Link></p>}
             <div className="grid gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
                 <Loaded title="Readiness" hint="From records: configuration, the worker's heartbeat, the queue and recent outcomes" data={ready.data} error={ready.error} reload={ready.reload}>
                     {(r) => <Readiness r={r} />}

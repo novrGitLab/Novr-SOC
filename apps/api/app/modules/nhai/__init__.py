@@ -27,13 +27,16 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
 from app.modules import ModuleInfo
+from app.nhai import usage as ai_usage
+from app.nhai.egress import NEVER_EXTERNAL_REF_TYPES, policy_from_settings
 from app.nhai.evidence import alert_bundle, asset_bundle, case_bundle, finding_bundle
 from app.nhai.posture import organization_bundle, platform_bundle
 from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.common import ActorRef, ResourceRef
 from novrsoc_contracts.v1.nhai import (AlertExplanationRequest, AssetSummaryRequest, CaseAssistanceRequest, ContextBundle,
                                        FindingExplanationRequest, HumanReview, NhaiJob, NhaiJobList, NhaiOrgActivity, NhaiOverview,
-                                       NhaiReadiness, NhaiResult, NhaiReviewRequest, PostureAnalysisRequest)
+                                       NhaiAdminStatus, NhaiBudgetStatus, NhaiExternalGate, NhaiOutcomeCount, NhaiReadiness,
+                                       NhaiResult, NhaiReviewRequest, NhaiStatusCheck, NhaiUsageDay, PostureAnalysisRequest)
 
 MODULE = ModuleInfo(name="nhai", workstream="F", prefix="/api/v1/nhai",
                     summary="Novr Human-Assisted Intelligence: asynchronous, evidence-grounded drafts for human review")
@@ -59,7 +62,7 @@ def _job(r) -> NhaiJob:
 
 
 def _get(conn: Connection, job_id: uuid.UUID):
-    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE id = :id"), {"id": job_id}).first()
+    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE id = :id"), {"id": job_id}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     if r is None:
         raise not_found("NHAAI job not found")
     return r
@@ -74,13 +77,13 @@ def queue_job(conn: Connection, p: Principal, settings: Settings, request: Reque
     Returns (job row, created)."""
     task, stype, sid = bundle.task.value, bundle.subject.type, bundle.subject.id
     existing = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE task = :t AND subject_type = :st
-                                     AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()
+                                     AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     if existing is not None:
         return existing, False
     deadline = datetime.now(timezone.utc) + timedelta(seconds=settings.nhai_job_deadline_seconds)
     r = conn.execute(text(f"""INSERT INTO novrsoc.nhai_jobs (org_id, task, subject_type, subject_id, requested_by, requested_label,
                                                               deadline_at, bundle)
-                              VALUES (:o, :t, :st, :s, :u, :l, :d, CAST(:b AS jsonb)) RETURNING {_COLS}"""),
+                              VALUES (:o, :t, :st, :s, :u, :l, :d, CAST(:b AS jsonb)) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                      {"o": p.org_id, "t": task, "st": stype, "s": sid, "u": p.user_id, "l": p.email, "d": deadline,
                       "b": bundle.model_dump_json()}).one()
     activity.ai(conn, "analysis_requested", MODULE_OF.get(stype, "nhai"), task=task, subject_type=stype, subject_id=sid,
@@ -99,14 +102,14 @@ def queue_system_job(conn: Connection, settings: Settings, actor, bundle: Contex
     An identical queued/running job is returned instead. Returns (job row, created)."""
     task, stype, sid = bundle.task.value, bundle.subject.type, bundle.subject.id
     existing = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE task = :t AND subject_type = :st
-                                     AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()
+                                     AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     if existing is not None:
         return existing, False
     deadline = datetime.now(timezone.utc) + timedelta(seconds=settings.nhai_job_deadline_seconds)
     label = actor.label if actor.user_id else "NovrSOAR automation"
     r = conn.execute(text(f"""INSERT INTO novrsoc.nhai_jobs (org_id, task, subject_type, subject_id, requested_by, requested_label,
                                                               deadline_at, bundle)
-                              VALUES (:o, :t, :st, :s, :u, :l, :d, CAST(:b AS jsonb)) RETURNING {_COLS}"""),
+                              VALUES (:o, :t, :st, :s, :u, :l, :d, CAST(:b AS jsonb)) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                      {"o": actor.org_id, "t": task, "st": stype, "s": sid, "u": actor.user_id, "l": label, "d": deadline,
                       "b": bundle.model_dump_json()}).one()
     activity.ai(conn, "analysis_requested", MODULE_OF.get(stype, "nhai"), task=task, subject_type=stype, subject_id=sid,
@@ -175,7 +178,7 @@ def request_case_assistance(body: CaseAssistanceRequest, request: Request, p: Pr
 
 def jobs_for_subject(conn: Connection, subject_type: str, subject_id: str, limit: int = 5) -> list[NhaiJob]:
     rows = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE subject_type = :t AND subject_id = :s
-                                 ORDER BY queued_at DESC LIMIT :n"""), {"t": subject_type, "s": subject_id, "n": limit}).all()
+                                 ORDER BY queued_at DESC LIMIT :n"""), {"t": subject_type, "s": subject_id, "n": limit}).all()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     return [_job(r) for r in rows]
 
 
@@ -183,7 +186,7 @@ def jobs_for_subject(conn: Connection, subject_type: str, subject_id: str, limit
 def list_jobs(subject_id: str | None = Query(None, max_length=200), limit: int = Query(50, ge=1, le=200),
               p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection)) -> NhaiJobList:
     rows = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE (CAST(:s AS text) IS NULL OR subject_id = :s)
-                                 ORDER BY queued_at DESC LIMIT :n"""), {"s": subject_id, "n": limit}).all()
+                                 ORDER BY queued_at DESC LIMIT :n"""), {"s": subject_id, "n": limit}).all()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     return NhaiJobList(items=[_job(r) for r in rows])
 
 
@@ -203,7 +206,7 @@ def review_job(job_id: uuid.UUID, body: NhaiReviewRequest, request: Request, p: 
     if body.decision == "reject" and len(body.note.strip()) < 3:
         raise ApiError(422, "validation_error", "A rejection needs a note")
     r = conn.execute(text(f"""UPDATE novrsoc.nhai_jobs SET review_decision = :d, reviewer_id = :u, reviewer_label = :l,
-                              review_note = :n, reviewed_at = now() WHERE id = :id AND review_decision IS NULL RETURNING {_COLS}"""),
+                              review_note = :n, reviewed_at = now() WHERE id = :id AND review_decision IS NULL RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                      {"d": body.decision, "u": p.user_id, "l": p.email, "n": body.note, "id": job_id}).one()
     job_row = conn.execute(text("SELECT task, subject_type, subject_id FROM novrsoc.nhai_jobs WHERE id = :id"), {"id": job_id}).one()
     activity.ai(conn, "review", MODULE_OF.get(job_row.subject_type, "nhai"), task=job_row.task, subject_type=job_row.subject_type,
@@ -277,6 +280,103 @@ def readiness(conn: Connection, settings: Settings) -> NhaiReadiness:
 def get_readiness(p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection),
                   settings: Settings = Depends(get_settings)) -> NhaiReadiness:
     return readiness(conn, settings)
+
+
+def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
+    """Operational status for administrators, from records and settings only. The API never contacts the model or a
+    provider, so a component is `healthy` only when the worker's own recent heartbeat says so. Nothing returned here is a
+    secret, a prompt, a completion or evidence; failure codes are the fixed codes of connectors/inference_errors.py."""
+    now = datetime.now(timezone.utc)
+    q = _queue_stats(conn)
+    hb = conn.execute(text("SELECT * FROM novrsoc.nhai_worker_status()")).first()
+    seen, model = None, None
+    if hb is None:
+        worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="unknown", detail="The worker has never reported a heartbeat.")
+    else:
+        seen = hb.last_seen_at
+        m = re.search(r"model=([a-z0-9._:-]{1,80})", hb.detail or "")
+        model = m.group(1) if m else None
+        if now - hb.last_seen_at >= WORKER_FRESH:
+            worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="unavailable",
+                                     detail=f"No heartbeat since {hb.last_seen_at:%Y-%m-%d %H:%M} UTC.")
+        elif hb.state == "ok":
+            worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="healthy", detail="Heartbeat is recent and reports ok.")
+        else:
+            worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="degraded", detail=f"The worker reports {hb.state}.")
+    name = settings.nhai_backend
+    if name == "unconfigured":
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unconfigured",
+                                  detail="No inference backend is configured. NHAAI requests are refused.")
+    elif name == "test_adapter":
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="degraded",
+                                  detail="Deterministic test adapter. It is not a real model and is for development only.")
+    elif worker.state == "healthy":
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="healthy",
+                                  detail="Local Ollama is configured and the worker reports ok. The API does not call the model itself.")
+    elif worker.state == "unknown":
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unknown",
+                                  detail="Local Ollama is configured but no worker has reported, so its state is not known.")
+    else:
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unavailable" if worker.state == "unavailable" else "degraded",
+                                  detail="Local Ollama is configured but the worker is not reporting healthy.")
+    policy = policy_from_settings(settings)
+    if not settings.nhai_external_provider_enabled:
+        gate_state = "closed"
+    elif not policy.allows_anything:
+        gate_state = "open_without_approved_types"
+    else:
+        gate_state = "open"
+    gate = NhaiExternalGate(state=gate_state, provider_implemented=False,
+                            approved_ref_types=sorted(policy.allowed_ref_types - NEVER_EXTERNAL_REF_TYPES),
+                            never_external_ref_types=sorted(NEVER_EXTERNAL_REF_TYPES))
+    last_fail = conn.execute(text("""SELECT finished_at, error_code FROM novrsoc.nhai_jobs
+                                      WHERE status IN ('failed', 'timed_out') ORDER BY finished_at DESC NULLS LAST LIMIT 1""")).first()
+    used = ai_usage.tokens_used_today(conn)
+    daily = int(settings.ai_org_token_budget_daily)
+    if daily <= 0:
+        budget = NhaiBudgetStatus(state="unlimited", daily_budget=0, used_today=used, remaining=None)
+    else:
+        bstate = "exhausted" if used >= daily else ("near" if used >= 0.8 * daily else "within")
+        budget = NhaiBudgetStatus(state=bstate, daily_budget=daily, used_today=used, remaining=max(0, daily - used))
+    days = conn.execute(text("""SELECT (created_at AT TIME ZONE 'UTC')::date AS d, count(*) AS n,
+                                        COALESCE(sum(prompt_tokens), 0)::bigint AS p, COALESCE(sum(completion_tokens), 0)::bigint AS c
+                                   FROM novrsoc.ai_usage_events WHERE created_at > now() - interval '7 days'
+                                  GROUP BY 1 ORDER BY 1""")).all()
+    outcomes = conn.execute(text("""SELECT outcome, count(*) AS n FROM novrsoc.ai_usage_events
+                                     WHERE created_at > now() - interval '24 hours' GROUP BY 1 ORDER BY 2 DESC""")).all()
+    checks = [
+        NhaiStatusCheck(key="backend_selected", label="Backend selected", state="healthy" if name != "unconfigured" else "unconfigured",
+                        detail=f"NOVRSOC_NHAI_BACKEND={name}"),
+        NhaiStatusCheck(key="worker_heartbeat", label="Worker heartbeat", state=worker.state, detail=worker.detail),
+        NhaiStatusCheck(key="external_provider", label="External provider", state="unconfigured",
+                        detail="Not selected (DEC-1). No external provider adapter exists, so no evidence can leave the platform."),
+        NhaiStatusCheck(key="external_evidence_types", label="Approved outbound evidence types",
+                        state="disabled" if not policy.allows_anything else "degraded",
+                        detail="None approved (DEC-2); outbound is default-deny." if not policy.allows_anything
+                        else "Types are listed but no provider exists to receive them."),
+        NhaiStatusCheck(key="token_budget", label="Daily token budget", state="disabled" if daily <= 0 else "healthy",
+                        detail="Unlimited until plan limits are approved (DEC-4)." if daily <= 0 else f"{daily} tokens per organization per UTC day."),
+        NhaiStatusCheck(key="usage_ledger", label="Usage ledger", state="healthy" if days or used else "unknown",
+                        detail="Rows exist for this organization." if days or used else "No usage recorded for this organization in the last 7 days."),
+    ]
+    reasons_bad = [c for c in (worker, backend) if c.state in ("unavailable", "unconfigured")]
+    service = "unconfigured" if backend.state == "unconfigured" else ("unavailable" if reasons_bad else (
+        "healthy" if worker.state == "healthy" and backend.state == "healthy" else ("unknown" if worker.state == "unknown" else "degraded")))
+    return NhaiAdminStatus(
+        generated_at=now, service=service, worker=worker, worker_last_seen_at=seen, backend=backend, backend_name=name,
+        model=model or (settings.nhai_model if name != "unconfigured" else None), external_gate=gate, queued=q.queued, running=q.running,
+        oldest_queued_seconds=q.oldest, succeeded_24h=q.ok24, failed_24h=q.bad24, last_success_at=q.last_ok,
+        last_failure_at=last_fail.finished_at if last_fail else None, last_failure_code=last_fail.error_code if last_fail else None,
+        budget=budget, usage_7d=[NhaiUsageDay(day=r.d.isoformat(), requests=r.n, prompt_tokens=r.p, completion_tokens=r.c) for r in days],
+        outcomes_24h=[NhaiOutcomeCount(outcome=r.outcome, count=r.n) for r in outcomes],
+        usage_retention_days=int(settings.retention_ai_usage_days), checks=checks)
+
+
+@router.get("/admin/status", response_model=NhaiAdminStatus,
+            summary="NHAAI administrator status: worker, backend, queue, usage, budget and the external gate (read-only)")
+def get_admin_status(p: Principal = Depends(require("ai_gateway:manage")), conn: Connection = Depends(request_connection),
+                     settings: Settings = Depends(get_settings)) -> NhaiAdminStatus:
+    return admin_status(conn, settings)
 
 
 @router.get("/overview", response_model=NhaiOverview, summary="NHAAI across the command scope (platform staff), per organization")

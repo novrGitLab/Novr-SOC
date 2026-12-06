@@ -25,6 +25,9 @@ EXPECTED = {
     ("cases", "SELECT"): {"id", "org_id"},                       # migration 0018: does the case still exist
     ("ai_activity", "INSERT"): {"org_id", "kind", "module", "task", "subject_type", "subject_id", "actor_type", "actor_id",
                                 "actor_label", "model", "outcome", "summary", "details", "nhai_job_id"},
+    # migration 0027: one usage row per inference request, and the columns the daily budget check reads
+    ("ai_usage_events", "INSERT"): {"org_id", "job_id", "provider", "model", "prompt_tokens", "completion_tokens", "latency_ms", "outcome"},
+    ("ai_usage_events", "SELECT"): {"org_id", "prompt_tokens", "completion_tokens", "created_at"},
     ("audit_events", "INSERT"): {"org_id", "actor_type", "actor_id", "actor_label", "action", "outcome", "resource_type",
                                  "resource_id", "request_id", "ip", "details"},
 }

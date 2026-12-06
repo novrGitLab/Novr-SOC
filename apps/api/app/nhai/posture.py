@@ -35,12 +35,12 @@ def aggregates(conn: Connection, p, window_days: int) -> dict:
             """SELECT rule_id, rule_description, count(*) AS n FROM novrsoc.alerts WHERE observed_at > now() - make_interval(days => :d)
                GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 5""")]}
     out["vms_findings"] = {
-        "open_by_severity": {r.severity: r.n for r in q(f"SELECT severity, count(*) AS n FROM novrsoc.vms_findings f WHERE {OPEN_FINDING} GROUP BY 1")},
-        "open_p1": q(f"SELECT count(*) FROM novrsoc.vms_findings f WHERE {OPEN_FINDING} AND priority = 'P1'").scalar(),
+        "open_by_severity": {r.severity: r.n for r in q(f"SELECT severity, count(*) AS n FROM novrsoc.vms_findings f WHERE {OPEN_FINDING} GROUP BY 1")},  # nosec B608  # interpolates the module constant(s) OPEN_FINDING only; values bound
+        "open_p1": q(f"SELECT count(*) FROM novrsoc.vms_findings f WHERE {OPEN_FINDING} AND priority = 'P1'").scalar(),  # nosec B608  # interpolates the module constant(s) OPEN_FINDING only; values bound
         "open_kev": q(f"""SELECT count(*) FROM novrsoc.vms_findings f WHERE {OPEN_FINDING}
-                          AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""").scalar(),
+                          AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""").scalar(),  # nosec B608  # interpolates the module constant(s) OPEN_FINDING only; values bound
         "riskiest_open": [f"{r.priority} {r.severity} '{r.title[:80]}' on {r.host} (risk {r.risk_score})" for r in q(
-            f"SELECT priority, severity, title, host, risk_score FROM novrsoc.vms_findings f WHERE {OPEN_FINDING} ORDER BY risk_score DESC LIMIT 5")]}
+            f"SELECT priority, severity, title, host, risk_score FROM novrsoc.vms_findings f WHERE {OPEN_FINDING} ORDER BY risk_score DESC LIMIT 5")]}  # nosec B608  # interpolates the module constant(s) OPEN_FINDING only; values bound
     a = q("""SELECT count(*) AS active,
                     count(*) FILTER (WHERE criticality IN ('critical', 'high')) AS important,
                     count(*) FILTER (WHERE criticality IN ('critical', 'high') AND NOT EXISTS (

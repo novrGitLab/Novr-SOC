@@ -35,8 +35,11 @@ from app.audit import activity
 from app.audit import service as audit
 from app.connectors.base import ConnectorError
 from app.connectors.inference import ChatMessage, OllamaBackend, TestInferenceAdapter, ollama_worker_endpoint
+from app.connectors.inference_errors import ProviderFailure
+from app.connectors.provider_policy import require_usable
 from app.core.config import Settings
 from app.db import session as db_session
+from app.nhai import usage
 from app.nhai.validate import OutputRejected, output_schema, validate
 from novrsoc_contracts.v1.ai_gateway import Lane, LanePolicy
 from novrsoc_contracts.v1.nhai import NHAI_NAME, ContextBundle
@@ -80,6 +83,11 @@ def check_budget(settings: Settings) -> None:
 
 
 def backend_for(settings: Settings):
+    if settings.nhai_backend != "unconfigured":
+        try:
+            require_usable(settings.nhai_backend, settings.env)       # the registry: only backends that exist and are approved
+        except ProviderFailure:
+            raise SystemExit(f"NOVRSOC_NHAI_BACKEND={settings.nhai_backend} is not a usable backend in this environment") from None
     if settings.nhai_backend == "test_adapter":
         return TestInferenceAdapter(), TestInferenceAdapter.MODEL
     if settings.nhai_backend == "ollama":
@@ -124,6 +132,39 @@ def _finish(conn, job_id, worker_id, status, *, error=None, result=None):
                         {"s": status, "e": error, "r": result, "id": job_id, "w": worker_id}).first()
 
 
+def _persist_usage(engine: Engine, settings: Settings, org_id: uuid.UUID, job_id: uuid.UUID, event) -> None:
+    """Record one inference request in the organisation's usage ledger. Accounting failures are logged and never fail
+    the job, but they are visible in the log; a missing row weakens the budget, so the log line matters."""
+    outcome = str(getattr(event.outcome, "value", event.outcome))
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org_id)})
+            usage.record(conn, org_id=org_id, job_id=job_id, provider=settings.nhai_backend, model=str(event.model),
+                         prompt_tokens=event.prompt_tokens or 0, completion_tokens=event.completion_tokens or 0,
+                         latency_ms=event.latency_ms, outcome=outcome)
+    except Exception:
+        log.exception("usage accounting failed for job=%s (the request itself is not affected)", job_id)
+
+
+def _over_budget(engine: Engine, settings: Settings, org_id: uuid.UUID, reserve: int = 0) -> bool:
+    """True when the organisation's daily budget is spent, or `reserve` (the estimate of the request about to be sent)
+    would pass it. Per organisation: the context set here is the only one the sum can see."""
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org_id)})
+            usage.check_budget(conn, settings.ai_org_token_budget_daily, reserve)
+        return False
+    except usage.BudgetExhausted:
+        return True
+
+
+def _request_estimate(settings: Settings, bundle: ContextBundle, repair: str | None = None) -> int:
+    """Upper-bound tokens of one request for this bundle (prompt at 3 characters per token, plus the longest answer)."""
+    if settings.ai_org_token_budget_daily <= 0:
+        return 0
+    return usage.estimate_tokens(sum(len(m.content) for m in messages_for(bundle, repair)), settings.nhai_max_output_tokens)
+
+
 def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, worker_id: str) -> str | None:
     """Process at most one job. Returns its final status, or None when no job was queued."""
     with engine.begin() as conn:
@@ -164,9 +205,14 @@ def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, w
         status, error, result = "failed", "scope_violation", None
     elif not job.present:
         status, error, result = "failed", "subject_missing", None
+    elif _over_budget(engine, settings, org_id, _request_estimate(settings, bundle)):  # refused before any request is sent (DEC-4 budget)
+        status, error, result = "failed", "budget_exhausted", None
     else:
         # A job the SOAR workflow queued has no person (requested_by NULL): the gateway's caller is then the automation.
         caller = Caller(user_id=job.requested_by or uuid.UUID(int=0), org_id=org_id, permissions=frozenset({"nhai:analyze"}))
+        # Usage accounting: every request of this job is written to the organisation's ledger (single worker thread,
+        # so the per-job callback cannot interleave with another job).
+        gateway.record_usage = lambda event, _o=org_id, _j=job_id: _persist_usage(engine, settings, _o, _j, event)
         status, error, result = "failed", None, None
         def attempt(repair: str | None = None):
             gen = gateway.generate(caller, Lane.SECURITY_ANALYSIS, model=model, messages=messages_for(bundle, repair),
@@ -188,10 +234,14 @@ def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, w
                                            {"l": settings.nhai_inference_timeout_seconds + 120, "id": job_id, "w": worker_id}).first()
                 if renewed is None:
                     raise
+                if _over_budget(engine, settings, org_id, _request_estimate(settings, bundle, str(first))):
+                    raise usage.BudgetExhausted("budget_exhausted") from None      # the repair is a second request: same budget rule
                 res = attempt(str(first))
                 res = res.model_copy(update={"validation_notes": [*res.validation_notes,
                     "The first answer failed validation; this draft is from the one repair attempt, validated the same way."][:30]})
             status, result = "succeeded", res.model_dump_json()
+        except usage.BudgetExhausted:
+            error = "budget_exhausted"
         except GatewayRejected as r:
             error = r.reason.value
             if error in RETRYABLE and job.attempts < job.max_attempts:

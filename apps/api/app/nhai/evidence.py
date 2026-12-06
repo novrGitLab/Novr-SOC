@@ -145,7 +145,7 @@ def finding_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, find
                                 "source": f.source, "occurrences": f.occurrences, "first_seen": f.first_seen_at,
                                 "last_seen": f.last_seen_at}, f.last_seen_at)
     from app.insights.cve import merged
-    for c in conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": list(f.cves)}):
+    for c in conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": list(f.cves)}):  # nosec B608  # merged() returns a fixed constant; CVE ids bound
         b.add("cve_intel", c.cve_id, {"cve": c.cve_id, "cvss_v3": float(c.cvss_v3) if c.cvss_v3 is not None else None,
                                       "epss": float(c.epss) if c.epss is not None else None, "kev": c.kev,
                                       "description": c.description[:600], "source": c.source, "captured_at": c.captured_at})

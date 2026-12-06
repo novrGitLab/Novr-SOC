@@ -78,6 +78,7 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         sync_assets_if_due(engine, settings, org, totals)
         orchestrate(engine, settings, org, totals)
         enrich_cves(engine, settings, org, totals)
+        retention_dry_run(engine, settings, org, totals)
     return totals
 
 
@@ -93,6 +94,30 @@ def enrich_cves(engine: Engine, settings: Settings, org, totals: dict) -> None:
     except Exception:
         totals["cve_sync_errors"] = totals.get("cve_sync_errors", 0) + 1
         log.exception("CVE enrichment failed for an organization")
+
+
+def retention_dry_run(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """Scheduled NON-destructive retention dry run for one organization, in its own transaction. Nothing is deleted: it
+    counts what would be eligible and records the result. Disabled (no work, no record) while every period is 0. A failure
+    is recorded with a fixed code in a second transaction and never stops the cycle."""
+    from app.insights import retention
+    if not retention.configured(settings):
+        return
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            if retention.due(conn, settings):
+                retention.run_dry_run(conn, settings, org)
+                totals["retention_dry_runs"] = totals.get("retention_dry_runs", 0) + 1
+    except Exception as exc:
+        totals["retention_errors"] = totals.get("retention_errors", 0) + 1
+        log.exception("retention dry run failed for an organization")
+        try:
+            with engine.begin() as conn:
+                conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+                retention.record_failure(conn, settings, org, retention.error_code(exc))
+        except Exception:
+            log.exception("could not record the retention dry-run failure")
 
 
 def orchestrate(engine: Engine, settings: Settings, org, totals: dict) -> None:
