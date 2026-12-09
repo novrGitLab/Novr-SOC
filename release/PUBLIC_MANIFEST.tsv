@@ -211,7 +211,7 @@ apps/web/scripts/browser/cdp.mjs	a180654a6505d0dcb480c0ac86f492326d96bb5a31986f1
 apps/web/scripts/check-api-types.mjs	a717e3395df86731293d869da57231df6ce0a559e42dfe6c1a39d2ec4216e77b	1744
 apps/web/scripts/check-v2-nav.mjs	0cddb99a7954a6000dad5f1cfced53353943f864168dd8c1b2906759f311bf7e	1825
 apps/web/scripts/contrast-tokens.test.mjs	a8a13ffc96bde9a649e35147740eb3a20cdeb66085ba46c0e02fae004c6aee93	5444
-apps/web/scripts/e2e-foundation.mjs	16d9252a3cd3246aa92381a33eb7763a798ad563a22bb23fea266ef9b55ccbf8	40829
+apps/web/scripts/e2e-foundation.mjs	53b19e8416824bb507bb48ffd26a6e72c4458f05503cdc26438a4bb1dbe56cea	40839
 apps/web/scripts/foundation.test.mjs	138b8cb1ebfa0ab50858d62f771b1f7bd95bf305cb307c6930bccd5408aa6ddf	4937
 apps/web/scripts/lib/ts-graph.mjs	075c32a015f3af69b0ac38fc61c300a634ba519270a03ca8953bba5466b484de	5080
 apps/web/src/app/(app)/app/_overview/ClientPortal.tsx	59bc5918ad4d6c5171c54ac19a2f326d0a16461eed130c04ab1f17cfa421a966	8913
