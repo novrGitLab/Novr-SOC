@@ -81,6 +81,8 @@ def test_key_file_is_read_and_never_echoed(tmp_path):
         f.chmod(0o400)
     assert read_key_file(str(f)) == KEY
     for bad in ("", "REPLACE_WHEN_OBTAINED", "your-key-here", "[placeholder]", "two words"):
+        if os.name == "posix":
+            f.chmod(0o600)                       # a 0400 file cannot be rewritten; the read below is still done at 0400
         f.write_text(bad)
         if os.name == "posix":
             f.chmod(0o400)
