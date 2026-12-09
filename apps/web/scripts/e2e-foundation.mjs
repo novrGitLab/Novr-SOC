@@ -1,4 +1,4 @@
-// End-to-end smoke (Phase 2, extended in Phase 4): Web -> FastAPI -> PostgreSQL -> Web, in a real headless browser.
+﻿// End-to-end smoke (Phase 2, extended in Phase 4): Web -> FastAPI -> PostgreSQL -> Web, in a real headless browser.
 // Phase 4 adds: dashboard from API data, endpoint inventory/detail from the labelled local fixture,
 // alert -> case -> note -> status, report request/detail, cross-organization denial, mobile layouts.
 // Run by scripts/e2e/run_foundation_smoke.py, which provides a disposable database, seeded users, the API
@@ -408,7 +408,7 @@ try {
     await setInput(T.tab, '[data-testid=pw-new]', fresh);
     await setInput(T.tab, '[data-testid=pw-again]', fresh);
     await T.tab.eval(`document.querySelector('[data-testid=pw-submit]').click()`);
-    const opened = await waitFor(T.tab, `!document.querySelector('[data-testid=password-change]') && !!document.querySelector('[data-testid=readiness]')`);
+    const opened = await waitFor(T.tab, `!document.querySelector('[data-testid=password-change]') && !!document.querySelector('[data-testid=client-incidents]')`);
     const sites = await T.tab.eval(`fetch('/api/v1/sites').then((r) => r.status)`);
     step('after changing it in the UI the application opens and the API answers', opened === true && sites === 200, String(sites));
     await T.tab.screenshot(join(OUT, 'password-changed-overview.png'));
