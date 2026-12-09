@@ -41,7 +41,7 @@ def test_another_organizations_or_unmapped_endpoint_is_not_found(world, mapped, 
 
 
 def test_permissions(world, mapped, as_user):
-    assert as_user("portal_a").get("/api/v1/endpoints").status_code == 403          # no endpoints:read
+    assert as_user("portal_a").get("/api/v1/endpoints").status_code == 200          # MSSP portal: endpoint status (read only)
     assert as_user("exec_a").get("/api/v1/endpoints").status_code == 200            # executives may read
     r = as_user("analyst_a").post("/api/v1/endpoints/group-mappings", {"group_name": "x-analyst"})
     assert r.status_code == 403                                                      # mapping needs endpoints:manage

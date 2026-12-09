@@ -42,7 +42,7 @@ def test_only_a_scoped_vms_worker_identity_may_use_the_protocol(app, owner, worl
 
 
 def test_status_needs_vms_read(as_user, app):
-    assert as_user("portal_a", app).get("/api/v1/vms/status").status_code == 403
+    assert as_user("portal_a", app).get("/api/v1/vms/status").status_code == 200   # MSSP portal: vulnerability posture (read only)
 
 
 def test_heartbeats_are_tenant_isolated(owner, app_engine, world):

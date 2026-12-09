@@ -67,7 +67,7 @@ class FakeInferenceBackend:
         return ConnectorHealth("OLLAMA", configured=True, reachable=None, tls_verified=False, detail="fake backend")
 
 
-# ---------------------------------------------------------------- Phase 5: real and test backends (NHAI worker only)
+# ---------------------------------------------------------------- Phase 5: real and test backends (NHAAI worker only)
 import json as _json  # noqa: E402
 import time as _time  # noqa: E402
 from urllib.parse import urlsplit as _urlsplit  # noqa: E402
@@ -78,7 +78,7 @@ from app.connectors.base import LOOPBACK, ConnectorRejected, ConnectorTimeout, C
 
 
 def ollama_worker_endpoint(env: Mapping[str, str], app_env: str) -> tuple[Endpoint, str | None]:
-    """Endpoint for the NHAI worker. Two accepted shapes:
+    """Endpoint for the NHAAI worker. Two accepted shapes:
       * co-located with Ollama (Server 1): OLLAMA_URL=http://127.0.0.1:11434 - plain HTTP is accepted ONLY for a
         loopback address, so prompts never leave the host; no token (Ollama has none);
       * remote: https behind an authenticated reverse proxy, OLLAMA_PROXY_TOKEN required, TLS verified.
@@ -98,16 +98,19 @@ def ollama_worker_endpoint(env: Mapping[str, str], app_env: str) -> tuple[Endpoi
 
 
 class OllamaBackend:
-    """Local Ollama (/api/chat, non-streaming, JSON-schema constrained output). Never exposed publicly; only the NHAI
+    """Local Ollama (/api/chat, non-streaming, JSON-schema constrained output). Never exposed publicly; only the NHAAI
     worker uses it, through the AI Gateway's limits."""
 
     def __init__(self, ep: Endpoint, token: str | None, *, transport: httpx.BaseTransport | None = None,
-                 num_ctx: int = 4096):
+                 num_ctx: int = 4096, num_thread: int | None = None):
         verify = ep.tls.context if ep.tls else True
         headers = {"Accept": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         self.ep, self.num_ctx = ep, num_ctx
+        # CPU threads per request. Ollama defaults to every core; under a systemd CPUQuota lower than the core count the
+        # extra threads only contend for the quota and inference slows down several times. None = Ollama's default.
+        self.num_thread = num_thread
         self.client = httpx.Client(base_url=ep.base_url, verify=verify, timeout=ep.timeout_seconds, transport=transport,
                                    headers=headers, follow_redirects=False)
 
@@ -115,31 +118,53 @@ class OllamaBackend:
         try:
             r = self.client.request(method, path, json=json, timeout=timeout or self.ep.timeout_seconds)
         except httpx.TimeoutException:
-            raise ConnectorTimeout("OLLAMA did not answer in time") from None
+            raise ConnectorTimeout("The NHAAI interface did not answer in time") from None
         except httpx.HTTPError:
-            raise ConnectorUnavailable("OLLAMA could not be reached") from None
+            raise ConnectorUnavailable("The NHAAI interface could not be reached") from None
         if r.status_code in (401, 403):
-            raise ConnectorRejected("OLLAMA (or its proxy) refused the request")
+            raise ConnectorRejected("The NHAAI interface (or its proxy) refused the request")
         if r.status_code != 200:
-            raise ConnectorUnavailable(f"OLLAMA answered {r.status_code}")
+            raise ConnectorUnavailable(f"The NHAAI interface answered {r.status_code}")
         try:
             return r.json()
         except ValueError:
-            raise ConnectorUnavailable("OLLAMA returned a response that is not JSON") from None
+            raise ConnectorUnavailable("The NHAAI interface returned a response that is not JSON") from None
 
     def generate(self, *, model, messages, max_tokens, temperature, timeout_seconds, json_schema=None) -> Generation:
         started = _time.monotonic()
         body = self._call("POST", "/api/chat", timeout=timeout_seconds, json={
             "model": model, "stream": False, "messages": [{"role": m.role, "content": m.content} for m in messages],
             "format": json_schema or "json", "keep_alive": "15m",
-            "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": self.num_ctx}})
+            "options": self._options(temperature=temperature, num_predict=max_tokens)})
         content = ((body.get("message") or {}).get("content")) or ""
         return Generation(model=model, text=content, prompt_tokens=int(body.get("prompt_eval_count") or 0),
                           completion_tokens=int(body.get("eval_count") or 0),
                           latency_ms=int((_time.monotonic() - started) * 1000))
 
+    def _options(self, **kw) -> dict:
+        opts = {**kw, "num_ctx": self.num_ctx}
+        if self.num_thread:
+            opts["num_thread"] = self.num_thread
+        return opts
+
     def available_models(self) -> list[str]:
         return [m.get("name", "") for m in self._call("GET", "/api/tags").get("models", [])]
+
+    # ---- diagnostics (app.nhai.diagnose): Ollama's own measurements, never tenant data
+    def loaded(self) -> list[dict]:
+        """Models resident in memory now (GET /api/ps): name, size, expiry."""
+        return list(self._call("GET", "/api/ps", timeout=10).get("models", []))
+
+    def warm(self, model: str, timeout_seconds: float, keep_alive: str = "15m") -> dict:
+        """Load the model without generating (an empty prompt); the answer carries load_duration in nanoseconds."""
+        return self._call("POST", "/api/generate", timeout=timeout_seconds,
+                          json={"model": model, "prompt": "", "stream": False, "keep_alive": keep_alive})
+
+    def bench(self, model: str, messages: list[ChatMessage], num_predict: int, timeout_seconds: float) -> dict:
+        """One fixed, non-streaming chat; the raw answer carries Ollama's durations (ns) and token counts."""
+        return self._call("POST", "/api/chat", timeout=timeout_seconds, json={
+            "model": model, "stream": False, "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "keep_alive": "15m", "options": self._options(temperature=0, num_predict=num_predict)})
 
     def health(self) -> ConnectorHealth:
         self._call("GET", "/api/version", timeout=10)
@@ -175,15 +200,15 @@ class TestInferenceAdapter:
             if not isinstance(first, dict) or "rule_id" not in first:
                 return self._generic(model, messages, payload)
             text_ = _json.dumps({
-                "summary": f"Test adapter (not a language model): Wazuh rule {first['rule_id']} "
+                "summary": f"Test adapter (not a language model): NovrSIEM rule {first['rule_id']} "
                            f"'{first['rule_description']}' on agent {first['agent_name']}.",
-                "statements": [{"text": f"Wazuh rated this alert {first['wazuh_severity_authoritative']} "
+                "statements": [{"text": f"NovrSIEM rated this alert {first['siem_severity_authoritative']} "
                                         f"(rule level {first['rule_level']}).", "citation_ids": ["E1"]}],
                 "recommendations": [{"text": "Review the original log line and the agent before deciding.",
                                      "citation_ids": ["E1"], "requires_human_approval": True}],
                 "confidence": "low",
                 "limitations": ["Generated by the deterministic test adapter; this is not a model analysis."],
-                "severity_assessment": {"proposed": first["wazuh_severity_authoritative"], "rationale": "Restates the Wazuh severity.",
+                "severity_assessment": {"proposed": first["siem_severity_authoritative"], "rationale": "Restates the NovrSIEM severity.",
                                         "citation_ids": ["E1"], "uncertainty": "high"},
                 "missing_evidence": []})
         return Generation(model=model, text=text_, prompt_tokens=sum(len(m.content) // 4 for m in messages),

@@ -24,7 +24,7 @@ def test_modules_reflect_role_and_reality(app, world):
     assert analyst["email_security"] == "live" and analyst["brand_protection"] == "live" and analyst["collectors"] == "live"
     assert analyst["cnii"] == "restricted"
     portal = {m["key"] for m in _login(app, "portal_a").get("/api/v1/platform/status").json()["modules"]}
-    assert "alerts" not in portal and "cnii" not in portal and "sites" not in portal and "email_security" not in portal
+    assert "alerts" not in portal and "cnii" not in portal and "sites" not in portal   # MSSP portal: reporting modules only
 
 
 def test_fixture_mode_is_reported_as_fixture_not_online(fixture_app, world):

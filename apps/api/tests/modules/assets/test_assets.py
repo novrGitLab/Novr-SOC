@@ -92,7 +92,7 @@ def test_permissions_isolation_and_collectors(as_user, world, owner, app_engine)
     b = as_user("manager_b")
     assert b.get(f"/api/v1/assets/{created['id']}").status_code == 404
     assert all(x["id"] != created["id"] for x in b.get("/api/v1/assets?status=all&limit=500").json()["items"])
-    assert as_user("portal_a").get("/api/v1/assets").status_code == 403
+    assert as_user("portal_a").get("/api/v1/assets").status_code == 200        # MSSP portal: read-only asset reporting
     e = as_user("exec_a")
     assert e.get("/api/v1/assets").status_code == 200 and e.post("/api/v1/assets", {"kind": "host", "display_name": "x", "ip": "192.0.2.9"}).status_code == 403
     assert_tenant_isolation(owner, app_engine, table="novrsoc.assets", org_a=world.alpha, org_b=world.beta,

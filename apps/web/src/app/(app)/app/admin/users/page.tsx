@@ -15,7 +15,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { adminApi } from '../api';
 
 type User = Schemas['AdminUser'];
-const ROLES = ['analyst', 'soc_manager', 'executive', 'portal_user', 'super_admin'] as const;
+const ROLES = ['analyst', 'soc_manager', 'client_admin', 'executive', 'portal_user', 'super_admin'] as const;
 
 function Assignments({ user, onClose }: { user: User; onClose: () => void }) {
     const { orgId } = useSession();

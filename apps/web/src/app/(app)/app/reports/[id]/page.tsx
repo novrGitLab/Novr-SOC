@@ -1,5 +1,6 @@
 'use client';
 
+import { Value, humanize } from '@/components/features/vms/RecordOverlay';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -21,22 +22,18 @@ function saveExact(filename: string, text: string, type: string) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Renders one section's figures: scalars as rows, objects as nested rows, lists inline. */
+const label = humanize;
+
+/** Renders one section's figures: scalars as rows, objects as nested rows, lists of records as small lists. */
 function Figures({ data }: { data: Record<string, unknown> }) {
     const entries = Object.entries(data);
     if (!entries.length) return null;
     return (
-        <dl className="mt-2 grid grid-cols-[minmax(8rem,12rem)_1fr] gap-y-1.5 text-sm">
+        <dl className="mt-2 grid grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)] gap-y-1.5 text-sm">
             {entries.map(([k, v]) => (
                 <div key={k} className="contents">
-                    <dt className="text-foreground-muted">{k.replace(/_/g, ' ')}</dt>
-                    <dd className="min-w-0 break-words">
-                        {v !== null && typeof v === 'object' && !Array.isArray(v)
-                            ? Object.keys(v as object).length === 0 ? '—'
-                                : <span className="flex flex-wrap gap-x-3 gap-y-0.5">{Object.entries(v as Record<string, unknown>).map(([kk, vv]) => <span key={kk}><span className="text-foreground-muted">{kk.replace(/_/g, ' ')}:</span> <strong className="tabular-nums">{String(vv)}</strong></span>)}</span>
-                            : Array.isArray(v) ? (v.length ? v.join(', ') : '—')
-                            : <strong className="tabular-nums">{String(v)}</strong>}
-                    </dd>
+                    <dt className="text-foreground-muted">{label(k)}</dt>
+                    <dd className="min-w-0 wrap-any"><Value v={v} /></dd>
                 </div>
             ))}
         </dl>
@@ -61,7 +58,7 @@ export default function ReportDetailPage() {
                 meta={r && <><span>{new Date(r.period_start).toLocaleDateString('en-GB')} – {new Date(r.period_end).toLocaleDateString('en-GB')}</span><span>Requested {fmtDateTime(r.created_at)}</span></>}
                 actions={<>
                     {r?.status === 'ready' && <button className={btn('primary')} onClick={() => void download()} data-testid="report-download"><Download className="w-3.5 h-3.5" aria-hidden /> Download {r.format.toUpperCase()}</button>}
-                    {r?.status === 'ready' && <button className={btn('secondary')} onClick={() => window.print()} data-testid="report-print">Print / save as PDF</button>}
+                    {r?.status === 'ready' && <button className={btn('secondary')} onClick={() => window.print()} data-testid="report-print">Print</button>}
                     <Link href="/app/reports" className={btn('secondary')}><ArrowLeft className="w-3.5 h-3.5" aria-hidden /> All reports</Link>
                 </>} />
             <Notice msg={msg} />

@@ -56,3 +56,19 @@ def test_the_api_process_never_calls_ollama():
     offenders = [p for p in list((app_dir / "modules").rglob("*.py")) + list((app_dir / "routers").rglob("*.py"))
                  if "OllamaBackend" in p.read_text(encoding="utf-8") or "nhai.worker" in p.read_text(encoding="utf-8")]
     assert offenders == []
+
+
+def test_num_thread_reaches_ollama_only_when_configured():
+    """Ollama defaults to every core; under a CPUQuota below the core count that thrashes. The worker can pin the
+    thread count per request (NOVRSOC_NHAI_NUM_THREAD); unset, nothing is sent and Ollama keeps its default."""
+    seen = []
+
+    def handler(req):
+        seen.append(json.loads(req.content)["options"])
+        return httpx.Response(200, json={"message": {"content": "{}"}, "prompt_eval_count": 1, "eval_count": 1})
+    ep, token = ollama_worker_endpoint({"OLLAMA_URL": "http://127.0.0.1:11434"}, "production")
+    for n in (4, None):
+        OllamaBackend(ep, token, transport=httpx.MockTransport(handler), num_ctx=4096, num_thread=n).generate(
+            model="qwen2.5:1.5b", messages=[ChatMessage("user", "x")], max_tokens=8, temperature=0, timeout_seconds=5)
+    assert seen[0]["num_thread"] == 4 and seen[0]["num_ctx"] == 4096
+    assert "num_thread" not in seen[1]

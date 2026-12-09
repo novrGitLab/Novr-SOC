@@ -57,14 +57,14 @@ def build_organization_summary(conn: Connection, p: Principal, settings: Setting
         out.append(_section("sites", "Sites", "not_permitted"))
 
     if not p.has("endpoints:read"):
-        out.append(_section("endpoints", "Endpoints (Wazuh)", "not_permitted"))
+        out.append(_section("endpoints", "Endpoints (NovrSIEM)", "not_permitted"))
     else:
         source = registry.wazuh(settings)
         if source is None:
-            out.append(_section("endpoints", "Endpoints (Wazuh)", "integration_unconfigured",
-                                note="No Wazuh connection is configured; endpoint figures are unavailable, not zero."))
+            out.append(_section("endpoints", "Endpoints (NovrSIEM)", "integration_unconfigured",
+                                note="No NovrSIEM connection is configured; endpoint figures are unavailable, not zero."))
         else:
-            scope = org_scope(conn, p.org_id)
+            scope = org_scope(conn, p.org_id, settings.collection_groups)
             agents = source.list_agents(scope)
             by_status: dict[str, int] = {}
             vulns = {"critical": 0, "high": 0, "medium": 0, "low": 0}
@@ -77,7 +77,7 @@ def build_organization_summary(conn: Connection, p: Principal, settings: Setting
                     for k in vulns:
                         vulns[k] += v.get(k, 0)
             fixture = registry.wazuh_states(settings)[0].state == "local_fixture"
-            out.append(_section("endpoints", "Endpoints (Wazuh)", "local_fixture" if fixture else "ok",
+            out.append(_section("endpoints", "Endpoints (NovrSIEM)", "local_fixture" if fixture else "ok",
                                 {"count": len(agents), "by_status": by_status, "vulnerabilities": vulns,
                                  "endpoints_with_vulnerability_data": with_vuln_data},
                                 note="Local fixture data for development; not live telemetry." if fixture else ""))
@@ -165,13 +165,13 @@ def build_vms(conn, p, settings, start, end, technical: bool) -> list[ReportSect
     if (x := _need(p, "vms:read", "vulnerabilities", "Vulnerabilities")) is not None:
         return [x]
     w = {"s": start, "e": end}
-    sev = _group(conn, f"SELECT severity, count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} GROUP BY 1", w)
-    pri = _group(conn, f"SELECT priority, count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} GROUP BY 1", w)
+    sev = _group(conn, f"SELECT severity, count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} GROUP BY 1", w)  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
+    pri = _group(conn, f"SELECT priority, count(*) FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} GROUP BY 1", w)  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     new = conn.execute(text("SELECT count(*) FROM novrsoc.vms_findings WHERE first_seen_at >= :s AND first_seen_at < :e"), w).scalar()
     fixed = conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status = 'done' AND updated_at >= :s AND updated_at < :e"), w).scalar()
     overdue = conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()")).scalar()
     kev = conn.execute(text(f"""SELECT count(*) FROM novrsoc.vms_findings f WHERE f.status NOT IN {OPEN}
-                                AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""")).scalar()
+                                AND EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev)""")).scalar()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     scans = _group(conn, "SELECT state, count(*) FROM novrsoc.vms_scan_jobs WHERE created_at >= :s AND created_at < :e GROUP BY 1", w)
     out = [_section("exposure", "Open findings", "ok" if sev else "empty", {"by_severity": sev, "by_priority": pri, "known_exploited": kev}),
            _section("activity", "Findings and remediation in period", "ok" if new or fixed else "empty",
@@ -181,7 +181,7 @@ def build_vms(conn, p, settings, start, end, technical: bool) -> list[ReportSect
     if technical:
         top = [{"title": r.title, "host": r.host, "port": r.port, "severity": r.severity, "priority": r.priority, "risk": r.risk_score,
                 "cves": list(r.cves), "status": r.status} for r in conn.execute(text(
-                    f"SELECT * FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} ORDER BY risk_score DESC LIMIT 50"))]
+                    f"SELECT * FROM novrsoc.vms_findings WHERE status NOT IN {OPEN} ORDER BY risk_score DESC LIMIT 50"))]  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         out.append(_section("top_findings", "Highest-risk open findings", "ok" if top else "empty", {"findings": top}))
     return out
 
@@ -242,7 +242,7 @@ def build_cnii(conn, p, settings, start, end) -> list[ReportSection]:
                              WHERE m.sector = ANY(:sec) AND c.observed_at >= :s AND c.observed_at < :e GROUP BY 1""",
                     {"sec": sectors, "s": start, "e": end})
     f = conn.execute(text(f"""SELECT count(*) FROM novrsoc.vms_findings f JOIN novrsoc.cnii_monitored_assets m ON m.asset_id = f.asset_id
-                              WHERE m.sector = ANY(:sec) AND f.status NOT IN {OPEN}"""), {"sec": sectors}).scalar()
+                              WHERE m.sector = ANY(:sec) AND f.status NOT IN {OPEN}"""), {"sec": sectors}).scalar()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     return [_section("designated_assets", "Designated assets by sector", "ok" if by else "empty", {"by_sector": by, "sectors_in_scope": sectors}),
             _section("checks", "Monitoring checks in period", "ok" if checks else "empty", {"by_outcome": checks},
                      note="not_run checks: no availability probe is configured." if checks.get("not_run") else ""),
@@ -253,9 +253,9 @@ def build_compliance(conn, p, settings, start, end) -> list[ReportSection]:
     from app.modules.posture import compliance
     cv = compliance(conn, p, settings)
     if cv.source.state not in ("connected", "local_fixture"):
-        return [_section("sca", "Configuration assessment (Wazuh SCA)", "integration_unconfigured" if cv.source.state == "unconfigured" else "error",
+        return [_section("sca", "Configuration assessment (NovrAgent SCA)", "integration_unconfigured" if cv.source.state == "unconfigured" else "error",
                          note=(cv.note or cv.source.detail or "")[:200])]
-    return [_section("sca", "Configuration assessment (Wazuh SCA)", "local_fixture" if cv.source.state == "local_fixture" else "ok",
+    return [_section("sca", "Configuration assessment (NovrAgent SCA)", "local_fixture" if cv.source.state == "local_fixture" else "ok",
                      {"endpoints_assessed": cv.endpoints_assessed, "policies": [x.model_dump() for x in cv.policies]}, note=cv.note[:200])]
 
 
@@ -322,7 +322,7 @@ def request_report(body: ReportRequest, request: Request, p: Principal = Depends
         raise ApiError(422, "report_type_unavailable", f"Report type {body.type.value} is not available yet")
     if body.format not in SUPPORTED_FORMATS:
         raise ApiError(422, "format_unavailable", "Only JSON and CSV reports are available in this release")
-    existing = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE idempotency_key = :k"),
+    existing = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE idempotency_key = :k"),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                             {"k": body.idempotency_key}).first()
     if existing:
         return _detail(existing)
@@ -333,7 +333,7 @@ def request_report(body: ReportRequest, request: Request, p: Principal = Depends
     r = conn.execute(text(f"""
         INSERT INTO novrsoc.report_requests (org_id, report_type, idempotency_key, period_start, period_end, format, status,
                                              requested_by, completed_at, data_states, content, sha256)
-        VALUES (:o, :t, :k, :s, :e, :f, 'ready', :u, now(), CAST(:ds AS jsonb), CAST(:c AS jsonb), :h) RETURNING {_COLS}"""),
+        VALUES (:o, :t, :k, :s, :e, :f, 'ready', :u, now(), CAST(:ds AS jsonb), CAST(:c AS jsonb), :h) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
         {"o": p.org_id, "t": body.type.value, "k": body.idempotency_key, "s": body.period_start, "e": body.period_end,
          "f": body.format, "u": p.user_id, "ds": json.dumps({s.key: s.state for s in sections}), "c": canonical,
          "h": hashlib.sha256(canonical.encode()).hexdigest()}).one()
@@ -352,14 +352,14 @@ def _detail(r) -> ReportDetail:
 @router.get("", response_model=ReportList, summary="Report history of the active organization")
 def list_reports(limit: int = Query(50, ge=1, le=200), p: Principal = Depends(require("reports:read")),
                  conn: Connection = Depends(request_connection)) -> ReportList:
-    rows = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests ORDER BY requested_at DESC LIMIT :n"), {"n": limit}).all()
+    rows = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests ORDER BY requested_at DESC LIMIT :n"), {"n": limit}).all()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     return ReportList(items=[_artifact(r) for r in rows])
 
 
 @router.get("/{report_id}", response_model=ReportDetail, summary="One report with its sections and source states")
 def get_report(report_id: uuid.UUID, p: Principal = Depends(require("reports:read")),
                conn: Connection = Depends(request_connection)) -> ReportDetail:
-    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE id = :id"), {"id": report_id}).first()
+    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE id = :id"), {"id": report_id}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     if not r:
         raise not_found("Report not found")
     return _detail(r)
@@ -369,7 +369,7 @@ def get_report(report_id: uuid.UUID, p: Principal = Depends(require("reports:rea
             responses={200: {"content": {"application/json": {}, "text/csv": {}}}})
 def download(report_id: uuid.UUID, p: Principal = Depends(require("reports:read")),
              conn: Connection = Depends(request_connection)) -> Response:
-    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE id = :id"), {"id": report_id}).first()
+    r = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE id = :id"), {"id": report_id}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
     if not r:
         raise not_found("Report not found")
     canonical = json.dumps(r.content, sort_keys=True, default=str)

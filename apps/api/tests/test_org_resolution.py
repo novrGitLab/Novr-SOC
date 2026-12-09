@@ -51,7 +51,7 @@ def test_executive_reporting_assignment_is_read_only(login, owner, world):
     assert s.get("/api/v1/sites", org=world.gamma).status_code == 200
     r = s.post("/api/v1/sites", json={"name": "exec-write"}, org=world.gamma)
     assert r.status_code == 403
-    assert any(e["resource_id"] == str(world.gamma) for e in audit_actions(owner, org=world.alpha, action="CROSS_ORG_DENIED"))
+    assert any(e["resource_id"] == str(world.gamma) for e in audit_actions(owner, org=world.platform, action="CROSS_ORG_DENIED"))
 
 
 def test_org_list_shows_only_what_the_caller_may_act_on(login, world):

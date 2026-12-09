@@ -1214,6 +1214,22 @@ TASK_IN_PROGRESS_HINT = 'New, Requested, Queued, Running, Stop Requested'
 TASK_FAILED = ('Stopped', 'Interrupted', 'Delete Requested', 'Ultimate Delete Requested')
 
 
+# Vault credential kind -> GMP credential type and the target slot it is attached to.
+CREDENTIAL_SLOT = {'ssh_password': 'ssh_credential_id', 'ssh_key': 'ssh_credential_id', 'smb': 'smb_credential_id',
+                   'esxi': 'esxi_credential_id', 'snmp': 'snmp_credential_id'}
+
+
+def credential_args(name: str, cred: dict) -> dict:
+    kind = cred['kind']
+    if kind == 'ssh_key':
+        return {'name': name, 'kind': 'usk', 'login': cred['username'], 'private_key': cred['secret']}
+    if kind == 'snmp':
+        return {'name': name, 'kind': 'snmp', 'community': cred['secret']}
+    if kind in ('ssh_password', 'smb', 'esxi'):
+        return {'name': name, 'kind': 'up', 'login': cred['username'], 'password': cred['secret']}
+    raise GreenboneError(f'unsupported credential kind {kind}')
+
+
 class GreenboneScan:
     """One vuln_openvas job's task in Greenbone, named novrsoc-<job id>.
 
@@ -1222,9 +1238,12 @@ class GreenboneScan:
     scan, and a retried step never duplicates one. Only objects with this exact name are touched."""
 
     def __init__(self, job_id: str, submission: OpenvasSubmission, cancel: threading.Event, on_progress=None,
-                 factory=None, clock=time.monotonic, sleep=None, conf_reader=read_openvas_conf):
+                 factory=None, clock=time.monotonic, sleep=None, conf_reader=read_openvas_conf, credential: Optional[dict] = None):
         self.name = f'{GVM_TASK_PREFIX}{job_id}'
         self.sub, self.cancel = submission, cancel
+        # Authenticated scan: {kind, username, secret} from the NovrSOC vault, for THIS job only. Never logged.
+        self.credential = credential
+        self.credential_id: Optional[str] = None
         self.on_progress = on_progress or (lambda status, pct: None)
         self.factory = factory or GMP_FACTORY
         self.clock = clock
@@ -1261,7 +1280,7 @@ class GreenboneScan:
 
     # Lookups (GMP XML)
     def _own(self, gmp, kind: str) -> list:
-        get = gmp.get_tasks if kind == 'task' else gmp.get_targets
+        get = {'task': gmp.get_tasks, 'target': gmp.get_targets, 'credential': getattr(gmp, 'get_credentials', None)}[kind]
         resp = get(filter_string=f'name="{self.name}" rows=-1')
         return [el for el in resp.findall(kind) if (el.findtext('name') or '').strip() == self.name and el.get('id')]
 
@@ -1322,6 +1341,13 @@ class GreenboneScan:
             kw = {'name': self.name, 'hosts': self.sub.hosts, 'port_list_id': GVM_PORT_LIST_ID}
             if GVM_ALIVE_TEST:
                 kw['alive_test'] = GVM_ALIVE_TEST
+            if self.credential:
+                for old_cred in self._own(gmp, 'credential'):   # left by an interrupted submission of this job
+                    self._delete_credential(gmp, old_cred.get('id'))
+                self.credential_id = gmp.create_credential(**credential_args(self.name, self.credential)).get('id')
+                if not self.credential_id:
+                    raise GreenboneError('Greenbone did not return the new credential id')
+                kw[CREDENTIAL_SLOT[self.credential['kind']]] = self.credential_id
             self.target_id = gmp.create_target(**kw).get('id')
             self.task_id = gmp.create_task(name=self.name, config_id=GVM_CONFIG_ID, target_id=self.target_id, scanner_id=GVM_SCANNER_ID).get('id')
             self.report_id = gmp.start_task(self.task_id).findtext('report_id')
@@ -1379,12 +1405,22 @@ class GreenboneScan:
         except GreenboneError as e:
             log.warning('could not stop greenbone task %s: %s', self.name, e)
 
+    def _delete_credential(self, gmp, credential_id: Optional[str]) -> None:
+        if credential_id:
+            try:
+                gmp.delete_credential(credential_id, ultimate=True)
+            except Exception as e:  # noqa: BLE001
+                log.warning('could not delete Greenbone credential of %s: %s', self.name, gvm_problem(e))
+
     def cleanup(self) -> None:
-        """Deletes this job's task (with its report) and target. Best effort; leftovers are logged."""
-        if not (self.task_id or self.target_id):
+        """Deletes this job's task (with its report), target and credential. Best effort; leftovers are logged."""
+        if not (self.task_id or self.target_id or self.credential_id):
             return
         try:
-            self._session(lambda g: self._delete(g, self.task_id, self.target_id))
+            def go(g):
+                self._delete(g, self.task_id, self.target_id)
+                self._delete_credential(g, self.credential_id)   # after the target that references it
+            self._session(go)
         except GreenboneError as e:
             log.warning('could not clean up greenbone objects %s: %s', self.name, e)
 

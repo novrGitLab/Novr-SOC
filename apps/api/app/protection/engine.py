@@ -35,7 +35,7 @@ def parse_dmarc(xml_text: str) -> dict:
     if FORBIDDEN_XML.search(xml_text[:4096]) or "<!ENTITY" in xml_text.upper():
         raise DmarcError("DTDs and entity declarations are not accepted")
     try:
-        root = ET.fromstring(xml_text)
+        root = ET.fromstring(xml_text)  # nosec B314  # DOCTYPE and ENTITY declarations are refused above, so no entity expansion
     except ET.ParseError:
         raise DmarcError("The report is not well-formed XML") from None
     if root.tag != "feedback":

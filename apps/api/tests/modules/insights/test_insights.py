@@ -122,3 +122,29 @@ def test_tables_are_tenant_isolated(owner, app_engine, world):
                                                   "tlp": "amber", "confidence": 50, "valid_from": NOW,
                                                   "stix_id": f"indicator--{uuid.uuid4()}", "source": f"iso-{uuid.uuid4().hex[:6]}"},
                             update_set="confidence = 1")
+
+
+def test_redelivered_indicator_extends_validity_and_is_never_duplicated(app_engine, owner):
+    """A feed that keeps listing an IOC extends its valid_until; an earlier or missing expiry never shortens it; one row."""
+    from app import devseed
+    from novrsoc_contracts.v1.insights import Indicator
+    with owner.begin() as c:
+        org = devseed.create_org(c, f"ti-ttl-{uuid.uuid4().hex[:8]}", "TI TTL test")
+    now = datetime.now(timezone.utc)
+    ind = Indicator(type="ipv4", value="198.51.100.77", tlp="amber", source="abusech-threatfox", first_seen_at=now, confidence=60)
+
+    def deliver(until):
+        with app_engine.begin() as c:
+            c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org)})
+            return engine.upsert_indicators(c, org, [(ind, "https://threatfox.abuse.ch/ioc/1/", until)], source="abusech-threatfox",
+                                            tlp="amber", user_id=None, label="test")
+
+    def stored():
+        with owner.begin() as c:
+            return c.execute(text("SELECT count(*), max(valid_until) FROM novrsoc.ti_indicators WHERE org_id = :o"), {"o": org}).one()
+
+    assert deliver(now + timedelta(days=30)).imported == 1
+    assert deliver(now + timedelta(days=45)).unchanged == 1
+    assert stored() == (1, now + timedelta(days=45))
+    deliver(now + timedelta(days=10)); deliver(None)                    # never shortened, never cleared
+    assert stored() == (1, now + timedelta(days=45))

@@ -1,6 +1,8 @@
 'use client';
 
 // Stored alerts of the active organization (ingested by the Wazuh forwarder, or the labelled local fixture).
+import { useOpenParam } from '@/components/features/vms/kit';
+import { AlertPreview } from './AlertPreview';
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { Bell, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -22,6 +24,7 @@ const ASSIGN_OPTS = [['', 'Anyone'], ['me', 'Assigned to me'], ['unassigned', 'U
 type AssignF = (typeof ASSIGN_OPTS)[number][0];
 
 export default function AlertsPage() {
+    const [open, setOpen] = useOpenParam('alert');
     const { orgId, session } = useSession();
     const [status, setStatus] = useState<StatusF>('');
     const [severity, setSeverity] = useState<SevF>(() => (SEV_OPTS.find(([k]) => k === initialParam('severity'))?.[0] ?? ''));
@@ -34,7 +37,7 @@ export default function AlertsPage() {
     return (
         <>
             <PageHeader title="Alerts" icon={Bell}
-                description="Alerts stored for this organization. The organization of each alert is decided from its Wazuh agent group; alerts whose group is unmapped are quarantined, never shown to a client." />
+                description="Alerts stored for this organization. The organization of each alert is decided from its NovrAgent group; alerts whose group is unmapped are quarantined, never shown to a client." />
             <div className="flex flex-wrap items-center gap-2">
                 <Segmented label="Status" options={STATUS_OPTS} value={status} onChange={(v) => { setStatus(v); setOffset(0); }} />
                 <Select label="Severity" options={SEV_OPTS} value={severity} onChange={(v) => { setSeverity(v); setOffset(0); }} />
@@ -63,11 +66,12 @@ export default function AlertsPage() {
                                     {data.items.map((a) => (
                                         <tr key={a.id} data-alert-id={a.id} className="hover:bg-card-muted/60 transition-colors">
                                             <td className="px-4 py-3"><SeverityBadge severity={a.severity} /><span className="block text-[11px] text-foreground-muted">Level {a.rule_level}</span></td>
-                                            <td className="px-4 py-3 min-w-[14rem]">
-                                                <Link href={`/app/alerts/${a.id}`} className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline">{a.rule_description || `Rule ${a.rule_id}`}</Link>
+                                            <td className="px-4 py-3 min-w-[14rem] max-w-[36rem] wrap-any">
+                                                <Link href={`/app/alerts/${a.id}`} data-testid="alert-open" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); setOpen(a.id); } }}
+                                                    className="font-semibold text-purple dark:text-[var(--vz-prog-4)] hover:underline wrap-any">{a.rule_description || `Rule ${a.rule_id}`}</Link>
                                                 <span className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-foreground-muted">Rule {a.rule_id}{a.source === 'local_fixture' && <FixtureTag />}</span>
                                             </td>
-                                            <td className="px-4 py-3 text-xs hidden md:table-cell">{a.agent_name || '—'}<span className="block text-[11px] text-foreground-muted font-mono">#{a.agent_id}</span>
+                                            <td className="px-4 py-3 text-xs hidden md:table-cell max-w-[14rem] wrap-any">{a.agent_name || '—'}<span className="block text-[11px] text-foreground-muted font-mono">#{a.agent_id}</span>
                                                 {a.asset_id && <Link href={`/app/assets/${a.asset_id}`} className="block text-[11px] underline text-foreground-muted">Asset</Link>}</td>
                                             <td className="px-4 py-3"><StatusPill tone={STATUS_TONE[a.status] ?? 'neutral'} label={ALERT_STATUS_LABEL[a.status] ?? a.status} />
                                                 {a.case_id && <Link href={`/app/cases/${a.case_id}`} className="block text-[11px] underline text-foreground-muted">In a case</Link>}</td>
@@ -87,6 +91,7 @@ export default function AlertsPage() {
                         </div>
                     </Card>
                 )}
+            {open && <AlertPreview alertId={open} onClose={() => setOpen(null)} />}
         </>
     );
 }

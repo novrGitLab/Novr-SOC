@@ -1,6 +1,6 @@
 'use client';
 
-// NHAI inside a workflow (VMS finding, asset): request an evidence-grounded draft, poll while the worker runs it, and
+// NHAAI inside a workflow (VMS finding, asset): request an evidence-grounded draft, poll while the worker runs it, and
 // show the validated result for human review. A draft never changes a record and never triggers an action.
 import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
@@ -33,7 +33,7 @@ export function NhaiSubjectPanel({ title, initial, request, testid }: {
                 {job ? <NhaiResult job={job} onChange={setJob} /> : <p className="text-xs text-foreground-muted">No analysis has been requested yet.</p>}
                 {can('nhai:analyze') && !running && (
                     <button className={btn('secondary')} disabled={act.busy} onClick={() => void act.run(request).then((j) => j && setJob(j))}>
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden /> {job ? 'Request a new analysis' : 'Request an NHAI analysis'}</button>
+                        <Sparkles className="w-3.5 h-3.5" aria-hidden /> {job ? 'Request a new analysis' : 'Request an NHAAI analysis'}</button>
                 )}
                 {act.notice}
             </div>

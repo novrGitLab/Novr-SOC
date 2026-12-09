@@ -9,7 +9,26 @@ export interface components {
          * ActionType
          * @enum {string}
          */
-        ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account";
+        ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account" | "gather_evidence" | "request_analysis" | "verify";
+        /** ActorDetail */
+        ActorDetail: {
+            actor: components["schemas"]["ThreatActorView"];
+            /**
+             * Advisories
+             * @default []
+             */
+            advisories: components["schemas"]["AdvisoryView"][];
+            /**
+             * Indicators
+             * @default []
+             */
+            indicators: components["schemas"]["IndicatorRecord"][];
+            /**
+             * Revisions
+             * @default []
+             */
+            revisions: components["schemas"]["RevisionView"][];
+        };
         /** ActorLinkCreate */
         ActorLinkCreate: {
             /**
@@ -210,7 +229,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             /**
              * Status
              * @enum {string}
@@ -236,7 +255,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
         };
         /**
          * AdminUserCreated
@@ -251,6 +270,401 @@ export interface components {
         AdminUserList: {
             /** Items */
             items: components["schemas"]["AdminUser"][];
+        };
+        /** AdvisoryCveContext */
+        AdvisoryCveContext: {
+            /** Cve Id */
+            cve_id: string;
+            /**
+             * Cvss V3
+             * @default null
+             */
+            cvss_v3: number | null;
+            /**
+             * Epss
+             * @default null
+             */
+            epss: number | null;
+            /**
+             * Kev
+             * @default false
+             */
+            kev: boolean;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+        };
+        /** AdvisoryLinkCreate */
+        AdvisoryLinkCreate: {
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryLinkView */
+        AdvisoryLinkView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Label
+             * @description The indicator value or the actor name, when visible here
+             */
+            label: string;
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryList */
+        AdvisoryList: {
+            /** Items */
+            items: components["schemas"]["AdvisoryView"][];
+        };
+        /**
+         * AdvisoryUpsert
+         * @description A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own.
+         */
+        AdvisoryUpsert: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /**
+             * Confidence
+             * @default null
+             */
+            confidence: number | null;
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Severity
+             * @default null
+             */
+            severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+        };
+        /** AdvisoryView */
+        AdvisoryView: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /**
+             * Central
+             * @default false
+             */
+            central: boolean;
+            /**
+             * Confidence
+             * @default null
+             */
+            confidence: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Cve Context
+             * @default []
+             */
+            cve_context: components["schemas"]["AdvisoryCveContext"][];
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["AdvisoryLinkView"][];
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Severity
+             * @default null
+             */
+            severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Source Ref
+             * @default
+             */
+            source_ref: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /**
+             * Stix Id
+             * @default null
+             */
+            stix_id: string | null;
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AgentEnrollmentRequest
+         * @description Sent by the installer running on the endpoint (public; the ticket is the only key).
+         */
+        AgentEnrollmentRequest: {
+            /** Hostname */
+            hostname: string;
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /** Ticket */
+            ticket: string;
+        };
+        /** AgentEnrollmentResult */
+        AgentEnrollmentResult: {
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Key
+             * @description The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC
+             */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** AgentEnrollmentStatus */
+        AgentEnrollmentStatus: {
+            /**
+             * Agent Version
+             * @default null
+             */
+            agent_version: string | null;
+            /** Available */
+            available: boolean;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Enrolled Agents
+             * @default 0
+             */
+            enrolled_agents: number;
+            /**
+             * Manager Version
+             * @default null
+             */
+            manager_version: string | null;
+            /**
+             * Open Tickets
+             * @default 0
+             */
+            open_tickets: number;
+        };
+        /** AgentEnrollmentTicket */
+        AgentEnrollmentTicket: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Uses */
+            max_uses: number;
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "used_up" | "expired" | "revoked";
+            /** Uses */
+            uses: number;
+        };
+        /** AgentEnrollmentTicketList */
+        AgentEnrollmentTicketList: {
+            /** Items */
+            items: components["schemas"]["AgentEnrollmentTicket"][];
+        };
+        /** AgentGroupView */
+        AgentGroupView: {
+            /**
+             * Created At
+             * @default null
+             */
+            created_at: string | null;
+            /**
+             * Group Name
+             * @description Shown only to the organization and NovrSOC administrators
+             * @default null
+             */
+            group_name: string | null;
+            /**
+             * Manager Detail
+             * @default
+             */
+            manager_detail: string;
+            /**
+             * On Manager
+             * @description Whether the group exists on the NovrSIEM manager (null: not checked)
+             * @default null
+             */
+            on_manager: boolean | null;
+            /** Provisioned */
+            provisioned: boolean;
         };
         /** AiActivityList */
         AiActivityList: {
@@ -306,6 +720,56 @@ export interface components {
             summary: string;
             /** Task */
             task: string;
+        };
+        /** AlertClassification */
+        AlertClassification: {
+            /** Id */
+            id: string;
+            /**
+             * Log Source Id
+             * @default null
+             */
+            log_source_id: string | null;
+            /**
+             * Org Id
+             * @default null
+             */
+            org_id: string | null;
+            /**
+             * Org Slug
+             * @default null
+             */
+            org_slug: string | null;
+            /**
+             * Reason
+             * @description The quarantine reason (the same values ingest records)
+             * @default null
+             */
+            reason: string | null;
+            /**
+             * Verdict
+             * @description new: ingest would store it; duplicate: already stored for its organization; quarantine: no organization
+             * @enum {string}
+             */
+            verdict: "new" | "duplicate" | "quarantine";
+        };
+        /**
+         * AlertClassifyRequest
+         * @description Dry run of ingest (historical backfill planning): the same ownership decision as ingest, nothing is stored.
+         */
+        AlertClassifyRequest: {
+            /** Alerts */
+            alerts: components["schemas"]["WazuhAlertIn"][];
+        };
+        /** AlertClassifyResult */
+        AlertClassifyResult: {
+            /**
+             * Classified At
+             * Format: date-time
+             */
+            classified_at: string;
+            /** Items */
+            items: components["schemas"]["AlertClassification"][];
         };
         /** AlertDetail */
         AlertDetail: {
@@ -380,9 +844,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -582,6 +1047,12 @@ export interface components {
         /** ApprovalView */
         ApprovalView: {
             action: components["schemas"]["ActionType"];
+            /**
+             * Authorization
+             * @default human
+             * @enum {string}
+             */
+            authorization: "human" | "policy";
             /**
              * Created At
              * Format: date-time
@@ -1200,6 +1671,34 @@ export interface components {
              */
             asset_id: string;
         };
+        /** AssetSyncStatus */
+        AssetSyncStatus: {
+            /**
+             * Interval Minutes
+             * @description 0: scheduled sync is off (on demand only)
+             */
+            interval_minutes: number;
+            /**
+             * Last Detail
+             * @default
+             */
+            last_detail: string;
+            /**
+             * Last Outcome
+             * @default null
+             */
+            last_outcome: string | null;
+            /**
+             * Last Run At
+             * @default null
+             */
+            last_run_at: string | null;
+            /**
+             * Next Due At
+             * @default null
+             */
+            next_due_at: string | null;
+        };
         /** AssetTrendPoint */
         AssetTrendPoint: {
             /** Alerts */
@@ -1319,6 +1818,74 @@ export interface components {
              * @default null
              */
             total: number | null;
+        };
+        /**
+         * AutomationDecision
+         * @enum {string}
+         */
+        AutomationDecision: "case_created" | "case_joined" | "run_started" | "skipped_emergency_stop" | "skipped_limit" | "skipped_severity" | "failed" | "suppressed" | "threshold_pending" | "case_reopened" | "case_escalated" | "run_duplicate";
+        /** AutomationEventList */
+        AutomationEventList: {
+            /** Case Creation */
+            case_creation: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Items */
+            items: components["schemas"]["AutomationEventView"][];
+            /**
+             * Since
+             * @default null
+             */
+            since: string | null;
+        };
+        /**
+         * AutomationEventView
+         * @description One decision NovrSOAR automation took for one new alert (and playbook, when one matched).
+         */
+        AutomationEventView: {
+            /**
+             * Alert Id
+             * Format: uuid
+             */
+            alert_id: string;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Confidence */
+            confidence: number;
+            /**
+             * Confidence Factors
+             * @default []
+             */
+            confidence_factors: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            decision: components["schemas"]["AutomationDecision"];
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Playbook Name
+             * @default
+             */
+            playbook_name: string;
+            /**
+             * Run Id
+             * @default null
+             */
+            run_id: string | null;
         };
         /**
          * BackupAgentReport
@@ -1611,6 +2178,52 @@ export interface components {
              */
             price_minor: number;
         };
+        /** BrandAuditReport */
+        BrandAuditReport: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Resolver */
+            resolver: string;
+            /** Subjects */
+            subjects: components["schemas"]["BrandAuditSubject"][];
+        };
+        /** BrandAuditSubject */
+        BrandAuditSubject: {
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** By Source */
+            by_source: {
+                [key: string]: number;
+            };
+            /** Findings Total */
+            findings_total: number;
+            /**
+             * Last Outcome
+             * @default null
+             */
+            last_outcome: string | null;
+            /**
+             * Last Run At
+             * @default null
+             */
+            last_run_at: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Value */
+            value: string;
+        };
         /** BrandFinding */
         BrandFinding: {
             /**
@@ -1715,6 +2328,71 @@ export interface components {
          * @enum {string}
          */
         Capability: "syslog_receive" | "windows_event_forward" | "file_tail" | "network_discovery" | "scan_relay" | "wazuh_agent_bridge";
+        /**
+         * CaseAssetCorrelation
+         * @description One canonical asset of a case: the case's alerts on it and the asset's open vulnerability findings.
+         */
+        CaseAssetCorrelation: {
+            /** Alert Ids */
+            alert_ids: string[];
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Criticality */
+            criticality: string;
+            /** Display Name */
+            display_name: string;
+            /** Exposure */
+            exposure: string;
+            /**
+             * Open Findings
+             * @default []
+             */
+            open_findings: components["schemas"]["AssetFindingRef"][];
+            /**
+             * Open Findings Total
+             * @description All open findings of the asset; `open_findings` lists the riskiest
+             * @default 0
+             */
+            open_findings_total: number;
+        };
+        /**
+         * CaseAssistanceRequest
+         * @description Investigation assistance for one case: its linked alerts (authoritative severities), notes, timeline and the
+         *     Threat Insights matches of those alerts. A draft for the analyst; it never changes the case.
+         */
+        CaseAssistanceRequest: {
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+        };
+        /**
+         * CaseCorrelation
+         * @description SIEM and VMS evidence of one case joined through the canonical asset inventory (never by hostname guessing).
+         */
+        CaseCorrelation: {
+            /**
+             * Alerts Without Asset
+             * @description Linked alerts not yet attributed to an inventory asset
+             */
+            alerts_without_asset: number;
+            /** Assets */
+            assets: components["schemas"]["CaseAssetCorrelation"][];
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /**
+             * Findings Visible
+             * @description False when the caller may not read VMS findings (vms:read): assets and alerts are still listed, findings are not
+             */
+            findings_visible: boolean;
+        };
         /** CaseDetail */
         CaseDetail: {
             /** Alert Count */
@@ -2140,7 +2818,7 @@ export interface components {
              */
             id: string;
             /**
-             * @description The AI-drafted answer job, when NHAI is configured
+             * @description The AI-drafted answer job, when NHAAI is configured
              * @default null
              */
             nhai: components["schemas"]["NhaiJob"] | null;
@@ -2202,6 +2880,73 @@ export interface components {
             /** Excerpt */
             excerpt: string;
             ref: components["schemas"]["ResourceRef"];
+        };
+        /** ClientIncident */
+        ClientIncident: {
+            /** Alerts */
+            alerts: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Severity */
+            severity: string;
+            /**
+             * Sla Resolution Due At
+             * @default null
+             */
+            sla_resolution_due_at: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ClientOverview */
+        ClientOverview: {
+            /** Alerts 30D */
+            alerts_30d: number;
+            /** Alerts Previous 30D */
+            alerts_previous_30d: number;
+            /** Endpoints */
+            endpoints: number;
+            /** Endpoints Active */
+            endpoints_active: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Incidents */
+            incidents: components["schemas"]["ClientIncident"][];
+            /** Integrations */
+            integrations: components["schemas"]["IntegrationItem"][];
+            /** Notifications Unread */
+            notifications_unread: number;
+            /** Open Incidents */
+            open_incidents: number;
+            /** Organization */
+            organization: string;
+            /** Reports Available */
+            reports_available: number;
+            /** Resolved Incidents 30D */
+            resolved_incidents_30d: number;
+            /** Vulnerabilities Open */
+            vulnerabilities_open: {
+                [key: string]: number;
+            };
         };
         /** CniiAccessResponse */
         CniiAccessResponse: {
@@ -2909,6 +3654,125 @@ export interface components {
              */
             site_id: string | null;
         };
+        /** CommandList */
+        CommandList: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["CommandRecord"][];
+            /**
+             * Per Organization
+             * @description Records returned per organization slug (before the overall limit)
+             */
+            per_organization: {
+                [key: string]: number;
+            };
+            /**
+             * Truncated
+             * @description True when an organization had more matching records than were read
+             */
+            truncated: boolean;
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "assets" | "alerts" | "vulnerabilities" | "scans" | "cases" | "intel" | "nhai" | "soar_runs" | "soar_approvals" | "reports";
+        };
+        /** CommandOrg */
+        CommandOrg: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "platform" | "client";
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "archived";
+        };
+        /** CommandOverview */
+        CommandOverview: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Organizations */
+            organizations: components["schemas"]["OrgPosture"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "platform" | "assigned";
+            /** Totals */
+            totals: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * CommandRecord
+         * @description One tenant-owned record, labelled with its owner. `fields` holds the view's columns (documented per view).
+         */
+        CommandRecord: {
+            /**
+             * At
+             * @default null
+             */
+            at: string | null;
+            /**
+             * Fields
+             * @default {}
+             */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            org: components["schemas"]["CommandOrg"];
+            /**
+             * Severity
+             * @default null
+             */
+            severity: string | null;
+            /**
+             * Status
+             * @default null
+             */
+            status: string | null;
+            /** Title */
+            title: string;
+        };
+        /** CommandScope */
+        CommandScope: {
+            /** Can Export */
+            can_export: boolean;
+            /** Organizations */
+            organizations: components["schemas"]["CommandOrg"][];
+            /**
+             * Scope
+             * @description platform: every organization; assigned: home + operations assignments
+             * @enum {string}
+             */
+            scope: "platform" | "assigned";
+            /**
+             * Views
+             * @description The views this person's permissions allow
+             */
+            views: ("assets" | "alerts" | "vulnerabilities" | "scans" | "cases" | "intel" | "nhai" | "soar_runs" | "soar_approvals" | "reports")[];
+        };
         /** CompliancePolicyRow */
         CompliancePolicyRow: {
             /**
@@ -3067,6 +3931,21 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** ConnectorCreate */
+        ConnectorCreate: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * External Tenant Id
+             * @description Microsoft Entra tenant id or verified domain; for Google Workspace the admin address the service account acts as
+             */
+            external_tenant_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "microsoft_graph" | "google_workspace" | "cisco_umbrella" | "cisco_duo" | "cisco_meraki" | "cisco_secure_endpoint";
+        };
         /**
          * ConnectorState
          * @description State of one internal connector, as established by the API. Never claims a connection it has not made.
@@ -3093,6 +3972,23 @@ export interface components {
              * @enum {string}
              */
             state: "unconfigured" | "local_fixture" | "connected" | "unavailable" | "error";
+        };
+        /** ConnectorTestResult */
+        ConnectorTestResult: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "pending" | "error" | "disconnected" | "not_supported" | "unconfigured" | "stale";
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
         };
         /**
          * ContextBundle
@@ -3163,6 +4059,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CorrelatedSource */
+        CorrelatedSource: {
+            /** Count */
+            count: number;
+            /** Endpoints */
+            endpoints: number;
+            /** Matched Indicator */
+            matched_indicator: boolean;
+            /** Rules */
+            rules: number;
+            /** Src Ip */
+            src_ip: string;
+        };
         /**
          * CorrelationGroup
          * @description Alerts of ONE organization that share a basis within a window.
@@ -3196,6 +4105,64 @@ export interface components {
             /** Window Hours */
             window_hours: number;
         };
+        /** CountPoint */
+        CountPoint: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Previous
+             * @default null
+             */
+            previous: number | null;
+        };
+        /** CredentialCreate */
+        CredentialCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Name */
+            name: string;
+            /**
+             * Purpose
+             * @default vms_scan
+             * @enum {string}
+             */
+            purpose: "vms_scan" | "connector";
+            /**
+             * Secret
+             * @description Write-only: never returned by any API
+             */
+            secret: string;
+            /**
+             * Username
+             * @default
+             */
+            username: string;
+        };
+        /** CredentialList */
+        CredentialList: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Items */
+            items: components["schemas"]["CredentialView"][];
+            /**
+             * Vault
+             * @enum {string}
+             */
+            vault: "ready" | "unconfigured";
+        };
         /**
          * CredentialRevocation
          * @description Operator action (human API). Effective immediately; audited.
@@ -3208,6 +4175,16 @@ export interface components {
             identity_id: string;
             /** Reason */
             reason: string;
+        };
+        /** CredentialRotate */
+        CredentialRotate: {
+            /** Secret */
+            secret: string;
+            /**
+             * Username
+             * @default null
+             */
+            username: string | null;
         };
         /** CredentialRotationRequest */
         CredentialRotationRequest: {
@@ -3227,6 +4204,57 @@ export interface components {
              * @description Overlap window; the old credential stops working after this
              */
             previous_valid_until: string;
+        };
+        /**
+         * CredentialView
+         * @description Metadata only. The fingerprint is the first 16 hex characters of HMAC-SHA256(key, secret): it changes on rotation
+         *     and proves nothing about the secret itself.
+         */
+        CredentialView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /**
+             * Last Used At
+             * @default null
+             */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Revoked At
+             * @default null
+             */
+            revoked_at: string | null;
+            /**
+             * Rotated At
+             * @default null
+             */
+            rotated_at: string | null;
+            /** Use Count */
+            use_count: number;
+            /** Username */
+            username: string;
+            /** Version */
+            version: number;
         };
         /**
          * Criticality
@@ -3309,6 +4337,17 @@ export interface components {
              * @default null
              */
             epss: number | null;
+            /**
+             * Epss Date
+             * @default null
+             */
+            epss_date: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             * @default null
+             */
+            epss_percentile: number | null;
             /** Kev */
             kev: boolean;
             /**
@@ -3316,6 +4355,17 @@ export interface components {
              * @default null
              */
             kev_added: string | null;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             * @default null
+             */
+            kev_due_date: string | null;
+            /**
+             * Kev Required Action
+             * @default null
+             */
+            kev_required_action: string | null;
             /**
              * Open Findings
              * @description This organization's open VMS findings that name the CVE
@@ -3469,6 +4519,33 @@ export interface components {
             state: "available" | "expired" | "revoked";
             /** Truncated */
             truncated: boolean;
+        };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Critical
+             * @default 0
+             */
+            critical: number;
+            /** Day */
+            day: string;
+            /**
+             * High
+             * @default 0
+             */
+            high: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Medium
+             * @default 0
+             */
+            medium: number;
+            /** Total */
+            total: number;
         };
         /** DependencyCheck */
         DependencyCheck: {
@@ -3662,6 +4739,45 @@ export interface components {
             /** Verification Txt Name */
             verification_txt_name: string;
         };
+        /**
+         * EmailDomainCheck
+         * @description SPF, DKIM (known selectors), DMARC and MX of one domain over DNS-over-HTTPS, with the evidence of each finding.
+         */
+        EmailDomainCheck: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Dkim */
+            dkim: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Dkim Note
+             * @default
+             */
+            dkim_note: string;
+            /** Dmarc */
+            dmarc: {
+                [key: string]: unknown;
+            };
+            /** Domain */
+            domain: string;
+            /** Mx */
+            mx: string[];
+            /** Score */
+            score: number;
+            /** Spf */
+            spf: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "healthy" | "warning" | "critical";
+        };
         /** EmailDomainCreate */
         EmailDomainCreate: {
             /** Domain */
@@ -3671,6 +4787,91 @@ export interface components {
         EmailDomainList: {
             /** Items */
             items: components["schemas"]["EmailDomain"][];
+        };
+        /** EmailEventList */
+        EmailEventList: {
+            /** Connectors */
+            connectors: number;
+            /** Items */
+            items: components["schemas"]["EmailEventView"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "collecting" | "no_connector" | "no_events";
+        };
+        /** EmailEventTriage */
+        EmailEventTriage: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "investigating" | "confirmed" | "dismissed";
+        };
+        /** EmailEventView */
+        EmailEventView: {
+            /** Action */
+            action: string;
+            /** Action By */
+            action_by: string;
+            /**
+             * Alert Id
+             * @description The canonical alert of a promoted high/critical event
+             * @default null
+             */
+            alert_id: string | null;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Categories */
+            categories: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Recipient */
+            recipient: string;
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "informational" | "low" | "medium" | "high" | "critical";
+            /** Risk Signals */
+            risk_signals: {
+                [key: string]: unknown;
+            }[];
+            /** Sender */
+            sender: string;
+            /** Sender Domain */
+            sender_domain: string;
+            /**
+             * Source Ip
+             * @default null
+             */
+            source_ip: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "investigating" | "confirmed" | "dismissed";
+            /** Subject */
+            subject: string;
+            /** Urls */
+            urls: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * EmergencyStopRequest
@@ -4026,10 +5227,30 @@ export interface components {
          * @enum {string}
          */
         Exposure: "internal" | "dmz" | "internet" | "unknown";
+        /** ExternalReference */
+        ExternalReference: {
+            /**
+             * External Id
+             * @default
+             */
+            external_id: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /** FeedRun */
         FeedRun: {
             /** Collection */
             collection: string;
+            /**
+             * Error Code
+             * @default null
+             */
+            error_code: string | null;
             /**
              * Id
              * Format: uuid
@@ -4041,6 +5262,12 @@ export interface components {
             objects_received: number;
             /** Objects Stored */
             objects_stored: number;
+            /**
+             * Outcome
+             * @default succeeded
+             * @enum {string}
+             */
+            outcome: "succeeded" | "failed" | "refused";
             /**
              * Received At
              * Format: date-time
@@ -4055,6 +5282,129 @@ export interface components {
         FeedRunList: {
             /** Items */
             items: components["schemas"]["FeedRun"][];
+        };
+        /**
+         * FeedSourceStatus
+         * @description What this organization has actually RECEIVED from one source. The API sees deliveries only: a feeder that fails
+         *     before delivering leaves no record here (its failures are in the feeder's own log on its host). So `state` is
+         *     `receiving` (delivered within 24 h), `stale` (delivered, but not within 24 h) or `never` (indicators exist from
+         *     another route, such as a manual upload, but no feed run was recorded). It is never `failed` or `healthy`.
+         */
+        FeedSourceStatus: {
+            /**
+             * Indicators Active
+             * @description Not past valid_until
+             */
+            indicators_active: number;
+            /** Indicators Imported 7D */
+            indicators_imported_7d: number;
+            /** Indicators Total */
+            indicators_total: number;
+            /**
+             * Last Collection
+             * @default
+             */
+            last_collection: string;
+            /**
+             * Last Delivery At
+             * @default null
+             */
+            last_delivery_at: string | null;
+            /**
+             * Last Indicator Imported At
+             * @default null
+             */
+            last_indicator_imported_at: string | null;
+            /**
+             * Last Run Id
+             * @default null
+             */
+            last_run_id: string | null;
+            /** Objects Received 7D */
+            objects_received_7d: number;
+            /** Objects Stored 7D */
+            objects_stored_7d: number;
+            /** Rejected 7D */
+            rejected_7d: number;
+            /** Runs 7D */
+            runs_7d: number;
+            /** Source */
+            source: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "receiving" | "stale" | "never";
+            /**
+             * Tlp Counts
+             * @default {}
+             */
+            tlp_counts: {
+                [key: string]: number;
+            };
+        };
+        /** FeedStatus */
+        FeedStatus: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Note
+             * @default Status is built from deliveries this organization received. The API cannot see a feeder that is disabled, unconfigured or failing before delivery; check the feeder log on its host for that.
+             */
+            note: string;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /** Sources */
+            sources: components["schemas"]["FeedSourceStatus"][];
+        };
+        /**
+         * FeederRunReport
+         * @description The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise).
+         */
+        FeederRunReport: {
+            /**
+             * Collection
+             * @default
+             */
+            collection: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Error Code */
+            error_code: string;
+            /**
+             * Outcome
+             * @default failed
+             * @constant
+             */
+            outcome: "failed";
+            /** Source */
+            source: string;
+        };
+        /** FeederSourceList */
+        FeederSourceList: {
+            /** Items */
+            items: components["schemas"]["FeederSourceState"][];
+        };
+        /** FeederSourceState */
+        FeederSourceState: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Poll Interval Minutes */
+            poll_interval_minutes: number;
+            /** Retry Requested */
+            retry_requested: boolean;
         };
         /** Finding */
         Finding: {
@@ -4119,10 +5469,32 @@ export interface components {
              */
             epss: number | null;
             /**
+             * Epss Date
+             * @default null
+             */
+            epss_date: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             * @default null
+             */
+            epss_percentile: number | null;
+            /**
              * Kev
              * @default false
              */
             kev: boolean;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             * @default null
+             */
+            kev_due_date: string | null;
+            /**
+             * Kev Required Action
+             * @default null
+             */
+            kev_required_action: string | null;
             /** Source */
             source: string;
         };
@@ -4320,6 +5692,12 @@ export interface components {
              * @default false
              */
             broad: boolean;
+            /**
+             * Collection
+             * @description A collection group (NOVRSOC_WAZUH_COLLECTION_GROUPS): this mapping is IGNORED for attribution; it never makes the organization an agent's owner
+             * @default false
+             */
+            collection: boolean;
             /**
              * Created At
              * Format: date-time
@@ -4806,6 +6184,138 @@ export interface components {
              */
             verdict: "unreviewed" | "true_positive" | "false_positive" | "benign";
         };
+        /** InstallerCommand */
+        InstallerCommand: {
+            /** Agent Version */
+            agent_version: string;
+            /**
+             * Command
+             * @description Downloads the organization's NovrAgent installer and runs it; carries no password
+             */
+            command: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Max Endpoints */
+            max_endpoints: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /** Run As */
+            run_as: string;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+        };
+        /** InstallerRequest */
+        InstallerRequest: {
+            /**
+             * Endpoints
+             * @description How many endpoints this command may enroll
+             * @default 10
+             */
+            endpoints: number;
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+        };
+        /** IntegrationItem */
+        IntegrationItem: {
+            /**
+             * Auth State
+             * @default
+             */
+            auth_state: string;
+            /**
+             * Can Disconnect
+             * @default false
+             */
+            can_disconnect: boolean;
+            /**
+             * Can Test
+             * @default false
+             */
+            can_test: boolean;
+            /**
+             * Configuration
+             * @default
+             */
+            configuration: string;
+            /**
+             * Data Received
+             * @default 0
+             */
+            data_received: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /** Name */
+            name: string;
+            /** Organization */
+            organization: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "pending" | "error" | "disconnected" | "not_supported" | "unconfigured" | "stale";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "agent" | "syslog" | "api";
+        };
+        /** IntegrationList */
+        IntegrationList: {
+            /** Items */
+            items: components["schemas"]["IntegrationItem"][];
+            /** Providers */
+            providers: components["schemas"]["IntegrationProvider"][];
+        };
+        /** IntegrationProvider */
+        IntegrationProvider: {
+            /** Detail */
+            detail: string;
+            /** Implemented */
+            implemented: boolean;
+            /** Label */
+            label: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Setup
+             * @default []
+             */
+            setup: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "agent" | "syslog" | "api";
+        };
         /** InvestigationAssistRequest */
         InvestigationAssistRequest: {
             /**
@@ -4815,6 +6325,129 @@ export interface components {
             case_id: string;
             /** Question */
             question: string;
+        };
+        /** InvitationAccept */
+        InvitationAccept: {
+            /** Display Name */
+            display_name: string;
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
+        };
+        /** InvitationAccepted */
+        InvitationAccepted: {
+            /** Email */
+            email: string;
+            /** Sign In Url */
+            sign_in_url: string;
+        };
+        /** InvitationCreate */
+        InvitationCreate: {
+            /** Email */
+            email: string;
+            /**
+             * Role
+             * @default client_admin
+             * @enum {string}
+             */
+            role: "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
+            /**
+             * Send Email
+             * @description Also email the one-time link through Brevo (when configured)
+             * @default false
+             */
+            send_email: boolean;
+        };
+        /** InvitationCreated */
+        InvitationCreated: {
+            /**
+             * Delivery
+             * @description Email delivery of the link: sent, not configured, failed (...)
+             * @default not requested
+             */
+            delivery: string;
+            invitation: components["schemas"]["InvitationView"];
+            /**
+             * Link
+             * @description Shown ONCE: only its SHA-256 is stored. The token is in the URL fragment, never sent to a server log
+             */
+            link: string;
+        };
+        /** InvitationList */
+        InvitationList: {
+            /** Items */
+            items: components["schemas"]["InvitationView"][];
+        };
+        /** InvitationPreview */
+        InvitationPreview: {
+            /**
+             * Email
+             * @default null
+             */
+            email: string | null;
+            /**
+             * Expires At
+             * @default null
+             */
+            expires_at: string | null;
+            /**
+             * Organization
+             * @default null
+             */
+            organization: string | null;
+            /**
+             * Role
+             * @default null
+             */
+            role: ("soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "accepted" | "revoked" | "expired" | "organization_inactive";
+        };
+        /** InvitationToken */
+        InvitationToken: {
+            /** Token */
+            token: string;
+        };
+        /** InvitationView */
+        InvitationView: {
+            /**
+             * Accepted At
+             * @default null
+             */
+            accepted_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited Label */
+            invited_label: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "accepted" | "revoked" | "expired";
         };
         /**
          * JobRun
@@ -5157,7 +6790,7 @@ export interface components {
              * @description receiving: an event in the last hour; quiet: in the last 24 hours; silent: none for 24 hours or more; never_received; disabled; retired (reassigned or removed, kept for history)
              * @enum {string}
              */
-            status: "receiving" | "quiet" | "silent" | "never_received" | "disabled" | "retired";
+            status: "receiving" | "quiet" | "silent" | "never_received" | "disabled" | "retired" | "pending_verification";
             /**
              * Updated At
              * Format: date-time
@@ -5165,6 +6798,17 @@ export interface components {
             updated_at: string;
             /** Vendor */
             vendor: string;
+            /**
+             * Verified
+             * @description False until a NovrSOC administrator verifies a sender the organization registered itself; until then it stays disabled and its events are quarantined
+             * @default true
+             */
+            verified: boolean;
+            /**
+             * Verified At
+             * @default null
+             */
+            verified_at: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -5173,7 +6817,11 @@ export interface components {
             /** Password */
             password: string;
         };
-        /** LoginResponse */
+        /**
+         * LoginResponse
+         * @description A completed sign-in: the session and its CSRF token. Unchanged since v1 was frozen. An account with a second
+         *     factor never receives this from /auth/login; it receives MfaChallengeResponse, and this only from /auth/mfa/verify.
+         */
         LoginResponse: {
             /**
              * Csrf Token
@@ -5181,6 +6829,16 @@ export interface components {
              */
             csrf_token: string;
             session: components["schemas"]["SessionInfo"];
+        };
+        /** LogoUpload */
+        LogoUpload: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
+            /** Data Base64 */
+            data_base64: string;
         };
         /**
          * MatchConfidence
@@ -5301,7 +6959,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
         };
         /** MembershipView */
         MembershipView: {
@@ -5316,6 +6974,82 @@ export interface components {
             org_name: string;
             /** Role */
             role: string;
+        };
+        /**
+         * MfaChallengeResponse
+         * @description Password accepted, second factor required. NO session exists yet: post the code (or a recovery code) with
+         *     `mfa_challenge_token` to /api/v1/auth/mfa/verify. The token is single-use, bound to the portal it was issued at, and
+         *     expires after five minutes; five wrong codes void it.
+         */
+        MfaChallengeResponse: {
+            /**
+             * Mfa Challenge Token
+             * @description Single-use, short-lived challenge for /auth/mfa/verify
+             */
+            mfa_challenge_token: string;
+            /**
+             * Mfa Required
+             * @default true
+             * @constant
+             */
+            mfa_required: true;
+        };
+        /** MfaCodeRequest */
+        MfaCodeRequest: {
+            /** Code */
+            code: string;
+        };
+        /** MfaDisableRequest */
+        MfaDisableRequest: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /** MfaEnrolmentStart */
+        MfaEnrolmentStart: {
+            /**
+             * Otpauth Uri
+             * @description otpauth:// URI for authenticator apps. Shown once.
+             */
+            otpauth_uri: string;
+            /**
+             * Secret
+             * @description Base32 secret for manual entry. Shown once; stored only encrypted.
+             */
+            secret: string;
+        };
+        /** MfaRecoveryCodes */
+        MfaRecoveryCodes: {
+            /**
+             * Recovery Codes
+             * @description Single-use codes, shown once. Store them offline.
+             */
+            recovery_codes: string[];
+        };
+        /** MfaStatus */
+        MfaStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enrolment Pending */
+            enrolment_pending: boolean;
+            /** Recovery Codes Remaining */
+            recovery_codes_remaining: number;
+        };
+        /** MfaVerifyRequest */
+        MfaVerifyRequest: {
+            /** Challenge Token */
+            challenge_token: string;
+            /**
+             * Code
+             * @default null
+             */
+            code: string | null;
+            /**
+             * Recovery Code
+             * @default null
+             */
+            recovery_code: string | null;
         };
         /**
          * ModelOutput
@@ -5426,9 +7160,141 @@ export interface components {
             /** Items */
             items: components["schemas"]["MonitoringRun"][];
         };
+        /** NhaiAdminStatus */
+        NhaiAdminStatus: {
+            backend: components["schemas"]["NhaiStatusCheck"];
+            /** Backend Name */
+            backend_name: string;
+            budget: components["schemas"]["NhaiBudgetStatus"];
+            /**
+             * Checks
+             * @default []
+             */
+            checks: components["schemas"]["NhaiStatusCheck"][];
+            external_gate: components["schemas"]["NhaiExternalGate"];
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Last Failure At
+             * @default null
+             */
+            last_failure_at: string | null;
+            /**
+             * Last Failure Code
+             * @default null
+             */
+            last_failure_code: string | null;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Model
+             * @default null
+             */
+            model: string | null;
+            /**
+             * Oldest Queued Seconds
+             * @default null
+             */
+            oldest_queued_seconds: number | null;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /**
+             * Outcomes 24H
+             * @default []
+             */
+            outcomes_24h: components["schemas"]["NhaiOutcomeCount"][];
+            /** Queued */
+            queued: number;
+            /** Running */
+            running: number;
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "healthy" | "degraded" | "disabled" | "unconfigured" | "unavailable" | "unknown";
+            /** Succeeded 24H */
+            succeeded_24h: number;
+            /**
+             * Usage 7D
+             * @default []
+             */
+            usage_7d: components["schemas"]["NhaiUsageDay"][];
+            /**
+             * Usage Retention Days
+             * @description 0 keeps usage rows indefinitely; nothing is deleted automatically
+             */
+            usage_retention_days: number;
+            worker: components["schemas"]["NhaiStatusCheck"];
+            /**
+             * Worker Last Seen At
+             * @default null
+             */
+            worker_last_seen_at: string | null;
+        };
+        /**
+         * NhaiBudgetStatus
+         * @description Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active
+         *     organization. The other states are kept so the contract stays compatible with earlier clients.
+         */
+        NhaiBudgetStatus: {
+            /** Daily Budget */
+            daily_budget: number;
+            /**
+             * Remaining
+             * @default null
+             */
+            remaining: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unlimited" | "within" | "near" | "exhausted";
+            /** Used Today */
+            used_today: number;
+        };
+        /**
+         * NhaiExternalGate
+         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
+         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
+         *     the approved reference types.
+         */
+        NhaiExternalGate: {
+            /**
+             * Approved Ref Types
+             * @default []
+             */
+            approved_ref_types: string[];
+            /**
+             * Never External Ref Types
+             * @default []
+             */
+            never_external_ref_types: string[];
+            /**
+             * Provider Implemented
+             * @default false
+             */
+            provider_implemented: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "closed" | "open_without_approved_types" | "open";
+        };
         /**
          * NhaiJob
-         * @description One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.
+         * @description One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.
          *     `result` is present only when `status` is `succeeded`; `error_code` explains every other final state.
          */
         NhaiJob: {
@@ -5479,6 +7345,113 @@ export interface components {
         NhaiJobList: {
             /** Items */
             items: components["schemas"]["NhaiJob"][];
+        };
+        /** NhaiOrgActivity */
+        NhaiOrgActivity: {
+            /** Awaiting Review */
+            awaiting_review: number;
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Queued */
+            queued: number;
+            /** Running */
+            running: number;
+            /** Succeeded 24H */
+            succeeded_24h: number;
+        };
+        /** NhaiOutcomeCount */
+        NhaiOutcomeCount: {
+            /** Count */
+            count: number;
+            /** Outcome */
+            outcome: string;
+        };
+        /**
+         * NhaiOverview
+         * @description NHAAI across the caller's command scope (platform staff), read under each organization's own RLS.
+         */
+        NhaiOverview: {
+            /** Organizations */
+            organizations: components["schemas"]["NhaiOrgActivity"][];
+            readiness: components["schemas"]["NhaiReadiness"];
+        };
+        /**
+         * NhaiReadiness
+         * @description What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:
+         *     ready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting
+         *     too long, or recent failures only), unavailable (no backend configured).
+         */
+        NhaiReadiness: {
+            /** Awaiting Review */
+            awaiting_review: number;
+            /** Backend Configured */
+            backend_configured: boolean;
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Model
+             * @default null
+             */
+            model: string | null;
+            /**
+             * Oldest Queued Seconds
+             * @default null
+             */
+            oldest_queued_seconds: number | null;
+            /**
+             * Pilot
+             * @description True for a small model run as a limited, labelled pilot (drafts are less reliable)
+             */
+            pilot: boolean;
+            /**
+             * Pilot Note
+             * @default
+             */
+            pilot_note: string;
+            /** Queued */
+            queued: number;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /** Running */
+            running: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "degraded" | "unavailable";
+            /** Succeeded 24H */
+            succeeded_24h: number;
+            /**
+             * Worker Last Seen At
+             * @default null
+             */
+            worker_last_seen_at: string | null;
+            /**
+             * Worker State
+             * @default unknown
+             * @enum {string}
+             */
+            worker_state: "ok" | "degraded" | "failing" | "unknown";
         };
         /** NhaiResult */
         NhaiResult: {
@@ -5566,10 +7539,44 @@ export interface components {
             note: string;
         };
         /**
+         * NhaiStatusCheck
+         * @description One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it.
+         */
+        NhaiStatusCheck: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "degraded" | "disabled" | "unconfigured" | "unavailable" | "unknown";
+        };
+        /**
          * NhaiTask
          * @enum {string}
          */
-        NhaiTask: "alert_explanation" | "behavioural_insight_summary" | "investigation_assistance" | "case_note_draft" | "finding_explanation" | "asset_summary" | "chat_answer";
+        NhaiTask: "alert_explanation" | "behavioural_insight_summary" | "investigation_assistance" | "case_note_draft" | "finding_explanation" | "asset_summary" | "chat_answer" | "posture_analysis";
+        /** NhaiUsageDay */
+        NhaiUsageDay: {
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Day
+             * @description UTC date, YYYY-MM-DD
+             */
+            day: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Requests */
+            requests: number;
+        };
         /** NotificationList */
         NotificationList: {
             /** Items */
@@ -5662,6 +7669,62 @@ export interface components {
          * @enum {string}
          */
         ObservationKind: "host" | "service" | "technology" | "finding";
+        /** OnboardingAgents */
+        OnboardingAgents: {
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Disconnected
+             * @default 0
+             */
+            disconnected: number;
+            /**
+             * Never Connected
+             * @default 0
+             */
+            never_connected: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * State
+             * @description The agent data source state: connected, local_fixture, unconfigured, unavailable, error
+             */
+            state: string;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** OnboardingSources */
+        OnboardingSources: {
+            /**
+             * Never Received
+             * @default 0
+             */
+            never_received: number;
+            /**
+             * Pending Verification
+             * @default 0
+             */
+            pending_verification: number;
+            /**
+             * Receiving
+             * @default 0
+             */
+            receiving: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
         /** OnboardingStatus */
         OnboardingStatus: {
             /**
@@ -5696,6 +7759,43 @@ export interface components {
              * @default 0
              */
             total: number;
+        };
+        /** OnboardingStep */
+        OnboardingStep: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Done */
+            done: boolean;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** OnboardingTelemetry */
+        OnboardingTelemetry: {
+            /**
+             * Alerts 24H
+             * @default 0
+             */
+            alerts_24h: number;
+            /**
+             * Assets
+             * @default 0
+             */
+            assets: number;
+            /**
+             * Last Alert At
+             * @default null
+             */
+            last_alert_at: string | null;
+            /**
+             * Vms Enrolled
+             * @default 0
+             */
+            vms_enrolled: number;
         };
         /** OrgAnalyticsRow */
         OrgAnalyticsRow: {
@@ -6008,6 +8108,212 @@ export interface components {
             /** Items */
             items: components["schemas"]["OrgSummary"][];
         };
+        /** OrgPortalUpdate */
+        OrgPortalUpdate: {
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /**
+             * Portal Enabled
+             * @default false
+             */
+            portal_enabled: boolean;
+            /**
+             * Portal Subdomain
+             * @default null
+             */
+            portal_subdomain: string | null;
+            /**
+             * Primary Color
+             * @default null
+             */
+            primary_color: string | null;
+            /**
+             * Secondary Color
+             * @default null
+             */
+            secondary_color: string | null;
+        };
+        /** OrgPortalView */
+        OrgPortalView: {
+            /**
+             * Contrast Primary On White
+             * @default null
+             */
+            contrast_primary_on_white: number | null;
+            /** Display Name */
+            display_name: string;
+            /** Has Logo */
+            has_logo: boolean;
+            /**
+             * Logo Sha256
+             * @default null
+             */
+            logo_sha256: string | null;
+            /** Portal Enabled */
+            portal_enabled: boolean;
+            /**
+             * Portal Subdomain
+             * @default null
+             */
+            portal_subdomain: string | null;
+            /**
+             * Primary Color
+             * @default null
+             */
+            primary_color: string | null;
+            /**
+             * Secondary Color
+             * @default null
+             */
+            secondary_color: string | null;
+            /**
+             * Text On Primary
+             * @default null
+             */
+            text_on_primary: string | null;
+            /**
+             * Theme Applied
+             * @description True when the primary color passes the contrast check and themes the portal
+             * @default false
+             */
+            theme_applied: boolean;
+            /**
+             * Url
+             * @description The portal address, when enabled and the installation has a base domain
+             * @default null
+             */
+            url: string | null;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
+        /**
+         * OrgPosture
+         * @description One organization's security posture, computed from its own records at request time.
+         */
+        OrgPosture: {
+            /**
+             * Alerts 24H
+             * @default 0
+             */
+            alerts_24h: number;
+            /**
+             * Assets
+             * @default 0
+             */
+            assets: number;
+            /**
+             * Critical Alerts 24H
+             * @default 0
+             */
+            critical_alerts_24h: number;
+            /**
+             * Critical Cases
+             * @default 0
+             */
+            critical_cases: number;
+            /**
+             * Critical Findings
+             * @default 0
+             */
+            critical_findings: number;
+            /**
+             * High Alerts 24H
+             * @default 0
+             */
+            high_alerts_24h: number;
+            /**
+             * Intel Matches 7D
+             * @default 0
+             */
+            intel_matches_7d: number;
+            /**
+             * Last Alert At
+             * @default null
+             */
+            last_alert_at: string | null;
+            /**
+             * Nhai Awaiting Review
+             * @default 0
+             */
+            nhai_awaiting_review: number;
+            /**
+             * Nhai Failed 24H
+             * @default 0
+             */
+            nhai_failed_24h: number;
+            /**
+             * Nhai Queued
+             * @default 0
+             */
+            nhai_queued: number;
+            /**
+             * Open Alerts
+             * @default 0
+             */
+            open_alerts: number;
+            /**
+             * Open Cases
+             * @default 0
+             */
+            open_cases: number;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            org: components["schemas"]["CommandOrg"];
+            /**
+             * Overdue Remediation
+             * @default 0
+             */
+            overdue_remediation: number;
+            /**
+             * Posture
+             * @enum {string}
+             */
+            posture: "critical" | "elevated" | "normal" | "no_data";
+            /**
+             * Posture Reasons
+             * @default []
+             */
+            posture_reasons: string[];
+            /**
+             * Reports 7D
+             * @default 0
+             */
+            reports_7d: number;
+            /**
+             * Scan Policy Enabled
+             * @default false
+             */
+            scan_policy_enabled: boolean;
+            /**
+             * Scans Failed 7D
+             * @default 0
+             */
+            scans_failed_7d: number;
+            /**
+             * Scans Running
+             * @default 0
+             */
+            scans_running: number;
+            /**
+             * Soar Pending Approvals
+             * @default 0
+             */
+            soar_pending_approvals: number;
+            /**
+             * Soar Runs 7D
+             * @default 0
+             */
+            soar_runs_7d: number;
+        };
         /**
          * OrgStatusChange
          * @description suspended: members cannot sign in or switch to it; telemetry keeps arriving. archived: kept for the record; it
@@ -6192,6 +8498,7 @@ export interface components {
             description: string;
             /**
              * @default {
+             *       "automatic": false,
              *       "max_runs_per_day": 20,
              *       "min_case_severity": "low",
              *       "modes": [
@@ -6218,9 +8525,17 @@ export interface components {
         /**
          * PlaybookExecutionPolicy
          * @description Consolidation: how an APPROVED playbook version may run. Live mode still needs the organization's response
-         *     policy (live_enabled) and a human approval for every consequential step; this policy can only narrow that.
+         *     policy (live_enabled); this policy can only narrow that. `automatic`: the version may also be started by NovrSOAR
+         *     automation when a new alert matches its triggers (the organization's automation must be on as well). A
+         *     consequential step of an automatic run proceeds without a person only when the organization's policy
+         *     pre-authorizes the action and every guard passes; otherwise it waits for a human approval.
          */
         PlaybookExecutionPolicy: {
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
             /**
              * Max Runs Per Day
              * @default 20
@@ -6377,6 +8692,12 @@ export interface components {
             /** @default null */
             approved_by: components["schemas"]["ActorRef"] | null;
             /**
+             * Builtin
+             * @description The NovrSOC standard playbook (platform release): runs on qualifying cases; its consequential steps always wait for an independent person
+             * @default false
+             */
+            builtin: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -6395,6 +8716,7 @@ export interface components {
             enabled: boolean;
             /**
              * @default {
+             *       "automatic": false,
              *       "max_runs_per_day": 20,
              *       "min_case_severity": "low",
              *       "modes": [
@@ -6431,6 +8753,109 @@ export interface components {
             validation: components["schemas"]["PlaybookValidation"] | null;
             /** Version */
             version: number;
+        };
+        /**
+         * PolicyWindow
+         * @description A weekly window in the policy's timezone during which scans of the organization may run.
+         */
+        PolicyWindow: {
+            /** End Minute */
+            end_minute: number;
+            /** Start Minute */
+            start_minute: number;
+            /**
+             * Weekday
+             * @description 0 = Monday
+             */
+            weekday: number;
+        };
+        /** PortalBranding */
+        PortalBranding: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Logo Url
+             * @description Relative URL of the logo, versioned by its digest
+             * @default null
+             */
+            logo_url: string | null;
+            /**
+             * Primary Color
+             * @default null
+             */
+            primary_color: string | null;
+            /**
+             * Secondary Color
+             * @default null
+             */
+            secondary_color: string | null;
+            /**
+             * Text On Primary
+             * @default #ffffff
+             */
+            text_on_primary: string;
+            /**
+             * @description Applied throughout the portal; null when the colors are not approved
+             * @default null
+             */
+            theme: components["schemas"]["PortalTheme"] | null;
+        };
+        /** PortalInfo */
+        PortalInfo: {
+            /** @default null */
+            branding: components["schemas"]["PortalBranding"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "platform" | "tenant";
+            /** @default null */
+            organization: components["schemas"]["PortalOrg"] | null;
+        };
+        /** PortalOrg */
+        PortalOrg: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
+         * PortalTheme
+         * @description An APPROVED theme: derived from the organization's primary color only when it reaches WCAG AA against white.
+         */
+        PortalTheme: {
+            /** On Primary */
+            on_primary: string;
+            /** Primary */
+            primary: string;
+            /** Primary Fill */
+            primary_fill: string;
+            /** Primary Hover */
+            primary_hover: string;
+            /** Tint Dark */
+            tint_dark: string;
+            /** Tint Light */
+            tint_light: string;
+        };
+        /**
+         * PostureAnalysisRequest
+         * @description Combined analysis: the organization's SIEM alerts, VMS findings, assets, cases, Threat Insights matches, SOAR
+         *     activity, remediation and posture over a window, as cited aggregates. `platform`: NovrSOC platform staff with the
+         *     platform organization active get per-organization aggregates of their command scope (no record crosses tenants;
+         *     the job is stored in the platform organization).
+         */
+        PostureAnalysisRequest: {
+            /**
+             * Scope
+             * @default organization
+             * @enum {string}
+             */
+            scope: "organization" | "platform";
+            /**
+             * Window Days
+             * @default 7
+             */
+            window_days: number;
         };
         /** PostureAssessment */
         PostureAssessment: {
@@ -6943,6 +9368,19 @@ export interface components {
              */
             result: "verified" | "failed" | "not_applicable";
         };
+        /** RecurringBehavior */
+        RecurringBehavior: {
+            /** Agent Name */
+            agent_name: string;
+            /** Count */
+            count: number;
+            /** Days Seen */
+            days_seen: number;
+            /** Description */
+            description: string;
+            /** Rule Id */
+            rule_id: string;
+        };
         /**
          * RejectReason
          * @enum {string}
@@ -7345,6 +9783,93 @@ export interface components {
              */
             status: "succeeded" | "failed";
         };
+        /**
+         * RetentionDryRun
+         * @description One scheduled, NON-destructive retention dry run: counts of rows that WOULD be eligible. Nothing was deleted.
+         */
+        RetentionDryRun: {
+            /** Ai Usage Candidates */
+            ai_usage_candidates: number;
+            /** Ai Usage Days */
+            ai_usage_days: number;
+            /**
+             * Duration Ms
+             * @default null
+             */
+            duration_ms: number | null;
+            /**
+             * Error Code
+             * @default null
+             */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Indicator Candidates */
+            indicator_candidates: number;
+            /**
+             * Indicator With Matches
+             * @description Eligible indicators that also have matches (a purge would need a decision on these)
+             */
+            indicator_with_matches: number;
+            /** Indicators Days */
+            indicators_days: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+        };
+        /**
+         * RetentionStatus
+         * @description `disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge
+         *     exists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says.
+         */
+        RetentionStatus: {
+            /** Ai Usage Days */
+            ai_usage_days: number;
+            /** Apply Requested */
+            apply_requested: boolean;
+            /**
+             * Destructive Available
+             * @default false
+             */
+            destructive_available: boolean;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["RetentionDryRun"][];
+            /** Indicators Days */
+            indicators_days: number;
+            /** Interval Hours */
+            interval_hours: number;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /** @default null */
+            latest: components["schemas"]["RetentionDryRun"] | null;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "never_run" | "ok" | "last_failed";
+        };
         /** RetestRequest */
         RetestRequest: {
             /**
@@ -7378,6 +9903,37 @@ export interface components {
              *     ]
              */
             retry_on: ("timeout" | "connector_unavailable" | "rate_limited")[];
+        };
+        /** RevisionList */
+        RevisionList: {
+            /** Items */
+            items: components["schemas"]["RevisionView"][];
+        };
+        /** RevisionView */
+        RevisionView: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "linked" | "unlinked" | "imported";
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed Label */
+            changed_label: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
         };
         /** RiskAssetRow */
         RiskAssetRow: {
@@ -7436,6 +9992,175 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** RuleCatalogue */
+        RuleCatalogue: {
+            /**
+             * Expected Count
+             * @description The number of operated rules the owner expects (16)
+             */
+            expected_count: number;
+            /** Items */
+            items: components["schemas"]["RulePolicyView"][];
+            /** Message */
+            message: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "incomplete" | "matches" | "discrepancy";
+            /** Verified Active */
+            verified_active: number;
+        };
+        /**
+         * RulePolicyUpsert
+         * @description One NovrSOC-operated Wazuh rule. `verified` needs a verification reference: where the real rule definition was
+         *     read (for example "Server 1 /var/ossec/etc/rules/local_rules.xml sha256:..."). Only verified, enabled rules act.
+         */
+        RulePolicyUpsert: {
+            /**
+             * Case Severity
+             * @description Overrides the severity derived from the rule level
+             * @default null
+             */
+            case_severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "A" | "B" | "C";
+            /**
+             * Correlation Window Minutes
+             * @default 1440
+             */
+            correlation_window_minutes: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Entity
+             * @default endpoint
+             * @enum {string}
+             */
+            entity: "endpoint" | "endpoint_source_ip" | "endpoint_user" | "source_ip" | "user";
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reopen Window Minutes
+             * @default 4320
+             */
+            reopen_window_minutes: number;
+            /**
+             * Threshold Count
+             * @default null
+             */
+            threshold_count: number | null;
+            /**
+             * Threshold Window Minutes
+             * @default null
+             */
+            threshold_window_minutes: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Verification Reference
+             * @default
+             */
+            verification_reference: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
+        /** RulePolicyView */
+        RulePolicyView: {
+            /**
+             * Alerts 30D
+             * @description Alerts of this rule in the active organization over 30 days
+             * @default 0
+             */
+            alerts_30d: number;
+            /**
+             * Case Severity
+             * @description Overrides the severity derived from the rule level
+             * @default null
+             */
+            case_severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "A" | "B" | "C";
+            /**
+             * Correlation Window Minutes
+             * @default 1440
+             */
+            correlation_window_minutes: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Entity
+             * @default endpoint
+             * @enum {string}
+             */
+            entity: "endpoint" | "endpoint_source_ip" | "endpoint_user" | "source_ip" | "user";
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reopen Window Minutes
+             * @default 4320
+             */
+            reopen_window_minutes: number;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Threshold Count
+             * @default null
+             */
+            threshold_count: number | null;
+            /**
+             * Threshold Window Minutes
+             * @default null
+             */
+            threshold_window_minutes: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated Label
+             * @default
+             */
+            updated_label: string;
+            /**
+             * Verification Reference
+             * @default
+             */
+            verification_reference: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
         /**
          * RunCreate
          * @description PlaybookExecutionRequest plus the human justification recorded on any approval it creates.
@@ -7481,6 +10206,12 @@ export interface components {
              */
             case_id: string;
             /**
+             * Confidence
+             * @description Automatic runs: the detection confidence
+             * @default null
+             */
+            confidence: number | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -7491,6 +10222,12 @@ export interface components {
              */
             id: string;
             mode: components["schemas"]["ExecutionMode"];
+            /**
+             * Origin
+             * @default manual
+             * @enum {string}
+             */
+            origin: "manual" | "automatic";
             /**
              * Playbook Id
              * Format: uuid
@@ -7507,6 +10244,11 @@ export interface components {
              * @default []
              */
             steps: components["schemas"]["StepView"][];
+            /**
+             * Trigger Alert Id
+             * @default null
+             */
+            trigger_alert_id: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -7614,6 +10356,19 @@ export interface components {
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
         /**
+         * ScanClaimRequest
+         * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
+         *     is handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.
+         *     Omitted (older workers): any activity, as before.
+         */
+        ScanClaimRequest: {
+            /**
+             * Activities
+             * @default null
+             */
+            activities: components["schemas"]["ScanActivity"][] | null;
+        };
+        /**
          * ScanClaimResult
          * @description Answer to a worker's claim. `job` is present only when a job is handed out. In this release scanning is
          *     disabled by design, so the API answers `scanning_disabled` and never hands out a job.
@@ -7625,7 +10380,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "job" | "no_job" | "scanning_disabled";
+            reason: "job" | "no_job" | "scanning_disabled" | "policy_disabled" | "outside_scan_window" | "concurrency_limit";
         };
         /**
          * ScanConnectivityAssignment
@@ -7672,6 +10427,12 @@ export interface components {
         ScanJobClaim: {
             activity: components["schemas"]["ScanActivity"];
             /**
+             * Credential Id
+             * @description Authenticated scan: fetch the credential for THIS job from /worker/jobs/{job_id}/credential (never stored by the worker)
+             * @default null
+             */
+            credential_id: string | null;
+            /**
              * Deadline At
              * Format: date-time
              */
@@ -7681,8 +10442,20 @@ export interface components {
              * Format: uuid
              */
             job_id: string;
+            /**
+             * Max Rate Pps
+             * @description The organization's scan-policy packet-rate ceiling; the worker never exceeds it (nor its own)
+             * @default null
+             */
+            max_rate_pps: number | null;
             /** Max Runtime Seconds */
             max_runtime_seconds: number;
+            /**
+             * Protected Networks
+             * @description Never touched, whatever the targets say (scan policy)
+             * @default []
+             */
+            protected_networks: string[];
             /** Targets */
             targets: components["schemas"]["ScopeEntry"][];
         };
@@ -7733,8 +10506,33 @@ export interface components {
              * @default {}
              */
             per_target_outcome: {
-                [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed";
+                [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed" | "no_route";
             };
+        };
+        /** ScanStage */
+        ScanStage: {
+            /**
+             * At
+             * @default null
+             */
+            at: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "requested" | "authorized" | "queued" | "assigned" | "submitted" | "scanning" | "report_retrieved" | "results_persisted" | "finished";
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "active" | "failed" | "skipped" | "pending";
         };
         /** ScanWindow */
         ScanWindow: {
@@ -7971,7 +10769,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             user: components["schemas"]["UserSummary"];
         };
         /**
@@ -8265,7 +11063,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "SOAR_RUN_REQUESTED" | "SOAR_RUN_STATE" | "SOAR_APPROVAL_REQUESTED" | "SOAR_APPROVAL_DECIDED" | "SOAR_STEP_EXECUTED" | "SOAR_STEP_RETRY_SCHEDULED" | "SOAR_LIVE_REFUSED";
+            action: "SOAR_RUN_REQUESTED" | "SOAR_RUN_STATE" | "SOAR_APPROVAL_REQUESTED" | "SOAR_APPROVAL_DECIDED" | "SOAR_STEP_EXECUTED" | "SOAR_STEP_RETRY_SCHEDULED" | "SOAR_LIVE_REFUSED" | "SOAR_AUTOMATION_CHANGED" | "SOAR_AUTOMATIC_RUN" | "SOAR_POLICY_AUTHORIZED" | "SOAR_AUTOMATIC_CASE";
             actor: components["schemas"]["ActorRef"];
             /** @default null */
             from_state: components["schemas"]["RunState"] | null;
@@ -8283,12 +11081,84 @@ export interface components {
             to_state: components["schemas"]["RunState"] | null;
         };
         /**
+         * SoarAutomationPolicy
+         * @description Policy-driven orchestration of one organization. Off by default.
+         *
+         *     * `case_creation`: new alerts at or above `case_min_severity` open (or join) an automation case without a person.
+         *     * `enabled`: approved playbook versions marked `automatic` start on matching new alerts.
+         *     * `pre_authorized_actions`: consequential actions that may proceed WITHOUT a per-event human approval, and only when
+         *       the detection confidence is at least `min_confidence`, the target comes from the alert's own evidence, its agent
+         *       groups are authorized, it is not a protected target, and fewer than `max_dispatches_per_hour` automatic dispatches
+         *       happened in the last hour. Each must also be in the policy's `allowed_actions`. Everything else waits for a person.
+         *     * `protected_targets`: IP addresses or networks (CIDR), NovrAgent ids and account names that no response action
+         *       (automatic or approved) may ever target.
+         */
+        SoarAutomationPolicy: {
+            /**
+             * Case Creation
+             * @default false
+             */
+            case_creation: boolean;
+            /**
+             * Case Min Severity
+             * @default high
+             * @enum {string}
+             */
+            case_min_severity: "low" | "medium" | "high" | "critical";
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Managed Cases
+             * @description MSSP managed cases: alerts of the VERIFIED NovrSOC rule catalogue open or update cases and start the standard playbook once per case lifecycle. case_creation / case_min_severity are no longer used
+             * @default true
+             */
+            managed_cases: boolean;
+            /**
+             * Max Dispatches Per Hour
+             * @default 20
+             */
+            max_dispatches_per_hour: number;
+            /**
+             * Min Confidence
+             * @default 80
+             */
+            min_confidence: number;
+            /**
+             * Pre Authorized Actions
+             * @default []
+             */
+            pre_authorized_actions: components["schemas"]["ActionType"][];
+            /**
+             * Protected Targets
+             * @default []
+             */
+            protected_targets: string[];
+        };
+        /**
          * SoarOperations
          * @description The operations centre view. `ai_analysis` entries are analysis only; execution entries come from the engine.
          */
         SoarOperations: {
             /** Approved Playbooks */
             approved_playbooks: number;
+            /**
+             * Automatic Cases 24H
+             * @default 0
+             */
+            automatic_cases_24h: number;
+            /**
+             * Automatic Runs 24H
+             * @default 0
+             */
+            automatic_runs_24h: number;
+            /**
+             * Automation Enabled
+             * @default false
+             */
+            automation_enabled: boolean;
             /** Awaiting Approval */
             awaiting_approval: number;
             /** Completed 24H */
@@ -8317,6 +11187,12 @@ export interface components {
             max_runs_per_hour: number;
             /** Pending Playbook Reviews */
             pending_playbook_reviews: number;
+            /**
+             * Policy Authorized 24H
+             * @description Consequential steps dispatched under pre-authorization
+             * @default 0
+             */
+            policy_authorized_24h: number;
             /** Refused 24H */
             refused_24h: number;
             /** Running */
@@ -8337,6 +11213,11 @@ export interface components {
              * @default 60
              */
             approval_ttl_minutes: number;
+            /**
+             * @description Omitted: the automation policy is unchanged
+             * @default null
+             */
+            automation: components["schemas"]["SoarAutomationPolicy"] | null;
             /**
              * Live Enabled
              * @default false
@@ -8364,6 +11245,14 @@ export interface components {
             allowed_agent_groups: string[];
             /** Approval Ttl Minutes */
             approval_ttl_minutes: number;
+            /** @description Policy-driven orchestration (off by default) */
+            automation?: components["schemas"]["SoarAutomationPolicy"];
+            /**
+             * Automation Since
+             * @description When automation was last switched on: only alerts received after this are ever acted on
+             * @default null
+             */
+            automation_since: string | null;
             /**
              * Emergency At
              * @default null
@@ -8453,6 +11342,228 @@ export interface components {
              */
             type: "syslog_udp" | "syslog_tcp" | "syslog_tls" | "file" | "windows_event";
         };
+        /** SourceList */
+        SourceList: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["SourceView"][];
+        };
+        /** SourceRunsView */
+        SourceRunsView: {
+            /** Runs */
+            runs: components["schemas"]["FeedRun"][];
+            source: components["schemas"]["SourceView"];
+        };
+        /**
+         * SourceUpsert
+         * @description An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds
+         *     them (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.
+         *     `config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused.
+         */
+        SourceUpsert: {
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** SourceView */
+        SourceView: {
+            /**
+             * Advisories Total
+             * @default 0
+             */
+            advisories_total: number;
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Credential Present
+             * @description Never known to the API: the runner holds credentials
+             * @default null
+             */
+            credential_present: boolean | null;
+            /**
+             * Cursor
+             * @default {}
+             */
+            cursor: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Indicators Active
+             * @default 0
+             */
+            indicators_active: number;
+            /**
+             * Indicators Total
+             * @default 0
+             */
+            indicators_total: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /**
+             * Last Attempt At
+             * @default null
+             */
+            last_attempt_at: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Error Code
+             * @default null
+             */
+            last_error_code: string | null;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Registered By
+             * @default
+             */
+            registered_by: string;
+            /**
+             * Retry Requested At
+             * @default null
+             */
+            retry_requested_at: string | null;
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "configuration_required" | "never_run" | "healthy" | "stale" | "failing";
+            /** State Reason */
+            state_reason: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** Statement */
         Statement: {
             /** Citation Ids */
@@ -8469,6 +11580,12 @@ export interface components {
              */
             approval_id: string | null;
             /**
+             * Authorization
+             * @description Who authorized a consequential step: a person, or the pre-authorization policy
+             * @default null
+             */
+            authorization: ("human" | "policy") | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -8478,6 +11595,14 @@ export interface components {
             /** @default null */
             receipt: components["schemas"]["ExecutionReceipt"] | null;
             /**
+             * Request
+             * @description The exact request body signed and sent to NovrSOAR (no secret is part of it)
+             * @default null
+             */
+            request: {
+                [key: string]: unknown;
+            } | null;
+            /**
              * Request Id
              * @default null
              */
@@ -8486,11 +11611,67 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "pending" | "awaiting_approval" | "rejected" | "expired" | "dispatched" | "succeeded" | "failed" | "dry_run" | "skipped_not_configured" | "refused_by_policy";
+            state: "pending" | "awaiting_approval" | "rejected" | "expired" | "dispatched" | "succeeded" | "failed" | "dry_run" | "skipped_not_configured" | "refused_by_policy" | "skipped_not_applicable";
             /** Step Key */
             step_key: string;
             /** Target */
             target: string | null;
+        };
+        /**
+         * StixDerivedImport
+         * @description Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already
+         *     stored for the organization. `preview` changes nothing and returns what would happen.
+         */
+        StixDerivedImport: {
+            /**
+             * Preview
+             * @default true
+             */
+            preview: boolean;
+            /**
+             * Source
+             * @default null
+             */
+            source: string | null;
+        };
+        /** StixDerivedItem */
+        StixDerivedItem: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "unchanged" | "skip";
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Stix Id */
+            stix_id: string;
+        };
+        /** StixDerivedResult */
+        StixDerivedResult: {
+            /**
+             * Created
+             * @default 0
+             */
+            created: number;
+            /** Items */
+            items: components["schemas"]["StixDerivedItem"][];
+            /** Preview */
+            preview: boolean;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
         };
         /**
          * StixIngest
@@ -8593,9 +11774,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -8631,6 +11813,83 @@ export interface components {
              * @enum {string}
              */
             status: "trial" | "active" | "past_due" | "cancelled";
+        };
+        /** SuppressionCreate */
+        SuppressionCreate: {
+            /**
+             * Agent Id
+             * @default
+             */
+            agent_id: string;
+            /**
+             * Expires In Hours
+             * @default 72
+             */
+            expires_in_hours: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Rule Id
+             * @default
+             */
+            rule_id: string;
+            /**
+             * Src Cidr
+             * @default
+             */
+            src_cidr: string;
+            /**
+             * User Name
+             * @default
+             */
+            user_name: string;
+        };
+        /** SuppressionList */
+        SuppressionList: {
+            /** Items */
+            items: components["schemas"]["SuppressionView"][];
+        };
+        /** SuppressionView */
+        SuppressionView: {
+            /** Active */
+            active: boolean;
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hits */
+            hits: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Revoked At
+             * @default null
+             */
+            revoked_at: string | null;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Src Cidr
+             * @default null
+             */
+            src_cidr: string | null;
+            /** User Name */
+            user_name: string;
         };
         /** SyncRunList */
         SyncRunList: {
@@ -8675,6 +11934,18 @@ export interface components {
             started_at: string;
             /** Updated */
             updated: number;
+        };
+        /** SyslogTarget */
+        SyslogTarget: {
+            /**
+             * Address
+             * @default null
+             */
+            address: string | null;
+            /** Port */
+            port: number;
+            /** Protocols */
+            protocols: string[];
         };
         /**
          * TaskExecution
@@ -8753,6 +12024,56 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * TeamPresence
+         * @description The active organization's people: active members by role and, when presence is tracked, how many sent a
+         *     heartbeat from an open NovrSOC tab within `online_window_minutes`. `presence_tracked` is false until anybody has
+         *     ever sent a heartbeat for this organization: then `online` is unknown, never zero by assumption.
+         */
+        TeamPresence: {
+            /**
+             * Assigned Staff
+             * @description Active NovrSOC staff assigned to work this organization
+             */
+            assigned_staff: number;
+            /** By Role */
+            by_role: components["schemas"]["TeamRoleCount"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Members
+             * @description Active people whose home is this organization
+             */
+            members: number;
+            /**
+             * Online
+             * @default null
+             */
+            online: number | null;
+            /**
+             * Online Window Minutes
+             * @default 2
+             */
+            online_window_minutes: number;
+            /** Presence Tracked */
+            presence_tracked: boolean;
+        };
+        /** TeamRoleCount */
+        TeamRoleCount: {
+            /** Members */
+            members: number;
+            /**
+             * Online
+             * @description Unknown (null) while presence is not tracked
+             * @default null
+             */
+            online: number | null;
+            /** Role */
+            role: string;
         };
         /** TeamView */
         TeamView: {
@@ -8840,6 +12161,37 @@ export interface components {
              */
             source_id: string;
         };
+        /** TenantOnboarding */
+        TenantOnboarding: {
+            agent_group: components["schemas"]["AgentGroupView"];
+            agents: components["schemas"]["OnboardingAgents"];
+            /** @default null */
+            asset_sync: components["schemas"]["AssetSyncStatus"] | null;
+            /** Completed */
+            completed: number;
+            /** @default null */
+            enrollment: components["schemas"]["AgentEnrollmentStatus"] | null;
+            /** Installer Available */
+            installer_available: boolean;
+            /**
+             * Installer Reason
+             * @default
+             */
+            installer_reason: string;
+            organization: components["schemas"]["PortalOrg"];
+            /**
+             * Portal Url
+             * @default null
+             */
+            portal_url: string | null;
+            sources: components["schemas"]["OnboardingSources"];
+            /** Steps */
+            steps: components["schemas"]["OnboardingStep"][];
+            syslog: components["schemas"]["SyslogTarget"];
+            telemetry: components["schemas"]["OnboardingTelemetry"];
+            /** Total */
+            total: number;
+        };
         /**
          * ThreatActorCreate
          * @description An actor profile. `verified` needs at least one cited source; `unknown` attribution carries confidence 0.
@@ -8884,6 +12236,12 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Shared
+             * @description MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization
+             * @default false
+             */
+            shared: boolean;
+            /**
              * Sources
              * @default []
              */
@@ -8921,6 +12279,12 @@ export interface components {
              * @enum {string}
              */
             attribution: "verified" | "suspected" | "unknown";
+            /**
+             * Central
+             * @description Maintained centrally by NovrSOC operators (read-only here)
+             * @default false
+             */
+            central: boolean;
             /**
              * Confidence
              * @default 0
@@ -8972,6 +12336,12 @@ export interface components {
              */
             observed_in_organization: boolean;
             /**
+             * Shared
+             * @description MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization
+             * @default false
+             */
+            shared: boolean;
+            /**
              * Sources
              * @default []
              */
@@ -8996,6 +12366,53 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ThreatOverview */
+        ThreatOverview: {
+            /** Alerts In Cases */
+            alerts_in_cases: number;
+            /** By Day */
+            by_day: components["schemas"]["DayPoint"][];
+            /** By Severity */
+            by_severity: components["schemas"]["CountPoint"][];
+            /** Cases Opened */
+            cases_opened: number;
+            /** Correlated Sources */
+            correlated_sources: components["schemas"]["CorrelatedSource"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Period Days */
+            period_days: number;
+            /** Previous Total */
+            previous_total: number;
+            /** Quarantined */
+            quarantined: number;
+            /** Recurring */
+            recurring: components["schemas"]["RecurringBehavior"][];
+            /** Suspicious Indicators */
+            suspicious_indicators: components["schemas"]["CountPoint"][];
+            /** Ti Matches */
+            ti_matches: number;
+            /** Ti Matches Confirmed */
+            ti_matches_confirmed: number;
+            /** Top Endpoints */
+            top_endpoints: components["schemas"]["CountPoint"][];
+            /** Top Mitre */
+            top_mitre: components["schemas"]["CountPoint"][];
+            /** Top Rules */
+            top_rules: components["schemas"]["CountPoint"][];
+            /** Total */
+            total: number;
+            /**
+             * Trend
+             * @enum {string}
+             */
+            trend: "rising" | "falling" | "stable" | "no_data";
         };
         /** Timestamped */
         Timestamped: {
@@ -9218,6 +12635,103 @@ export interface components {
              */
             updated_at: string;
         };
+        /** VmsEnrollmentEvaluation */
+        VmsEnrollmentEvaluation: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Evaluated */
+            evaluated: number;
+            /**
+             * Scans Queued
+             * @default 0
+             */
+            scans_queued: number;
+        };
+        /** VmsEnrollmentExclusion */
+        VmsEnrollmentExclusion: {
+            /** Excluded */
+            excluded: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** VmsEnrollmentList */
+        VmsEnrollmentList: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /**
+             * Evaluated At
+             * @default null
+             */
+            evaluated_at: string | null;
+            /** Items */
+            items: components["schemas"]["VmsEnrollmentView"][];
+        };
+        /** VmsEnrollmentView */
+        VmsEnrollmentView: {
+            /**
+             * Address
+             * @default null
+             */
+            address: string | null;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Asset Name */
+            asset_name: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /**
+             * Hostname
+             * @default null
+             */
+            hostname: string | null;
+            /**
+             * Last Job Id
+             * @default null
+             */
+            last_job_id: string | null;
+            /**
+             * Last Scanned At
+             * @default null
+             */
+            last_scanned_at: string | null;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Scope Id
+             * @default null
+             */
+            scope_id: string | null;
+            /**
+             * Scope Value
+             * @default null
+             */
+            scope_value: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "enrolled" | "eligible" | "excluded_protected" | "outside_scope" | "public_address" | "shared_address" | "stale_address" | "no_address" | "unverified_source" | "manual_exclusion";
+        };
         /** VmsFindingDetail */
         VmsFindingDetail: {
             /**
@@ -9404,9 +12918,20 @@ export interface components {
             /** Overdue */
             overdue: number;
         };
+        /** VmsScanCancel */
+        VmsScanCancel: {
+            /** Reason */
+            reason: string;
+        };
         /** VmsScanCreate */
         VmsScanCreate: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Credential Id
+             * @description Authenticated (credential-based) vulnerability scan: a vault credential of this organization (vuln_openvas only)
+             * @default null
+             */
+            credential_id: string | null;
             /**
              * Idempotency Key
              * @description Client-chosen key; a repeat with the same key returns the first result
@@ -9431,9 +12956,164 @@ export interface components {
             /** Items */
             items: components["schemas"]["VmsScanView"][];
         };
+        /** VmsScanPolicy */
+        VmsScanPolicy: {
+            /**
+             * Address Max Age Hours
+             * @default 72
+             */
+            address_max_age_hours: number;
+            /**
+             * Authorization Reference
+             * @default
+             */
+            authorization_reference: string;
+            /**
+             * Auto Enroll
+             * @default false
+             */
+            auto_enroll: boolean;
+            /**
+             * Configured
+             * @description False until the organization saves a policy (the defaults shown are not in force)
+             */
+            configured: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** @default ports */
+            enroll_activity: components["schemas"]["ScanActivity"];
+            /** In Window Now */
+            in_window_now: boolean;
+            /**
+             * Installation Mode
+             * @enum {string}
+             */
+            installation_mode: "disabled" | "local_test_targets" | "authorized_scopes";
+            /**
+             * Max Concurrent Scans
+             * @default 1
+             */
+            max_concurrent_scans: number;
+            /**
+             * Max Rate Pps
+             * @default 100
+             */
+            max_rate_pps: number;
+            /**
+             * Max Targets Per Scan
+             * @default 32
+             */
+            max_targets_per_scan: number;
+            /**
+             * Protected Networks
+             * @default []
+             */
+            protected_networks: string[];
+            /**
+             * Rescan Interval Days
+             * @default 7
+             */
+            rescan_interval_days: number;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /**
+             * Updated At
+             * @default null
+             */
+            updated_at: string | null;
+            /**
+             * Updated By Label
+             * @default null
+             */
+            updated_by_label: string | null;
+            /**
+             * Windows
+             * @default []
+             */
+            windows: components["schemas"]["PolicyWindow"][];
+        };
+        /**
+         * VmsScanPolicyUpdate
+         * @description The organization's standing scan authorization (vms:scope). Enabling requires an authorization reference and at
+         *     least one window. auto_enroll enrolls imported assets that fall inside an approved scope; it never widens a scope.
+         */
+        VmsScanPolicyUpdate: {
+            /**
+             * Address Max Age Hours
+             * @default 72
+             */
+            address_max_age_hours: number;
+            /**
+             * Authorization Reference
+             * @default
+             */
+            authorization_reference: string;
+            /**
+             * Auto Enroll
+             * @default false
+             */
+            auto_enroll: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** @default ports */
+            enroll_activity: components["schemas"]["ScanActivity"];
+            /**
+             * Max Concurrent Scans
+             * @default 1
+             */
+            max_concurrent_scans: number;
+            /**
+             * Max Rate Pps
+             * @default 100
+             */
+            max_rate_pps: number;
+            /**
+             * Max Targets Per Scan
+             * @default 32
+             */
+            max_targets_per_scan: number;
+            /**
+             * Protected Networks
+             * @default []
+             */
+            protected_networks: string[];
+            /**
+             * Rescan Interval Days
+             * @default 7
+             */
+            rescan_interval_days: number;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /**
+             * Windows
+             * @default []
+             */
+            windows: components["schemas"]["PolicyWindow"][];
+        };
         /** VmsScanView */
         VmsScanView: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Asset Ids
+             * @default []
+             */
+            asset_ids: string[];
+            /**
+             * Cancel Requested At
+             * @default null
+             */
+            cancel_requested_at: string | null;
+            /**
+             * Cancel Requested By
+             * @default null
+             */
+            cancel_requested_by: string | null;
             /**
              * Claimed At
              * @default null
@@ -9445,10 +13125,21 @@ export interface components {
              */
             created_at: string;
             /**
+             * Engine Status
+             * @default null
+             */
+            engine_status: string | null;
+            /**
              * Error
              * @default null
              */
             error: string | null;
+            /**
+             * Eta Seconds
+             * @description Only from the scanner's progress; null = unavailable
+             * @default null
+             */
+            eta_seconds: number | null;
             /**
              * Finished At
              * @default null
@@ -9460,6 +13151,12 @@ export interface components {
              */
             id: string;
             /**
+             * Origin
+             * @default manual
+             * @enum {string}
+             */
+            origin: "manual" | "schedule" | "rescan" | "enrollment";
+            /**
              * Outcome
              * @default {}
              */
@@ -9467,10 +13164,30 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Percent
+             * @description The scanner's own progress, when it reports one
+             * @default null
+             */
+            percent: number | null;
+            /**
+             * Progress
+             * @description targets_total, targets_reported, per-target outcomes, observations
+             * @default {}
+             */
+            progress: {
+                [key: string]: unknown;
+            };
+            /**
              * Scope Id
              * Format: uuid
              */
             scope_id: string;
+            /**
+             * Stages
+             * @description Stages backed by real evidence only (timestamps, worker or scanner reports)
+             * @default []
+             */
+            stages: components["schemas"]["ScanStage"][];
             /**
              * State
              * @enum {string}
@@ -9618,6 +13335,18 @@ export interface components {
         VmsWorkerStatus: {
             /** Component Version */
             component_version: string;
+            /**
+             * Engine
+             * @description The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp
+             * @default null
+             */
+            engine: string | null;
+            /**
+             * Engine Detail
+             * @description What the worker declares: networks it can reach, limits, or why it is disabled
+             * @default null
+             */
+            engine_detail: string | null;
             /** Identity Name */
             identity_name: string;
             /**
@@ -9855,6 +13584,26 @@ export interface components {
              */
             mitre_ids: string[];
         };
+        /**
+         * WorkerCredential
+         * @description Sent only to the VMS worker that holds the claimed job referencing this credential (same organization).
+         */
+        WorkerCredential: {
+            /**
+             * Credential Id
+             * Format: uuid
+             */
+            credential_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Secret */
+            secret: string;
+            /** Username */
+            username: string;
+        };
         /** WorkerFinish */
         WorkerFinish: {
             /**
@@ -9866,7 +13615,34 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "completed" | "failed";
+            outcome: "completed" | "failed" | "cancelled";
+        };
+        /**
+         * WorkerProgress
+         * @description A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job
+         *     must be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task).
+         */
+        WorkerProgress: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Percent
+             * @default null
+             */
+            percent: number | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "starting" | "submitted" | "scanning" | "report_retrieved";
+        };
+        /** WorkerProgressAck */
+        WorkerProgressAck: {
+            /** Cancel */
+            cancel: boolean;
         };
     };
     responses: never;

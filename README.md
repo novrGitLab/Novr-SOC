@@ -9,11 +9,13 @@ organizations. It brings the following together in one interface:
 - threat intelligence (STIX 2.1 / TAXII 2.1);
 - CNII monitoring, email security and brand protection;
 - a reconciled asset inventory;
-- an evidence-grounded AI assistant (NHAI and NovrChat).
+- an evidence-grounded AI assistant (NHAAI and NovrChat).
 
 Tenant isolation is enforced by PostgreSQL row-level security. Permissions are enforced by the API on every route.
-Response actions always need a second person's approval. AI output is a draft: it never authorizes or executes
-anything.
+Response actions need a second person's approval. The software can also pre-authorise a specific playbook step by
+organization policy, but no organization uses that and it needs the owner's approval first; live containment is
+disabled (see the SOAR policy, section 0). AI output is a draft: it never authorizes
+or executes anything.
 
 ## Modules
 
@@ -22,7 +24,7 @@ anything.
 | Workspace | Executive overview, Security posture, Reports |
 | Security operations | Alerts, Cases, Playbooks, SOAR (operations, runs, approvals, AI activity, policy), Shift handover, SLA management |
 | Vulnerability management | Overview, Attack surface, Findings, Scans and schedules, Risk prioritization, Remediation, Reporting and audit |
-| NHAI threat intelligence | Threat Insights (indicators, STIX/TAXII, snapshots), Threat actors, CVE intelligence, NHAI analyses |
+| NHAAI threat intelligence | Threat Insights (indicators, STIX/TAXII, snapshots), Threat actors, CVE intelligence, NHAAI analyses |
 | Protection | CNII monitoring, Email security, Brand protection |
 | Assets | Asset inventory, Endpoints, Sites, Collectors and discovery |
 | Assistant and continuity | NovrChat, Data loss recovery |
@@ -34,7 +36,7 @@ connected, the interface says so instead of showing placeholder figures.
 ## Repository layout
 
 ```
-apps/api/            FastAPI service, background jobs worker, NHAI worker, operator CLI
+apps/api/            FastAPI service, background jobs worker, NHAAI worker, operator CLI
 apps/web/            Next.js web application
 packages/contracts/  v1 API contracts (Pydantic → OpenAPI / JSON Schema → TypeScript)
 packages/db/         Alembic migrations (PostgreSQL 16, row-level security)
@@ -51,6 +53,8 @@ docs/public/         documentation
 - [Architecture](docs/public/ARCHITECTURE.md): components, tenancy, asset reconciliation and AI boundaries.
 - [Deployment](docs/public/DEPLOYMENT.md): Server 2 (Docker Compose), Server 1 (systemd), first administrator,
   approval gates, security checks and rollback.
+- [NHAAI and NOVR INTELLIGENCE](docs/public/NOVR_INTELLIGENCE.md): inference boundary, outbound-data rules, usage and budgets, vault, MFA.
+- [MFA recovery](docs/public/MFA_RECOVERY.md): the audited, dual-control procedure for a locked-out account.
 - [SOAR policy](docs/public/SOAR_POLICY.md): authorization, approvals, limits, emergency stop and audit.
 
 ## Quick start (Windows)

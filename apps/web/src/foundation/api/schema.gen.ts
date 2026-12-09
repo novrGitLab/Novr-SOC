@@ -243,6 +243,95 @@ export interface paths {
         patch: operations["update_org_api_v1_admin_organizations__org_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/organizations/{org_id}/agent-group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization's provisioned agent group */
+        get: operations["get_agent_group_api_v1_admin_organizations__org_id__agent_group_get"];
+        put?: never;
+        /** Provision the organization's agent group: an unguessable name, mapped to it (idempotent; audited) */
+        post: operations["provision_agent_group_api_v1_admin_organizations__org_id__agent_group_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{org_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitations of an organization */
+        get: operations["list_invitations_api_v1_admin_organizations__org_id__invitations_get"];
+        put?: never;
+        /** Invite an organization administrator or member (the link is shown once; audited) */
+        post: operations["create_invitation_api_v1_admin_organizations__org_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{org_id}/invitations/{invitation_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke an invitation (audited) */
+        post: operations["revoke_invitation_api_v1_admin_organizations__org_id__invitations__invitation_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{org_id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload an organization's logo (PNG, JPEG, WebP; audited) */
+        put: operations["put_logo_api_v1_admin_organizations__org_id__logo_put"];
+        post?: never;
+        /** Remove an organization's logo (audited) */
+        delete: operations["delete_logo_api_v1_admin_organizations__org_id__logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{org_id}/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An organization's portal address and branding */
+        get: operations["get_portal_api_v1_admin_organizations__org_id__portal_get"];
+        /** Set an organization's portal and branding (audited) */
+        put: operations["put_portal_api_v1_admin_organizations__org_id__portal_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/organizations/{org_id}/status": {
         parameters: {
             query?: never;
@@ -685,7 +774,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in (sets an httpOnly session cookie) */
+        /** Sign in (sets an httpOnly session cookie, or returns a second-factor challenge and no session) */
         post: operations["login_api_v1_auth_login_post"];
         delete?: never;
         options?: never;
@@ -721,6 +810,108 @@ export interface paths {
         get: operations["me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your two-factor sign-in status */
+        get: operations["mfa_status_api_v1_auth_mfa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn off two-factor sign-in (needs your password and a current authenticator code) */
+        post: operations["mfa_disable_api_v1_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start authenticator enrolment (returns the secret once; it stays pending until confirmed) */
+        post: operations["mfa_enrol_start_api_v1_auth_mfa_enrol_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enrol/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm enrolment with a code from the app; returns the recovery codes once */
+        post: operations["mfa_enrol_confirm_api_v1_auth_mfa_enrol_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace all recovery codes (needs a current authenticator code); returns them once */
+        post: operations["mfa_regenerate_recovery_api_v1_auth_mfa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete sign-in with an authenticator code or a recovery code */
+        post: operations["mfa_verify_api_v1_auth_mfa_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1022,6 +1213,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Security posture of every organization in the command scope */
+        get: operations["overview_api_v1_command_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organizations and views in the caller's command scope */
+        get: operations["scope_api_v1_command_scope_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/views/{view}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One platform-wide view: owner-labelled records from every organization in scope */
+        get: operations["view_api_v1_command_views__view__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/views/{view}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export one platform-wide view as CSV, with the owning organization on every row (exports:manage) */
+        get: operations["export_api_v1_command_views__view__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/continuity/overview": {
         parameters: {
             query?: never;
@@ -1247,7 +1506,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/insights/actors/{actor_id}": {
+    "/api/v1/insights/actors/import-stix": {
         parameters: {
             query?: never;
             header?: never;
@@ -1255,6 +1514,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        /** Derive actor profiles from stored STIX intrusion-set / threat-actor objects (preview by default; never overwrites) */
+        post: operations["import_actors_stix_api_v1_insights_actors_import_stix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/actors/{actor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A threat actor with its indicators, advisories and history */
+        get: operations["actor_detail_api_v1_insights_actors__actor_id__get"];
         /** Update a threat actor profile */
         put: operations["update_actor_api_v1_insights_actors__actor_id__put"];
         post?: never;
@@ -1293,6 +1570,110 @@ export interface paths {
         post?: never;
         /** Remove an actor association */
         delete: operations["unlink_actor_api_v1_insights_actors__actor_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threat advisories: the organization's own and NovrSOC's shared ones */
+        get: operations["list_advisories_api_v1_insights_advisories_get"];
+        put?: never;
+        /** Record a threat advisory (from a cited publication) */
+        post: operations["create_advisory_api_v1_insights_advisories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/import-stix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Derive advisories from stored STIX 2.1 reports (preview by default; idempotent) */
+        post: operations["import_advisories_stix_api_v1_insights_advisories_import_stix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One advisory with its links and CVE context */
+        get: operations["get_advisory_api_v1_insights_advisories__advisory_id__get"];
+        /** Update an advisory (a new revision is recorded) */
+        put: operations["update_advisory_api_v1_insights_advisories__advisory_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Associate an advisory with an indicator or a threat actor visible here, with a rationale */
+        post: operations["link_advisory_api_v1_insights_advisories__advisory_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an advisory association */
+        delete: operations["unlink_advisory_api_v1_insights_advisories__advisory_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ingestion and update history of an advisory */
+        get: operations["advisory_revisions_api_v1_insights_advisories__advisory_id__revisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1383,6 +1764,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/feed-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Per-source ingestion status for the organization: last delivery, 7-day totals, indicators and TLP (read-only)
+         * @description Built only from records the organization already holds (RLS-scoped), so another organization's feeds never appear.
+         *     A source with no delivery is `never`, not `failed`: the API cannot observe a feeder that fails before it delivers.
+         */
+        get: operations["feed_status_api_v1_insights_feed_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/indicators": {
         parameters: {
             query?: never;
@@ -1410,6 +1812,40 @@ export interface paths {
         };
         /** STIX relationship context of an indicator */
         get: operations["indicator_context_api_v1_insights_indicators__indicator_id__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/ingest/run-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** TAXII feeder (machine identity): report an attempt that failed */
+        post: operations["feeder_run_report_api_v1_insights_ingest_run_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/ingest/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** TAXII feeder (machine identity): catalogue state of edge-feeder sources */
+        get: operations["feeder_sources_api_v1_insights_ingest_sources_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1486,6 +1922,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threat Insights overview: aggregation of EVERY attributed alert of the organization (no model involved) */
+        get: operations["threat_overview_api_v1_insights_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retention dry-run report: what a purge WOULD affect, the last run and its history (nothing is ever deleted) */
+        get: operations["retention_status_api_v1_insights_retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/snapshots": {
         parameters: {
             query?: never;
@@ -1498,6 +1968,75 @@ export interface paths {
         put?: never;
         /** Freeze the current CVSS (per CVE) or IOC (per indicator) state as evidence, with a checksum */
         post: operations["create_snapshot_api_v1_insights_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intelligence source catalogue of the organization (no credential values) */
+        get: operations["list_sources_api_v1_insights_sources_get"];
+        put?: never;
+        /** Register an intelligence source (disabled unless enabled here) */
+        post: operations["create_source_api_v1_insights_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update a source: enable/disable, credential reference, polling, configuration */
+        put: operations["update_source_api_v1_insights_sources__source_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources/{source_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the source's runner to try again at its next cycle */
+        post: operations["retry_source_api_v1_insights_sources__source_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources/{source_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A source and its ingestion history (successes and failures) */
+        get: operations["source_runs_api_v1_insights_sources__source_id__runs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1532,6 +2071,142 @@ export interface paths {
         put?: never;
         /** Upload a STIX 2.1 bundle (validated, stored, related) */
         post: operations["upload_bundle_api_v1_insights_stix_bundles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/install/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The installer registers this endpoint with an enrollment ticket; NovrSOC registers the agent on the manager */
+        post: operations["enroll_api_v1_install_enroll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/install/{script}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the organization's NovrAgent installer (link from the portal's onboarding page) */
+        get: operations["download_api_v1_install__script__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every source of the organization: agents, syslog senders, API connectors */
+        get: operations["list_integrations_api_v1_integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an API connector (NovrSOC operators) */
+        post: operations["create_connector_api_v1_integrations_connectors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connectors/{cid}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect an API connector (stops collection) */
+        post: operations["disconnect_api_v1_integrations_connectors__cid__disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/connectors/{cid}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test an API connector against the provider */
+        post: operations["test_api_v1_integrations_connectors__cid__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept an invitation: create the account (public) */
+        post: operations["accept_api_v1_invitations_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What an invitation is for, before accepting it (public) */
+        post: operations["preview_api_v1_invitations_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1608,6 +2283,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/log-sources/{source_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** NovrSOC: verify a sender an organization registered, and enable it (audited) */
+        post: operations["verify_source_api_v1_log_sources__source_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mssp/client-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization's security overview for its own members (read-only reporting) */
+        get: operations["client_overview_api_v1_mssp_client_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mssp/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The verified NovrSOC alert rule catalogue (operators) */
+        get: operations["get_rules_api_v1_mssp_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mssp/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add or change one catalogue rule (platform administrators) */
+        put: operations["put_rule_api_v1_mssp_rules__rule_id__put"];
+        post?: never;
+        /** Remove a catalogue rule (platform administrators) */
+        delete: operations["delete_rule_api_v1_mssp_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mssp/suppressions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alert suppressions of the organization */
+        get: operations["list_suppressions_api_v1_mssp_suppressions_get"];
+        put?: never;
+        /** Suppress case creation for a rule / agent / source / account (alerts stay stored and searchable) */
+        post: operations["create_suppression_api_v1_mssp_suppressions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mssp/suppressions/{sid}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a suppression */
+        post: operations["revoke_suppression_api_v1_mssp_suppressions__sid__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nhai/admin/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** NHAAI administrator status: worker, backend, queue, usage, budget and the external gate (read-only) */
+        get: operations["get_admin_status_api_v1_nhai_admin_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nhai/alert-explanations": {
         parameters: {
             query?: never;
@@ -1642,6 +2438,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nhai/case-assistance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue investigation assistance for one case: linked alerts, timeline, intelligence matches (asynchronous) */
+        post: operations["request_case_assistance_api_v1_nhai_case_assistance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nhai/finding-explanations": {
         parameters: {
             query?: never;
@@ -1666,7 +2479,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** NHAI jobs of the active organization (newest first) */
+        /** NHAAI jobs of the active organization (newest first) */
         get: operations["list_jobs_api_v1_nhai_jobs_get"];
         put?: never;
         post?: never;
@@ -1683,10 +2496,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One NHAI job, with its draft result when finished */
+        /** One NHAAI job, with its draft result when finished */
         get: operations["get_job_api_v1_nhai_jobs__job_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nhai/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue the same request again for a failed or timed-out job (evidence assembled afresh) */
+        post: operations["retry_job_api_v1_nhai_jobs__job_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1704,6 +2534,125 @@ export interface paths {
         put?: never;
         /** Accept or reject a draft (human review) */
         post: operations["review_job_api_v1_nhai_jobs__job_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nhai/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** NHAAI across the command scope (platform staff), per organization */
+        get: operations["overview_api_v1_nhai_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nhai/posture-analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a combined analysis: SIEM, VMS, assets, cases, Threat Insights, SOAR, remediation and posture */
+        post: operations["request_posture_analysis_api_v1_nhai_posture_analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nhai/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** NHAAI readiness from records: backend, worker heartbeat, queue, outcomes */
+        get: operations["get_readiness_api_v1_nhai_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/installer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An enrollment ticket and NovrAgent installer command (audited) */
+        post: operations["installer_api_v1_onboarding_installer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Onboarding progress of the active organization */
+        get: operations["status_api_v1_onboarding_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enrollment tickets of the active organization */
+        get: operations["tickets_api_v1_onboarding_tickets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/tickets/{ticket_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke an enrollment ticket (audited) */
+        post: operations["revoke_ticket_api_v1_onboarding_tickets__ticket_id__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1744,6 +2693,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which portal this address is, with its public branding (no sign-in needed) */
+        get: operations["portal_info_api_v1_portal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization's logo for this portal (PNG, JPEG or WebP; no sign-in needed) */
+        get: operations["portal_logo_api_v1_portal_logo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posture/assessment": {
         parameters: {
             query?: never;
@@ -1770,6 +2753,57 @@ export interface paths {
         };
         /** Executive overview: posture, incidents, vulnerabilities, SLA, priorities */
         get: operations["overview_api_v1_posture_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/presence/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** I am here: the signed-in person has this organization open (every 60 s) */
+        post: operations["heartbeat_api_v1_presence_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/presence/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The active organization's people by role, and who is online now */
+        get: operations["get_team_api_v1_presence_team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/brand/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Brand audit: findings per watch subject, sources and monitoring history */
+        get: operations["brand_audit_api_v1_protection_brand_audit_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1945,6 +2979,75 @@ export interface paths {
         put?: never;
         /** Register an email domain (verification pending) */
         post: operations["add_domain_api_v1_protection_email_domains_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/domains/{domain_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last authentication check of a domain */
+        get: operations["last_check_api_v1_protection_email_domains__domain_id__check_get"];
+        put?: never;
+        /** Check SPF, DKIM, DMARC and MX of a domain now (DNS over HTTPS) */
+        post: operations["check_domain_api_v1_protection_email_domains__domain_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Email threats reported by the connected providers (metadata only) */
+        get: operations["email_events_api_v1_protection_email_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/events/{event_id}/case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a case from an email threat (one case per event) */
+        post: operations["email_case_api_v1_protection_email_events__event_id__case_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/events/{event_id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Triage an email threat */
+        post: operations["triage_email_api_v1_protection_email_events__event_id__triage_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2255,6 +3358,23 @@ export interface paths {
         put?: never;
         /** Approve or reject (not your own request) */
         post: operations["decide_api_v1_soar_approvals__approval_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/soar/automation/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What NovrSOAR automation decided for new alerts (cases opened or joined, runs started, skips, failures) */
+        get: operations["automation_events_api_v1_soar_automation_events_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2622,6 +3742,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/soc/cases/{case_id}/correlation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The case's assets (from the canonical inventory) with their alerts and open vulnerability findings */
+        get: operations["get_case_correlation_api_v1_soc_cases__case_id__correlation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/soc/cases/{case_id}/notes": {
         parameters: {
             query?: never;
@@ -2673,6 +3810,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/soc/ingest/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forwarder: dry run of ingest (owner or quarantine reason per alert); nothing is stored
+         * @description Historical backfill planning: the SAME ownership decision as ingest (agent groups from the Wazuh manager in live
+         *     mode, registered sources for agent 000), read-only. The organization of every alert is reported to the platform
+         *     forwarder identity only.
+         */
+        post: operations["classify_api_v1_soc_ingest_classify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vault/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Credentials of the organization (metadata only, never secrets) */
+        get: operations["list_credentials_api_v1_vault_credentials_get"];
+        put?: never;
+        /** Store a credential (the secret is never returned) */
+        post: operations["create_credential_api_v1_vault_credentials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vault/credentials/{cred_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a credential (it can no longer be used) */
+        post: operations["revoke_credential_api_v1_vault_credentials__cred_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vault/credentials/{cred_id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the secret (new version) */
+        post: operations["rotate_credential_api_v1_vault_credentials__cred_id__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/audit": {
         parameters: {
             query?: never;
@@ -2684,6 +3895,57 @@ export interface paths {
         get: operations["vms_audit_api_v1_vms_audit_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every asset of the inventory with its scan enrollment decision and reason */
+        get: operations["list_enrollments_api_v1_vms_enrollments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/enrollments/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-evaluate enrollment now and queue due enrollment scans (vms:scope; audited) */
+        post: operations["evaluate_enrollments_api_v1_vms_enrollments_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/enrollments/{asset_id}/exclusion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclude one asset from scanning, or lift its exclusion (vms:scope; audited) */
+        post: operations["set_exclusion_api_v1_vms_enrollments__asset_id__exclusion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2752,6 +4014,24 @@ export interface paths {
         put?: never;
         /** Move a finding (manual transitions only) */
         post: operations["transition_api_v1_vms_findings__finding_id__transition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization's scan policy (standing scan authorization) */
+        get: operations["get_policy_api_v1_vms_policy_get"];
+        /** Save the organization's scan policy (vms:scope; audited) */
+        put: operations["put_policy_api_v1_vms_policy_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2838,6 +4118,40 @@ export interface paths {
         put?: never;
         /** Request a scan inside an approved scope (vms:scan) */
         post: operations["create_scan_api_v1_vms_scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/scans/{scan_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scan: queued at once; running once the scanner has stopped */
+        post: operations["cancel_scan_api_v1_vms_scans__scan_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/scans/{scan_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request the same scan again (failed or cancelled), under today's scope and policy checks */
+        post: operations["retry_scan_api_v1_vms_scans__scan_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2965,6 +4279,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vms/worker/jobs/{job_id}/credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** VMS worker: the vault credential of the RUNNING job it holds (authenticated scans; audited) */
+        post: operations["worker_credential_api_v1_vms_worker_jobs__job_id__credential_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/worker/jobs/{job_id}/finish": {
         parameters: {
             query?: never;
@@ -2976,6 +4307,23 @@ export interface paths {
         put?: never;
         /** VMS worker: finish a job (verifies fixed findings) */
         post: operations["finish_api_v1_vms_worker_jobs__job_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/worker/jobs/{job_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** VMS worker: report a running job's stage and the scanner's progress; the answer says whether to cancel */
+        post: operations["worker_progress_api_v1_vms_worker_jobs__job_id__progress_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3041,7 +4389,26 @@ export interface components {
          * ActionType
          * @enum {string}
          */
-        ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account";
+        ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account" | "gather_evidence" | "request_analysis" | "verify";
+        /** ActorDetail */
+        ActorDetail: {
+            actor: components["schemas"]["ThreatActorView"];
+            /**
+             * Advisories
+             * @default []
+             */
+            advisories: components["schemas"]["AdvisoryView"][];
+            /**
+             * Indicators
+             * @default []
+             */
+            indicators: components["schemas"]["IndicatorRecord"][];
+            /**
+             * Revisions
+             * @default []
+             */
+            revisions: components["schemas"]["RevisionView"][];
+        };
         /** ActorLinkCreate */
         ActorLinkCreate: {
             /**
@@ -3227,7 +4594,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             /**
              * Status
              * @enum {string}
@@ -3253,7 +4620,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
         };
         /**
          * AdminUserCreated
@@ -3268,6 +4635,357 @@ export interface components {
         AdminUserList: {
             /** Items */
             items: components["schemas"]["AdminUser"][];
+        };
+        /** AdvisoryCveContext */
+        AdvisoryCveContext: {
+            /** Cve Id */
+            cve_id: string;
+            /** Cvss V3 */
+            cvss_v3?: number | null;
+            /** Epss */
+            epss?: number | null;
+            /**
+             * Kev
+             * @default false
+             */
+            kev: boolean;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+        };
+        /** AdvisoryLinkCreate */
+        AdvisoryLinkCreate: {
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryLinkView */
+        AdvisoryLinkView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Label
+             * @description The indicator value or the actor name, when visible here
+             */
+            label: string;
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryList */
+        AdvisoryList: {
+            /** Items */
+            items: components["schemas"]["AdvisoryView"][];
+        };
+        /**
+         * AdvisoryUpsert
+         * @description A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own.
+         */
+        AdvisoryUpsert: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /** Severity */
+            severity?: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+        };
+        /** AdvisoryView */
+        AdvisoryView: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /**
+             * Central
+             * @default false
+             */
+            central: boolean;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Cve Context
+             * @default []
+             */
+            cve_context: components["schemas"]["AdvisoryCveContext"][];
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["AdvisoryLinkView"][];
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /** Revision */
+            revision: number;
+            /** Severity */
+            severity?: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Source Ref
+             * @default
+             */
+            source_ref: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Stix Id */
+            stix_id?: string | null;
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AgentEnrollmentRequest
+         * @description Sent by the installer running on the endpoint (public; the ticket is the only key).
+         */
+        AgentEnrollmentRequest: {
+            /** Hostname */
+            hostname: string;
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /** Ticket */
+            ticket: string;
+        };
+        /** AgentEnrollmentResult */
+        AgentEnrollmentResult: {
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Key
+             * @description The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC
+             */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** AgentEnrollmentStatus */
+        AgentEnrollmentStatus: {
+            /** Agent Version */
+            agent_version?: string | null;
+            /** Available */
+            available: boolean;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Enrolled Agents
+             * @default 0
+             */
+            enrolled_agents: number;
+            /** Manager Version */
+            manager_version?: string | null;
+            /**
+             * Open Tickets
+             * @default 0
+             */
+            open_tickets: number;
+        };
+        /** AgentEnrollmentTicket */
+        AgentEnrollmentTicket: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Uses */
+            max_uses: number;
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "used_up" | "expired" | "revoked";
+            /** Uses */
+            uses: number;
+        };
+        /** AgentEnrollmentTicketList */
+        AgentEnrollmentTicketList: {
+            /** Items */
+            items: components["schemas"]["AgentEnrollmentTicket"][];
+        };
+        /** AgentGroupView */
+        AgentGroupView: {
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Group Name
+             * @description Shown only to the organization and NovrSOC administrators
+             */
+            group_name?: string | null;
+            /**
+             * Manager Detail
+             * @default
+             */
+            manager_detail: string;
+            /**
+             * On Manager
+             * @description Whether the group exists on the NovrSIEM manager (null: not checked)
+             */
+            on_manager?: boolean | null;
+            /** Provisioned */
+            provisioned: boolean;
         };
         /** AiActivityList */
         AiActivityList: {
@@ -3320,6 +5038,46 @@ export interface components {
             summary: string;
             /** Task */
             task: string;
+        };
+        /** AlertClassification */
+        AlertClassification: {
+            /** Id */
+            id: string;
+            /** Log Source Id */
+            log_source_id?: string | null;
+            /** Org Id */
+            org_id?: string | null;
+            /** Org Slug */
+            org_slug?: string | null;
+            /**
+             * Reason
+             * @description The quarantine reason (the same values ingest records)
+             */
+            reason?: string | null;
+            /**
+             * Verdict
+             * @description new: ingest would store it; duplicate: already stored for its organization; quarantine: no organization
+             * @enum {string}
+             */
+            verdict: "new" | "duplicate" | "quarantine";
+        };
+        /**
+         * AlertClassifyRequest
+         * @description Dry run of ingest (historical backfill planning): the same ownership decision as ingest, nothing is stored.
+         */
+        AlertClassifyRequest: {
+            /** Alerts */
+            alerts: components["schemas"]["WazuhAlertIn"][];
+        };
+        /** AlertClassifyResult */
+        AlertClassifyResult: {
+            /**
+             * Classified At
+             * Format: date-time
+             */
+            classified_at: string;
+            /** Items */
+            items: components["schemas"]["AlertClassification"][];
         };
         /** AlertDetail */
         AlertDetail: {
@@ -3382,9 +5140,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -3539,6 +5298,12 @@ export interface components {
         /** ApprovalView */
         ApprovalView: {
             action: components["schemas"]["ActionType"];
+            /**
+             * Authorization
+             * @default human
+             * @enum {string}
+             */
+            authorization: "human" | "policy";
             /**
              * Created At
              * Format: date-time
@@ -4027,6 +5792,25 @@ export interface components {
              */
             asset_id: string;
         };
+        /** AssetSyncStatus */
+        AssetSyncStatus: {
+            /**
+             * Interval Minutes
+             * @description 0: scheduled sync is off (on demand only)
+             */
+            interval_minutes: number;
+            /**
+             * Last Detail
+             * @default
+             */
+            last_detail: string;
+            /** Last Outcome */
+            last_outcome?: string | null;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Next Due At */
+            next_due_at?: string | null;
+        };
         /** AssetTrendPoint */
         AssetTrendPoint: {
             /** Alerts */
@@ -4119,6 +5903,65 @@ export interface components {
             items: components["schemas"]["AuditEvent"][];
             /** Total */
             total?: number | null;
+        };
+        /**
+         * AutomationDecision
+         * @enum {string}
+         */
+        AutomationDecision: "case_created" | "case_joined" | "run_started" | "skipped_emergency_stop" | "skipped_limit" | "skipped_severity" | "failed" | "suppressed" | "threshold_pending" | "case_reopened" | "case_escalated" | "run_duplicate";
+        /** AutomationEventList */
+        AutomationEventList: {
+            /** Case Creation */
+            case_creation: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Items */
+            items: components["schemas"]["AutomationEventView"][];
+            /** Since */
+            since?: string | null;
+        };
+        /**
+         * AutomationEventView
+         * @description One decision NovrSOAR automation took for one new alert (and playbook, when one matched).
+         */
+        AutomationEventView: {
+            /**
+             * Alert Id
+             * Format: uuid
+             */
+            alert_id: string;
+            /** Case Id */
+            case_id?: string | null;
+            /** Confidence */
+            confidence: number;
+            /**
+             * Confidence Factors
+             * @default []
+             */
+            confidence_factors: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            decision: components["schemas"]["AutomationDecision"];
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Playbook Name
+             * @default
+             */
+            playbook_name: string;
+            /** Run Id */
+            run_id?: string | null;
         };
         /** BackupRunList */
         BackupRunList: {
@@ -4273,6 +6116,46 @@ export interface components {
              */
             price_minor: number;
         };
+        /** BrandAuditReport */
+        BrandAuditReport: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Resolver */
+            resolver: string;
+            /** Subjects */
+            subjects: components["schemas"]["BrandAuditSubject"][];
+        };
+        /** BrandAuditSubject */
+        BrandAuditSubject: {
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** By Source */
+            by_source: {
+                [key: string]: number;
+            };
+            /** Findings Total */
+            findings_total: number;
+            /** Last Outcome */
+            last_outcome?: string | null;
+            /** Last Run At */
+            last_run_at?: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Value */
+            value: string;
+        };
         /** BrandFindingList */
         BrandFindingList: {
             /** Items */
@@ -4332,6 +6215,71 @@ export interface components {
             url?: string | null;
             /** Value */
             value: string;
+        };
+        /**
+         * CaseAssetCorrelation
+         * @description One canonical asset of a case: the case's alerts on it and the asset's open vulnerability findings.
+         */
+        CaseAssetCorrelation: {
+            /** Alert Ids */
+            alert_ids: string[];
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Criticality */
+            criticality: string;
+            /** Display Name */
+            display_name: string;
+            /** Exposure */
+            exposure: string;
+            /**
+             * Open Findings
+             * @default []
+             */
+            open_findings: components["schemas"]["AssetFindingRef"][];
+            /**
+             * Open Findings Total
+             * @description All open findings of the asset; `open_findings` lists the riskiest
+             * @default 0
+             */
+            open_findings_total: number;
+        };
+        /**
+         * CaseAssistanceRequest
+         * @description Investigation assistance for one case: its linked alerts (authoritative severities), notes, timeline and the
+         *     Threat Insights matches of those alerts. A draft for the analyst; it never changes the case.
+         */
+        CaseAssistanceRequest: {
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+        };
+        /**
+         * CaseCorrelation
+         * @description SIEM and VMS evidence of one case joined through the canonical asset inventory (never by hostname guessing).
+         */
+        CaseCorrelation: {
+            /**
+             * Alerts Without Asset
+             * @description Linked alerts not yet attributed to an inventory asset
+             */
+            alerts_without_asset: number;
+            /** Assets */
+            assets: components["schemas"]["CaseAssetCorrelation"][];
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /**
+             * Findings Visible
+             * @description False when the caller may not read VMS findings (vms:read): assets and alerts are still listed, findings are not
+             */
+            findings_visible: boolean;
         };
         /** CaseDetail */
         CaseDetail: {
@@ -4649,7 +6597,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** @description The AI-drafted answer job, when NHAI is configured */
+            /** @description The AI-drafted answer job, when NHAAI is configured */
             nhai?: components["schemas"]["NhaiJob"] | null;
             /**
              * Role
@@ -4699,6 +6647,70 @@ export interface components {
             /** Excerpt */
             excerpt: string;
             ref: components["schemas"]["ResourceRef"];
+        };
+        /** ClientIncident */
+        ClientIncident: {
+            /** Alerts */
+            alerts: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Severity */
+            severity: string;
+            /** Sla Resolution Due At */
+            sla_resolution_due_at?: string | null;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ClientOverview */
+        ClientOverview: {
+            /** Alerts 30D */
+            alerts_30d: number;
+            /** Alerts Previous 30D */
+            alerts_previous_30d: number;
+            /** Endpoints */
+            endpoints: number;
+            /** Endpoints Active */
+            endpoints_active: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Incidents */
+            incidents: components["schemas"]["ClientIncident"][];
+            /** Integrations */
+            integrations: components["schemas"]["IntegrationItem"][];
+            /** Notifications Unread */
+            notifications_unread: number;
+            /** Open Incidents */
+            open_incidents: number;
+            /** Organization */
+            organization: string;
+            /** Reports Available */
+            reports_available: number;
+            /** Resolved Incidents 30D */
+            resolved_incidents_30d: number;
+            /** Vulnerabilities Open */
+            vulnerabilities_open: {
+                [key: string]: number;
+            };
         };
         /** CniiAccessResponse */
         CniiAccessResponse: {
@@ -5260,6 +7272,116 @@ export interface components {
             /** Site Id */
             site_id?: string | null;
         };
+        /** CommandList */
+        CommandList: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["CommandRecord"][];
+            /**
+             * Per Organization
+             * @description Records returned per organization slug (before the overall limit)
+             */
+            per_organization: {
+                [key: string]: number;
+            };
+            /**
+             * Truncated
+             * @description True when an organization had more matching records than were read
+             */
+            truncated: boolean;
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "assets" | "alerts" | "vulnerabilities" | "scans" | "cases" | "intel" | "nhai" | "soar_runs" | "soar_approvals" | "reports";
+        };
+        /** CommandOrg */
+        CommandOrg: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "platform" | "client";
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "archived";
+        };
+        /** CommandOverview */
+        CommandOverview: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Organizations */
+            organizations: components["schemas"]["OrgPosture"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "platform" | "assigned";
+            /** Totals */
+            totals: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * CommandRecord
+         * @description One tenant-owned record, labelled with its owner. `fields` holds the view's columns (documented per view).
+         */
+        CommandRecord: {
+            /** At */
+            at?: string | null;
+            /**
+             * Fields
+             * @default {}
+             */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            org: components["schemas"]["CommandOrg"];
+            /** Severity */
+            severity?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** CommandScope */
+        CommandScope: {
+            /** Can Export */
+            can_export: boolean;
+            /** Organizations */
+            organizations: components["schemas"]["CommandOrg"][];
+            /**
+             * Scope
+             * @description platform: every organization; assigned: home + operations assignments
+             * @enum {string}
+             */
+            scope: "platform" | "assigned";
+            /**
+             * Views
+             * @description The views this person's permissions allow
+             */
+            views: ("assets" | "alerts" | "vulnerabilities" | "scans" | "cases" | "intel" | "nhai" | "soar_runs" | "soar_approvals" | "reports")[];
+        };
         /** CompliancePolicyRow */
         CompliancePolicyRow: {
             /** Average Score */
@@ -5372,6 +7494,21 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** ConnectorCreate */
+        ConnectorCreate: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * External Tenant Id
+             * @description Microsoft Entra tenant id or verified domain; for Google Workspace the admin address the service account acts as
+             */
+            external_tenant_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "microsoft_graph" | "google_workspace" | "cisco_umbrella" | "cisco_duo" | "cisco_meraki" | "cisco_secure_endpoint";
+        };
         /**
          * ConnectorState
          * @description State of one internal connector, as established by the API. Never claims a connection it has not made.
@@ -5397,6 +7534,23 @@ export interface components {
              * @enum {string}
              */
             state: "unconfigured" | "local_fixture" | "connected" | "unavailable" | "error";
+        };
+        /** ConnectorTestResult */
+        ConnectorTestResult: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "pending" | "error" | "disconnected" | "not_supported" | "unconfigured" | "stale";
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
         };
         /** ContinuityOverview */
         ContinuityOverview: {
@@ -5436,6 +7590,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CorrelatedSource */
+        CorrelatedSource: {
+            /** Count */
+            count: number;
+            /** Endpoints */
+            endpoints: number;
+            /** Matched Indicator */
+            matched_indicator: boolean;
+            /** Rules */
+            rules: number;
+            /** Src Ip */
+            src_ip: string;
+        };
         /**
          * CorrelationGroup
          * @description Alerts of ONE organization that share a basis within a window.
@@ -5468,6 +7635,110 @@ export interface components {
             items: components["schemas"]["CorrelationGroup"][];
             /** Window Hours */
             window_hours: number;
+        };
+        /** CountPoint */
+        CountPoint: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Previous */
+            previous?: number | null;
+        };
+        /** CredentialCreate */
+        CredentialCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Name */
+            name: string;
+            /**
+             * Purpose
+             * @default vms_scan
+             * @enum {string}
+             */
+            purpose: "vms_scan" | "connector";
+            /**
+             * Secret
+             * @description Write-only: never returned by any API
+             */
+            secret: string;
+            /**
+             * Username
+             * @default
+             */
+            username: string;
+        };
+        /** CredentialList */
+        CredentialList: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Items */
+            items: components["schemas"]["CredentialView"][];
+            /**
+             * Vault
+             * @enum {string}
+             */
+            vault: "ready" | "unconfigured";
+        };
+        /** CredentialRotate */
+        CredentialRotate: {
+            /** Secret */
+            secret: string;
+            /** Username */
+            username?: string | null;
+        };
+        /**
+         * CredentialView
+         * @description Metadata only. The fingerprint is the first 16 hex characters of HMAC-SHA256(key, secret): it changes on rotation
+         *     and proves nothing about the secret itself.
+         */
+        CredentialView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /** Rotated At */
+            rotated_at?: string | null;
+            /** Use Count */
+            use_count: number;
+            /** Username */
+            username: string;
+            /** Version */
+            version: number;
         };
         /**
          * Criticality
@@ -5538,10 +7809,24 @@ export interface components {
             description: string;
             /** Epss */
             epss?: number | null;
+            /** Epss Date */
+            epss_date?: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             */
+            epss_percentile?: number | null;
             /** Kev */
             kev: boolean;
             /** Kev Added */
             kev_added?: string | null;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             */
+            kev_due_date?: string | null;
+            /** Kev Required Action */
+            kev_required_action?: string | null;
             /**
              * Open Findings
              * @description This organization's open VMS findings that name the CVE
@@ -5678,6 +7963,33 @@ export interface components {
             /** Truncated */
             truncated: boolean;
         };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Critical
+             * @default 0
+             */
+            critical: number;
+            /** Day */
+            day: string;
+            /**
+             * High
+             * @default 0
+             */
+            high: number;
+            /**
+             * Low
+             * @default 0
+             */
+            low: number;
+            /**
+             * Medium
+             * @default 0
+             */
+            medium: number;
+            /** Total */
+            total: number;
+        };
         /** DependencyCheck */
         DependencyCheck: {
             /**
@@ -5793,6 +8105,45 @@ export interface components {
             /** Verification Txt Name */
             verification_txt_name: string;
         };
+        /**
+         * EmailDomainCheck
+         * @description SPF, DKIM (known selectors), DMARC and MX of one domain over DNS-over-HTTPS, with the evidence of each finding.
+         */
+        EmailDomainCheck: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Dkim */
+            dkim: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Dkim Note
+             * @default
+             */
+            dkim_note: string;
+            /** Dmarc */
+            dmarc: {
+                [key: string]: unknown;
+            };
+            /** Domain */
+            domain: string;
+            /** Mx */
+            mx: string[];
+            /** Score */
+            score: number;
+            /** Spf */
+            spf: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "healthy" | "warning" | "critical";
+        };
         /** EmailDomainCreate */
         EmailDomainCreate: {
             /** Domain */
@@ -5802,6 +8153,84 @@ export interface components {
         EmailDomainList: {
             /** Items */
             items: components["schemas"]["EmailDomain"][];
+        };
+        /** EmailEventList */
+        EmailEventList: {
+            /** Connectors */
+            connectors: number;
+            /** Items */
+            items: components["schemas"]["EmailEventView"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "collecting" | "no_connector" | "no_events";
+        };
+        /** EmailEventTriage */
+        EmailEventTriage: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "investigating" | "confirmed" | "dismissed";
+        };
+        /** EmailEventView */
+        EmailEventView: {
+            /** Action */
+            action: string;
+            /** Action By */
+            action_by: string;
+            /**
+             * Alert Id
+             * @description The canonical alert of a promoted high/critical event
+             */
+            alert_id?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Categories */
+            categories: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Recipient */
+            recipient: string;
+            /**
+             * Risk
+             * @enum {string}
+             */
+            risk: "informational" | "low" | "medium" | "high" | "critical";
+            /** Risk Signals */
+            risk_signals: {
+                [key: string]: unknown;
+            }[];
+            /** Sender */
+            sender: string;
+            /** Sender Domain */
+            sender_domain: string;
+            /** Source Ip */
+            source_ip?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "investigating" | "confirmed" | "dismissed";
+            /** Subject */
+            subject: string;
+            /** Urls */
+            urls: {
+                [key: string]: unknown;
+            }[];
         };
         /**
          * EmergencyStopRequest
@@ -5990,10 +8419,27 @@ export interface components {
          * @enum {string}
          */
         Exposure: "internal" | "dmz" | "internet" | "unknown";
+        /** ExternalReference */
+        ExternalReference: {
+            /**
+             * External Id
+             * @default
+             */
+            external_id: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /** FeedRun */
         FeedRun: {
             /** Collection */
             collection: string;
+            /** Error Code */
+            error_code?: string | null;
             /**
              * Id
              * Format: uuid
@@ -6005,6 +8451,12 @@ export interface components {
             objects_received: number;
             /** Objects Stored */
             objects_stored: number;
+            /**
+             * Outcome
+             * @default succeeded
+             * @enum {string}
+             */
+            outcome: "succeeded" | "failed" | "refused";
             /**
              * Received At
              * Format: date-time
@@ -6019,6 +8471,120 @@ export interface components {
         FeedRunList: {
             /** Items */
             items: components["schemas"]["FeedRun"][];
+        };
+        /**
+         * FeedSourceStatus
+         * @description What this organization has actually RECEIVED from one source. The API sees deliveries only: a feeder that fails
+         *     before delivering leaves no record here (its failures are in the feeder's own log on its host). So `state` is
+         *     `receiving` (delivered within 24 h), `stale` (delivered, but not within 24 h) or `never` (indicators exist from
+         *     another route, such as a manual upload, but no feed run was recorded). It is never `failed` or `healthy`.
+         */
+        FeedSourceStatus: {
+            /**
+             * Indicators Active
+             * @description Not past valid_until
+             */
+            indicators_active: number;
+            /** Indicators Imported 7D */
+            indicators_imported_7d: number;
+            /** Indicators Total */
+            indicators_total: number;
+            /**
+             * Last Collection
+             * @default
+             */
+            last_collection: string;
+            /** Last Delivery At */
+            last_delivery_at?: string | null;
+            /** Last Indicator Imported At */
+            last_indicator_imported_at?: string | null;
+            /** Last Run Id */
+            last_run_id?: string | null;
+            /** Objects Received 7D */
+            objects_received_7d: number;
+            /** Objects Stored 7D */
+            objects_stored_7d: number;
+            /** Rejected 7D */
+            rejected_7d: number;
+            /** Runs 7D */
+            runs_7d: number;
+            /** Source */
+            source: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "receiving" | "stale" | "never";
+            /**
+             * Tlp Counts
+             * @default {}
+             */
+            tlp_counts: {
+                [key: string]: number;
+            };
+        };
+        /** FeedStatus */
+        FeedStatus: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Note
+             * @default Status is built from deliveries this organization received. The API cannot see a feeder that is disabled, unconfigured or failing before delivery; check the feeder log on its host for that.
+             */
+            note: string;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /** Sources */
+            sources: components["schemas"]["FeedSourceStatus"][];
+        };
+        /**
+         * FeederRunReport
+         * @description The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise).
+         */
+        FeederRunReport: {
+            /**
+             * Collection
+             * @default
+             */
+            collection: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Error Code */
+            error_code: string;
+            /**
+             * Outcome
+             * @default failed
+             * @constant
+             */
+            outcome: "failed";
+            /** Source */
+            source: string;
+        };
+        /** FeederSourceList */
+        FeederSourceList: {
+            /** Items */
+            items: components["schemas"]["FeederSourceState"][];
+        };
+        /** FeederSourceState */
+        FeederSourceState: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Poll Interval Minutes */
+            poll_interval_minutes: number;
+            /** Retry Requested */
+            retry_requested: boolean;
         };
         /** FindingCveIntel */
         FindingCveIntel: {
@@ -6038,11 +8604,25 @@ export interface components {
             description: string;
             /** Epss */
             epss?: number | null;
+            /** Epss Date */
+            epss_date?: string | null;
+            /**
+             * Epss Percentile
+             * @description FIRST EPSS percentile (EPSS is not a risk score)
+             */
+            epss_percentile?: number | null;
             /**
              * Kev
              * @default false
              */
             kev: boolean;
+            /**
+             * Kev Due Date
+             * @description CISA KEV due date
+             */
+            kev_due_date?: string | null;
+            /** Kev Required Action */
+            kev_required_action?: string | null;
             /** Source */
             source: string;
         };
@@ -6078,6 +8658,12 @@ export interface components {
              * @default false
              */
             broad: boolean;
+            /**
+             * Collection
+             * @description A collection group (NOVRSOC_WAZUH_COLLECTION_GROUPS): this mapping is IGNORED for attribution; it never makes the organization an agent's owner
+             * @default false
+             */
+            collection: boolean;
             /**
              * Created At
              * Format: date-time
@@ -6493,6 +9079,243 @@ export interface components {
              */
             verdict: "unreviewed" | "true_positive" | "false_positive" | "benign";
         };
+        /** InstallerCommand */
+        InstallerCommand: {
+            /** Agent Version */
+            agent_version: string;
+            /**
+             * Command
+             * @description Downloads the organization's NovrAgent installer and runs it; carries no password
+             */
+            command: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Max Endpoints */
+            max_endpoints: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /** Run As */
+            run_as: string;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+        };
+        /** InstallerRequest */
+        InstallerRequest: {
+            /**
+             * Endpoints
+             * @description How many endpoints this command may enroll
+             * @default 10
+             */
+            endpoints: number;
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+        };
+        /** IntegrationItem */
+        IntegrationItem: {
+            /**
+             * Auth State
+             * @default
+             */
+            auth_state: string;
+            /**
+             * Can Disconnect
+             * @default false
+             */
+            can_disconnect: boolean;
+            /**
+             * Can Test
+             * @default false
+             */
+            can_test: boolean;
+            /**
+             * Configuration
+             * @default
+             */
+            configuration: string;
+            /**
+             * Data Received
+             * @default 0
+             */
+            data_received: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Id */
+            id: string;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Name */
+            name: string;
+            /** Organization */
+            organization: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "pending" | "error" | "disconnected" | "not_supported" | "unconfigured" | "stale";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "agent" | "syslog" | "api";
+        };
+        /** IntegrationList */
+        IntegrationList: {
+            /** Items */
+            items: components["schemas"]["IntegrationItem"][];
+            /** Providers */
+            providers: components["schemas"]["IntegrationProvider"][];
+        };
+        /** IntegrationProvider */
+        IntegrationProvider: {
+            /** Detail */
+            detail: string;
+            /** Implemented */
+            implemented: boolean;
+            /** Label */
+            label: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Setup
+             * @default []
+             */
+            setup: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "agent" | "syslog" | "api";
+        };
+        /** InvitationAccept */
+        InvitationAccept: {
+            /** Display Name */
+            display_name: string;
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
+        };
+        /** InvitationAccepted */
+        InvitationAccepted: {
+            /** Email */
+            email: string;
+            /** Sign In Url */
+            sign_in_url: string;
+        };
+        /** InvitationCreate */
+        InvitationCreate: {
+            /** Email */
+            email: string;
+            /**
+             * Role
+             * @default client_admin
+             * @enum {string}
+             */
+            role: "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
+            /**
+             * Send Email
+             * @description Also email the one-time link through Brevo (when configured)
+             * @default false
+             */
+            send_email: boolean;
+        };
+        /** InvitationCreated */
+        InvitationCreated: {
+            /**
+             * Delivery
+             * @description Email delivery of the link: sent, not configured, failed (...)
+             * @default not requested
+             */
+            delivery: string;
+            invitation: components["schemas"]["InvitationView"];
+            /**
+             * Link
+             * @description Shown ONCE: only its SHA-256 is stored. The token is in the URL fragment, never sent to a server log
+             */
+            link: string;
+        };
+        /** InvitationList */
+        InvitationList: {
+            /** Items */
+            items: components["schemas"]["InvitationView"][];
+        };
+        /** InvitationPreview */
+        InvitationPreview: {
+            /** Email */
+            email?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Organization */
+            organization?: string | null;
+            /** Role */
+            role?: ("soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "accepted" | "revoked" | "expired" | "organization_inactive";
+        };
+        /** InvitationToken */
+        InvitationToken: {
+            /** Token */
+            token: string;
+        };
+        /** InvitationView */
+        InvitationView: {
+            /** Accepted At */
+            accepted_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited Label */
+            invited_label: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "accepted" | "revoked" | "expired";
+        };
         /** LogSourceCreate */
         LogSourceCreate: {
             /**
@@ -6688,7 +9511,7 @@ export interface components {
              * @description receiving: an event in the last hour; quiet: in the last 24 hours; silent: none for 24 hours or more; never_received; disabled; retired (reassigned or removed, kept for history)
              * @enum {string}
              */
-            status: "receiving" | "quiet" | "silent" | "never_received" | "disabled" | "retired";
+            status: "receiving" | "quiet" | "silent" | "never_received" | "disabled" | "retired" | "pending_verification";
             /**
              * Updated At
              * Format: date-time
@@ -6696,6 +9519,14 @@ export interface components {
             updated_at: string;
             /** Vendor */
             vendor: string;
+            /**
+             * Verified
+             * @description False until a NovrSOC administrator verifies a sender the organization registered itself; until then it stays disabled and its events are quarantined
+             * @default true
+             */
+            verified: boolean;
+            /** Verified At */
+            verified_at?: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -6704,7 +9535,11 @@ export interface components {
             /** Password */
             password: string;
         };
-        /** LoginResponse */
+        /**
+         * LoginResponse
+         * @description A completed sign-in: the session and its CSRF token. Unchanged since v1 was frozen. An account with a second
+         *     factor never receives this from /auth/login; it receives MfaChallengeResponse, and this only from /auth/mfa/verify.
+         */
         LoginResponse: {
             /**
              * Csrf Token
@@ -6712,6 +9547,16 @@ export interface components {
              */
             csrf_token: string;
             session: components["schemas"]["SessionInfo"];
+        };
+        /** LogoUpload */
+        LogoUpload: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
+            /** Data Base64 */
+            data_base64: string;
         };
         /**
          * MatchConfidence
@@ -6823,7 +9668,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
         };
         /** MembershipView */
         MembershipView: {
@@ -6838,6 +9683,76 @@ export interface components {
             org_name: string;
             /** Role */
             role: string;
+        };
+        /**
+         * MfaChallengeResponse
+         * @description Password accepted, second factor required. NO session exists yet: post the code (or a recovery code) with
+         *     `mfa_challenge_token` to /api/v1/auth/mfa/verify. The token is single-use, bound to the portal it was issued at, and
+         *     expires after five minutes; five wrong codes void it.
+         */
+        MfaChallengeResponse: {
+            /**
+             * Mfa Challenge Token
+             * @description Single-use, short-lived challenge for /auth/mfa/verify
+             */
+            mfa_challenge_token: string;
+            /**
+             * Mfa Required
+             * @default true
+             * @constant
+             */
+            mfa_required: true;
+        };
+        /** MfaCodeRequest */
+        MfaCodeRequest: {
+            /** Code */
+            code: string;
+        };
+        /** MfaDisableRequest */
+        MfaDisableRequest: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /** MfaEnrolmentStart */
+        MfaEnrolmentStart: {
+            /**
+             * Otpauth Uri
+             * @description otpauth:// URI for authenticator apps. Shown once.
+             */
+            otpauth_uri: string;
+            /**
+             * Secret
+             * @description Base32 secret for manual entry. Shown once; stored only encrypted.
+             */
+            secret: string;
+        };
+        /** MfaRecoveryCodes */
+        MfaRecoveryCodes: {
+            /**
+             * Recovery Codes
+             * @description Single-use codes, shown once. Store them offline.
+             */
+            recovery_codes: string[];
+        };
+        /** MfaStatus */
+        MfaStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Enrolment Pending */
+            enrolment_pending: boolean;
+            /** Recovery Codes Remaining */
+            recovery_codes_remaining: number;
+        };
+        /** MfaVerifyRequest */
+        MfaVerifyRequest: {
+            /** Challenge Token */
+            challenge_token: string;
+            /** Code */
+            code?: string | null;
+            /** Recovery Code */
+            recovery_code?: string | null;
         };
         /** ModelRef */
         ModelRef: {
@@ -6904,9 +9819,120 @@ export interface components {
             /** Items */
             items: components["schemas"]["MonitoringRun"][];
         };
+        /** NhaiAdminStatus */
+        NhaiAdminStatus: {
+            backend: components["schemas"]["NhaiStatusCheck"];
+            /** Backend Name */
+            backend_name: string;
+            budget: components["schemas"]["NhaiBudgetStatus"];
+            /**
+             * Checks
+             * @default []
+             */
+            checks: components["schemas"]["NhaiStatusCheck"][];
+            external_gate: components["schemas"]["NhaiExternalGate"];
+            /** Failed 24H */
+            failed_24h: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Last Failure At */
+            last_failure_at?: string | null;
+            /** Last Failure Code */
+            last_failure_code?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Oldest Queued Seconds */
+            oldest_queued_seconds?: number | null;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /**
+             * Outcomes 24H
+             * @default []
+             */
+            outcomes_24h: components["schemas"]["NhaiOutcomeCount"][];
+            /** Queued */
+            queued: number;
+            /** Running */
+            running: number;
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "healthy" | "degraded" | "disabled" | "unconfigured" | "unavailable" | "unknown";
+            /** Succeeded 24H */
+            succeeded_24h: number;
+            /**
+             * Usage 7D
+             * @default []
+             */
+            usage_7d: components["schemas"]["NhaiUsageDay"][];
+            /**
+             * Usage Retention Days
+             * @description 0 keeps usage rows indefinitely; nothing is deleted automatically
+             */
+            usage_retention_days: number;
+            worker: components["schemas"]["NhaiStatusCheck"];
+            /** Worker Last Seen At */
+            worker_last_seen_at?: string | null;
+        };
+        /**
+         * NhaiBudgetStatus
+         * @description Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active
+         *     organization. The other states are kept so the contract stays compatible with earlier clients.
+         */
+        NhaiBudgetStatus: {
+            /** Daily Budget */
+            daily_budget: number;
+            /** Remaining */
+            remaining?: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unlimited" | "within" | "near" | "exhausted";
+            /** Used Today */
+            used_today: number;
+        };
+        /**
+         * NhaiExternalGate
+         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
+         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
+         *     the approved reference types.
+         */
+        NhaiExternalGate: {
+            /**
+             * Approved Ref Types
+             * @default []
+             */
+            approved_ref_types: string[];
+            /**
+             * Never External Ref Types
+             * @default []
+             */
+            never_external_ref_types: string[];
+            /**
+             * Provider Implemented
+             * @default false
+             */
+            provider_implemented: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "closed" | "open_without_approved_types" | "open";
+        };
         /**
          * NhaiJob
-         * @description One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.
+         * @description One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.
          *     `result` is present only when `status` is `succeeded`; `error_code` explains every other final state.
          */
         NhaiJob: {
@@ -6947,6 +9973,98 @@ export interface components {
         NhaiJobList: {
             /** Items */
             items: components["schemas"]["NhaiJob"][];
+        };
+        /** NhaiOrgActivity */
+        NhaiOrgActivity: {
+            /** Awaiting Review */
+            awaiting_review: number;
+            /** Failed 24H */
+            failed_24h: number;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /**
+             * Org Id
+             * Format: uuid
+             */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+            /** Queued */
+            queued: number;
+            /** Running */
+            running: number;
+            /** Succeeded 24H */
+            succeeded_24h: number;
+        };
+        /** NhaiOutcomeCount */
+        NhaiOutcomeCount: {
+            /** Count */
+            count: number;
+            /** Outcome */
+            outcome: string;
+        };
+        /**
+         * NhaiOverview
+         * @description NHAAI across the caller's command scope (platform staff), read under each organization's own RLS.
+         */
+        NhaiOverview: {
+            /** Organizations */
+            organizations: components["schemas"]["NhaiOrgActivity"][];
+            readiness: components["schemas"]["NhaiReadiness"];
+        };
+        /**
+         * NhaiReadiness
+         * @description What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:
+         *     ready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting
+         *     too long, or recent failures only), unavailable (no backend configured).
+         */
+        NhaiReadiness: {
+            /** Awaiting Review */
+            awaiting_review: number;
+            /** Backend Configured */
+            backend_configured: boolean;
+            /** Failed 24H */
+            failed_24h: number;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Oldest Queued Seconds */
+            oldest_queued_seconds?: number | null;
+            /**
+             * Pilot
+             * @description True for a small model run as a limited, labelled pilot (drafts are less reliable)
+             */
+            pilot: boolean;
+            /**
+             * Pilot Note
+             * @default
+             */
+            pilot_note: string;
+            /** Queued */
+            queued: number;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /** Running */
+            running: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "degraded" | "unavailable";
+            /** Succeeded 24H */
+            succeeded_24h: number;
+            /** Worker Last Seen At */
+            worker_last_seen_at?: string | null;
+            /**
+             * Worker State
+             * @default unknown
+             * @enum {string}
+             */
+            worker_state: "ok" | "degraded" | "failing" | "unknown";
         };
         /** NhaiResult */
         NhaiResult: {
@@ -7032,10 +10150,44 @@ export interface components {
             note: string;
         };
         /**
+         * NhaiStatusCheck
+         * @description One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it.
+         */
+        NhaiStatusCheck: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "degraded" | "disabled" | "unconfigured" | "unavailable" | "unknown";
+        };
+        /**
          * NhaiTask
          * @enum {string}
          */
-        NhaiTask: "alert_explanation" | "behavioural_insight_summary" | "investigation_assistance" | "case_note_draft" | "finding_explanation" | "asset_summary" | "chat_answer";
+        NhaiTask: "alert_explanation" | "behavioural_insight_summary" | "investigation_assistance" | "case_note_draft" | "finding_explanation" | "asset_summary" | "chat_answer" | "posture_analysis";
+        /** NhaiUsageDay */
+        NhaiUsageDay: {
+            /** Completion Tokens */
+            completion_tokens: number;
+            /**
+             * Day
+             * @description UTC date, YYYY-MM-DD
+             */
+            day: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Requests */
+            requests: number;
+        };
         /** NotificationList */
         NotificationList: {
             /** Items */
@@ -7108,6 +10260,62 @@ export interface components {
          * @enum {string}
          */
         ObservationKind: "host" | "service" | "technology" | "finding";
+        /** OnboardingAgents */
+        OnboardingAgents: {
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Disconnected
+             * @default 0
+             */
+            disconnected: number;
+            /**
+             * Never Connected
+             * @default 0
+             */
+            never_connected: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * State
+             * @description The agent data source state: connected, local_fixture, unconfigured, unavailable, error
+             */
+            state: string;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** OnboardingSources */
+        OnboardingSources: {
+            /**
+             * Never Received
+             * @default 0
+             */
+            never_received: number;
+            /**
+             * Pending Verification
+             * @default 0
+             */
+            pending_verification: number;
+            /**
+             * Receiving
+             * @default 0
+             */
+            receiving: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
         /** OnboardingStatus */
         OnboardingStatus: {
             /**
@@ -7139,6 +10347,40 @@ export interface components {
              * @default 0
              */
             total: number;
+        };
+        /** OnboardingStep */
+        OnboardingStep: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Done */
+            done: boolean;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** OnboardingTelemetry */
+        OnboardingTelemetry: {
+            /**
+             * Alerts 24H
+             * @default 0
+             */
+            alerts_24h: number;
+            /**
+             * Assets
+             * @default 0
+             */
+            assets: number;
+            /** Last Alert At */
+            last_alert_at?: string | null;
+            /**
+             * Vms Enrolled
+             * @default 0
+             */
+            vms_enrolled: number;
         };
         /** OrgAnalyticsRow */
         OrgAnalyticsRow: {
@@ -7406,6 +10648,181 @@ export interface components {
             /** Items */
             items: components["schemas"]["OrgSummary"][];
         };
+        /** OrgPortalUpdate */
+        OrgPortalUpdate: {
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /**
+             * Portal Enabled
+             * @default false
+             */
+            portal_enabled: boolean;
+            /** Portal Subdomain */
+            portal_subdomain?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Secondary Color */
+            secondary_color?: string | null;
+        };
+        /** OrgPortalView */
+        OrgPortalView: {
+            /** Contrast Primary On White */
+            contrast_primary_on_white?: number | null;
+            /** Display Name */
+            display_name: string;
+            /** Has Logo */
+            has_logo: boolean;
+            /** Logo Sha256 */
+            logo_sha256?: string | null;
+            /** Portal Enabled */
+            portal_enabled: boolean;
+            /** Portal Subdomain */
+            portal_subdomain?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Secondary Color */
+            secondary_color?: string | null;
+            /** Text On Primary */
+            text_on_primary?: string | null;
+            /**
+             * Theme Applied
+             * @description True when the primary color passes the contrast check and themes the portal
+             * @default false
+             */
+            theme_applied: boolean;
+            /**
+             * Url
+             * @description The portal address, when enabled and the installation has a base domain
+             */
+            url?: string | null;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
+        /**
+         * OrgPosture
+         * @description One organization's security posture, computed from its own records at request time.
+         */
+        OrgPosture: {
+            /**
+             * Alerts 24H
+             * @default 0
+             */
+            alerts_24h: number;
+            /**
+             * Assets
+             * @default 0
+             */
+            assets: number;
+            /**
+             * Critical Alerts 24H
+             * @default 0
+             */
+            critical_alerts_24h: number;
+            /**
+             * Critical Cases
+             * @default 0
+             */
+            critical_cases: number;
+            /**
+             * Critical Findings
+             * @default 0
+             */
+            critical_findings: number;
+            /**
+             * High Alerts 24H
+             * @default 0
+             */
+            high_alerts_24h: number;
+            /**
+             * Intel Matches 7D
+             * @default 0
+             */
+            intel_matches_7d: number;
+            /** Last Alert At */
+            last_alert_at?: string | null;
+            /**
+             * Nhai Awaiting Review
+             * @default 0
+             */
+            nhai_awaiting_review: number;
+            /**
+             * Nhai Failed 24H
+             * @default 0
+             */
+            nhai_failed_24h: number;
+            /**
+             * Nhai Queued
+             * @default 0
+             */
+            nhai_queued: number;
+            /**
+             * Open Alerts
+             * @default 0
+             */
+            open_alerts: number;
+            /**
+             * Open Cases
+             * @default 0
+             */
+            open_cases: number;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            org: components["schemas"]["CommandOrg"];
+            /**
+             * Overdue Remediation
+             * @default 0
+             */
+            overdue_remediation: number;
+            /**
+             * Posture
+             * @enum {string}
+             */
+            posture: "critical" | "elevated" | "normal" | "no_data";
+            /**
+             * Posture Reasons
+             * @default []
+             */
+            posture_reasons: string[];
+            /**
+             * Reports 7D
+             * @default 0
+             */
+            reports_7d: number;
+            /**
+             * Scan Policy Enabled
+             * @default false
+             */
+            scan_policy_enabled: boolean;
+            /**
+             * Scans Failed 7D
+             * @default 0
+             */
+            scans_failed_7d: number;
+            /**
+             * Scans Running
+             * @default 0
+             */
+            scans_running: number;
+            /**
+             * Soar Pending Approvals
+             * @default 0
+             */
+            soar_pending_approvals: number;
+            /**
+             * Soar Runs 7D
+             * @default 0
+             */
+            soar_runs_7d: number;
+        };
         /**
          * OrgStatusChange
          * @description suspended: members cannot sign in or switch to it; telemetry keeps arriving. archived: kept for the record; it
@@ -7536,6 +10953,7 @@ export interface components {
             description: string;
             /**
              * @default {
+             *       "automatic": false,
              *       "max_runs_per_day": 20,
              *       "min_case_severity": "low",
              *       "modes": [
@@ -7562,9 +10980,17 @@ export interface components {
         /**
          * PlaybookExecutionPolicy
          * @description Consolidation: how an APPROVED playbook version may run. Live mode still needs the organization's response
-         *     policy (live_enabled) and a human approval for every consequential step; this policy can only narrow that.
+         *     policy (live_enabled); this policy can only narrow that. `automatic`: the version may also be started by NovrSOAR
+         *     automation when a new alert matches its triggers (the organization's automation must be on as well). A
+         *     consequential step of an automatic run proceeds without a person only when the organization's policy
+         *     pre-authorizes the action and every guard passes; otherwise it waits for a human approval.
          */
         PlaybookExecutionPolicy: {
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
             /**
              * Max Runs Per Day
              * @default 20
@@ -7692,6 +11118,12 @@ export interface components {
             approved_at?: string | null;
             approved_by?: components["schemas"]["ActorRef"] | null;
             /**
+             * Builtin
+             * @description The NovrSOC standard playbook (platform release): runs on qualifying cases; its consequential steps always wait for an independent person
+             * @default false
+             */
+            builtin: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -7710,6 +11142,7 @@ export interface components {
             enabled: boolean;
             /**
              * @default {
+             *       "automatic": false,
              *       "max_runs_per_day": 20,
              *       "min_case_severity": "low",
              *       "modes": [
@@ -7745,6 +11178,97 @@ export interface components {
             validation?: components["schemas"]["PlaybookValidation"] | null;
             /** Version */
             version: number;
+        };
+        /**
+         * PolicyWindow
+         * @description A weekly window in the policy's timezone during which scans of the organization may run.
+         */
+        PolicyWindow: {
+            /** End Minute */
+            end_minute: number;
+            /** Start Minute */
+            start_minute: number;
+            /**
+             * Weekday
+             * @description 0 = Monday
+             */
+            weekday: number;
+        };
+        /** PortalBranding */
+        PortalBranding: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Logo Url
+             * @description Relative URL of the logo, versioned by its digest
+             */
+            logo_url?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Secondary Color */
+            secondary_color?: string | null;
+            /**
+             * Text On Primary
+             * @default #ffffff
+             */
+            text_on_primary: string;
+            /** @description Applied throughout the portal; null when the colors are not approved */
+            theme?: components["schemas"]["PortalTheme"] | null;
+        };
+        /** PortalInfo */
+        PortalInfo: {
+            branding?: components["schemas"]["PortalBranding"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "platform" | "tenant";
+            organization?: components["schemas"]["PortalOrg"] | null;
+        };
+        /** PortalOrg */
+        PortalOrg: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
+         * PortalTheme
+         * @description An APPROVED theme: derived from the organization's primary color only when it reaches WCAG AA against white.
+         */
+        PortalTheme: {
+            /** On Primary */
+            on_primary: string;
+            /** Primary */
+            primary: string;
+            /** Primary Fill */
+            primary_fill: string;
+            /** Primary Hover */
+            primary_hover: string;
+            /** Tint Dark */
+            tint_dark: string;
+            /** Tint Light */
+            tint_light: string;
+        };
+        /**
+         * PostureAnalysisRequest
+         * @description Combined analysis: the organization's SIEM alerts, VMS findings, assets, cases, Threat Insights matches, SOAR
+         *     activity, remediation and posture over a window, as cited aggregates. `platform`: NovrSOC platform staff with the
+         *     platform organization active get per-organization aggregates of their command scope (no record crosses tenants;
+         *     the job is stored in the platform organization).
+         */
+        PostureAnalysisRequest: {
+            /**
+             * Scope
+             * @default organization
+             * @enum {string}
+             */
+            scope: "organization" | "platform";
+            /**
+             * Window Days
+             * @default 7
+             */
+            window_days: number;
         };
         /** PostureAssessment */
         PostureAssessment: {
@@ -8170,6 +11694,19 @@ export interface components {
              */
             result: "verified" | "failed" | "not_applicable";
         };
+        /** RecurringBehavior */
+        RecurringBehavior: {
+            /** Agent Name */
+            agent_name: string;
+            /** Count */
+            count: number;
+            /** Days Seen */
+            days_seen: number;
+            /** Description */
+            description: string;
+            /** Rule Id */
+            rule_id: string;
+        };
         /** RelatedObject */
         RelatedObject: {
             /**
@@ -8433,6 +11970,83 @@ export interface components {
             /** Type */
             type: string;
         };
+        /**
+         * RetentionDryRun
+         * @description One scheduled, NON-destructive retention dry run: counts of rows that WOULD be eligible. Nothing was deleted.
+         */
+        RetentionDryRun: {
+            /** Ai Usage Candidates */
+            ai_usage_candidates: number;
+            /** Ai Usage Days */
+            ai_usage_days: number;
+            /** Duration Ms */
+            duration_ms?: number | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Indicator Candidates */
+            indicator_candidates: number;
+            /**
+             * Indicator With Matches
+             * @description Eligible indicators that also have matches (a purge would need a decision on these)
+             */
+            indicator_with_matches: number;
+            /** Indicators Days */
+            indicators_days: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+        };
+        /**
+         * RetentionStatus
+         * @description `disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge
+         *     exists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says.
+         */
+        RetentionStatus: {
+            /** Ai Usage Days */
+            ai_usage_days: number;
+            /** Apply Requested */
+            apply_requested: boolean;
+            /**
+             * Destructive Available
+             * @default false
+             */
+            destructive_available: boolean;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["RetentionDryRun"][];
+            /** Indicators Days */
+            indicators_days: number;
+            /** Interval Hours */
+            interval_hours: number;
+            /** Last Success At */
+            last_success_at?: string | null;
+            latest?: components["schemas"]["RetentionDryRun"] | null;
+            /**
+             * Organization Scope
+             * @default active_organization
+             * @constant
+             */
+            organization_scope: "active_organization";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "never_run" | "ok" | "last_failed";
+        };
         /** RetestRequest */
         RetestRequest: {
             /**
@@ -8440,6 +12054,37 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** RevisionList */
+        RevisionList: {
+            /** Items */
+            items: components["schemas"]["RevisionView"][];
+        };
+        /** RevisionView */
+        RevisionView: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "linked" | "unlinked" | "imported";
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed Label */
+            changed_label: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
         };
         /** RiskAssetRow */
         RiskAssetRow: {
@@ -8482,6 +12127,161 @@ export interface components {
             kev: boolean;
             /** Score */
             score: number;
+        };
+        /** RuleCatalogue */
+        RuleCatalogue: {
+            /**
+             * Expected Count
+             * @description The number of operated rules the owner expects (16)
+             */
+            expected_count: number;
+            /** Items */
+            items: components["schemas"]["RulePolicyView"][];
+            /** Message */
+            message: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "incomplete" | "matches" | "discrepancy";
+            /** Verified Active */
+            verified_active: number;
+        };
+        /**
+         * RulePolicyUpsert
+         * @description One NovrSOC-operated Wazuh rule. `verified` needs a verification reference: where the real rule definition was
+         *     read (for example "Server 1 /var/ossec/etc/rules/local_rules.xml sha256:..."). Only verified, enabled rules act.
+         */
+        RulePolicyUpsert: {
+            /**
+             * Case Severity
+             * @description Overrides the severity derived from the rule level
+             */
+            case_severity?: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "A" | "B" | "C";
+            /**
+             * Correlation Window Minutes
+             * @default 1440
+             */
+            correlation_window_minutes: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Entity
+             * @default endpoint
+             * @enum {string}
+             */
+            entity: "endpoint" | "endpoint_source_ip" | "endpoint_user" | "source_ip" | "user";
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reopen Window Minutes
+             * @default 4320
+             */
+            reopen_window_minutes: number;
+            /** Threshold Count */
+            threshold_count?: number | null;
+            /** Threshold Window Minutes */
+            threshold_window_minutes?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Verification Reference
+             * @default
+             */
+            verification_reference: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
+        /** RulePolicyView */
+        RulePolicyView: {
+            /**
+             * Alerts 30D
+             * @description Alerts of this rule in the active organization over 30 days
+             * @default 0
+             */
+            alerts_30d: number;
+            /**
+             * Case Severity
+             * @description Overrides the severity derived from the rule level
+             */
+            case_severity?: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "A" | "B" | "C";
+            /**
+             * Correlation Window Minutes
+             * @default 1440
+             */
+            correlation_window_minutes: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Entity
+             * @default endpoint
+             * @enum {string}
+             */
+            entity: "endpoint" | "endpoint_source_ip" | "endpoint_user" | "source_ip" | "user";
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Reopen Window Minutes
+             * @default 4320
+             */
+            reopen_window_minutes: number;
+            /** Rule Id */
+            rule_id: string;
+            /** Threshold Count */
+            threshold_count?: number | null;
+            /** Threshold Window Minutes */
+            threshold_window_minutes?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated Label
+             * @default
+             */
+            updated_label: string;
+            /**
+             * Verification Reference
+             * @default
+             */
+            verification_reference: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
         };
         /**
          * RunCreate
@@ -8528,6 +12328,11 @@ export interface components {
              */
             case_id: string;
             /**
+             * Confidence
+             * @description Automatic runs: the detection confidence
+             */
+            confidence?: number | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -8538,6 +12343,12 @@ export interface components {
              */
             id: string;
             mode: components["schemas"]["ExecutionMode"];
+            /**
+             * Origin
+             * @default manual
+             * @enum {string}
+             */
+            origin: "manual" | "automatic";
             /**
              * Playbook Id
              * Format: uuid
@@ -8554,6 +12365,8 @@ export interface components {
              * @default []
              */
             steps: components["schemas"]["StepView"][];
+            /** Trigger Alert Id */
+            trigger_alert_id?: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -8595,6 +12408,16 @@ export interface components {
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
         /**
+         * ScanClaimRequest
+         * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
+         *     is handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.
+         *     Omitted (older workers): any activity, as before.
+         */
+        ScanClaimRequest: {
+            /** Activities */
+            activities?: components["schemas"]["ScanActivity"][] | null;
+        };
+        /**
          * ScanClaimResult
          * @description Answer to a worker's claim. `job` is present only when a job is handed out. In this release scanning is
          *     disabled by design, so the API answers `scanning_disabled` and never hands out a job.
@@ -8605,7 +12428,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "job" | "no_job" | "scanning_disabled";
+            reason: "job" | "no_job" | "scanning_disabled" | "policy_disabled" | "outside_scan_window" | "concurrency_limit";
         };
         /**
          * ScanJobClaim
@@ -8613,6 +12436,11 @@ export interface components {
          */
         ScanJobClaim: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Credential Id
+             * @description Authenticated scan: fetch the credential for THIS job from /worker/jobs/{job_id}/credential (never stored by the worker)
+             */
+            credential_id?: string | null;
             /**
              * Deadline At
              * Format: date-time
@@ -8623,8 +12451,19 @@ export interface components {
              * Format: uuid
              */
             job_id: string;
+            /**
+             * Max Rate Pps
+             * @description The organization's scan-policy packet-rate ceiling; the worker never exceeds it (nor its own)
+             */
+            max_rate_pps?: number | null;
             /** Max Runtime Seconds */
             max_runtime_seconds: number;
+            /**
+             * Protected Networks
+             * @description Never touched, whatever the targets say (scan policy)
+             * @default []
+             */
+            protected_networks: string[];
             /** Targets */
             targets: components["schemas"]["ScopeEntry"][];
         };
@@ -8650,8 +12489,30 @@ export interface components {
              * @default {}
              */
             per_target_outcome: {
-                [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed";
+                [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed" | "no_route";
             };
+        };
+        /** ScanStage */
+        ScanStage: {
+            /** At */
+            at?: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "requested" | "authorized" | "queued" | "assigned" | "submitted" | "scanning" | "report_retrieved" | "results_persisted" | "finished";
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "active" | "failed" | "skipped" | "pending";
         };
         /** ScopeEntry */
         ScopeEntry: {
@@ -8819,7 +12680,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user";
+            role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             user: components["schemas"]["UserSummary"];
         };
         /**
@@ -9078,12 +12939,84 @@ export interface components {
             subject: string;
         };
         /**
+         * SoarAutomationPolicy
+         * @description Policy-driven orchestration of one organization. Off by default.
+         *
+         *     * `case_creation`: new alerts at or above `case_min_severity` open (or join) an automation case without a person.
+         *     * `enabled`: approved playbook versions marked `automatic` start on matching new alerts.
+         *     * `pre_authorized_actions`: consequential actions that may proceed WITHOUT a per-event human approval, and only when
+         *       the detection confidence is at least `min_confidence`, the target comes from the alert's own evidence, its agent
+         *       groups are authorized, it is not a protected target, and fewer than `max_dispatches_per_hour` automatic dispatches
+         *       happened in the last hour. Each must also be in the policy's `allowed_actions`. Everything else waits for a person.
+         *     * `protected_targets`: IP addresses or networks (CIDR), NovrAgent ids and account names that no response action
+         *       (automatic or approved) may ever target.
+         */
+        SoarAutomationPolicy: {
+            /**
+             * Case Creation
+             * @default false
+             */
+            case_creation: boolean;
+            /**
+             * Case Min Severity
+             * @default high
+             * @enum {string}
+             */
+            case_min_severity: "low" | "medium" | "high" | "critical";
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Managed Cases
+             * @description MSSP managed cases: alerts of the VERIFIED NovrSOC rule catalogue open or update cases and start the standard playbook once per case lifecycle. case_creation / case_min_severity are no longer used
+             * @default true
+             */
+            managed_cases: boolean;
+            /**
+             * Max Dispatches Per Hour
+             * @default 20
+             */
+            max_dispatches_per_hour: number;
+            /**
+             * Min Confidence
+             * @default 80
+             */
+            min_confidence: number;
+            /**
+             * Pre Authorized Actions
+             * @default []
+             */
+            pre_authorized_actions: components["schemas"]["ActionType"][];
+            /**
+             * Protected Targets
+             * @default []
+             */
+            protected_targets: string[];
+        };
+        /**
          * SoarOperations
          * @description The operations centre view. `ai_analysis` entries are analysis only; execution entries come from the engine.
          */
         SoarOperations: {
             /** Approved Playbooks */
             approved_playbooks: number;
+            /**
+             * Automatic Cases 24H
+             * @default 0
+             */
+            automatic_cases_24h: number;
+            /**
+             * Automatic Runs 24H
+             * @default 0
+             */
+            automatic_runs_24h: number;
+            /**
+             * Automation Enabled
+             * @default false
+             */
+            automation_enabled: boolean;
             /** Awaiting Approval */
             awaiting_approval: number;
             /** Completed 24H */
@@ -9112,6 +13045,12 @@ export interface components {
             max_runs_per_hour: number;
             /** Pending Playbook Reviews */
             pending_playbook_reviews: number;
+            /**
+             * Policy Authorized 24H
+             * @description Consequential steps dispatched under pre-authorization
+             * @default 0
+             */
+            policy_authorized_24h: number;
             /** Refused 24H */
             refused_24h: number;
             /** Running */
@@ -9132,6 +13071,8 @@ export interface components {
              * @default 60
              */
             approval_ttl_minutes: number;
+            /** @description Omitted: the automation policy is unchanged */
+            automation?: components["schemas"]["SoarAutomationPolicy"] | null;
             /**
              * Live Enabled
              * @default false
@@ -9159,6 +13100,13 @@ export interface components {
             allowed_agent_groups: string[];
             /** Approval Ttl Minutes */
             approval_ttl_minutes: number;
+            /** @description Policy-driven orchestration (off by default) */
+            automation?: components["schemas"]["SoarAutomationPolicy"];
+            /**
+             * Automation Since
+             * @description When automation was last switched on: only alerts received after this are ever acted on
+             */
+            automation_since?: string | null;
             /** Emergency At */
             emergency_at?: string | null;
             /**
@@ -9213,6 +13161,215 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SourceList */
+        SourceList: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["SourceView"][];
+        };
+        /** SourceRunsView */
+        SourceRunsView: {
+            /** Runs */
+            runs: components["schemas"]["FeedRun"][];
+            source: components["schemas"]["SourceView"];
+        };
+        /**
+         * SourceUpsert
+         * @description An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds
+         *     them (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.
+         *     `config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused.
+         */
+        SourceUpsert: {
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** SourceView */
+        SourceView: {
+            /**
+             * Advisories Total
+             * @default 0
+             */
+            advisories_total: number;
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Credential Present
+             * @description Never known to the API: the runner holds credentials
+             */
+            credential_present?: boolean | null;
+            /**
+             * Cursor
+             * @default {}
+             */
+            cursor: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Indicators Active
+             * @default 0
+             */
+            indicators_active: number;
+            /**
+             * Indicators Total
+             * @default 0
+             */
+            indicators_total: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /** Last Attempt At */
+            last_attempt_at?: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /** Last Error Code */
+            last_error_code?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Registered By
+             * @default
+             */
+            registered_by: string;
+            /** Retry Requested At */
+            retry_requested_at?: string | null;
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "configuration_required" | "never_run" | "healthy" | "stale" | "failing";
+            /** State Reason */
+            state_reason: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** Statement */
         Statement: {
             /** Citation Ids */
@@ -9226,6 +13383,11 @@ export interface components {
             /** Approval Id */
             approval_id?: string | null;
             /**
+             * Authorization
+             * @description Who authorized a consequential step: a person, or the pre-authorization policy
+             */
+            authorization?: ("human" | "policy") | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -9233,17 +13395,77 @@ export interface components {
             /** Message */
             message: string;
             receipt?: components["schemas"]["ExecutionReceipt"] | null;
+            /**
+             * Request
+             * @description The exact request body signed and sent to NovrSOAR (no secret is part of it)
+             */
+            request?: {
+                [key: string]: unknown;
+            } | null;
             /** Request Id */
             request_id?: string | null;
             /**
              * State
              * @enum {string}
              */
-            state: "pending" | "awaiting_approval" | "rejected" | "expired" | "dispatched" | "succeeded" | "failed" | "dry_run" | "skipped_not_configured" | "refused_by_policy";
+            state: "pending" | "awaiting_approval" | "rejected" | "expired" | "dispatched" | "succeeded" | "failed" | "dry_run" | "skipped_not_configured" | "refused_by_policy" | "skipped_not_applicable";
             /** Step Key */
             step_key: string;
             /** Target */
             target: string | null;
+        };
+        /**
+         * StixDerivedImport
+         * @description Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already
+         *     stored for the organization. `preview` changes nothing and returns what would happen.
+         */
+        StixDerivedImport: {
+            /**
+             * Preview
+             * @default true
+             */
+            preview: boolean;
+            /** Source */
+            source?: string | null;
+        };
+        /** StixDerivedItem */
+        StixDerivedItem: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "unchanged" | "skip";
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Stix Id */
+            stix_id: string;
+        };
+        /** StixDerivedResult */
+        StixDerivedResult: {
+            /**
+             * Created
+             * @default 0
+             */
+            created: number;
+            /** Items */
+            items: components["schemas"]["StixDerivedItem"][];
+            /** Preview */
+            preview: boolean;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
         };
         /**
          * StixIngest
@@ -9334,9 +13556,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -9369,6 +13592,77 @@ export interface components {
              * @enum {string}
              */
             status: "trial" | "active" | "past_due" | "cancelled";
+        };
+        /** SuppressionCreate */
+        SuppressionCreate: {
+            /**
+             * Agent Id
+             * @default
+             */
+            agent_id: string;
+            /**
+             * Expires In Hours
+             * @default 72
+             */
+            expires_in_hours: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Rule Id
+             * @default
+             */
+            rule_id: string;
+            /**
+             * Src Cidr
+             * @default
+             */
+            src_cidr: string;
+            /**
+             * User Name
+             * @default
+             */
+            user_name: string;
+        };
+        /** SuppressionList */
+        SuppressionList: {
+            /** Items */
+            items: components["schemas"]["SuppressionView"][];
+        };
+        /** SuppressionView */
+        SuppressionView: {
+            /** Active */
+            active: boolean;
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hits */
+            hits: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /** Rule Id */
+            rule_id: string;
+            /** Src Cidr */
+            src_cidr?: string | null;
+            /** User Name */
+            user_name: string;
         };
         /** SyncRunList */
         SyncRunList: {
@@ -9410,6 +13704,15 @@ export interface components {
             started_at: string;
             /** Updated */
             updated: number;
+        };
+        /** SyslogTarget */
+        SyslogTarget: {
+            /** Address */
+            address?: string | null;
+            /** Port */
+            port: number;
+            /** Protocols */
+            protocols: string[];
         };
         /** TeamCreate */
         TeamCreate: {
@@ -9457,6 +13760,52 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * TeamPresence
+         * @description The active organization's people: active members by role and, when presence is tracked, how many sent a
+         *     heartbeat from an open NovrSOC tab within `online_window_minutes`. `presence_tracked` is false until anybody has
+         *     ever sent a heartbeat for this organization: then `online` is unknown, never zero by assumption.
+         */
+        TeamPresence: {
+            /**
+             * Assigned Staff
+             * @description Active NovrSOC staff assigned to work this organization
+             */
+            assigned_staff: number;
+            /** By Role */
+            by_role: components["schemas"]["TeamRoleCount"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Members
+             * @description Active people whose home is this organization
+             */
+            members: number;
+            /** Online */
+            online?: number | null;
+            /**
+             * Online Window Minutes
+             * @default 2
+             */
+            online_window_minutes: number;
+            /** Presence Tracked */
+            presence_tracked: boolean;
+        };
+        /** TeamRoleCount */
+        TeamRoleCount: {
+            /** Members */
+            members: number;
+            /**
+             * Online
+             * @description Unknown (null) while presence is not tracked
+             */
+            online?: number | null;
+            /** Role */
+            role: string;
+        };
         /** TeamView */
         TeamView: {
             /**
@@ -9475,6 +13824,32 @@ export interface components {
             members: components["schemas"]["TeamMemberView"][];
             /** Name */
             name: string;
+        };
+        /** TenantOnboarding */
+        TenantOnboarding: {
+            agent_group: components["schemas"]["AgentGroupView"];
+            agents: components["schemas"]["OnboardingAgents"];
+            asset_sync?: components["schemas"]["AssetSyncStatus"] | null;
+            /** Completed */
+            completed: number;
+            enrollment?: components["schemas"]["AgentEnrollmentStatus"] | null;
+            /** Installer Available */
+            installer_available: boolean;
+            /**
+             * Installer Reason
+             * @default
+             */
+            installer_reason: string;
+            organization: components["schemas"]["PortalOrg"];
+            /** Portal Url */
+            portal_url?: string | null;
+            sources: components["schemas"]["OnboardingSources"];
+            /** Steps */
+            steps: components["schemas"]["OnboardingStep"][];
+            syslog: components["schemas"]["SyslogTarget"];
+            telemetry: components["schemas"]["OnboardingTelemetry"];
+            /** Total */
+            total: number;
         };
         /**
          * ThreatActorCreate
@@ -9514,6 +13889,12 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Shared
+             * @description MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization
+             * @default false
+             */
+            shared: boolean;
+            /**
              * Sources
              * @default []
              */
@@ -9551,6 +13932,12 @@ export interface components {
              * @enum {string}
              */
             attribution: "verified" | "suspected" | "unknown";
+            /**
+             * Central
+             * @description Maintained centrally by NovrSOC operators (read-only here)
+             * @default false
+             */
+            central: boolean;
             /**
              * Confidence
              * @default 0
@@ -9596,6 +13983,12 @@ export interface components {
              */
             observed_in_organization: boolean;
             /**
+             * Shared
+             * @description MSSP: a profile of the NovrSOC platform organization made readable (never writable) by every client organization
+             * @default false
+             */
+            shared: boolean;
+            /**
              * Sources
              * @default []
              */
@@ -9620,6 +14013,53 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ThreatOverview */
+        ThreatOverview: {
+            /** Alerts In Cases */
+            alerts_in_cases: number;
+            /** By Day */
+            by_day: components["schemas"]["DayPoint"][];
+            /** By Severity */
+            by_severity: components["schemas"]["CountPoint"][];
+            /** Cases Opened */
+            cases_opened: number;
+            /** Correlated Sources */
+            correlated_sources: components["schemas"]["CorrelatedSource"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Period Days */
+            period_days: number;
+            /** Previous Total */
+            previous_total: number;
+            /** Quarantined */
+            quarantined: number;
+            /** Recurring */
+            recurring: components["schemas"]["RecurringBehavior"][];
+            /** Suspicious Indicators */
+            suspicious_indicators: components["schemas"]["CountPoint"][];
+            /** Ti Matches */
+            ti_matches: number;
+            /** Ti Matches Confirmed */
+            ti_matches_confirmed: number;
+            /** Top Endpoints */
+            top_endpoints: components["schemas"]["CountPoint"][];
+            /** Top Mitre */
+            top_mitre: components["schemas"]["CountPoint"][];
+            /** Top Rules */
+            top_rules: components["schemas"]["CountPoint"][];
+            /** Total */
+            total: number;
+            /**
+             * Trend
+             * @enum {string}
+             */
+            trend: "rising" | "falling" | "stable" | "no_data";
         };
         /**
          * Tlp
@@ -9731,6 +14171,82 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** VmsEnrollmentEvaluation */
+        VmsEnrollmentEvaluation: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Evaluated */
+            evaluated: number;
+            /**
+             * Scans Queued
+             * @default 0
+             */
+            scans_queued: number;
+        };
+        /** VmsEnrollmentExclusion */
+        VmsEnrollmentExclusion: {
+            /** Excluded */
+            excluded: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** VmsEnrollmentList */
+        VmsEnrollmentList: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Evaluated At */
+            evaluated_at?: string | null;
+            /** Items */
+            items: components["schemas"]["VmsEnrollmentView"][];
+        };
+        /** VmsEnrollmentView */
+        VmsEnrollmentView: {
+            /** Address */
+            address?: string | null;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Asset Name */
+            asset_name: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Hostname */
+            hostname?: string | null;
+            /** Last Job Id */
+            last_job_id?: string | null;
+            /** Last Scanned At */
+            last_scanned_at?: string | null;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            /** Reason */
+            reason: string;
+            /** Scope Id */
+            scope_id?: string | null;
+            /** Scope Value */
+            scope_value?: string | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "enrolled" | "eligible" | "excluded_protected" | "outside_scope" | "public_address" | "shared_address" | "stale_address" | "no_address" | "unverified_source" | "manual_exclusion";
         };
         /** VmsFindingDetail */
         VmsFindingDetail: {
@@ -9901,9 +14417,19 @@ export interface components {
             /** Overdue */
             overdue: number;
         };
+        /** VmsScanCancel */
+        VmsScanCancel: {
+            /** Reason */
+            reason: string;
+        };
         /** VmsScanCreate */
         VmsScanCreate: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Credential Id
+             * @description Authenticated (credential-based) vulnerability scan: a vault credential of this organization (vuln_openvas only)
+             */
+            credential_id?: string | null;
             /**
              * Idempotency Key
              * @description Client-chosen key; a repeat with the same key returns the first result
@@ -9928,9 +14454,152 @@ export interface components {
             /** Items */
             items: components["schemas"]["VmsScanView"][];
         };
+        /** VmsScanPolicy */
+        VmsScanPolicy: {
+            /**
+             * Address Max Age Hours
+             * @default 72
+             */
+            address_max_age_hours: number;
+            /**
+             * Authorization Reference
+             * @default
+             */
+            authorization_reference: string;
+            /**
+             * Auto Enroll
+             * @default false
+             */
+            auto_enroll: boolean;
+            /**
+             * Configured
+             * @description False until the organization saves a policy (the defaults shown are not in force)
+             */
+            configured: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** @default ports */
+            enroll_activity: components["schemas"]["ScanActivity"];
+            /** In Window Now */
+            in_window_now: boolean;
+            /**
+             * Installation Mode
+             * @enum {string}
+             */
+            installation_mode: "disabled" | "local_test_targets" | "authorized_scopes";
+            /**
+             * Max Concurrent Scans
+             * @default 1
+             */
+            max_concurrent_scans: number;
+            /**
+             * Max Rate Pps
+             * @default 100
+             */
+            max_rate_pps: number;
+            /**
+             * Max Targets Per Scan
+             * @default 32
+             */
+            max_targets_per_scan: number;
+            /**
+             * Protected Networks
+             * @default []
+             */
+            protected_networks: string[];
+            /**
+             * Rescan Interval Days
+             * @default 7
+             */
+            rescan_interval_days: number;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By Label */
+            updated_by_label?: string | null;
+            /**
+             * Windows
+             * @default []
+             */
+            windows: components["schemas"]["PolicyWindow"][];
+        };
+        /**
+         * VmsScanPolicyUpdate
+         * @description The organization's standing scan authorization (vms:scope). Enabling requires an authorization reference and at
+         *     least one window. auto_enroll enrolls imported assets that fall inside an approved scope; it never widens a scope.
+         */
+        VmsScanPolicyUpdate: {
+            /**
+             * Address Max Age Hours
+             * @default 72
+             */
+            address_max_age_hours: number;
+            /**
+             * Authorization Reference
+             * @default
+             */
+            authorization_reference: string;
+            /**
+             * Auto Enroll
+             * @default false
+             */
+            auto_enroll: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** @default ports */
+            enroll_activity: components["schemas"]["ScanActivity"];
+            /**
+             * Max Concurrent Scans
+             * @default 1
+             */
+            max_concurrent_scans: number;
+            /**
+             * Max Rate Pps
+             * @default 100
+             */
+            max_rate_pps: number;
+            /**
+             * Max Targets Per Scan
+             * @default 32
+             */
+            max_targets_per_scan: number;
+            /**
+             * Protected Networks
+             * @default []
+             */
+            protected_networks: string[];
+            /**
+             * Rescan Interval Days
+             * @default 7
+             */
+            rescan_interval_days: number;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /**
+             * Windows
+             * @default []
+             */
+            windows: components["schemas"]["PolicyWindow"][];
+        };
         /** VmsScanView */
         VmsScanView: {
             activity: components["schemas"]["ScanActivity"];
+            /**
+             * Asset Ids
+             * @default []
+             */
+            asset_ids: string[];
+            /** Cancel Requested At */
+            cancel_requested_at?: string | null;
+            /** Cancel Requested By */
+            cancel_requested_by?: string | null;
             /** Claimed At */
             claimed_at?: string | null;
             /**
@@ -9938,8 +14607,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Engine Status */
+            engine_status?: string | null;
             /** Error */
             error?: string | null;
+            /**
+             * Eta Seconds
+             * @description Only from the scanner's progress; null = unavailable
+             */
+            eta_seconds?: number | null;
             /** Finished At */
             finished_at?: string | null;
             /**
@@ -9948,6 +14624,12 @@ export interface components {
              */
             id: string;
             /**
+             * Origin
+             * @default manual
+             * @enum {string}
+             */
+            origin: "manual" | "schedule" | "rescan" | "enrollment";
+            /**
              * Outcome
              * @default {}
              */
@@ -9955,10 +14637,29 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Percent
+             * @description The scanner's own progress, when it reports one
+             */
+            percent?: number | null;
+            /**
+             * Progress
+             * @description targets_total, targets_reported, per-target outcomes, observations
+             * @default {}
+             */
+            progress: {
+                [key: string]: unknown;
+            };
+            /**
              * Scope Id
              * Format: uuid
              */
             scope_id: string;
+            /**
+             * Stages
+             * @description Stages backed by real evidence only (timestamps, worker or scanner reports)
+             * @default []
+             */
+            stages: components["schemas"]["ScanStage"][];
             /**
              * State
              * @enum {string}
@@ -10103,6 +14804,16 @@ export interface components {
         VmsWorkerStatus: {
             /** Component Version */
             component_version: string;
+            /**
+             * Engine
+             * @description The engine the worker runs (from its heartbeat), e.g. engine.greenbone_gmp
+             */
+            engine?: string | null;
+            /**
+             * Engine Detail
+             * @description What the worker declares: networks it can reach, limits, or why it is disabled
+             */
+            engine_detail?: string | null;
             /** Identity Name */
             identity_name: string;
             /**
@@ -10259,6 +14970,26 @@ export interface components {
              */
             mitre_ids: string[];
         };
+        /**
+         * WorkerCredential
+         * @description Sent only to the VMS worker that holds the claimed job referencing this credential (same organization).
+         */
+        WorkerCredential: {
+            /**
+             * Credential Id
+             * Format: uuid
+             */
+            credential_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            /** Secret */
+            secret: string;
+            /** Username */
+            username: string;
+        };
         /** WorkerFinish */
         WorkerFinish: {
             /**
@@ -10270,7 +15001,31 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "completed" | "failed";
+            outcome: "completed" | "failed" | "cancelled";
+        };
+        /**
+         * WorkerProgress
+         * @description A worker's report on a running job: its stage and the scanner's own progress. The answer says whether the job
+         *     must be cancelled; the worker then stops the real scan (for Greenbone: stops and deletes the task).
+         */
+        WorkerProgress: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Percent */
+            percent?: number | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "starting" | "submitted" | "scanning" | "report_retrieved";
+        };
+        /** WorkerProgressAck */
+        WorkerProgressAck: {
+            /** Cancel */
+            cancel: boolean;
         };
     };
     responses: never;
@@ -11377,6 +16132,622 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_agent_group_api_v1_admin_organizations__org_id__agent_group_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentGroupView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    provision_agent_group_api_v1_admin_organizations__org_id__agent_group_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentGroupView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_invitations_api_v1_admin_organizations__org_id__invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_invitation_api_v1_admin_organizations__org_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationCreated"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_invitation_api_v1_admin_organizations__org_id__invitations__invitation_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_logo_api_v1_admin_organizations__org_id__logo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoUpload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPortalView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_logo_api_v1_admin_organizations__org_id__logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPortalView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_portal_api_v1_admin_organizations__org_id__portal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPortalView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_portal_api_v1_admin_organizations__org_id__portal_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgPortalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPortalView"];
                 };
             };
             /** @description Bad request */
@@ -13699,7 +19070,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
+                    "application/json": components["schemas"]["LoginResponse"] | components["schemas"]["MfaChallengeResponse"];
                 };
             };
             /** @description Bad request */
@@ -13828,6 +19199,410 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mfa_status_api_v1_auth_mfa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatus"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mfa_disable_api_v1_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mfa_enrol_start_api_v1_auth_mfa_enrol_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnrolmentStart"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mfa_enrol_confirm_api_v1_auth_mfa_enrol_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodes"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mfa_regenerate_recovery_api_v1_auth_mfa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodes"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mfa_verify_api_v1_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
             /** @description Bad request */
@@ -15432,6 +21207,289 @@ export interface operations {
             };
         };
     };
+    overview_api_v1_command_overview_get: {
+        parameters: {
+            query?: {
+                org?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    scope_api_v1_command_scope_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandScope"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    view_api_v1_command_views__view__get: {
+        parameters: {
+            query?: {
+                org?: string[] | null;
+                q?: string | null;
+                severity?: string | null;
+                status?: string | null;
+                since_hours?: number | null;
+                sort?: "recent" | "severity";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_api_v1_command_views__view__export_get: {
+        parameters: {
+            query?: {
+                org?: string[] | null;
+                q?: string | null;
+                severity?: string | null;
+                status?: string | null;
+                since_hours?: number | null;
+                sort?: "recent" | "severity";
+            };
+            header?: never;
+            path: {
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     overview_api_v1_continuity_overview_get: {
         parameters: {
             query?: never;
@@ -16584,6 +22642,142 @@ export interface operations {
             };
         };
     };
+    import_actors_stix_api_v1_insights_actors_import_stix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StixDerivedImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StixDerivedResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    actor_detail_api_v1_insights_actors__actor_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActorDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     update_actor_api_v1_insights_actors__actor_id__put: {
         parameters: {
             query?: never;
@@ -16745,6 +22939,558 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreatActorView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_advisories_api_v1_insights_advisories_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                severity?: ("low" | "medium" | "high" | "critical") | null;
+                cve?: string | null;
+                status?: ("active" | "withdrawn") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_advisory_api_v1_insights_advisories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvisoryUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_advisories_stix_api_v1_insights_advisories_import_stix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StixDerivedImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StixDerivedResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_advisory_api_v1_insights_advisories__advisory_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_advisory_api_v1_insights_advisories__advisory_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvisoryUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    link_advisory_api_v1_insights_advisories__advisory_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvisoryLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlink_advisory_api_v1_insights_advisories__advisory_id__links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    advisory_revisions_api_v1_insights_advisories__advisory_id__revisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionList"];
                 };
             };
             /** @description Bad request */
@@ -17128,6 +23874,71 @@ export interface operations {
             };
         };
     };
+    feed_status_api_v1_insights_feed_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedStatus"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_indicators_api_v1_insights_indicators_get: {
         parameters: {
             query?: {
@@ -17282,6 +24093,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndicatorContext"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feeder_run_report_api_v1_insights_ingest_run_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeederRunReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedRun"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feeder_sources_api_v1_insights_ingest_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeederSourceList"];
                 };
             };
             /** @description Bad request */
@@ -17606,6 +24551,138 @@ export interface operations {
             };
         };
     };
+    threat_overview_api_v1_insights_overview_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreatOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retention_status_api_v1_insights_retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionStatus"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_snapshots_api_v1_insights_snapshots_get: {
         parameters: {
             query?: {
@@ -17693,6 +24770,345 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sources_api_v1_insights_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_source_api_v1_insights_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_source_api_v1_insights_sources__source_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_source_api_v1_insights_sources__source_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    source_runs_api_v1_insights_sources__source_id__runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRunsView"];
                 };
             };
             /** @description Bad request */
@@ -17831,6 +25247,550 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StixIngestResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enroll_api_v1_install_enroll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentEnrollmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEnrollmentResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_api_v1_install__script__get: {
+        parameters: {
+            query: {
+                t: string;
+            };
+            header?: never;
+            path: {
+                script: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_integrations_api_v1_integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_connector_api_v1_integrations_connectors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationItem"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_api_v1_integrations_connectors__cid__disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    test_api_v1_integrations_connectors__cid__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorTestResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_api_v1_invitations_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationAccepted"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_api_v1_invitations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreview"];
                 };
             };
             /** @description Bad request */
@@ -18296,6 +26256,607 @@ export interface operations {
             };
         };
     };
+    verify_source_api_v1_log_sources__source_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogSourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    client_overview_api_v1_mssp_client_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_rules_api_v1_mssp_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleCatalogue"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_rule_api_v1_mssp_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePolicyUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleCatalogue"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_rule_api_v1_mssp_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleCatalogue"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_suppressions_api_v1_mssp_suppressions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppressionList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_suppression_api_v1_mssp_suppressions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuppressionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppressionView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_suppression_api_v1_mssp_suppressions__sid__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuppressionView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_admin_status_api_v1_nhai_admin_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiAdminStatus"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     request_alert_explanation_api_v1_nhai_alert_explanations_post: {
         parameters: {
             query?: never;
@@ -18375,6 +26936,75 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssetSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiJob"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_case_assistance_api_v1_nhai_case_assistance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseAssistanceRequest"];
             };
         };
         responses: {
@@ -18638,6 +27268,73 @@ export interface operations {
             };
         };
     };
+    retry_job_api_v1_nhai_jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiJob"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     review_job_api_v1_nhai_jobs__job_id__review_post: {
         parameters: {
             query?: never;
@@ -18660,6 +27357,471 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NhaiJob"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_nhai_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_posture_analysis_api_v1_nhai_posture_analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostureAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiJob"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_readiness_api_v1_nhai_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiReadiness"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    installer_api_v1_onboarding_installer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallerCommand"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    status_api_v1_onboarding_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantOnboarding"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tickets_api_v1_onboarding_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEnrollmentTicketList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_ticket_api_v1_onboarding_tickets__ticket_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEnrollmentTicket"];
                 };
             };
             /** @description Bad request */
@@ -18839,6 +28001,138 @@ export interface operations {
             };
         };
     };
+    portal_info_api_v1_portal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInfo"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    portal_logo_api_v1_portal_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     assessment_api_v1_posture_assessment_get: {
         parameters: {
             query?: never;
@@ -18920,6 +28214,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutiveOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heartbeat_api_v1_presence_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_team_api_v1_presence_team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPresence"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    brand_audit_api_v1_protection_brand_audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandAuditReport"];
                 };
             };
             /** @description Bad request */
@@ -19791,6 +29278,346 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailDomain"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    last_check_api_v1_protection_email_domains__domain_id__check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainCheck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_domain_api_v1_protection_email_domains__domain_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDomainCheck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_events_api_v1_protection_email_events_get: {
+        parameters: {
+            query?: {
+                risk?: string | null;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailEventList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_case_api_v1_protection_email_events__event_id__case_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePromotionResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    triage_email_api_v1_protection_email_events__event_id__triage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailEventTriage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailEventView"];
                 };
             };
             /** @description Bad request */
@@ -21268,6 +31095,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    automation_events_api_v1_soar_automation_events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationEventList"];
                 };
             };
             /** @description Bad request */
@@ -23022,6 +32916,73 @@ export interface operations {
             };
         };
     };
+    get_case_correlation_api_v1_soc_cases__case_id__correlation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseCorrelation"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     add_note_api_v1_soc_cases__case_id__notes_post: {
         parameters: {
             query?: never;
@@ -23233,6 +33194,347 @@ export interface operations {
             };
         };
     };
+    classify_api_v1_soc_ingest_classify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertClassifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertClassifyResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_credentials_api_v1_vault_credentials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_credential_api_v1_vault_credentials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_credential_api_v1_vault_credentials__cred_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cred_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rotate_credential_api_v1_vault_credentials__cred_id__rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cred_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialRotate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     vms_audit_api_v1_vms_audit_get: {
         parameters: {
             query?: {
@@ -23251,6 +33553,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEventList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_enrollments_api_v1_vms_enrollments_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsEnrollmentList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    evaluate_enrollments_api_v1_vms_enrollments_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsEnrollmentEvaluation"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_exclusion_api_v1_vms_enrollments__asset_id__exclusion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VmsEnrollmentExclusion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsEnrollmentView"];
                 };
             };
             /** @description Bad request */
@@ -23534,6 +34039,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VmsFindingView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_vms_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsScanPolicy"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_policy_api_v1_vms_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VmsScanPolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsScanPolicy"];
                 };
             };
             /** @description Bad request */
@@ -23929,6 +34568,144 @@ export interface operations {
                 "application/json": components["schemas"]["VmsScanCreate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsScanView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_scan_api_v1_vms_scans__scan_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VmsScanCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsScanView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_scan_api_v1_vms_scans__scan_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {
@@ -24462,7 +35239,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ScanClaimRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -24587,6 +35368,73 @@ export interface operations {
             };
         };
     };
+    worker_credential_api_v1_vms_worker_jobs__job_id__credential_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerCredential"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     finish_api_v1_vms_worker_jobs__job_id__finish_post: {
         parameters: {
             query?: never;
@@ -24609,6 +35457,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VmsScanView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    worker_progress_api_v1_vms_worker_jobs__job_id__progress_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkerProgress"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerProgressAck"];
                 };
             };
             /** @description Bad request */

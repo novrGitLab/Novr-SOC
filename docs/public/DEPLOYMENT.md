@@ -18,7 +18,7 @@ Every live integration is off until its approval gate (§6) is signed. A fresh i
 | | Server 2 | Server 1 |
 |---|---|---|
 | OS | Linux with systemd (Ubuntu 22.04+ or Debian 12+) | the existing Wazuh host |
-| Runtime | Docker Engine with the Compose plugin ≥ 2.24; NGINX; certbot | Python 3.12 (NHAI worker venv); system `python3` for the standard-library services |
+| Runtime | Docker Engine with the Compose plugin ≥ 2.24; NGINX; certbot | Python 3.12 (NHAAI worker venv); system `python3` for the standard-library services |
 | Size | 2 vCPU, 4 GB RAM, 40 GB disk minimum | existing; the services add < 1 GB RAM |
 | Network in | 80/443 (NGINX), SSH (restricted), WireGuard | WireGuard from Server 2 only |
 | Network out | Server 1 over WireGuard | Server 2 API over WireGuard |
@@ -108,12 +108,75 @@ its token file.
 
 Enabling real scanning is a separate decision. It needs:
 
-- a production scanning mode in the API;
-- a scanning engine, and egress for the worker;
+- the production scanning mode in the API (`NOVRSOC_VMS_SCANNING=authorized_scopes`);
+- a scanning engine with a declared route to the client networks (`nmap_service` for ports, or Greenbone below);
 - per-organization scope approvals;
-- scan windows.
+- each organization's enabled scan policy, with its windows and caps (migration 0018).
 
-None of these exist yet.
+### Greenbone (NovrVMS vulnerability scanning, gate G-B)
+
+Greenbone runs on Server 2 as its **own compose project** (`deploy/server2/greenbone/compose.yaml`), isolated from
+NovrSOC's database and API. NovrVMS talks to it only through gvmd's GMP socket, as a dedicated Greenbone user.
+
+| Property | Value |
+|---|---|
+| Stack | gvmd, its own PostgreSQL (`pg-gvm`) and Redis, ospd-openvas with notus-scanner, feed data. No web interface, no published port |
+| Images | every image pinned by digest in `/etc/novrsoc-v2/greenbone.env` (compose refuses an unpinned one). The layout follows Greenbone Community Containers 22.4: check it against the release you pin |
+| Networks | `gb_internal` (internal: no route out) for everything; only `ospd-openvas` also joins `gb_scan`, the one network with egress |
+| NovrVMS bridge | compose service `vms-greenbone` (profile `greenbone`): the NovrVMS worker image, `vms` network only, the gvmd socket from `${NOVRSOC_GREENBONE_RUN_DIR}/gvmd-socket` and `openvas.conf` read-only |
+| GMP client | `services/vms-worker/gmp.py`: standard library only (no python-gvm), one authenticated session per step |
+| Scan safety | refused before any task exists unless the scan configuration has safe checks on and vhost expansion confirmed off (`expand_vhosts = no` is written by `configure-openvas`) |
+| Load | per-service memory and CPU caps; the scanner limited to `GB_MAX_HOSTS` hosts and `GB_MAX_CHECKS` checks; one task at a time per worker, at most `VMS_GREENBONE_MAX_TARGETS` targets; platform caps in the API: `NOVRSOC_VMS_MAX_RUNNING_SCANS` (default 2) and `NOVRSOC_VMS_MAX_RUNNING_GREENBONE` (default 1) across every organization (migration 0023); results ingested in batches of 1000 |
+
+1. **Host directories.** `install -d -m 0750 /srv/novrsoc-greenbone/gvmd-socket /srv/novrsoc-greenbone/openvas-conf`.
+   The socket directory must be writable by gvmd's user in its image. The socket must be connectable by uid 10002
+   (NovrVMS): give both a shared group, or start gvmd with a listen mode that allows the group. Check the pinned
+   image's gvmd user and its `--listen-group` / `--listen-mode` options.
+2. **Pin and start the stack.** Copy `greenbone.env.example` to `/etc/novrsoc-v2/greenbone.env`, pin every image,
+   then `cd deploy/server2/greenbone && docker compose --env-file /etc/novrsoc-v2/greenbone.env up -d`. Wait until the
+   feeds are loaded (gvmd's log reports the NVT and SCAP sync complete).
+3. **Scanner egress.** In the `DOCKER-USER` chain, accept traffic from `GB_SCAN_SUBNET` only to the authorized client
+   networks (over WireGuard), then drop everything else from it. Nothing else may be reachable from the scanner.
+4. **Dedicated Greenbone user.**
+   `docker compose --env-file /etc/novrsoc-v2/greenbone.env exec -u gvmd gvmd gvmd --create-user=novrsoc_vms`
+   prints a generated password. Put it in `/etc/novrsoc-v2/vms-greenbone.env` (from `deploy/server2/vms-greenbone.env.example`;
+   mode 0400, uid 10002) with `VMS_ALLOWED_NETWORKS`, the same networks as step 3. Never use the admin account.
+5. **Verify, read-only.** In NovrSOC's `.env`, set `NOVRSOC_GREENBONE_RUN_DIR=/srv/novrsoc-greenbone` and leave
+   `NOVRSOC_GREENBONE_ENGINE` unset (disabled). Then:
+   `docker compose --profile greenbone run --rm vms-greenbone python v2_adapter.py --greenbone-check`
+   must print `"ok": true`: authenticated, gvmd's version, every feed with its age, and `scan_config_safe: true`.
+   It creates nothing and scans nothing.
+6. **Enable.** Only after steps 1 to 5 pass and the owner approves the scanner host and its routes:
+   - set `NOVRSOC_GREENBONE_ENGINE=greenbone_gmp` in `.env` and `NOVRSOC_VMS_SCANNING=authorized_scopes` in `api.env`;
+   - `docker compose --profile greenbone up -d vms-greenbone`;
+   - for each organization: a scope that allows `vuln_openvas`, and an enabled scan policy.
+   The first scan of each organization should be a single, agreed target in its scan window. Check its job page:
+   the per-target outcomes, the Greenbone task name `novrsoc-<job id>` in the detail, and the findings.
+
+To stop scanning at once, either unset `NOVRSOC_GREENBONE_ENGINE` and recreate `vms-greenbone`, or disable the
+organization's scan policy. A running Greenbone task is stopped and deleted by its job when it times out or fails.
+
+**Feed update and recovery.** The feed data (vulnerability tests, Notus advisories, SCAP, CERT-Bund and DFN-CERT,
+data objects, report formats, GPG keys) arrives as pinned **data images**. Their containers have no network
+(`network_mode: none`): they copy the feed into named volumes and exit. Nothing downloads a feed at run time, so a feed
+is only as new as the digests pinned in `/etc/novrsoc-v2/greenbone.env`, and the scanner never reaches a feed server.
+
+- *Check age.* `docker compose --profile greenbone run --rm vms-greenbone python v2_adapter.py --greenbone-check` prints
+  every feed with its age. Do this weekly, and before any authorised scan; an old feed makes a scan blind to recent
+  vulnerabilities without saying so.
+- *Update.* With no scan running: read the new data images' release notes, pin the new digests in `greenbone.env`, keep the
+  previous values in a note, then `cd deploy/server2/greenbone && docker compose --env-file /etc/novrsoc-v2/greenbone.env
+  up -d` so the data containers copy the new feed. Wait until gvmd's log reports the NVT and SCAP sync complete, then run
+  `--greenbone-check` again and confirm `ok: true` and younger feed ages. Pin all feed images from the same release.
+- *Roll back.* Restore the previous digests and run the same `up -d`. The volumes are overwritten by the older feed. gvmd
+  keeps its own database (`pg-gvm`), which is unaffected by a feed rollback.
+- *Recover a broken feed volume.* Stop `vms-greenbone` first (no scan may run), remove only the damaged feed volume, run
+  `up -d` so its data container copies the feed again, and wait for the sync. Do not remove `psql_data_vol` or
+  `gvmd_data_vol`: they hold gvmd's users, targets and tasks. Back those volumes up with the host backups and test a
+  restore before relying on them.
+- *Whatever fails, scanning stays disabled.* While the check reports anything but `ok: true`, leave
+  `NOVRSOC_GREENBONE_ENGINE` unset and `NOVRSOC_VMS_SCANNING=disabled`. A scan needs an authorised scope, an enabled scan
+  policy and a current feed, and no scan against a customer or external asset is started by this procedure.
 
 ## 4. First administrator
 
@@ -245,11 +308,190 @@ There is no manual step beyond the usual backup: `docker compose up -d --wait` a
 Rollback: `alembic downgrade 0016_nhai_worker_role`. This removes the log sources and their alert links, and the
 quarantine entries with the new reasons. It also turns any archived organization back into a suspended one.
 
+**Upgrading to migration 0018 (VMS scan policy and enrollment, collection groups)**
+
+This release changes how two kinds of alerts are attributed. Audit first, then upgrade:
+
+1. Before the upgrade, on the running release, take the usual backup. Then run the read-only audit **with the new
+   image** (it reads only; it opens a `READ ONLY` transaction):
+
+   ```bash
+   docker compose run --rm migrate python -m app.cli attribution-audit --days 7 > /root/attribution-audit.json
+   ```
+
+   It lists every group mapping, flags collection groups (`default`) that are mapped, the agents whose recent alerts
+   carry **only** collection groups (with the organization that receives them today), agent ids seen under two
+   organizations, registered sources, and quarantine by reason.
+2. For every `agent_only_in_collection_groups` entry, move the agent into its organization's own group on the Wazuh
+   manager **before** upgrading. Otherwise its alerts are quarantined (`collection_group_only`) after the upgrade,
+   instead of being attributed by the `default` mapping.
+3. `docker compose up -d --wait` applies 0018. There is no other manual step.
+4. Remove each mapping of `default` from **Wazuh group mappings** once the audit shows no agent depends on it. A
+   remaining mapping is shown as "collection group: ignored for attribution".
+
+What changes:
+
+- **Endpoint alerts.** A collection group (`NOVRSOC_WAZUH_COLLECTION_GROUPS`, default `default`) never establishes
+  ownership. An agent in `cybernovr` and `default` belongs to the organization that maps `cybernovr`. Before, it was
+  quarantined as ambiguous if `default` was mapped to another organization. An agent only in `default` is
+  quarantined. A collection group can no longer be mapped, nor named as a SOAR response target.
+- **Manager telemetry.** The Wazuh manager's own events (agent `000`, not a registered syslog or agentless source) are
+  stored under the platform organization (`NOVRSOC_MANAGER_EVENTS=platform`). Before, they were quarantined. Set
+  `quarantine` to keep the old behaviour. Unregistered or disabled syslog senders are still quarantined.
+- **VMS scan policy.** Every organization gets a scan policy, disabled by default. Nothing is scanned until
+  `NOVRSOC_VMS_SCANNING=authorized_scopes` **and** an organization enables its policy (gate G-B2).
+- **NHAAI worker grant.** `novrsoc_nhai` gains `SELECT (id, org_id)` on `cases`, for investigation assistance.
+
+Rollback: `alembic downgrade 0017_org_management_log_sources`. This removes scan policies, enrollments, the scan-job
+progress columns and `collection_group_only` quarantine entries, and revokes the cases grant. Then restore
+`NOVRSOC_MANAGER_EVENTS=quarantine` behaviour by redeploying the previous image.
+
+**Upgrading to migration 0019 (organization portals, invitations, onboarding)**
+
+`docker compose up -d --wait` applies it, and nothing changes for existing users until a portal is switched on:
+
+- Existing sessions keep working on the platform address.
+- Existing log sources count as verified, because platform staff registered them.
+- Existing agent group mappings stay as they are. The provisioned group is an additional one.
+
+To serve organization portals:
+
+1. **DNS.** Create a wildcard record `*.<portal base domain>` for Server 2.
+2. **TLS.** Obtain a certificate that covers `<public hostname>` and `*.<portal base domain>`. Let's Encrypt issues
+   wildcards through the DNS-01 challenge only.
+3. **nginx.** Install the updated `nginx-novrsoc.conf`. Its default server drops every other host name.
+4. **API settings.** Set `NOVRSOC_PLATFORM_HOSTS`, `NOVRSOC_PUBLIC_PLATFORM_HOST` and `NOVRSOC_PORTAL_BASE_DOMAIN` in
+   `api.env`, then `docker compose up -d --wait`.
+5. **Server-controlled agent enrollment** (optional, separate approval). NovrSOC registers every agent itself. No
+   shared enrollment password and no self-chosen group decides which organization an agent belongs to:
+   - On the NovrSIEM manager (Server 1), create a dedicated API user (for example `novrsoc_enroll`). Give it a role
+     limited to `manager:read`, `group:read`, `group:create`, `agent:create`, `agent:modify_group` and `agent:delete`.
+   - In `api.env`, set:
+     - `NOVRSOC_ENROLLMENT_MODE=manager_api`;
+     - `WAZUH_ENROLLMENT_URL`, `_USER`, `_PASSWORD` and `_CA_CERT`, reached over WireGuard;
+     - `NOVRSOC_AGENT_MANAGER_ADDRESS`, the address endpoints use to reach the manager.
+   - Check compatibility: the onboarding page shows the manager version the API read. Agents install that exact
+     version by default. `NOVRSOC_AGENT_VERSION` may only pin an older version of the same major.
+   - Switch off password enrollment on the manager (`<auth><disabled>yes</disabled></auth>` in `ossec.conf`, then
+     restart the manager), once every existing agent is registered. Existing agents keep their keys. From then on,
+     only NovrSOC can register an agent.
+   - Provision each organization's agent group from its organization page. NovrSOC creates the group on the manager.
+     Administrators then issue installer commands: each has an expiry and an endpoint limit, and can be revoked.
+6. **Scheduled asset sync.** The `jobs` service now reaches the manager's read-only API over the `app` network.
+   `NOVRSOC_ASSET_SYNC_INTERVAL_MINUTES` defaults to 60; 0 means on demand only. An organization's own
+   `wazuh_sync` collector overrides the interval. Each run, and each failure, is recorded per organization and shown on
+   its onboarding page.
+7. **Enroll each organization.** A platform administrator:
+   - creates or opens the organization in the Command Center;
+   - sets its subdomain, branding and logo (Settings tab), then enables the portal;
+   - provisions its agent group (Integrations tab);
+   - invites its administrator (Users tab) and sends the one-time link through an approved channel.
+8. **Rate limits.** Portal identity, invitations, installer downloads and enrollment are rate limited per client
+   address, with counters shared in PostgreSQL by every API worker. They rely on uvicorn's trusted proxy headers
+   (`FORWARDED_ALLOW_IPS`, already set in `compose.yaml`).
+
+What switching a portal on changes:
+
+- **Sign-in.** The organization's members sign in at its portal, and their platform-address sessions end.
+- **Session binding.** A session works only at the address it was created on.
+- **Senders.** A sender the organization registers stays disabled until a NovrSOC administrator verifies it (Verify,
+  in the organization's Integrations tab).
+
+Rollback: `alembic downgrade 0018_vms_policy_attribution`. This removes:
+
+- portals and branding;
+- invitations;
+- session binding (every session then works at the platform address);
+- the provisioned flag on agent group mappings (the mappings stay);
+- sender verification.
+
+Remove the wildcard `server_name` from nginx too.
+
+**Upgrading to migration 0020 (NovrSOAR policy-driven orchestration)**
+
+0020 adds the automation policy, run origin and confidence, policy authorizations, the exact bridge request of each
+step, automation decisions, and an index on `alerts (org_id, received_at, id)`. Building that index locks alert writes
+for the time it takes. On a large `alerts` table, apply 0020 in a quiet window. The forwarder retries, so no alert is
+lost.
+
+1. Back up as in step 1 of every upgrade, then `docker compose up -d --wait` applies 0020.
+2. Automation is **off** for every organization after the upgrade. Existing runs become `manual`. Nothing else
+   changes until a `soar:manage` holder switches it on (Response policy → Automation).
+3. Before switching on pre-authorized actions, run the simulated procedure in `SOAR_POLICY.md` §12 with the bridge
+   on `adapter: simulated` and `allow_live: false`. Live enforcement stays disabled until that procedure and the
+   integration checks pass and the owner approves.
+4. Protected targets: add at least the WireGuard network, both servers' public addresses and the office egress, the
+   same networks as the bridge's `never_block`.
+
+Rollback: `alembic downgrade 0019_org_portals_onboarding`. This removes automatic runs, their steps and policy
+authorizations (the audit log keeps them), the automation decisions and settings, and the stored requests. Manual
+runs and their approvals stay.
+
 **Migrations**
 
 - They are additive and reversible.
 - They run only as the schema owner, never as the API role.
 - Every downgrade is exercised in the test suite.
+
+## 5a. V2 closeout release: MFA, AI usage, retention report (not applied)
+
+Source for this release is complete but **nothing has been applied, tested or deployed**. Migrations `0027_ai_usage_mfa`
+and `0028_retention_dry_runs` are written and unrun. Before applying them in the testing phase:
+
+1. The contracts are already generated and the compatibility check is clean: `LoginResponse` is unchanged, and the second
+   step is a separate `MfaChallengeResponse` returned by the same route. Re-run `python scripts/contracts/export.py --check`
+   and `python scripts/contracts/compat.py` on the release you build, and regenerate only if either reports a difference.
+2. Take an encrypted backup, run the restore drill, copy it off the host.
+3. Confirm the vault key file is in place and backed up apart from the database (MFA secrets depend on it).
+4. Apply `0027` then `0028` on a copy first. Check that `\d novrsoc.users` shows the `mfa_*` columns, that
+   `novrsoc.ai_usage_events` and `novrsoc.retention_dry_runs` have row-level security, and that the application role can
+   execute only the `auth_mfa_*` functions.
+5. Leave `NOVRSOC_MFA_REQUIRED_ROLES` empty. Enrol one test administrator, sign in with a code and with a recovery code,
+   disable MFA and confirm every session is revoked, then rehearse `python -m app.cli mfa-reset` (dry run first). See
+   [MFA_RECOVERY.md](MFA_RECOVERY.md).
+6. Leave retention periods at 0 until DEC-12. With a period set, the jobs worker records a dry run per organization and the
+   Threat Insights page shows it. Nothing is deleted at any setting.
+
+Order: `migrate` finishes first, then the new API image. The new image must never start against the old schema (sign-in
+reads the `mfa_*` columns). Production sets `NOVRSOC_RATE_LIMITS_ENABLED` to its default (`true`): the API refuses to start in
+production with it off, and refuses `NOVRSOC_MFA_REQUIRED_ROLES` without a vault key file.
+
+Rollback: the previous image should run against the new schema because the changes are additive (by reasoning, not tested).
+`downgrade` of `0027` drops the MFA columns and therefore every enrolment, and the AI usage ledger; `0028` drops the
+retention dry-run history. Roll the image back first, and prefer leaving the schema in place and turning the feature off
+by not enrolling. Restore from backup only for data loss. The migration review is summarised in this section.
+
+## 5b. Approved build: CTI catalogue, advisories, email-to-case (not applied)
+
+Migration `0029_cti_sources_email` (after `0028`) is written, has run only against disposable test databases, and is
+**not applied anywhere**. It is additive:
+
+| Change | Effect on existing rows |
+|---|---|
+| New tables `ti_sources`, `ti_advisories`, `ti_advisory_links`, `ti_revisions`, all with row-level security | None |
+| `ti_feed_runs` gains `outcome` (default `succeeded`) and `error_code` (default empty) | Existing runs read as succeeded |
+| `email_events` gains `alert_id` (nullable, FK to alerts, `ON DELETE SET NULL`), `promotion_attempts` (0), `promotion_error` ('') and a partial index | Existing events are untouched; existing `new` high/critical events become eligible for promotion at the first jobs-worker cycle after the upgrade |
+| `alerts_source_check` also accepts `google_workspace` | None |
+
+Prerequisites, in addition to 5a: `0027` and `0028` applied; an encrypted backup taken and restored on a copy; the copy
+upgraded first.
+
+On the copy, check: the four tables have row-level security and the application role has only the grants the migration
+lists (`ti_revisions` is SELECT/INSERT only); the API still signs in; with managed cases on, one synthetic high email
+event becomes one alert and one case (dry-run playbook only) after one jobs-worker cycle.
+
+**Before the upgrade, decide about backlog:** every `new` high or critical email event already stored will be promoted at
+the first cycles (at most 200 events per organization per cycle, oldest first). Every organization gets the alerts; a case
+opens only where the organization has managed cases switched on. If that
+backlog should not open cases, triage those events (dismiss or mark them processed) before the upgrade.
+
+Order: `migrate`, then the API and jobs-worker images. The edge feeder can be upgraded at any time after the API: it asks
+the catalogue and falls back to its local configuration if the API is older.
+
+Rollback: roll the images back first; the previous images ignore the new tables and columns. `downgrade` of `0029` drops
+the catalogue, advisories and their history, and the email-to-alert link. It **refuses** while any alert has source
+`google_workspace`, because those rows would violate the restored check: keep the schema in that case, or remove those
+alerts deliberately after export. Restore from backup only for data loss.
 
 ## 6. Server 1 and approval gates
 
@@ -261,10 +503,22 @@ hardened unit and a configuration template:
 | Alert forwarder | `services/edge/forwarder/deploy/novrsoc-forwarder.service` | `/etc/novrsoc-forwarder/forwarder.env` | system `python3`, standard library |
 | Threat Insights (TAXII 2.1 / STIX 2.1) | `deploy/server1/novrsoc-ti.service` | `/etc/novrsoc-ti/config.json` (`ti-config.json.example`, every source disabled) | system `python3`, standard library plus `packages/contracts/python` on `PYTHONPATH` |
 | Response bridge | `deploy/server1/novrsoc-response-bridge.service` | `/etc/novrsoc-bridge/bridge.json` (`bridge.json.example`: simulated adapter, `allow_live: false`) | system `python3`, standard library |
-| NHAI worker | `deploy/server1/novrsoc-nhai-worker.service` | `/etc/novrsoc-nhai/nhai-worker.env` (database role `novrsoc_nhai`) | `/opt/novrsoc-v2/apps/api/.venv` (Python 3.12, `requirements.runtime.lock`) |
+| NHAAI worker | `deploy/server1/novrsoc-nhai-worker.service` | `/etc/novrsoc-nhai/nhai-worker.env` (database role `novrsoc_nhai`) | `/opt/novrsoc-v2/apps/api/.venv` (Python 3.12, `requirements.runtime.lock`) |
 
 Each unit runs as its own system user with `NoNewPrivileges` and `ProtectSystem=strict`. NovrSOC never changes the
 Wazuh configuration.
+
+**Historical alert backfill** (`python -m novrsoc_forwarder.backfill`) is a one-off operator tool, separate from the live
+forwarder: its own install directory, user, credential and state.
+
+1. **Plan:** a read-only classification report of a past window, showing who would own each alert and what would be
+   quarantined.
+2. **Pilot:** a limited plan, for example 100 alerts.
+3. **Full import:** an import of exactly an approved plan (`--approve <plan sha256>`), which stops if ownership changes
+   in the meantime.
+
+Rollback uses the import's ledger: `operator backfill-rollback`. It needs Server 2 to run a release with
+`/api/v1/soc/ingest/classify`. Procedure: `services/edge/forwarder/README.md`, "Historical backfill".
 
 Gates are signed in this order. Each one is rolled back by disabling its unit, revoking its machine identity, or
 setting its API variable back to `unconfigured`.
@@ -277,10 +531,11 @@ setting its API variable back to `unconfigured`.
 | G-A2 | alert forwarder | G-C1, G-A1; one `forwarder` machine identity |
 | G-F1 | Threat Insights indicator import | G-A2 |
 | G-T1 | TAXII service on Server 1, one vetted source | G-F1; one `ti_feeder` identity per subscribing organization |
-| G-S1 | response bridge with the **simulated** adapter | bridge key and TLS on WireGuard; tenant map mirrors each SOAR policy; a cross-tenant request is refused |
+| G-S1 | response bridge with the **simulated** adapter | bridge key and TLS on WireGuard; each tenant entry generated read-only from that organization's SOAR policy (`python -m app.cli soar-bridge-tenant --org <slug>`: its own mapped groups only, never a collection group); a cross-tenant request is refused |
 | G-S2 | live Wazuh active response | a separate approval after G-S1; one designated non-production agent; the owner present |
-| G-F2 | NHAI worker | the `novrsoc_nhai` role (created NOLOGIN; grants from migration 0016) given a password and a `hostssl` rule for the Server 1 WireGuard address only; a TLS listener for it on the WireGuard address; an evaluation set reviewed by analysts |
+| G-F2 | NHAAI worker | the `novrsoc_nhai` role (created NOLOGIN; grants from migrations 0016 and 0018) given a password and a `hostssl` rule for the Server 1 WireGuard address only; a TLS listener for it on the WireGuard address; `python -m app.nhai.diagnose --db` reports `"ready": true` on Server 1; an evaluation set reviewed by analysts |
 | G-B | VMS worker on Server 2 (`vms` profile), heartbeat only | one `vms_worker` identity per organization (§3); production scanning stays `disabled` |
+| G-B2 | production scanning (`NOVRSOC_VMS_SCANNING=authorized_scopes`, engine `nmap_service`) | **a topology decision**: a scanner host with a route to the client network (the Server 2 container has none, by design), declared in `VMS_ALLOWED_NETWORKS`, image `vms-scanner.Dockerfile`; the organization's approved scope and **enabled scan policy** (authorization reference, windows, protected networks); one supervised first scan of a single host |
 | G-N | CNII monitoring of a designated asset | a recorded authorization with reference, scope and validity, approved by a second person |
 
 Live scanning, live response and AI-initiated actions stay disabled until their gate is signed. See
@@ -321,3 +576,22 @@ Run `python scripts/release/preflight.py`. It checks:
 | Across a migration | take a backup; `docker compose run --rm migrate alembic downgrade <previous head>`; then deploy the previous tag. Or restore the pre-upgrade backup into a fresh volume |
 | A Server 1 service | `systemctl disable --now <unit>`; revoke its machine identity; set the API variable to `unconfigured` |
 | Whole host | the provider snapshot from step 1 |
+
+**Upgrading to migration 0025 (MSSP operations)**
+
+Back up and run a restore drill first, as for every upgrade. `docker compose up -d --wait` applies 0025:
+
+- Verified alert rule catalogue (empty after the upgrade: no case opens automatically until operators load verified
+  rules with `python -m app.cli rule-catalogue`), incident correlation, suppressions, the built-in standard playbook
+  (installed per organization on the first qualifying case; dry run; consequential steps always wait for a person).
+- Tenant guards: client-home `soc_manager` / `analyst` memberships become `executive`, and a client-home user's
+  memberships in other organizations are removed; every change is logged in `membership_migration_log` and restored by
+  the downgrade.
+- Credential vault, API connectors, Email Security events, shared threat actor catalogue.
+- New compose services: `connector-worker` (profile `connectors`) and `nhai-worker` (profile `nhaai`, Server 3 over
+  mutual TLS). Server 3 is installed with `deploy/server3/setup-nhaai.sh`, which refuses to run unless `SERVER2_IP` (the
+  only address allowed to connect) and `SERVER3_IP` (this host, for the certificate SAN) are given in the environment:
+  `SERVER2_IP=<server2-address> SERVER3_IP=<server3-address> sh deploy/server3/setup-nhaai.sh`. No address is committed.
+
+Every variable, secret file, restart and check is in [`ENVIRONMENT_CONFIGURATION.md`](../../ENVIRONMENT_CONFIGURATION.md).
+Rollback: `alembic downgrade 0024_cve_enrichment` with the new image, then the previous image tags.

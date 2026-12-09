@@ -8,7 +8,7 @@
 export type NavIcon = 'overview' | 'posture' | 'reports' | 'alerts' | 'cases' | 'playbooks' | 'soar' | 'handover' | 'sla'
     | 'vms' | 'surface' | 'findings' | 'scans' | 'risk' | 'remediation' | 'vmsreport' | 'insights' | 'actors' | 'cves' | 'nhai'
     | 'cnii' | 'email' | 'brand' | 'assets' | 'chat' | 'recovery' | 'admin' | 'users' | 'billing' | 'analytics' | 'exports'
-    | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors';
+    | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors' | 'command' | 'policy' | 'onboarding';
 
 export interface NavItem {
     key: string;
@@ -31,7 +31,9 @@ export const FOUNDATION_NAV: NavSection[] = [
         items: [
             live('overview', 'Executive overview', 'overview', '/app'),
             live('posture', 'Security posture', 'posture', '/app/posture'),
+            live('onboarding', 'Onboarding', 'onboarding', '/app/onboarding', 'endpoints:read'),
             live('reports', 'Reports', 'reports', '/app/reports', 'reports:read'),
+            live('command', 'Command Center', 'command', '/app/command', 'platform:monitor'),
         ],
     },
     {
@@ -52,18 +54,21 @@ export const FOUNDATION_NAV: NavSection[] = [
             live('vms-surface', 'Attack surface', 'surface', '/app/vms/surface', 'vms:read'),
             live('vms-findings', 'Findings', 'findings', '/app/vms/findings', 'vms:read'),
             live('vms-scans', 'Scans and schedules', 'scans', '/app/vms/scans', 'vms:read'),
+            live('vms-policy', 'Scan policy and enrollment', 'policy', '/app/vms/policy', 'vms:read'),
             live('vms-risk', 'Risk prioritization', 'risk', '/app/vms/risk', 'vms:read'),
             live('vms-remediation', 'Remediation', 'remediation', '/app/vms/remediation', 'vms:read'),
             live('vms-reports', 'Reporting and audit', 'vmsreport', '/app/vms/reports', 'vms:read'),
         ],
     },
     {
-        title: 'NHAI threat intelligence',
+        title: 'NHAAI threat intelligence',
         items: [
             live('insights', 'Threat Insights', 'insights', '/app/insights', 'intel:read'),
             live('actors', 'Threat actors', 'actors', '/app/insights/actors', 'intel:read'),
+            live('advisories', 'Threat advisories', 'reports', '/app/insights/advisories', 'intel:read'),
             live('cves', 'CVE intelligence', 'cves', '/app/insights/cves', 'intel:read'),
-            live('nhai', 'NHAI analyses', 'nhai', '/app/nhai', 'nhai:analyze'),
+            live('ti-sources', 'Intelligence sources', 'collectors', '/app/insights/sources', 'intel:read'),
+            live('nhai', 'NHAAI analysis', 'nhai', '/app/nhai', 'nhai:analyze'),
         ],
     },
     {
@@ -76,7 +81,8 @@ export const FOUNDATION_NAV: NavSection[] = [
     },
     {
         title: 'Assets',
-        items: [live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read')],
+        items: [live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read'),
+            live('integrations', 'Integrations', 'collectors', '/app/integrations', 'org:read')],
     },
     {
         title: 'Assistant and continuity',
@@ -93,7 +99,7 @@ export const FOUNDATION_NAV: NavSection[] = [
             live('admin-billing', 'Billing', 'billing', '/app/admin/billing', 'billing:manage'),
             live('admin-analytics', 'Platform analytics', 'analytics', '/app/admin/analytics', 'platform:monitor'),
             live('admin-exports', 'Data exports', 'exports', '/app/admin/exports', 'exports:manage'),
-            live('admin-wazuh', 'Wazuh group mappings', 'wazuh', '/app/admin/wazuh-groups', 'endpoints:read'),
+            live('admin-agent-groups', 'NovrAgent group mappings', 'wazuh', '/app/admin/agent-groups', 'endpoints:read'),
             live('admin-health', 'Platform health', 'health', '/app/admin/health', 'platform:monitor'),
             live('audit', 'Audit log', 'audit', '/app/audit', 'audit:read'),
         ],

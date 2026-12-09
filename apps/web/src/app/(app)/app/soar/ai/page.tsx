@@ -1,6 +1,6 @@
 'use client';
 
-// AI activity centre: every NHAI analysis request, result, failure, recommendation, proposed action, human review and
+// AI activity centre: every NHAAI analysis request, result, failure, recommendation, proposed action, human review and
 // NovrChat exchange, from the append-only ai_activity record. This is analysis only: none of it executes anything.
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
@@ -21,7 +21,7 @@ const SUBJECT_HREF: Record<string, (id: string) => string> = {
 };
 
 export default function AiActivityPage() {
-    const { orgId } = useSession();
+    const { orgId, can } = useSession();
     const [kind, setKind] = useState<Kind>('');
     const res = useResource(useCallback(() => playbookApi.aiActivity(orgId, kind || undefined), [orgId, kind]));
     return (
@@ -37,7 +37,7 @@ export default function AiActivityPage() {
                         ? <Link className="text-xs underline" href={SUBJECT_HREF[r.subject_type](r.subject_id)}>{r.subject_type.replace(/_/g, ' ')}</Link>
                         : <span className="text-xs">{r.subject_type || '—'}</span>) },
                     { key: 'sum', header: 'Summary', render: (r) => <span className="text-xs">{r.summary}{r.details?.action ? <strong className="block">Proposed action: {String(r.details.action)} (requires human approval; never automatic)</strong> : null}</span> },
-                    { key: 'actor', header: 'By', render: (r) => <span className="text-xs">{r.actor.label}{r.model && <span className="block text-foreground-muted">{r.model}</span>}</span> },
+                    { key: 'actor', header: 'By', render: (r) => <span className="text-xs">{r.actor.label}{r.model && can('platform:monitor') && <span className="block text-foreground-muted">{r.model}</span>}</span> },
                     { key: 'o', header: 'Outcome', render: (r) => <StateTag state={r.outcome === 'success' ? 'ok' : r.outcome} label={r.outcome} /> },
                 ]} />}
             </Loaded>

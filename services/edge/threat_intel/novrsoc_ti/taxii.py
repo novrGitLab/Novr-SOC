@@ -39,7 +39,7 @@ class TaxiiClient:
             headers["Authorization"] = self.auth
         req = urllib.request.Request(url, headers=headers, method="GET")
         try:
-            with urllib.request.urlopen(req, context=self.ctx, timeout=self.timeout) as r:
+            with urllib.request.urlopen(req, context=self.ctx, timeout=self.timeout) as r:  # nosec B310  # scheme checked above: https, or loopback http in tests only
                 ctype = r.headers.get("Content-Type", "")
                 if "taxii+json" not in ctype:
                     raise TaxiiError(f"unexpected content type {ctype!r}")

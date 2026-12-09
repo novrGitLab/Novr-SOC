@@ -1,16 +1,18 @@
-"""Novr Human-Assisted Intelligence (NHAI) contracts v1.
+"""Novr Human-Assisted Intelligence (NHAAI) contracts v1.
 
 Operating principle: **AI analyses and recommends. Human analysts validate and approve consequential actions.**
 
 Rules carried by these models (tested in packages/contracts/tests/test_nhai_gateway.py):
-  * Every NHAI request is made by a signed-in user in their ACTIVE organisation. Requests carry no
+  * Every NHAAI request is made by a signed-in user in their ACTIVE organisation. Requests carry no
     organisation field; the API assembles the context bundle server-side, from that organisation only.
   * Every statement the model makes cites evidence from the bundle ("E1", "E2", ...). A statement whose
     citations are missing or not in the bundle is dropped and counted, never shown as fact.
   * Results are DRAFTS. They become usable (e.g. a case note) only through an explicit human review.
   * A recommendation may name an action, but the AI never executes it. Consequential actions
     (v1/soar.CONSEQUENTIAL_ACTIONS) always require a human approval through the SOAR approval flow.
-  * Inference is local (Ollama through the AI Gateway). Candidate models: qwen3:4b, qwen2.5:3b.
+  * Inference runs through the AI Gateway. Backends: local Ollama (candidate models: qwen3:4b, qwen2.5:3b) and NVIDIA NIM
+    (the hosted provider selected under DEC-1). Nothing leaves the platform until an outbound gate is open and DEC-2 approves
+    evidence categories.
 """
 from __future__ import annotations
 
@@ -38,6 +40,7 @@ class NhaiTask(str, Enum):
     FINDING_EXPLANATION = "finding_explanation"   # consolidation: a VMS finding, with CVE intelligence and the asset
     ASSET_SUMMARY = "asset_summary"               # consolidation: one canonical asset across SIEM, VMS and intelligence
     CHAT_ANSWER = "chat_answer"                   # consolidation: NovrChat prose over retrieved, cited records
+    POSTURE_ANALYSIS = "posture_analysis"         # combined intelligence over SIEM, VMS, assets, cases, intel, SOAR, posture
 
 
 # ---------------------------------------------------------------- requests (human API; org = active org)
@@ -51,6 +54,59 @@ class FindingExplanationRequest(Contract):
 
 class AssetSummaryRequest(Contract):
     asset_id: uuid.UUID
+
+
+class PostureAnalysisRequest(Contract):
+    """Combined analysis: the organization's SIEM alerts, VMS findings, assets, cases, Threat Insights matches, SOAR
+    activity, remediation and posture over a window, as cited aggregates. `platform`: NovrSOC platform staff with the
+    platform organization active get per-organization aggregates of their command scope (no record crosses tenants;
+    the job is stored in the platform organization)."""
+    scope: Literal["organization", "platform"] = "organization"
+    window_days: Annotated[int, Field(ge=1, le=30)] = 7
+
+
+class NhaiReadiness(Contract):
+    """What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:
+    ready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting
+    too long, or recent failures only), unavailable (no backend configured)."""
+    state: Literal["ready", "degraded", "unavailable"]
+    reasons: list[str] = []
+    backend_configured: bool
+    model: str | None = None
+    pilot: bool = Field(description="True for a small model run as a limited, labelled pilot (drafts are less reliable)")
+    pilot_note: str = ""
+    worker_state: Literal["ok", "degraded", "failing", "unknown"] = "unknown"
+    worker_last_seen_at: datetime | None = None
+    queued: int = Field(ge=0)
+    running: int = Field(ge=0)
+    oldest_queued_seconds: int | None = None
+    succeeded_24h: int = Field(ge=0)
+    failed_24h: int = Field(ge=0)
+    awaiting_review: int = Field(ge=0)
+    last_success_at: datetime | None = None
+
+
+class NhaiOrgActivity(Contract):
+    org_id: uuid.UUID
+    org_name: str
+    queued: int = Field(ge=0)
+    running: int = Field(ge=0)
+    succeeded_24h: int = Field(ge=0)
+    failed_24h: int = Field(ge=0)
+    awaiting_review: int = Field(ge=0)
+    last_success_at: datetime | None = None
+
+
+class NhaiOverview(Contract):
+    """NHAAI across the caller's command scope (platform staff), read under each organization's own RLS."""
+    readiness: NhaiReadiness
+    organizations: list[NhaiOrgActivity]
+
+
+class CaseAssistanceRequest(Contract):
+    """Investigation assistance for one case: its linked alerts (authoritative severities), notes, timeline and the
+    Threat Insights matches of those alerts. A draft for the analyst; it never changes the case."""
+    case_id: uuid.UUID
 
 
 class BehaviouralInsightSummaryRequest(Contract):
@@ -238,7 +294,7 @@ NhaiJobStatus = Literal["queued", "running", "succeeded", "failed", "timed_out"]
 
 
 class NhaiJob(Contract):
-    """One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.
+    """One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.
     `result` is present only when `status` is `succeeded`; `error_code` explains every other final state."""
     id: uuid.UUID
     task: NhaiTask
@@ -281,3 +337,71 @@ def ground_severity(output: ModelOutput, bundle: ContextBundle) -> tuple[Severit
         return None, 0
     known = {e.citation_id for e in bundle.evidence}
     return (sa, 0) if set(sa.citation_ids) <= known else (None, 1)
+
+
+# ---- Administrator status (ai_gateway:manage). Read-only; built from records and settings, never from a live call. ----
+ComponentState = Literal["healthy", "degraded", "disabled", "unconfigured", "unavailable", "unknown"]
+
+
+class NhaiStatusCheck(Contract):
+    """One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it."""
+    key: Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")]
+    label: str
+    state: ComponentState
+    detail: str = ""
+
+
+class NhaiUsageDay(Contract):
+    day: str = Field(description="UTC date, YYYY-MM-DD")
+    requests: int = Field(ge=0)
+    prompt_tokens: int = Field(ge=0)
+    completion_tokens: int = Field(ge=0)
+
+
+class NhaiOutcomeCount(Contract):
+    outcome: str
+    count: int = Field(ge=0)
+
+
+class NhaiBudgetStatus(Contract):
+    """Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active
+    organization. The other states are kept so the contract stays compatible with earlier clients."""
+    state: Literal["unlimited", "within", "near", "exhausted"]
+    daily_budget: int = Field(ge=0)
+    used_today: int = Field(ge=0)
+    remaining: int | None = None
+
+
+class NhaiExternalGate(Contract):
+    """The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
+    when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
+    the approved reference types."""
+    state: Literal["closed", "open_without_approved_types", "open"]
+    provider_implemented: bool = False
+    approved_ref_types: list[str] = []
+    never_external_ref_types: list[str] = []
+
+
+class NhaiAdminStatus(Contract):
+    organization_scope: Literal["active_organization"] = "active_organization"
+    generated_at: datetime
+    service: ComponentState
+    worker: NhaiStatusCheck
+    worker_last_seen_at: datetime | None = None
+    backend: NhaiStatusCheck
+    backend_name: str
+    model: str | None = None
+    external_gate: NhaiExternalGate
+    queued: int = Field(ge=0)
+    running: int = Field(ge=0)
+    oldest_queued_seconds: int | None = None
+    succeeded_24h: int = Field(ge=0)
+    failed_24h: int = Field(ge=0)
+    last_success_at: datetime | None = None
+    last_failure_at: datetime | None = None
+    last_failure_code: Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")] | None = None
+    budget: NhaiBudgetStatus
+    usage_7d: list[NhaiUsageDay] = []
+    outcomes_24h: list[NhaiOutcomeCount] = []
+    usage_retention_days: int = Field(ge=0, description="0 keeps usage rows indefinitely; nothing is deleted automatically")
+    checks: list[NhaiStatusCheck] = []

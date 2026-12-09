@@ -1,4 +1,4 @@
-// End-to-end smoke (Phase 2, extended in Phase 4): Web -> FastAPI -> PostgreSQL -> Web, in a real headless browser.
+﻿// End-to-end smoke (Phase 2, extended in Phase 4): Web -> FastAPI -> PostgreSQL -> Web, in a real headless browser.
 // Phase 4 adds: dashboard from API data, endpoint inventory/detail from the labelled local fixture,
 // alert -> case -> note -> status, report request/detail, cross-organization denial, mobile layouts.
 // Run by scripts/e2e/run_foundation_smoke.py, which provides a disposable database, seeded users, the API
@@ -136,14 +136,14 @@ try {
 
     // ------------------------------------------------------------ Phase 4: dashboard, endpoints, alerts, cases, reports
     const banner = await waitFor(A.tab, `document.querySelector('[data-testid=source-banner]')?.dataset.state || null`);
-    step('dashboard labels the Wazuh data as local fixture data (never live telemetry)', banner === 'local_fixture', String(banner));
+    step('dashboard labels the NovrSIEM data as local fixture data (never live telemetry)', banner === 'local_fixture', String(banner));
     const ready = await waitFor(A.tab, `(() => { const r = document.querySelector('[data-testid=readiness]'); if (!r) return null;
         return [...r.querySelectorAll('[data-connector]')].map((li) => li.dataset.connector + '=' + li.dataset.state).join(','); })()`);
-    // The orchestrator runs NHAI with the labelled test adapter, which the API reports as local_fixture (never connected).
+    // The orchestrator runs NHAAI with the labelled test adapter, which the API reports as local_fixture (never connected).
     step('readiness lists connector states from the API and claims no live connection', !!ready && !/=connected/.test(ready) && /ollama=local_fixture/.test(ready), String(ready));
     const mods = await waitFor(A.tab, `(() => { const m = document.querySelector('[data-testid=modules]'); if (!m) return null;
         return Object.fromEntries([...m.querySelectorAll('[data-module]')].map((li) => [li.dataset.module, li.dataset.state])); })()`);
-    step('module states from the API: built modules live; NHAI (no inference backend) not available',
+    step('module states from the API: built modules live; NHAAI (no inference backend) not available',
         !!mods && mods.alerts === 'live' && mods.endpoints === 'live' && mods.reports === 'live' && mods.vms === 'live' && mods.soar === 'live'
         && mods.email_security === 'live' && mods.brand_protection === 'live' && mods.nhai === 'not_available' && mods.collectors === 'live'
         && mods.assets === 'live' && mods.chat === 'live', JSON.stringify(mods));
@@ -156,6 +156,14 @@ try {
     const epBanner = await A.tab.eval(`document.querySelector('[data-testid=source-banner]')?.dataset.state || null`);
     step('endpoint inventory carries the local-fixture source banner', epBanner === 'local_fixture', String(epBanner));
     await A.tab.screenshot(join(OUT, 'desktop-endpoints.png'));
+    await A.tab.eval(`document.querySelector('[data-testid=endpoints-table] a[href="/app/endpoints/001"]').click()`);
+    const epOv = await waitFor(A.tab, `(() => { const o = document.querySelector('[data-testid=endpoint-overlay]');
+        return o && /Configuration assessment/.test(o.textContent) && /[?&]endpoint=001/.test(location.search) && !!document.querySelector('[data-testid=endpoints-table]') ? o.textContent.slice(0, 120) : null; })()`);
+    step('clicking an endpoint opens its floating detail over the list (URL ?endpoint=, list kept)', !!epOv, String(epOv));
+    await A.tab.screenshot(join(OUT, 'desktop-endpoint-overlay.png'));
+    await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    const epClosed = await waitFor(A.tab, `!document.querySelector('[data-testid=endpoint-overlay]') && !/endpoint=/.test(location.search) || null`);
+    step('Escape closes the endpoint overlay and clears the URL', !!epClosed);
     await go(A.tab, '/app/endpoints/001');
     const ep = await waitFor(A.tab, `(() => { const d = document.querySelector('[data-testid=endpoint-detail]'), s = document.querySelector('[data-testid=endpoint-sca]'), v = document.querySelector('[data-testid=endpoint-vulns]');
         return d && s && v && !v.querySelector('[aria-busy=true]') ? { os: document.querySelector('[data-testid=endpoint-os]').textContent, sca: s.textContent, vul: v.textContent } : null; })()`);
@@ -169,7 +177,8 @@ try {
     const alertId = alertIds?.[0];
     await go(A.tab, `/app/alerts/${alertId}`);
     await waitFor(A.tab, `!!document.querySelector('[data-testid=alert-detail]') && !!document.querySelector('[data-testid=create-case]')`);
-    const noContainment = await A.tab.eval(`/only through SOAR on a case/i.test(document.body.textContent) && ![...document.querySelectorAll('button')].some((b) => /isolate|contain|block/i.test(b.textContent))`);
+    const noContainment = await A.tab.eval(`/only through (Novr)?SOAR on a case/i.test(document.body.textContent) && ![...document.querySelectorAll('button')].some((b) => /isolate|contain|block/i.test(b.textContent))`);
+    step('desktop: an alert with a long registry-path title has no horizontal page overflow', await noOverflow(A.tab));
     step('alert detail offers no direct containment action and says response goes through SOAR with approval', noContainment);
     await click(A.tab, '[data-testid=create-case]');
     caseId = await waitFor(A.tab, `(() => { const m = /^\\/app\\/cases\\/([0-9a-f-]{36})$/.exec(location.pathname); return m && document.querySelector('[data-testid=case-alerts]') ? m[1] : null; })()`);
@@ -182,7 +191,31 @@ try {
     await click(A.tab, '[data-testid=case-to-resolved]');
     const resolved = await waitFor(A.tab, `/Resolved/.test(document.querySelector('[data-testid=case-status]')?.textContent || '') && /Status changed/.test(document.querySelector('[data-testid=case-timeline]').textContent) || null`);
     step('changing the case status is reflected in the status and the timeline', !!resolved);
+    const corr = await waitFor(A.tab, `document.querySelector('[data-testid=case-correlation]')?.textContent || null`);
+    step('the case shows its assets and their open vulnerability findings (canonical inventory join)', !!corr, String(corr).slice(0, 160));
+    step('desktop: the case page wraps long alert titles and evidence (no horizontal page overflow)', await noOverflow(A.tab));
     await A.tab.screenshot(join(OUT, 'desktop-case.png'));
+    await go(A.tab, '/app/cases');
+    await waitFor(A.tab, `!!document.querySelector('a[href="/app/cases/${caseId}"]')`);
+    await A.tab.eval(`document.querySelector('a[href="/app/cases/${caseId}"]').click()`);
+    const caseOv = await waitFor(A.tab, `(() => { const o = document.querySelector('[data-testid=case-overlay]');
+        return o && /Linked alerts/.test(o.textContent) && /Resolved|resolved/.test(o.textContent) ? o.textContent.slice(0, 120) : null; })()`);
+    step('clicking a case opens its floating detail (status, linked alerts, timeline)', !!caseOv, String(caseOv));
+    step('the case overlay keeps a link to the full case page', await A.tab.eval(`!!document.querySelector('[data-testid=case-overlay] a[href="/app/cases/${caseId}"]')`));
+    await A.tab.screenshot(join(OUT, 'desktop-case-overlay.png'));
+    await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    await go(A.tab, '/app/vms/scans');
+    const wiz = await waitFor(A.tab, `!!document.querySelector('[data-testid=scan-wizard-open]') || !!document.querySelector('[data-testid=vms-scopes]') || null`);
+    if (await A.tab.eval(`!!document.querySelector('[data-testid=scan-wizard-open]')`)) {
+        await click(A.tab, '[data-testid=scan-wizard-open]');
+        await waitFor(A.tab, `!!document.querySelector('[data-testid=wizard-target]')`);
+        await setInput(A.tab, '[data-testid=wizard-target]', '10.99.0.5');
+        await click(A.tab, '[data-testid=wizard-next]');
+        const sc = await waitFor(A.tab, `(() => { const s = document.querySelector('[data-testid=wizard-scope]'); return s && !/Checking/.test(s.textContent) ? { covered: s.dataset.covered, priv: !!document.querySelector('[data-testid=wizard-private]'), next: document.querySelector('[data-testid=wizard-next]').disabled } : null; })()`);
+        step('scan wizard: an address outside every approved scope is refused at the scope step, with private-network guidance', !!sc && sc.covered === 'no' && sc.priv && sc.next === true, JSON.stringify(sc));
+        await A.tab.screenshot(join(OUT, 'desktop-scan-wizard.png'));
+        await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+    } else step('scan wizard offered only with vms:scan (not granted here)', !!wiz);
     await go(A.tab, `/app/alerts/${alertId}`);
     const back = await waitFor(A.tab, `document.querySelector('[data-testid=open-case]')?.getAttribute('href') || null`);
     step('the alert now links to its case (no second case offered)', back === `/app/cases/${caseId}` && !(await A.tab.eval(`!!document.querySelector('[data-testid=create-case]')`)), String(back));
@@ -240,7 +273,7 @@ try {
     for (const path of ['/app/soar', '/app/insights', '/app/nhai', '/app/vms', '/app/email', '/app/brand', '/app/cnii', '/app/admin', '/app/audit',
         '/app/posture', '/app/playbooks', '/app/soar/approvals', '/app/soar/ai', '/app/soar/policy', '/app/handover', '/app/sla', '/app/vms/findings',
         '/app/vms/scans', '/app/vms/risk', '/app/vms/remediation', '/app/vms/surface', '/app/vms/reports', '/app/assets', '/app/assets/collectors',
-        '/app/insights/actors', '/app/insights/cves', '/app/chat', '/app/recovery', '/app/admin/exports', '/app/admin/wazuh-groups', '/app/cnii/authorizations']) {
+        '/app/insights/actors', '/app/insights/cves', '/app/chat', '/app/recovery', '/app/admin/exports', '/app/admin/agent-groups', '/app/cnii/authorizations', '/app/onboarding', '/app/vms/policy']) {
         await go(M.tab, path);
         const ok = await waitFor(M.tab, `location.pathname === ${JSON.stringify(path)} && !!document.querySelector('main h1') && !document.querySelector('main [aria-busy=true]')`, 30000);
         await sleep(400);
@@ -301,13 +334,24 @@ try {
         await go(N.tab, `/app/alerts/${brute.id}`);
         nhai = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-result]')?.textContent || null`, 8000);
     }
-    step('NHAI explanation is produced asynchronously by the worker, labelled as the test adapter', !!nhai && /test-adapter/.test(nhai), (nhai ?? '').slice(0, 120));
+    step('NHAAI explanation is produced asynchronously by the worker, branded NHAAI and labelled as the test adapter', !!nhai && /NHAAI Local Intelligence/.test(nhai) && /Test adapter \(not a language model\)/.test(nhai) && !/test-adapter/.test(nhai), (nhai ?? '').slice(0, 120));
     await N.tab.screenshot(join(OUT, 'pilot-alert-nhai.png'));
+    await go(N.tab, '/app/nhai');
+    const readiness = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-readiness]')?.dataset.state || null`);
+    step('NHAAI analysis page shows readiness read from records (backend, worker heartbeat, queue)', !!readiness, String(readiness));
+    await click(N.tab, '[data-testid=nhai-analyse-org]');
+    let latest = null;
+    for (let i = 0; i < 6 && !/succeeded/.test(latest ?? ''); i++) {   // the page polls while a job waits or runs
+        await sleep(5000);
+        latest = await waitFor(N.tab, `document.querySelector('[data-testid=nhai-latest]')?.textContent || null`, 8000);
+    }
+    step('a combined analysis (SIEM, VMS, assets, cases, intel, SOAR, posture) is queued and drafted by the worker', /succeeded/.test(latest ?? ''), (latest ?? '').slice(0, 120));
+    await N.tab.screenshot(join(OUT, 'nhai-analysis.png'));
     await go(M.tab, '/app/assets');
-    await waitFor(M.tab, `!!document.querySelector('[data-testid=wazuh-sync]')`);
-    await M.tab.eval(`document.querySelector('[data-testid=wazuh-sync]').click()`);
+    await waitFor(M.tab, `!!document.querySelector('[data-testid=agent-sync]')`);
+    await M.tab.eval(`document.querySelector('[data-testid=agent-sync]').click()`);
     const assetRows = await waitFor(M.tab, `document.querySelectorAll('[data-testid=assets-table] tbody tr').length || null`, 15000);
-    step('the asset inventory reconciles the Wazuh agents into canonical assets', !!assetRows && assetRows >= 1, String(assetRows));
+    step('the asset inventory reconciles the NovrAgents into canonical assets', !!assetRows && assetRows >= 1, String(assetRows));
     await M.tab.screenshot(join(OUT, 'assets-inventory.png'));
     await go(N.tab, '/app/chat');
     await waitFor(N.tab, `!!document.querySelector('[data-testid=chat-input]')`);
@@ -364,7 +408,7 @@ try {
     await setInput(T.tab, '[data-testid=pw-new]', fresh);
     await setInput(T.tab, '[data-testid=pw-again]', fresh);
     await T.tab.eval(`document.querySelector('[data-testid=pw-submit]').click()`);
-    const opened = await waitFor(T.tab, `!document.querySelector('[data-testid=password-change]') && !!document.querySelector('[data-testid=readiness]')`);
+    const opened = await waitFor(T.tab, `!document.querySelector('[data-testid=password-change]') && !!document.querySelector('[data-testid=client-incidents]')`);
     const sites = await T.tab.eval(`fetch('/api/v1/sites').then((r) => r.status)`);
     step('after changing it in the UI the application opens and the API answers', opened === true && sites === 200, String(sites));
     await T.tab.screenshot(join(OUT, 'password-changed-overview.png'));

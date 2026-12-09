@@ -1,4 +1,4 @@
-"""NHAI context bundles (Phase 5, workstream F): assembled server-side, from ONE organization, redacted, bounded.
+"""NHAAI context bundles (Phase 5, workstream F): assembled server-side, from ONE organization, redacted, bounded.
 
 The bundle for an alert explanation holds only facts NovrSOC already has, each with a citation id:
   E1  the stored alert (rule, level, AUTHORITATIVE Wazuh severity, agent, groups, time)
@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from app import correlation
 from app.core.errors import not_found
 from app.core.redact import redact_string
 from app.insights import stix_store
@@ -35,9 +36,10 @@ def _excerpt(s: str, limit: int = EXCERPT_MAX) -> tuple[str, bool]:
     return red[:limit], red != s
 
 
-def alert_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, alert_id: uuid.UUID, *, max_chars: int) -> ContextBundle:
+def alert_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, alert_id: uuid.UUID, *, max_chars: int,
+                 include_findings: bool = False) -> ContextBundle:
     a = conn.execute(text("""SELECT id, rule_id, rule_level, rule_description, severity, agent_id, agent_name, agent_groups,
-                                    host(src_ip) AS src_ip, mitre_techniques, observed_at, raw
+                                    host(src_ip) AS src_ip, mitre_techniques, observed_at, raw, asset_id
                              FROM novrsoc.alerts WHERE id = :id"""), {"id": alert_id}).first()
     if a is None:
         raise not_found("Alert not found")
@@ -49,7 +51,7 @@ def alert_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, alert_
                                   observed_at=observed_at, excerpt=excerpt, redacted=redacted))
 
     summary = {"rule_id": a.rule_id, "rule_level": a.rule_level, "rule_description": a.rule_description,
-               "wazuh_severity_authoritative": a.severity, "agent_id": a.agent_id, "agent_name": a.agent_name,
+               "siem_severity_authoritative": a.severity, "agent_id": a.agent_id, "agent_name": a.agent_name,
                "agent_groups": list(a.agent_groups or []), "source_ip": a.src_ip, "mitre_techniques": list(a.mitre_techniques or []),
                "observed_at": a.observed_at.isoformat()}
     text_, red = _excerpt(json.dumps(summary))
@@ -76,6 +78,12 @@ def alert_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, alert_
                         {"g": a.agent_id, "r": a.rule_id, "s": since, "t": a.observed_at, "id": a.id}).scalar()
     add("correlation", f"{a.agent_id}:{a.rule_id}", f"{same} other alert(s) of the same rule on the same agent in the 24 h "
                                                     f"before this alert.")
+    # Combined SIEM + VMS evidence: the open vulnerability findings of the alert's canonical asset (vms:read callers only).
+    if include_findings and a.asset_id:
+        rows, total = correlation.open_findings(conn, [a.asset_id], per_asset=5).get(a.asset_id, ([], 0))
+        add("vms_findings", str(a.asset_id), (f"Open vulnerability findings on the alert's asset: {correlation.findings_line(rows)}"
+                                              + (f" (+{total - len(rows)} more open)" if total > len(rows) else ""))
+            if rows else "The alert's asset has no open vulnerability finding.")
     # Bound the prompt: drop the largest optional items (never E1) until the bundle fits.
     while sum(len(i.excerpt) for i in items) > max_chars and len(items) > 1:
         idx = max(range(1, len(items)), key=lambda k: len(items[k].excerpt))
@@ -137,7 +145,7 @@ def finding_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, find
                                 "source": f.source, "occurrences": f.occurrences, "first_seen": f.first_seen_at,
                                 "last_seen": f.last_seen_at}, f.last_seen_at)
     from app.insights.cve import merged
-    for c in conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": list(f.cves)}):
+    for c in conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": list(f.cves)}):  # nosec B608  # merged() returns a fixed constant; CVE ids bound
         b.add("cve_intel", c.cve_id, {"cve": c.cve_id, "cvss_v3": float(c.cvss_v3) if c.cvss_v3 is not None else None,
                                       "epss": float(c.epss) if c.epss is not None else None, "kev": c.kev,
                                       "description": c.description[:600], "source": c.source, "captured_at": c.captured_at})
@@ -200,6 +208,51 @@ def asset_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, asset_
                          evidence=_bounded(b.items, max_chars), assembled_at=datetime.now(timezone.utc), assembled_for=user_id)
 
 
+def case_bundle(conn: Connection, org_id: uuid.UUID, user_id: uuid.UUID, case_id: uuid.UUID, *, max_chars: int,
+                include_findings: bool = False) -> ContextBundle:
+    """Investigation assistance: the case, its linked alerts (with the SIEM's authoritative severity), the analysts' notes
+    and timeline, Threat Insights matches of the linked alerts, the assets involved and (when the caller may read VMS
+    findings) the open vulnerability findings on those assets. Active organization only (RLS)."""
+    c = conn.execute(text("SELECT * FROM novrsoc.cases WHERE id = :i"), {"i": case_id}).first()
+    if c is None:
+        raise not_found("Case not found")
+    b = _Builder()
+    b.add("case", c.id, {"number": f"CASE-{c.number:06d}", "title": c.title, "severity": c.severity, "status": c.status,
+                         "source": c.source, "opened_at": c.created_at, "updated_at": c.updated_at}, c.created_at)
+    alerts = conn.execute(text("""SELECT a.id, a.rule_id, a.rule_description, a.severity, a.agent_name, host(a.src_ip) AS src_ip,
+                                         a.mitre_techniques, a.observed_at, a.asset_id
+                                  FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id
+                                  WHERE ca.case_id = :c ORDER BY a.observed_at LIMIT 20"""), {"c": case_id}).all()
+    for a in alerts:
+        b.add("alert", a.id, {"rule_id": a.rule_id, "rule_description": a.rule_description, "siem_severity_authoritative": a.severity,
+                              "agent_name": a.agent_name, "source_ip": a.src_ip, "mitre_techniques": list(a.mitre_techniques or []),
+                              "observed_at": a.observed_at}, a.observed_at)
+    notes = conn.execute(text("""SELECT kind, body, actor_label, occurred_at FROM novrsoc.case_events WHERE case_id = :c
+                                 ORDER BY occurred_at DESC LIMIT 15"""), {"c": case_id}).all()
+    if notes:
+        b.add("case_timeline", c.id, "; ".join(f"{n.occurred_at:%Y-%m-%d %H:%M} {n.kind}" + (f": {n.body[:400]}" if n.body else "")
+                                               for n in reversed(notes)))
+    ids = [a.id for a in alerts]
+    if ids:
+        ti = conn.execute(text("""SELECT i.type, i.value, m.confidence, m.verdict FROM novrsoc.ti_matches m
+                                  JOIN novrsoc.ti_indicators i ON i.id = m.indicator_id
+                                  WHERE m.alert_id = ANY(:ids) AND m.verdict <> 'false_positive' LIMIT 15"""), {"ids": ids}).all()
+        if ti:
+            b.add("ti_matches", c.id, "; ".join(f"{r.type}={r.value} (confidence {r.confidence}, verdict {r.verdict})" for r in ti))
+        assets = conn.execute(text("""SELECT DISTINCT x.id, x.display_name, x.criticality, x.exposure FROM novrsoc.assets x
+                                      WHERE x.id = ANY(:a)"""), {"a": [a.asset_id for a in alerts if a.asset_id]}).all()
+        if assets:
+            b.add("assets", c.id, "; ".join(f"{r.display_name} (criticality {r.criticality}, exposure {r.exposure})" for r in assets))
+        # Combined SIEM + VMS evidence: open vulnerability findings on the same canonical assets (vms:read callers only).
+        if include_findings and assets:
+            names = {r.id: r.display_name for r in assets}
+            for asset_id, (rows, total) in correlation.open_findings(conn, list(names), per_asset=5).items():
+                more = f" (+{total - len(rows)} more open)" if total > len(rows) else ""
+                b.add("vms_findings", asset_id, f"Open findings on {names[asset_id]}: {correlation.findings_line(rows)}{more}")
+    return ContextBundle(bundle_id=uuid.uuid4(), org_id=org_id, task=NhaiTask.INVESTIGATION_ASSISTANCE, subject=ResourceRef(type="case", id=str(c.id)),
+                         evidence=_bounded(b.items, max_chars), assembled_at=datetime.now(timezone.utc), assembled_for=user_id)
+
+
 def chat_bundle(org_id: uuid.UUID, user_id: uuid.UUID, message_id: uuid.UUID, question: str, citations: list[dict], *,
                 max_chars: int) -> ContextBundle:
     b = _Builder()
@@ -232,7 +285,23 @@ def missing_evidence_for(bundle: ContextBundle) -> list[str]:
         if "alerts_30d" not in kinds:
             gaps.append("No alerts in 30 days are recorded for this asset.")
         if "wazuh_agent" not in " ".join(e.excerpt for e in bundle.evidence if e.ref.type == "asset_identifiers"):
-            gaps.append("No Wazuh agent is linked: host telemetry and configuration assessment are not available.")
+            gaps.append("No NovrAgent is linked: host telemetry and configuration assessment are not available.")
         gaps.append("Business context (data held, owners' risk appetite) is not in the bundle.")
+        return gaps
+    if bundle.task == NhaiTask.POSTURE_ANALYSIS:
+        gaps = ["These are aggregates (counts and top items): individual events were not read, so causes are not established.",
+                "Assets without a NovrAgent or never scanned are under-represented in alert and finding counts."]
+        posture = next((e.excerpt for e in bundle.evidence if e.ref.type == "posture"), "")
+        if '"score": null' in posture:
+            gaps.append("The posture score has insufficient data in this window.")
+        return gaps
+    if bundle.task == NhaiTask.INVESTIGATION_ASSISTANCE:
+        gaps = []
+        if "assets" not in kinds:
+            gaps.append("The linked alerts are not attributed to inventory assets, so vulnerability context cannot be joined.")
+        elif "vms_findings" not in kinds:
+            gaps.append("No open vulnerability finding is included for the case's assets (none is recorded, or the requester "
+                        "may not read VMS findings); this does not mean the assets were scanned.")
+        gaps.append("Only the case's linked alerts were used; related activity not linked to the case is not in the bundle.")
         return gaps
     return ["Only the records retrieved for this question were used; other records may exist that the tools did not return."]

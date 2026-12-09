@@ -12,7 +12,7 @@ const PORTAL = ['org:read', 'vms:client', 'secops:client'];
 
 test('navigation filters by permission and drops empty sections', () => {
     const portal = nav.visibleNav(PORTAL);
-    assert.deepEqual(portal.flatMap((s) => s.items.map((i) => i.key)), ['overview', 'posture']);
+    assert.deepEqual(portal.flatMap((s) => s.items.map((i) => i.key)), ['overview', 'posture', 'integrations']);   // MSSP portal: collection health is visible to members
     const analyst = nav.visibleNav(ANALYST).flatMap((s) => s.items.map((i) => i.key));
     assert.ok(analyst.includes('alerts') && analyst.includes('vms') && analyst.includes('vms-findings') && analyst.includes('cnii'));
     assert.ok(!analyst.includes('admin') && !analyst.includes('admin-billing'), 'administration is not for analysts');
@@ -27,7 +27,7 @@ test('final navigation: no planned links; CNII needs cnii:read (designation enfo
     const hrefs = nav.liveHrefs();
     assert.equal(new Set(hrefs).size, hrefs.length, 'no duplicate top-level entries');
     assert.deepEqual(nav.FOUNDATION_NAV.map((s) => s.title), ['Workspace', 'Security operations', 'Vulnerability management',
-        'NHAI threat intelligence', 'Protection', 'Assets', 'Assistant and continuity', 'Clients and administration']);
+        'NHAAI threat intelligence', 'Protection', 'Assets', 'Assistant and continuity', 'Clients and administration']);
     assert.ok(!hrefs.includes('/app/soar/approvals'), 'approvals are a SOAR sub-page, not a sidebar entry');
     assert.equal(hrefs[0], '/app', 'the executive overview is the landing page');
 });

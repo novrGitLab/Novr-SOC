@@ -11,6 +11,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { useRouter } from 'next/navigation';
 import { request } from '@/foundation/api/client';
 import { useAction } from '@/foundation/ui/module';
+import { BrandAudit } from './BrandAudit';
 
 const TYPES = ['domain', 'brand_name', 'executive', 'social_account', 'mobile_app', 'code_repository_term'] as const;
 
@@ -42,7 +43,8 @@ export default function BrandPage() {
     return (
         <>
             {act.notice}
-            <PageHeader title="Brand protection" icon={ShieldCheck} description="Watch subjects and lookalike-domain monitoring. Candidates are generated deterministically; whether one is registered comes only from the configured resolver (unconfigured = no lookups). Executive subjects need a consent reference." />
+            <PageHeader title="Brand protection" icon={ShieldCheck} description="Brands NovrSOC watches for your organization: lookalike domains (registration checked through RDAP), certificates issued for names containing your brand (certificate transparency), with an explainable risk per finding. Results come only from configured sources; executive subjects need a consent reference." />
+            <BrandAudit />
             <Notice msg={msg} />
             <Loaded title="Watch subjects" data={subjects.data} error={subjects.error}>
                 {(d) => (

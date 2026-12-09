@@ -44,7 +44,7 @@ export default function SoarOperationsPage() {
     return (
         <>
             <PageHeader title="SOAR operations centre" icon={Workflow}
-                description="Security orchestration, automation and response: signals, policies, playbooks, human approvals and authorized response activity. Every consequential action needs the organization's policy, a target from the case's own evidence and a second person's approval; execution happens only through the Server 1 bridge. AI never authorizes an action." />
+                description="Security orchestration, automation and response: signals, policies, playbooks, human approvals and authorized response activity. Every consequential action needs the organization's policy, a target from the case's own evidence and either a second person's approval or the organization's pre-authorization policy; execution happens only through NovrSOAR. AI never authorizes an action." />
             {ops.error ? <ApiErrorState error={ops.error} onRetry={ops.reload} /> : !o ? <LoadingState label="Loading SOAR operations" /> : (
                 <>
                     {o.emergency_stop && (
@@ -58,16 +58,20 @@ export default function SoarOperationsPage() {
                         <KpiCard label="Running" value={o.running} href="/app/soar/runs" />
                         <KpiCard label="Completed (24 h)" value={o.completed_24h} href="/app/soar/runs" />
                         <KpiCard label="Failed (24 h)" value={o.failed_24h} tone={o.failed_24h ? 'critical' : 'neutral'} href="/app/soar/runs" />
-                        <KpiCard label="Dispatched, no receipt" value={o.dispatched_without_receipt} hint="Queued at the Server 1 bridge; re-send from the run" />
+                        <KpiCard label="Dispatched, no receipt" value={o.dispatched_without_receipt} hint="Queued at NovrSOAR; re-send from the run" />
                         <KpiCard label="Refused by policy (24 h)" value={o.refused_24h} />
                         <KpiCard label="Need a person" value={o.human_intervention} tone={o.human_intervention ? 'warning' : 'neutral'} />
                         <KpiCard label="Runs this hour" text={`${o.runs_last_hour} / ${o.max_runs_per_hour}`} hint="Organization limit per hour" />
                     </div>
+                    <p className="text-xs flex flex-wrap items-center gap-2" data-testid="soar-automation-kpis">
+                        <StateTag state={o.automation_enabled ? 'ok' : 'disabled'} label={o.automation_enabled ? 'automation on' : 'automation off'} />
+                        <span>Last 24 h: {o.automatic_runs_24h ?? 0} automatic run(s) · {o.policy_authorized_24h ?? 0} pre-authorized step(s) · {o.automatic_cases_24h ?? 0} automatic case(s)</span>
+                        <Link className="underline" href="/app/soar/automation">Automation decisions</Link></p>
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <Card className="lg:col-span-2">
                             <SectionTitle title="Live timeline" hint="Engine, approvals, policy and playbooks; AI analysis is labelled and never executes" />
                             <ol className="mt-3 divide-y divide-border max-h-[32rem] overflow-y-auto" data-testid="soar-timeline">
-                                {o.timeline.length === 0 && <li><EmptyState compact title="No activity yet" body="Runs start from a case; AI analyses appear as NHAI jobs finish." /></li>}
+                                {o.timeline.length === 0 && <li><EmptyState compact title="No activity yet" body="Runs start from a case; AI analyses appear as NHAAI jobs finish." /></li>}
                                 {o.timeline.map((t, i) => (
                                     <li key={`${t.at}-${i}`} className="py-2 flex items-start gap-3 text-xs" data-category={t.category}>
                                         <span className="w-28 shrink-0 text-foreground-muted tabular-nums">{new Date(t.at).toLocaleTimeString('en-GB')}<span className="block">{new Date(t.at).toLocaleDateString('en-GB')}</span></span>

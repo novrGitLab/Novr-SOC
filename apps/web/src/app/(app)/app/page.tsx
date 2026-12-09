@@ -17,13 +17,21 @@ import { SourceBanner } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 import { PlatformPanel } from './_overview/PlatformPanel';
 import { ScoreCard, rows } from './_overview/shared';
+import { ClientPortal } from './_overview/ClientPortal';
+import { STAFF_ROLES } from '@/foundation/api/mssp';
 
 const SEV_TOKEN: Record<string, Token> = { critical: '--vz-sev-critical', high: '--vz-sev-high', medium: '--vz-sev-medium', low: '--vz-sev-low', info: '--vz-sev-info' };
 const VULN: Series[] = [{ key: 'new', label: 'New findings', token: '--vz-sev-high' }, { key: 'resolved', label: 'Verified fixed', token: '--vz-good' }];
 const INC: Series[] = [{ key: 'opened', label: 'Cases opened', token: '--vz-prog-3' }, { key: 'resolved', label: 'Cases resolved', token: '--vz-good' },
     { key: 'critical_high_alerts', label: 'Critical/high alerts', token: '--vz-sev-critical' }];
 
-export default function ExecutiveOverviewPage() {
+export default function OverviewPage() {
+    const { session } = useSession();
+    // Members of a client organization get the reporting portal; NovrSOC operators get the operational overview.
+    return STAFF_ROLES.has(session.role) ? <ExecutiveOverviewPage /> : <ClientPortal />;
+}
+
+function ExecutiveOverviewPage() {
     const { orgId, session } = useSession();
     const { data, error, reload } = useResource(useCallback(() => postureApi.overview(orgId), [orgId]));
     const wazuh = data?.sources.find((s) => s.connector === 'wazuh_manager');

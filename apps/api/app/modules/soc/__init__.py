@@ -30,12 +30,15 @@ from app.core.errors import ApiError, forbidden, not_found
 from app.core.redact import FAILED, redact_value
 from app.db.session import request_connection
 from app.modules import ModuleInfo
-from app.modules.soc.service import ingest_alerts
+from app.modules.soc.service import Attribution, classify_alerts, ingest_alerts
 from app.secops import sla
 from app.routers._responses import ERRORS
+from app import correlation
+from novrsoc_contracts.v1.inventory import AssetFindingRef, CaseAssetCorrelation, CaseCorrelation
 from novrsoc_contracts.v1.soar import AlertToCasePromotion, CasePromotionResult
 from novrsoc_contracts.v1.endpoints import ConnectorState
-from novrsoc_contracts.v1.soc import (AlertDetail, AlertEvidence, AlertIngestBatch, AlertIngestResult, AlertList, AlertStatusUpdate,
+from novrsoc_contracts.v1.soc import (AlertClassification, AlertClassifyRequest, AlertClassifyResult, AlertDetail, AlertEvidence,
+                                      AlertIngestBatch, AlertIngestResult, AlertList, AlertStatusUpdate,
                                       AssignmentRequest,
                                       CaseDetail, CaseEvent, CaseList, CaseNoteCreate, CaseStatusUpdate, CaseSummary,
                                       StoredAlert)
@@ -102,21 +105,49 @@ def _event(conn: Connection, p: Principal, case_id: uuid.UUID, kind: str, body: 
 
 
 # ---------------------------------------------------------------- ingest (forwarder machine identity)
-@router.post("/ingest/alerts", response_model=AlertIngestResult, summary="Forwarder: deliver Wazuh alerts (machine identity)")
-def ingest(body: AlertIngestBatch, request: Request, s: ServicePrincipal = Depends(current_service),
-           conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> AlertIngestResult:
+def _require_forwarder(conn: Connection, s: ServicePrincipal, request: Request) -> None:
     platform = conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :id"), {"id": s.org_id}).scalar()
     if s.kind != "forwarder" or "alerts:ingest" not in s.scopes or platform != "platform":
         audit.record("ALERT_INGEST_REFUSED", "denied", org_id=s.org_id, actor_type="service", actor_id=s.identity_id,
                      resource_type="service_identity", resource_id=str(s.identity_id),
                      request_id=request.state.request_id, ip=client_ip(request))
         raise forbidden("Only a platform forwarder identity with the alerts:ingest scope may deliver alerts")
+
+
+def attribution_for(s: ServicePrincipal, settings: Settings) -> Attribution:
+    """The installation's ownership rules. The platform forwarder's own organization IS the platform organization
+    (_require_forwarder checked it), which owns the Wazuh manager's own telemetry when manager_events=platform."""
+    return Attribution(collection_groups=settings.collection_groups,
+                       platform_org=s.org_id if settings.manager_events == "platform" else None)
+
+
+@router.post("/ingest/classify", response_model=AlertClassifyResult,
+             summary="Forwarder: dry run of ingest (owner or quarantine reason per alert); nothing is stored")
+def classify(body: AlertClassifyRequest, request: Request, s: ServicePrincipal = Depends(current_service),
+             conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> AlertClassifyResult:
+    """Historical backfill planning: the SAME ownership decision as ingest (agent groups from the Wazuh manager in live
+    mode, registered sources for agent 000), read-only. The organization of every alert is reported to the platform
+    forwarder identity only."""
+    _require_forwarder(conn, s, request)
+    items = [AlertClassification(**x) for x in classify_alerts(conn, _authoritative_groups(body.alerts, settings), source="wazuh",
+                                                                 attr=attribution_for(s, settings))]
+    counts = {v: sum(1 for i in items if i.verdict == v) for v in ("new", "duplicate", "quarantine")}
+    audit.record("ALERT_BATCH_CLASSIFIED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id,
+                 resource_type="ingest_dry_run", resource_id=str(len(items)), request_id=request.state.request_id,
+                 ip=client_ip(request), details=counts)
+    return AlertClassifyResult(items=items, classified_at=datetime.now(timezone.utc))
+
+
+@router.post("/ingest/alerts", response_model=AlertIngestResult, summary="Forwarder: deliver Wazuh alerts (machine identity)")
+def ingest(body: AlertIngestBatch, request: Request, s: ServicePrincipal = Depends(current_service),
+           conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> AlertIngestResult:
+    _require_forwarder(conn, s, request)
     digest = hashlib.sha256("\n".join(a.id for a in body.alerts).encode()).hexdigest()
     prior = _receipt(conn, body.batch_id)
     if prior is not None:
         return _replay(prior, body, s, digest, request)
     alerts = _authoritative_groups(body.alerts, settings)
-    c = ingest_alerts(conn, alerts, source="wazuh")
+    c = ingest_alerts(conn, alerts, source="wazuh", attr=attribution_for(s, settings))
     recorded = conn.execute(text("SELECT novrsoc.ingest_batch_record(:b, :i, :h, :n, :a, :d, :q)"),
                             {"b": body.batch_id, "i": s.identity_id, "h": digest, "n": len(alerts),
                              "a": c.accepted, "d": c.duplicates, "q": c.quarantined}).scalar()
@@ -147,14 +178,14 @@ def _authoritative_groups(alerts, settings: Settings):
         return list(alerts)
     live = registry.wazuh(settings)
     if live is None:
-        raise ApiError(503, "integration_unconfigured", "Live Wazuh mode is selected but the manager is not configured")
+        raise ApiError(503, "integration_unconfigured", "Live NovrSIEM mode is selected but the manager is not configured")
     out = []
     try:
         for a in alerts:
             groups = live.agent_groups(a.agent.id) or ()
             out.append(a.model_copy(update={"agent": a.agent.model_copy(update={"groups": list(groups)})}))
     except ConnectorError as e:
-        raise ApiError(503, "integration_unavailable", "Agent groups could not be verified with the Wazuh manager: " + str(e)[:200])
+        raise ApiError(503, "integration_unavailable", "Agent groups could not be verified with NovrSIEM: " + str(e)[:200])
     return out
 
 
@@ -183,13 +214,13 @@ def list_alerts(status: Literal["new", "acknowledged", "in_progress", "closed"] 
     if log_source_id:
         where.append("a.log_source_id = :src"); params["src"] = log_source_id
     cond = " AND ".join(where)
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.alerts a WHERE {cond}"), params).scalar()
-    rows = conn.execute(text(f"SELECT {_ALERT_COLS} FROM novrsoc.alerts a WHERE {cond} ORDER BY a.observed_at DESC, a.id LIMIT :limit OFFSET :offset"), params).all()
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.alerts a WHERE {cond}"), params).scalar()  # nosec B608  # cond is joined from fixed clauses; values bound
+    rows = conn.execute(text(f"SELECT {_ALERT_COLS} FROM novrsoc.alerts a WHERE {cond} ORDER BY a.observed_at DESC, a.id LIMIT :limit OFFSET :offset"), params).all()  # nosec B608  # cond is joined from fixed clauses; values bound
     return AlertList(items=[_alert(r) for r in rows], total=total, limit=limit, offset=offset)
 
 
 def _alert_detail(conn: Connection, alert_id: uuid.UUID) -> AlertDetail:
-    r = conn.execute(text(f"SELECT {_ALERT_COLS}, a.agent_groups, a.status_reason, a.raw FROM novrsoc.alerts a WHERE a.id = :id"),
+    r = conn.execute(text(f"SELECT {_ALERT_COLS}, a.agent_groups, a.status_reason, a.raw FROM novrsoc.alerts a WHERE a.id = :id"),  # nosec B608  # interpolates the module constant(s) _ALERT_COLS only; values bound
                      {"id": alert_id}).first()
     if not r:
         raise not_found("Alert not found")
@@ -225,17 +256,17 @@ def alert_evidence(alert_id: uuid.UUID, p: Principal = Depends(require("alerts:r
                                      detail="Stored copy of a local fixture alert. Not live telemetry."), row.raw)
     if settings.wazuh_mode != "live":  # the fixture is not an indexer: a real alert's evidence is simply unavailable here
         return answer(ConnectorState(connector="wazuh_indexer", state="unconfigured",
-                                     detail="No live Wazuh indexer is configured, so the original alert cannot be retrieved."), None)
+                                     detail="No live NovrSIEM event store is configured, so the original alert cannot be retrieved."), None)
     indexer_state = registry.wazuh_states(settings)[1]
     if indexer_state.state != "connected":
         return answer(indexer_state, None)
     try:
-        doc = registry.wazuh(settings).alert_document(org_scope(conn, p.org_id), row.agent_id, row.external_id)
+        doc = registry.wazuh(settings).alert_document(org_scope(conn, p.org_id, settings.collection_groups), row.agent_id, row.external_id)
     except ConnectorError as e:
         return answer(indexer_state.model_copy(update={"state": "unavailable", "detail": str(e)[:300]}), None)
     if doc is None:
         return answer(indexer_state.model_copy(update={"state": "unavailable", "detail":
-                      "The alert is no longer in the indexer (retention), or its agent is no longer in this organization's groups."}), None)
+                      "The alert is no longer in the NovrSIEM event store (retention), or its agent is no longer in this organization's groups."}), None)
     return answer(indexer_state, doc)
 
 
@@ -312,18 +343,18 @@ def list_cases(status: Literal["open", "in_progress", "resolved", "closed"] | No
                p: Principal = Depends(require("cases:read")), conn: Connection = Depends(request_connection)) -> CaseList:
     cond, params = ("c.status = :status", {"status": status}) if status else ("true", {})
     params.update(limit=limit, offset=offset)
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.cases c WHERE {cond}"), params).scalar()
-    rows = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE {cond} ORDER BY c.created_at DESC LIMIT :limit OFFSET :offset"), params).all()
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.cases c WHERE {cond}"), params).scalar()  # nosec B608  # cond is joined from fixed clauses; values bound
+    rows = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE {cond} ORDER BY c.created_at DESC LIMIT :limit OFFSET :offset"), params).all()  # nosec B608  # cond is joined from fixed clauses; values bound
     return CaseList(items=[_case(r) for r in rows], total=total, limit=limit, offset=offset)
 
 
 def _case_detail(conn: Connection, case_id: uuid.UUID) -> CaseDetail:
-    r = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE c.id = :id"), {"id": case_id}).first()
+    r = conn.execute(text(f"SELECT {_CASE_COLS} FROM novrsoc.cases c WHERE c.id = :id"), {"id": case_id}).first()  # nosec B608  # interpolates the module constant(s) _CASE_COLS only; values bound
     if not r:
         raise not_found("Case not found")
     base = _case(r)
     alerts = conn.execute(text(f"""SELECT {_ALERT_COLS} FROM novrsoc.alerts a JOIN novrsoc.case_alerts l ON l.alert_id = a.id
-                                    WHERE l.case_id = :id ORDER BY a.observed_at"""), {"id": case_id}).all()
+                                    WHERE l.case_id = :id ORDER BY a.observed_at"""), {"id": case_id}).all()  # nosec B608  # interpolates the module constant(s) _ALERT_COLS only; values bound
     events = conn.execute(text("""SELECT id, occurred_at, kind, actor_label, body FROM novrsoc.case_events
                                   WHERE case_id = :id ORDER BY id"""), {"id": case_id}).all()  # noqa: E501
     return CaseDetail(**base.model_dump(), alerts=[_alert(a) for a in alerts],
@@ -334,6 +365,27 @@ def _case_detail(conn: Connection, case_id: uuid.UUID) -> CaseDetail:
 def get_case(case_id: uuid.UUID, p: Principal = Depends(require("cases:read")),
              conn: Connection = Depends(request_connection)) -> CaseDetail:
     return _case_detail(conn, case_id)
+
+
+@router.get("/cases/{case_id}/correlation", response_model=CaseCorrelation,
+            summary="The case's assets (from the canonical inventory) with their alerts and open vulnerability findings")
+def get_case_correlation(case_id: uuid.UUID, p: Principal = Depends(require("cases:read")),
+                         conn: Connection = Depends(request_connection)) -> CaseCorrelation:
+    if not conn.execute(text("SELECT 1 FROM novrsoc.cases WHERE id = :id"), {"id": case_id}).first():
+        raise not_found("Case not found")
+    assets, alert_ids, unlinked = correlation.case_assets(conn, case_id)
+    visible = p.has("vms:read")
+    findings = correlation.open_findings(conn, [a.id for a in assets]) if visible else {}
+    out = []
+    for a in assets:
+        rows, total = findings.get(a.id, ([], 0))
+        out.append(CaseAssetCorrelation(
+            asset_id=a.id, display_name=a.display_name, criticality=a.criticality, exposure=a.exposure, alert_ids=alert_ids[a.id],
+            open_findings=[AssetFindingRef(id=r.id, title=r.title, severity=r.severity, status=r.status, priority=r.priority,
+                                           risk_score=r.risk_score, cves=list(r.cves or []), port=r.port, last_seen_at=r.last_seen_at)
+                           for r in rows],
+            open_findings_total=total))
+    return CaseCorrelation(case_id=case_id, assets=out, alerts_without_asset=unlinked, findings_visible=visible)
 
 
 @router.post("/cases/{case_id}/notes", response_model=CaseDetail, status_code=201, summary="Add a note to the case timeline")

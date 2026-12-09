@@ -66,7 +66,7 @@ def alert_source_id(alert: dict) -> str:
     """Wazuh's own alert id; a hand-made alert without one gets a content hash so ids never collide."""
     if alert.get("id"):
         return str(alert["id"])[:200]
-    return "sha1:" + hashlib.sha1(json.dumps(alert, sort_keys=True).encode()).hexdigest()
+    return "sha1:" + hashlib.sha1(json.dumps(alert, sort_keys=True).encode(), usedforsecurity=False).hexdigest()
 
 
 def valid_sort(value) -> Optional[list]:

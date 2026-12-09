@@ -68,6 +68,13 @@ def resolve(conn: Connection, *, home: Membership | None, memberships: list[Memb
         raise ApiError(400, "invalid_org", "X-Org-Id must be an organization id (UUID)")
     if target == home.org_id:
         return Resolution(home.org_id, False)
+    # MSSP tenant guard (defence in depth; migration 0025 also refuses such memberships): a member of a CLIENT organization
+    # never acts in another organization, whatever role or membership row exists.
+    if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": home.org_id}).scalar() != "platform":
+        audit_denied(target, "a client organization's member cannot switch organization")
+        if role == "executive":
+            return Resolution(home.org_id, False)
+        raise forbidden("You are not assigned to this organization")
 
     by_org = {m.org_id: m for m in memberships}
     if role == "executive":

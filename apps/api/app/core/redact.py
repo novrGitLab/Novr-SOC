@@ -1,4 +1,4 @@
-"""Redaction of untrusted log text before it leaves its store (NHAI prompts, evidence views, logs).
+"""Redaction of untrusted log text before it leaves its store (NHAAI prompts, evidence views, logs).
 
 Ported from NovrSOC@5054be3:backend/src/lib/redact.ts (same patterns and rules; tests ported from
 lib/__tests__/redact.test.ts into tests/test_redact.py).

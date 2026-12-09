@@ -1,0 +1,1800 @@
+{
+  "$defs": {
+    "BrandAuditReport": {
+      "additionalProperties": false,
+      "properties": {
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "resolver": {
+          "title": "Resolver",
+          "type": "string"
+        },
+        "subjects": {
+          "items": {
+            "$ref": "#/$defs/BrandAuditSubject"
+          },
+          "title": "Subjects",
+          "type": "array"
+        }
+      },
+      "required": [
+        "generated_at",
+        "resolver",
+        "subjects",
+        "limitations"
+      ],
+      "title": "BrandAuditReport",
+      "type": "object"
+    },
+    "BrandAuditSubject": {
+      "additionalProperties": false,
+      "properties": {
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Severity",
+          "type": "object"
+        },
+        "by_source": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Source",
+          "type": "object"
+        },
+        "findings_total": {
+          "title": "Findings Total",
+          "type": "integer"
+        },
+        "last_outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Outcome"
+        },
+        "last_run_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Run At"
+        },
+        "open_findings": {
+          "title": "Open Findings",
+          "type": "integer"
+        },
+        "subject_id": {
+          "format": "uuid",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject_id",
+        "value",
+        "findings_total",
+        "open_findings",
+        "by_severity",
+        "by_source"
+      ],
+      "title": "BrandAuditSubject",
+      "type": "object"
+    },
+    "ClientIncident": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "opened_at": {
+          "format": "date-time",
+          "title": "Opened At",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "sla_resolution_due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sla Resolution Due At"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "title",
+        "severity",
+        "status",
+        "opened_at",
+        "updated_at",
+        "alerts"
+      ],
+      "title": "ClientIncident",
+      "type": "object"
+    },
+    "ClientOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts_30d": {
+          "title": "Alerts 30D",
+          "type": "integer"
+        },
+        "alerts_previous_30d": {
+          "title": "Alerts Previous 30D",
+          "type": "integer"
+        },
+        "endpoints": {
+          "title": "Endpoints",
+          "type": "integer"
+        },
+        "endpoints_active": {
+          "title": "Endpoints Active",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "incidents": {
+          "items": {
+            "$ref": "#/$defs/ClientIncident"
+          },
+          "title": "Incidents",
+          "type": "array"
+        },
+        "integrations": {
+          "items": {
+            "$ref": "#/$defs/IntegrationItem"
+          },
+          "title": "Integrations",
+          "type": "array"
+        },
+        "notifications_unread": {
+          "title": "Notifications Unread",
+          "type": "integer"
+        },
+        "open_incidents": {
+          "title": "Open Incidents",
+          "type": "integer"
+        },
+        "organization": {
+          "title": "Organization",
+          "type": "string"
+        },
+        "reports_available": {
+          "title": "Reports Available",
+          "type": "integer"
+        },
+        "resolved_incidents_30d": {
+          "title": "Resolved Incidents 30D",
+          "type": "integer"
+        },
+        "vulnerabilities_open": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Vulnerabilities Open",
+          "type": "object"
+        }
+      },
+      "required": [
+        "organization",
+        "generated_at",
+        "alerts_30d",
+        "alerts_previous_30d",
+        "open_incidents",
+        "resolved_incidents_30d",
+        "incidents",
+        "endpoints",
+        "endpoints_active",
+        "vulnerabilities_open",
+        "reports_available",
+        "integrations",
+        "notifications_unread"
+      ],
+      "title": "ClientOverview",
+      "type": "object"
+    },
+    "ConnectorCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "external_tenant_id": {
+          "description": "Microsoft Entra tenant id or verified domain; for Google Workspace the admin address the service account acts as",
+          "maxLength": 200,
+          "minLength": 3,
+          "pattern": "^[A-Za-z0-9.@_-]+$",
+          "title": "External Tenant Id",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "microsoft_graph",
+            "google_workspace",
+            "cisco_umbrella",
+            "cisco_duo",
+            "cisco_meraki",
+            "cisco_secure_endpoint"
+          ],
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "display_name",
+        "external_tenant_id"
+      ],
+      "title": "ConnectorCreate",
+      "type": "object"
+    },
+    "ConnectorTestResult": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "connected",
+            "pending",
+            "error",
+            "disconnected",
+            "not_supported",
+            "unconfigured",
+            "stale"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tested_at": {
+          "format": "date-time",
+          "title": "Tested At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok",
+        "status",
+        "detail",
+        "tested_at"
+      ],
+      "title": "ConnectorTestResult",
+      "type": "object"
+    },
+    "CorrelatedSource": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "endpoints": {
+          "title": "Endpoints",
+          "type": "integer"
+        },
+        "matched_indicator": {
+          "title": "Matched Indicator",
+          "type": "boolean"
+        },
+        "rules": {
+          "title": "Rules",
+          "type": "integer"
+        },
+        "src_ip": {
+          "title": "Src Ip",
+          "type": "string"
+        }
+      },
+      "required": [
+        "src_ip",
+        "endpoints",
+        "rules",
+        "count",
+        "matched_indicator"
+      ],
+      "title": "CorrelatedSource",
+      "type": "object"
+    },
+    "CountPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous"
+        }
+      },
+      "required": [
+        "key",
+        "count"
+      ],
+      "title": "CountPoint",
+      "type": "object"
+    },
+    "CredentialCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "ssh_password",
+            "ssh_key",
+            "smb",
+            "esxi",
+            "snmp",
+            "api_key",
+            "oauth_client"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "default": "vms_scan",
+          "enum": [
+            "vms_scan",
+            "connector"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "secret": {
+          "description": "Write-only: never returned by any API",
+          "maxLength": 16384,
+          "minLength": 1,
+          "title": "Secret",
+          "type": "string"
+        },
+        "username": {
+          "default": "",
+          "maxLength": 128,
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "secret"
+      ],
+      "title": "CredentialCreate",
+      "type": "object"
+    },
+    "CredentialList": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CredentialView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "vault": {
+          "enum": [
+            "ready",
+            "unconfigured"
+          ],
+          "title": "Vault",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "vault"
+      ],
+      "title": "CredentialList",
+      "type": "object"
+    },
+    "CredentialRotate": {
+      "additionalProperties": false,
+      "properties": {
+        "secret": {
+          "maxLength": 16384,
+          "minLength": 1,
+          "title": "Secret",
+          "type": "string"
+        },
+        "username": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Username"
+        }
+      },
+      "required": [
+        "secret"
+      ],
+      "title": "CredentialRotate",
+      "type": "object"
+    },
+    "CredentialView": {
+      "additionalProperties": false,
+      "description": "Metadata only. The fingerprint is the first 16 hex characters of HMAC-SHA256(key, secret): it changes on rotation\nand proves nothing about the secret itself.",
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_label": {
+          "title": "Created Label",
+          "type": "string"
+        },
+        "fingerprint": {
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "ssh_password",
+            "ssh_key",
+            "smb",
+            "esxi",
+            "snmp",
+            "api_key",
+            "oauth_client"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Used At"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revoked At"
+        },
+        "rotated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rotated At"
+        },
+        "use_count": {
+          "title": "Use Count",
+          "type": "integer"
+        },
+        "username": {
+          "title": "Username",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "purpose",
+        "kind",
+        "name",
+        "username",
+        "fingerprint",
+        "version",
+        "created_label",
+        "created_at",
+        "use_count"
+      ],
+      "title": "CredentialView",
+      "type": "object"
+    },
+    "DayPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "default": 0,
+          "title": "Critical",
+          "type": "integer"
+        },
+        "day": {
+          "title": "Day",
+          "type": "string"
+        },
+        "high": {
+          "default": 0,
+          "title": "High",
+          "type": "integer"
+        },
+        "low": {
+          "default": 0,
+          "title": "Low",
+          "type": "integer"
+        },
+        "medium": {
+          "default": 0,
+          "title": "Medium",
+          "type": "integer"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "day",
+        "total"
+      ],
+      "title": "DayPoint",
+      "type": "object"
+    },
+    "EmailDomainCheck": {
+      "additionalProperties": false,
+      "description": "SPF, DKIM (known selectors), DMARC and MX of one domain over DNS-over-HTTPS, with the evidence of each finding.",
+      "properties": {
+        "checked_at": {
+          "format": "date-time",
+          "title": "Checked At",
+          "type": "string"
+        },
+        "dkim": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Dkim",
+          "type": "array"
+        },
+        "dkim_note": {
+          "default": "",
+          "title": "Dkim Note",
+          "type": "string"
+        },
+        "dmarc": {
+          "additionalProperties": true,
+          "title": "Dmarc",
+          "type": "object"
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "mx": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mx",
+          "type": "array"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "spf": {
+          "additionalProperties": true,
+          "title": "Spf",
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "warning",
+            "critical"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "checked_at",
+        "score",
+        "status",
+        "spf",
+        "dmarc",
+        "dkim",
+        "mx"
+      ],
+      "title": "EmailDomainCheck",
+      "type": "object"
+    },
+    "EmailEventList": {
+      "additionalProperties": false,
+      "properties": {
+        "connectors": {
+          "title": "Connectors",
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EmailEventView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "collecting",
+            "no_connector",
+            "no_events"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "connectors",
+        "state"
+      ],
+      "title": "EmailEventList",
+      "type": "object"
+    },
+    "EmailEventTriage": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "investigating",
+            "confirmed",
+            "dismissed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "note"
+      ],
+      "title": "EmailEventTriage",
+      "type": "object"
+    },
+    "EmailEventView": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "action_by": {
+          "title": "Action By",
+          "type": "string"
+        },
+        "alert_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The canonical alert of a promoted high/critical event",
+          "title": "Alert Id"
+        },
+        "case_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case Id"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "recipient": {
+          "title": "Recipient",
+          "type": "string"
+        },
+        "risk": {
+          "enum": [
+            "informational",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Risk",
+          "type": "string"
+        },
+        "risk_signals": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Risk Signals",
+          "type": "array"
+        },
+        "sender": {
+          "title": "Sender",
+          "type": "string"
+        },
+        "sender_domain": {
+          "title": "Sender Domain",
+          "type": "string"
+        },
+        "source_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Ip"
+        },
+        "status": {
+          "enum": [
+            "new",
+            "investigating",
+            "confirmed",
+            "dismissed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        },
+        "urls": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Urls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "provider",
+        "received_at",
+        "sender",
+        "sender_domain",
+        "recipient",
+        "subject",
+        "urls",
+        "categories",
+        "action",
+        "action_by",
+        "risk",
+        "risk_signals",
+        "status"
+      ],
+      "title": "EmailEventView",
+      "type": "object"
+    },
+    "IntegrationItem": {
+      "additionalProperties": false,
+      "properties": {
+        "auth_state": {
+          "default": "",
+          "title": "Auth State",
+          "type": "string"
+        },
+        "can_disconnect": {
+          "default": false,
+          "title": "Can Disconnect",
+          "type": "boolean"
+        },
+        "can_test": {
+          "default": false,
+          "title": "Can Test",
+          "type": "boolean"
+        },
+        "configuration": {
+          "default": "",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "data_received": {
+          "default": 0,
+          "title": "Data Received",
+          "type": "integer"
+        },
+        "error": {
+          "default": "",
+          "title": "Error",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "organization": {
+          "title": "Organization",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "connected",
+            "pending",
+            "error",
+            "disconnected",
+            "not_supported",
+            "unconfigured",
+            "stale"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "agent",
+            "syslog",
+            "api"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "provider",
+        "name",
+        "organization",
+        "status"
+      ],
+      "title": "IntegrationItem",
+      "type": "object"
+    },
+    "IntegrationList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/IntegrationItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/IntegrationProvider"
+          },
+          "title": "Providers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "providers"
+      ],
+      "title": "IntegrationList",
+      "type": "object"
+    },
+    "IntegrationProvider": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "implemented": {
+          "title": "Implemented",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "setup": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Setup",
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "agent",
+            "syslog",
+            "api"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "type",
+        "label",
+        "implemented",
+        "detail"
+      ],
+      "title": "IntegrationProvider",
+      "type": "object"
+    },
+    "RecurringBehavior": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_name": {
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "days_seen": {
+          "title": "Days Seen",
+          "type": "integer"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "description",
+        "agent_name",
+        "days_seen",
+        "count"
+      ],
+      "title": "RecurringBehavior",
+      "type": "object"
+    },
+    "RuleCatalogue": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_count": {
+          "description": "The number of operated rules the owner expects (16)",
+          "title": "Expected Count",
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RulePolicyView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "empty",
+            "incomplete",
+            "matches",
+            "discrepancy"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "verified_active": {
+          "title": "Verified Active",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "expected_count",
+        "verified_active",
+        "state",
+        "message"
+      ],
+      "title": "RuleCatalogue",
+      "type": "object"
+    },
+    "RulePolicyUpsert": {
+      "additionalProperties": false,
+      "description": "One NovrSOC-operated Wazuh rule. `verified` needs a verification reference: where the real rule definition was\nread (for example \"Server 1 /var/ossec/etc/rules/local_rules.xml sha256:...\"). Only verified, enabled rules act.",
+      "properties": {
+        "case_severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides the severity derived from the rule level",
+          "title": "Case Severity"
+        },
+        "classification": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "correlation_window_minutes": {
+          "default": 1440,
+          "maximum": 20160,
+          "minimum": 5,
+          "title": "Correlation Window Minutes",
+          "type": "integer"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "entity": {
+          "default": "endpoint",
+          "enum": [
+            "endpoint",
+            "endpoint_source_ip",
+            "endpoint_user",
+            "source_ip",
+            "user"
+          ],
+          "title": "Entity",
+          "type": "string"
+        },
+        "incident_group": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,59}$",
+          "title": "Incident Group",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Notes",
+          "type": "string"
+        },
+        "reopen_window_minutes": {
+          "default": 4320,
+          "maximum": 43200,
+          "minimum": 0,
+          "title": "Reopen Window Minutes",
+          "type": "integer"
+        },
+        "threshold_count": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Count"
+        },
+        "threshold_window_minutes": {
+          "anyOf": [
+            {
+              "maximum": 10080,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Window Minutes"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "verification_reference": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Verification Reference",
+          "type": "string"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "classification",
+        "incident_group"
+      ],
+      "title": "RulePolicyUpsert",
+      "type": "object"
+    },
+    "RulePolicyView": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts_30d": {
+          "default": 0,
+          "description": "Alerts of this rule in the active organization over 30 days",
+          "title": "Alerts 30D",
+          "type": "integer"
+        },
+        "case_severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides the severity derived from the rule level",
+          "title": "Case Severity"
+        },
+        "classification": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "correlation_window_minutes": {
+          "default": 1440,
+          "maximum": 20160,
+          "minimum": 5,
+          "title": "Correlation Window Minutes",
+          "type": "integer"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "entity": {
+          "default": "endpoint",
+          "enum": [
+            "endpoint",
+            "endpoint_source_ip",
+            "endpoint_user",
+            "source_ip",
+            "user"
+          ],
+          "title": "Entity",
+          "type": "string"
+        },
+        "incident_group": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,59}$",
+          "title": "Incident Group",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Notes",
+          "type": "string"
+        },
+        "reopen_window_minutes": {
+          "default": 4320,
+          "maximum": 43200,
+          "minimum": 0,
+          "title": "Reopen Window Minutes",
+          "type": "integer"
+        },
+        "rule_id": {
+          "pattern": "^[0-9]{1,10}$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "threshold_count": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Count"
+        },
+        "threshold_window_minutes": {
+          "anyOf": [
+            {
+              "maximum": 10080,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Window Minutes"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "updated_label": {
+          "default": "",
+          "title": "Updated Label",
+          "type": "string"
+        },
+        "verification_reference": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Verification Reference",
+          "type": "string"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "classification",
+        "incident_group",
+        "rule_id",
+        "updated_at"
+      ],
+      "title": "RulePolicyView",
+      "type": "object"
+    },
+    "SuppressionCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "expires_in_hours": {
+          "default": 72,
+          "maximum": 2160,
+          "minimum": 1,
+          "title": "Expires In Hours",
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 10,
+          "title": "Reason",
+          "type": "string"
+        },
+        "rule_id": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "src_cidr": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Src Cidr",
+          "type": "string"
+        },
+        "user_name": {
+          "default": "",
+          "maxLength": 128,
+          "title": "User Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "SuppressionCreate",
+      "type": "object"
+    },
+    "SuppressionList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SuppressionView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SuppressionList",
+      "type": "object"
+    },
+    "SuppressionView": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "title": "Active",
+          "type": "boolean"
+        },
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_label": {
+          "title": "Created Label",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "hits": {
+          "title": "Hits",
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revoked At"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "src_cidr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Src Cidr"
+        },
+        "user_name": {
+          "title": "User Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "rule_id",
+        "agent_id",
+        "user_name",
+        "reason",
+        "created_label",
+        "created_at",
+        "expires_at",
+        "hits",
+        "active"
+      ],
+      "title": "SuppressionView",
+      "type": "object"
+    },
+    "ThreatOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts_in_cases": {
+          "title": "Alerts In Cases",
+          "type": "integer"
+        },
+        "by_day": {
+          "items": {
+            "$ref": "#/$defs/DayPoint"
+          },
+          "title": "By Day",
+          "type": "array"
+        },
+        "by_severity": {
+          "items": {
+            "$ref": "#/$defs/CountPoint"
+          },
+          "title": "By Severity",
+          "type": "array"
+        },
+        "cases_opened": {
+          "title": "Cases Opened",
+          "type": "integer"
+        },
+        "correlated_sources": {
+          "items": {
+            "$ref": "#/$defs/CorrelatedSource"
+          },
+          "title": "Correlated Sources",
+          "type": "array"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "period_days": {
+          "title": "Period Days",
+          "type": "integer"
+        },
+        "previous_total": {
+          "title": "Previous Total",
+          "type": "integer"
+        },
+        "quarantined": {
+          "title": "Quarantined",
+          "type": "integer"
+        },
+        "recurring": {
+          "items": {
+            "$ref": "#/$defs/RecurringBehavior"
+          },
+          "title": "Recurring",
+          "type": "array"
+        },
+        "suspicious_indicators": {
+          "items": {
+            "$ref": "#/$defs/CountPoint"
+          },
+          "title": "Suspicious Indicators",
+          "type": "array"
+        },
+        "ti_matches": {
+          "title": "Ti Matches",
+          "type": "integer"
+        },
+        "ti_matches_confirmed": {
+          "title": "Ti Matches Confirmed",
+          "type": "integer"
+        },
+        "top_endpoints": {
+          "items": {
+            "$ref": "#/$defs/CountPoint"
+          },
+          "title": "Top Endpoints",
+          "type": "array"
+        },
+        "top_mitre": {
+          "items": {
+            "$ref": "#/$defs/CountPoint"
+          },
+          "title": "Top Mitre",
+          "type": "array"
+        },
+        "top_rules": {
+          "items": {
+            "$ref": "#/$defs/CountPoint"
+          },
+          "title": "Top Rules",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "trend": {
+          "enum": [
+            "rising",
+            "falling",
+            "stable",
+            "no_data"
+          ],
+          "title": "Trend",
+          "type": "string"
+        }
+      },
+      "required": [
+        "period_days",
+        "generated_at",
+        "total",
+        "previous_total",
+        "trend",
+        "by_day",
+        "by_severity",
+        "top_rules",
+        "top_endpoints",
+        "top_mitre",
+        "recurring",
+        "correlated_sources",
+        "ti_matches",
+        "ti_matches_confirmed",
+        "suspicious_indicators",
+        "cases_opened",
+        "alerts_in_cases",
+        "quarantined",
+        "limitations"
+      ],
+      "title": "ThreatOverview",
+      "type": "object"
+    },
+    "WorkerCredential": {
+      "additionalProperties": false,
+      "description": "Sent only to the VMS worker that holds the claimed job referencing this credential (same organization).",
+      "properties": {
+        "credential_id": {
+          "format": "uuid",
+          "title": "Credential Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "ssh_password",
+            "ssh_key",
+            "smb",
+            "esxi",
+            "snmp",
+            "api_key",
+            "oauth_client"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "secret": {
+          "title": "Secret",
+          "type": "string"
+        },
+        "username": {
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "credential_id",
+        "kind",
+        "username",
+        "secret"
+      ],
+      "title": "WorkerCredential",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/mssp.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: mssp",
+  "version": "1.0.0"
+}

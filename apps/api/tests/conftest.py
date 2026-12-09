@@ -116,7 +116,11 @@ def app_engine(db: Db):
 
 @pytest.fixture(scope="session")
 def settings(db: Db) -> Settings:
-    return Settings(_env_file=None, env="test", database_url=db.app_url, session_cookie_secure=False)  # type: ignore[call-arg]
+    # Rate limits are ON by default in production. The suite signs in far more often than the sign-in limit allows (30 per 5
+    # minutes per address), so the shared settings turn them off; tests of the limits enable them explicitly on their own app
+    # (tests/modules/portal/test_hardening.py, tests/test_mfa.py).
+    return Settings(_env_file=None, env="test", database_url=db.app_url, session_cookie_secure=False,  # type: ignore[call-arg]
+                    rate_limits_enabled=False)
 
 
 @pytest.fixture(scope="session")
@@ -159,7 +163,7 @@ def world(owner) -> World:
             "analyst_b": ("analyst", beta, {}),
             "analyst_assigned": ("analyst", platform, {beta: "operations"}),
             "exec_a": ("executive", alpha, {}),
-            "exec_reporting": ("executive", alpha, {gamma: "reporting"}),
+            "exec_reporting": ("executive", platform, {gamma: "reporting"}),
             "portal_a": ("portal_user", alpha, {}),
             "manager_b": ("soc_manager", beta, {}),
             "locked": ("analyst", alpha, {}),

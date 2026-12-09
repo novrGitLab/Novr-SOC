@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Connection
 
 STRONG = ("wazuh_agent", "mac", "cloud_id", "serial", "fqdn", "domain", "url")
@@ -141,8 +141,8 @@ def upsert(conn: Connection, obs: Observation, actor: str = "") -> Outcome:
         obs_strong = {(k, v) for k, v, _ in ids if k in STRONG}
         for cand in sorted(dict.fromkeys(weak), key=lambda a: (0 if any(k[0] == "hostname" and bound.get(k) == a for k in ids) else 1,
                                                                 first_seen.get(a, now))):
-            held = conn.execute(text(f"SELECT kind, value FROM novrsoc.asset_identifiers WHERE asset_id = :a AND kind IN ({', '.join(repr(s) for s in STRONG)})"),
-                                {"a": cand}).all()
+            held = conn.execute(text("SELECT kind, value FROM novrsoc.asset_identifiers WHERE asset_id = :a AND kind IN :kinds")
+                                .bindparams(bindparam("kinds", expanding=True)), {"a": cand, "kinds": list(STRONG)}).all()
             clash = any(k == hk and v != hv for k, v in obs_strong for hk, hv in held)
             if not clash:
                 target = cand
@@ -272,6 +272,6 @@ def link_unlinked(conn: Connection, limit: int = 500) -> int:
         if not ids:
             continue
         aid = upsert(conn, Observation(source="vms", kind="host", display_name=r.host, identifiers=ids,
-                                       attributes={"primary_ip": normalize("ip", r.host), "fqdn": normalize("fqdn", r.host)}), "jobs worker").asset_id
+                                       attributes={"primary_ip": normalize("ip", r.host), "fqdn": normalize("fqdn", r.host)}), "NovrSOC").asset_id
         n += conn.execute(text("UPDATE novrsoc.vms_findings SET asset_id = :a WHERE host = :h AND asset_id IS NULL"), {"a": aid, "h": r.host}).rowcount
     return n

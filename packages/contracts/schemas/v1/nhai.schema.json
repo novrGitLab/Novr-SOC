@@ -8,7 +8,10 @@
         "create_task",
         "block_ip",
         "isolate_agent",
-        "disable_account"
+        "disable_account",
+        "gather_evidence",
+        "request_analysis",
+        "verify"
       ],
       "title": "ActionType",
       "type": "string"
@@ -104,6 +107,22 @@
         "window_end"
       ],
       "title": "BehaviouralInsightSummaryRequest",
+      "type": "object"
+    },
+    "CaseAssistanceRequest": {
+      "additionalProperties": false,
+      "description": "Investigation assistance for one case: its linked alerts (authoritative severities), notes, timeline and the\nThreat Insights matches of those alerts. A draft for the analyst; it never changes the case.",
+      "properties": {
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id"
+      ],
+      "title": "CaseAssistanceRequest",
       "type": "object"
     },
     "CaseNoteAcceptance": {
@@ -517,9 +536,281 @@
       "title": "ModelRef",
       "type": "object"
     },
+    "NhaiAdminStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "$ref": "#/$defs/NhaiStatusCheck"
+        },
+        "backend_name": {
+          "title": "Backend Name",
+          "type": "string"
+        },
+        "budget": {
+          "$ref": "#/$defs/NhaiBudgetStatus"
+        },
+        "checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NhaiStatusCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "external_gate": {
+          "$ref": "#/$defs/NhaiExternalGate"
+        },
+        "failed_24h": {
+          "minimum": 0,
+          "title": "Failed 24H",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "last_failure_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Failure At"
+        },
+        "last_failure_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z_]{2,40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Failure Code"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "oldest_queued_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Oldest Queued Seconds"
+        },
+        "organization_scope": {
+          "const": "active_organization",
+          "default": "active_organization",
+          "title": "Organization Scope",
+          "type": "string"
+        },
+        "outcomes_24h": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NhaiOutcomeCount"
+          },
+          "title": "Outcomes 24H",
+          "type": "array"
+        },
+        "queued": {
+          "minimum": 0,
+          "title": "Queued",
+          "type": "integer"
+        },
+        "running": {
+          "minimum": 0,
+          "title": "Running",
+          "type": "integer"
+        },
+        "service": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "disabled",
+            "unconfigured",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "Service",
+          "type": "string"
+        },
+        "succeeded_24h": {
+          "minimum": 0,
+          "title": "Succeeded 24H",
+          "type": "integer"
+        },
+        "usage_7d": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NhaiUsageDay"
+          },
+          "title": "Usage 7D",
+          "type": "array"
+        },
+        "usage_retention_days": {
+          "description": "0 keeps usage rows indefinitely; nothing is deleted automatically",
+          "minimum": 0,
+          "title": "Usage Retention Days",
+          "type": "integer"
+        },
+        "worker": {
+          "$ref": "#/$defs/NhaiStatusCheck"
+        },
+        "worker_last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Worker Last Seen At"
+        }
+      },
+      "required": [
+        "generated_at",
+        "service",
+        "worker",
+        "backend",
+        "backend_name",
+        "external_gate",
+        "queued",
+        "running",
+        "succeeded_24h",
+        "failed_24h",
+        "budget",
+        "usage_retention_days"
+      ],
+      "title": "NhaiAdminStatus",
+      "type": "object"
+    },
+    "NhaiBudgetStatus": {
+      "additionalProperties": false,
+      "description": "Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active\norganization. The other states are kept so the contract stays compatible with earlier clients.",
+      "properties": {
+        "daily_budget": {
+          "minimum": 0,
+          "title": "Daily Budget",
+          "type": "integer"
+        },
+        "remaining": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remaining"
+        },
+        "state": {
+          "enum": [
+            "unlimited",
+            "within",
+            "near",
+            "exhausted"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "used_today": {
+          "minimum": 0,
+          "title": "Used Today",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "state",
+        "daily_budget",
+        "used_today"
+      ],
+      "title": "NhaiBudgetStatus",
+      "type": "object"
+    },
+    "NhaiExternalGate": {
+      "additionalProperties": false,
+      "description": "The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true\nwhen the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for\nthe approved reference types.",
+      "properties": {
+        "approved_ref_types": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Approved Ref Types",
+          "type": "array"
+        },
+        "never_external_ref_types": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Never External Ref Types",
+          "type": "array"
+        },
+        "provider_implemented": {
+          "default": false,
+          "title": "Provider Implemented",
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "closed",
+            "open_without_approved_types",
+            "open"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "NhaiExternalGate",
+      "type": "object"
+    },
     "NhaiJob": {
       "additionalProperties": false,
-      "description": "One asynchronous NHAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
+      "description": "One asynchronous NHAAI request. Inference runs in a separate worker; the API only queues and reads jobs.\n`result` is present only when `status` is `succeeded`; `error_code` explains every other final state.",
       "properties": {
         "attempts": {
           "minimum": 0,
@@ -640,6 +931,246 @@
         "items"
       ],
       "title": "NhaiJobList",
+      "type": "object"
+    },
+    "NhaiOrgActivity": {
+      "additionalProperties": false,
+      "properties": {
+        "awaiting_review": {
+          "minimum": 0,
+          "title": "Awaiting Review",
+          "type": "integer"
+        },
+        "failed_24h": {
+          "minimum": 0,
+          "title": "Failed 24H",
+          "type": "integer"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "org_id": {
+          "format": "uuid",
+          "title": "Org Id",
+          "type": "string"
+        },
+        "org_name": {
+          "title": "Org Name",
+          "type": "string"
+        },
+        "queued": {
+          "minimum": 0,
+          "title": "Queued",
+          "type": "integer"
+        },
+        "running": {
+          "minimum": 0,
+          "title": "Running",
+          "type": "integer"
+        },
+        "succeeded_24h": {
+          "minimum": 0,
+          "title": "Succeeded 24H",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "org_id",
+        "org_name",
+        "queued",
+        "running",
+        "succeeded_24h",
+        "failed_24h",
+        "awaiting_review"
+      ],
+      "title": "NhaiOrgActivity",
+      "type": "object"
+    },
+    "NhaiOutcomeCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome",
+        "count"
+      ],
+      "title": "NhaiOutcomeCount",
+      "type": "object"
+    },
+    "NhaiOverview": {
+      "additionalProperties": false,
+      "description": "NHAAI across the caller's command scope (platform staff), read under each organization's own RLS.",
+      "properties": {
+        "organizations": {
+          "items": {
+            "$ref": "#/$defs/NhaiOrgActivity"
+          },
+          "title": "Organizations",
+          "type": "array"
+        },
+        "readiness": {
+          "$ref": "#/$defs/NhaiReadiness"
+        }
+      },
+      "required": [
+        "readiness",
+        "organizations"
+      ],
+      "title": "NhaiOverview",
+      "type": "object"
+    },
+    "NhaiReadiness": {
+      "additionalProperties": false,
+      "description": "What the API can verify about NHAAI, from records only (the API never contacts the model). `state`:\nready (backend configured, worker heard from recently, no stuck queue), degraded (worker silent or queue waiting\ntoo long, or recent failures only), unavailable (no backend configured).",
+      "properties": {
+        "awaiting_review": {
+          "minimum": 0,
+          "title": "Awaiting Review",
+          "type": "integer"
+        },
+        "backend_configured": {
+          "title": "Backend Configured",
+          "type": "boolean"
+        },
+        "failed_24h": {
+          "minimum": 0,
+          "title": "Failed 24H",
+          "type": "integer"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "oldest_queued_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Oldest Queued Seconds"
+        },
+        "pilot": {
+          "description": "True for a small model run as a limited, labelled pilot (drafts are less reliable)",
+          "title": "Pilot",
+          "type": "boolean"
+        },
+        "pilot_note": {
+          "default": "",
+          "title": "Pilot Note",
+          "type": "string"
+        },
+        "queued": {
+          "minimum": 0,
+          "title": "Queued",
+          "type": "integer"
+        },
+        "reasons": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "running": {
+          "minimum": 0,
+          "title": "Running",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "degraded",
+            "unavailable"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "succeeded_24h": {
+          "minimum": 0,
+          "title": "Succeeded 24H",
+          "type": "integer"
+        },
+        "worker_last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Worker Last Seen At"
+        },
+        "worker_state": {
+          "default": "unknown",
+          "enum": [
+            "ok",
+            "degraded",
+            "failing",
+            "unknown"
+          ],
+          "title": "Worker State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "backend_configured",
+        "pilot",
+        "queued",
+        "running",
+        "succeeded_24h",
+        "failed_24h",
+        "awaiting_review"
+      ],
+      "title": "NhaiReadiness",
       "type": "object"
     },
     "NhaiResult": {
@@ -816,6 +1347,45 @@
       "title": "NhaiReviewRequest",
       "type": "object"
     },
+    "NhaiStatusCheck": {
+      "additionalProperties": false,
+      "description": "One line of the configuration-readiness list. `state` is never `healthy` unless the API has a record showing it.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "key": {
+          "pattern": "^[a-z_]{2,40}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "disabled",
+            "unconfigured",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "state"
+      ],
+      "title": "NhaiStatusCheck",
+      "type": "object"
+    },
     "NhaiTask": {
       "enum": [
         "alert_explanation",
@@ -824,10 +1394,68 @@
         "case_note_draft",
         "finding_explanation",
         "asset_summary",
-        "chat_answer"
+        "chat_answer",
+        "posture_analysis"
       ],
       "title": "NhaiTask",
       "type": "string"
+    },
+    "NhaiUsageDay": {
+      "additionalProperties": false,
+      "properties": {
+        "completion_tokens": {
+          "minimum": 0,
+          "title": "Completion Tokens",
+          "type": "integer"
+        },
+        "day": {
+          "description": "UTC date, YYYY-MM-DD",
+          "title": "Day",
+          "type": "string"
+        },
+        "prompt_tokens": {
+          "minimum": 0,
+          "title": "Prompt Tokens",
+          "type": "integer"
+        },
+        "requests": {
+          "minimum": 0,
+          "title": "Requests",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "day",
+        "requests",
+        "prompt_tokens",
+        "completion_tokens"
+      ],
+      "title": "NhaiUsageDay",
+      "type": "object"
+    },
+    "PostureAnalysisRequest": {
+      "additionalProperties": false,
+      "description": "Combined analysis: the organization's SIEM alerts, VMS findings, assets, cases, Threat Insights matches, SOAR\nactivity, remediation and posture over a window, as cited aggregates. `platform`: NovrSOC platform staff with the\nplatform organization active get per-organization aggregates of their command scope (no record crosses tenants;\nthe job is stored in the platform organization).",
+      "properties": {
+        "scope": {
+          "default": "organization",
+          "enum": [
+            "organization",
+            "platform"
+          ],
+          "title": "Scope",
+          "type": "string"
+        },
+        "window_days": {
+          "default": 7,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Window Days",
+          "type": "integer"
+        }
+      },
+      "title": "PostureAnalysisRequest",
+      "type": "object"
     },
     "Recommendation": {
       "additionalProperties": false,

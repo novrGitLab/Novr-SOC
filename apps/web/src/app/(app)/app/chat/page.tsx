@@ -2,7 +2,7 @@
 
 // NovrChat: questions answered from the active organization's own records through read-only, permission-checked tools.
 // Every answer lists the tools it used (and those your role may not use) and cites the records behind each line. When
-// NHAI is configured, an AI-drafted prose answer over the same citations follows, labelled as a draft for review.
+// NHAAI is configured, an AI-drafted prose answer over the same citations follows, labelled as a draft for review.
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MessageSquare, Plus, Send, Trash2 } from 'lucide-react';
@@ -34,7 +34,7 @@ function Message({ m }: { m: Msg }) {
                     <ol className="mt-1 space-y-1">{m.citations.map((c) => <li key={c.citation_id}><Tag>{c.citation_id}</Tag> {c.href ? <Link className="underline" href={c.href}>{c.label}</Link> : c.label}
                         <span className="block text-foreground-muted">{c.excerpt}</span></li>)}</ol></details>
             )}
-            {nhai && <div className="border-t border-border pt-2"><p className="text-[11px] font-bold uppercase tracking-wide text-foreground-muted mb-1">NHAI draft over the same sources</p><NhaiResult job={nhai} onChange={setNhai} /></div>}
+            {nhai && <div className="border-t border-border pt-2"><p className="text-[11px] font-bold uppercase tracking-wide text-foreground-muted mb-1">NHAAI draft over the same sources</p><NhaiResult job={nhai} onChange={setNhai} /></div>}
             <p className="text-[10px] text-foreground-muted">{fmt(m.created_at)}</p>
         </div>
     );

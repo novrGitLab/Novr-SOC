@@ -15,14 +15,15 @@ def test_orgs_users_and_status(app, world, login, owner):
     assert admin.post("/api/v1/admin/organizations", {"slug": slug, "name": "dup"}).status_code == 409
     assert slug in {o["slug"] for o in admin.get("/api/v1/admin/organizations").json()["items"]}
     email = f"new-{uuid.uuid4().hex[:6]}@test.novrsoc.invalid"
-    created = admin.post("/api/v1/admin/users", {"email": email, "role": "analyst"}, org=org["id"])
+    assert admin.post("/api/v1/admin/users", {"email": email, "role": "analyst"}, org=org["id"]).status_code == 422   # operators: platform only
+    created = admin.post("/api/v1/admin/users", {"email": email, "role": "executive"}, org=org["id"])
     assert created.status_code == 201
     pw = created.json()["temporary_password"]
     uid = created.json()["user"]["id"]
-    assert admin.post("/api/v1/admin/users", {"email": email, "role": "analyst"}, org=org["id"]).status_code == 409
+    assert admin.post("/api/v1/admin/users", {"email": email, "role": "executive"}, org=org["id"]).status_code == 409
     assert admin.post("/api/v1/admin/users", {"email": f"x{email}", "role": "super_admin"}, org=org["id"]).status_code == 422
     newbie = Session(app, email, pw)
-    assert newbie.get("/api/v1/auth/me").json()["role"] == "analyst"
+    assert newbie.get("/api/v1/auth/me").json()["role"] == "executive"
     assert admin.post(f"/api/v1/admin/users/{uid}/status", {"status": "disabled"}, org=org["id"]).json()["status"] == "disabled"
     assert newbie.get("/api/v1/auth/me").status_code == 401                     # sessions revoked on disable
     assert admin.post(f"/api/v1/admin/users/{world.users['admin']}/status", {"status": "disabled"}).status_code == 409  # not yourself

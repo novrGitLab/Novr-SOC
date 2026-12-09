@@ -2,7 +2,7 @@
 
 Read-only tools, chosen deterministically from the question (contracts v1/chat.py). Each tool checks its permission
 and runs under the organization's row-level security; retrieved records become citations C1..Cn. The immediate answer
-restates the records only. When NHAI is configured and the caller holds nhai:analyze, a `chat_answer` NHAI job drafts
+restates the records only. When NHAAI is configured and the caller holds nhai:analyze, a `chat_answer` NHAAI job drafts
 prose from the same citations through the shared worker, gateway and validator (never a second AI engine).
 Requests to act (block, isolate, disable, approve, delete, run) are refused: NovrChat never changes a record, except
 a report it generates on request for a caller with reports:manage. Every exchange is audited and in ai_activity.
@@ -157,7 +157,7 @@ def t_assets(c: Ctx) -> None:
             count(*) FILTER (WHERE kind = 'host' AND NOT EXISTS (SELECT 1 FROM novrsoc.asset_identifiers i WHERE i.asset_id = a.id
                              AND i.kind = 'wazuh_agent')) AS no_agent FROM novrsoc.assets a WHERE status = 'active'""")).one()
         c.tool("assets", "assets:read", "ok" if stats.n else "empty", f"{stats.n} active assets", 0)
-        c.lines.append(f"Asset inventory: {stats.n} active assets, {stats.crit} critical or high, {stats.no_agent} host(s) without a Wazuh agent."
+        c.lines.append(f"Asset inventory: {stats.n} active assets, {stats.crit} critical or high, {stats.no_agent} host(s) without a NovrAgent."
                        if stats.n else "Asset inventory: no assets are recorded.")
         return
     seen = {}
@@ -166,7 +166,7 @@ def t_assets(c: Ctx) -> None:
     c.tool("assets", "assets:read", "ok", f"{len(seen)} matching asset(s)", len(seen))
     for r in list(seen.values())[:6]:
         f = c.conn.execute(text(f"""SELECT count(*) FILTER (WHERE true) AS n, count(*) FILTER (WHERE severity = 'critical') AS crit
-                                    FROM novrsoc.vms_findings WHERE asset_id = :a AND status NOT IN {OPEN}"""), {"a": r.id}).one()
+                                    FROM novrsoc.vms_findings WHERE asset_id = :a AND status NOT IN {OPEN}"""), {"a": r.id}).one()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         al = c.conn.execute(text("SELECT count(*) FROM novrsoc.alerts WHERE asset_id = :a AND status <> 'closed'"), {"a": r.id}).scalar()
         cid = c.cite("asset", r.id, r.display_name, f"{r.kind}, {r.classification}, criticality {r.criticality}, {r.status}; "
                                                     f"{f.n} open findings ({f.crit} critical); {al} open alerts", f"/app/assets/{r.id}")
@@ -177,9 +177,9 @@ def t_vulns(c: Ctx) -> None:
     cves = sorted({x.upper() for x in CVE.findall(c.q)})
     if cves:
         rows = c.conn.execute(text(f"""SELECT id, title, host, severity, status, priority FROM novrsoc.vms_findings WHERE cves && :c
-                                       AND status NOT IN {OPEN} ORDER BY risk_score DESC LIMIT 10"""), {"c": cves}).all()
+                                       AND status NOT IN {OPEN} ORDER BY risk_score DESC LIMIT 10"""), {"c": cves}).all()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
         from app.insights.cve import merged
-        intel = c.conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": cves}).all()
+        intel = c.conn.execute(text(f"SELECT * FROM ({merged('WHERE cve_id = ANY(:c)')}) m ORDER BY cve_id"), {"c": cves}).all()  # nosec B608  # merged() returns a fixed constant; CVE ids bound
         c.tool("vulnerabilities", "vms:read", "ok" if rows or intel else "empty", f"{len(rows)} open finding(s) for {', '.join(cves)}", len(rows))
         for i in intel:
             cid = c.cite("cve_intel", i.cve_id, i.cve_id, f"CVSS {i.cvss_v3 if i.cvss_v3 is not None else 'unknown'}; EPSS "
@@ -195,14 +195,14 @@ def t_vulns(c: Ctx) -> None:
             c.lines.append(f"  - {r.priority} {r.title} on {r.host} ({r.status}) [{cid}]")
         return
     stats = c.conn.execute(text(f"""SELECT count(*) AS n, count(*) FILTER (WHERE severity = 'critical') AS crit,
-                                    count(*) FILTER (WHERE priority = 'P1') AS p1 FROM novrsoc.vms_findings WHERE status NOT IN {OPEN}""")).one()
+                                    count(*) FILTER (WHERE priority = 'P1') AS p1 FROM novrsoc.vms_findings WHERE status NOT IN {OPEN}""")).one()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     overdue = c.conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()")).scalar()
     if not stats.n:
         c.tool("vulnerabilities", "vms:read", "empty", "No open findings.")
         c.lines.append("Vulnerabilities: no open findings are recorded (this does not mean every asset was scanned).")
         return
     rows = c.conn.execute(text(f"""SELECT id, title, host, severity, priority, status, cves FROM novrsoc.vms_findings WHERE status NOT IN {OPEN}
-                                   ORDER BY risk_score DESC LIMIT 6""")).all()
+                                   ORDER BY risk_score DESC LIMIT 6""")).all()  # nosec B608  # interpolates the module constant(s) OPEN only; values bound
     c.tool("vulnerabilities", "vms:read", "ok", f"{stats.n} open findings", len(rows))
     c.lines.append(f"Vulnerabilities: {stats.n} open findings, {stats.crit} critical, {stats.p1} P1; {overdue} remediation task(s) overdue.")
     for r in rows:
@@ -275,7 +275,35 @@ def t_soar(c: Ctx) -> None:
     for a in pend:
         cid = c.cite("soar_approval", a.id, f"{a.action} {a.target}", f"requested by {a.requested_label}, expires {a.expires_at:%Y-%m-%d %H:%M} UTC",
                      "/app/soar/approvals")
-        c.lines.append(f"  - {a.action} on {a.target}, waiting for a second person [{cid}]")
+        c.lines.append(f"  - {a.action} on {a.target}, waiting for a person's approval [{cid}]")
+    auto = {r[0]: r[1] for r in c.conn.execute(text("""SELECT decision, count(*) FROM novrsoc.soar_automation_events
+                                                      WHERE created_at > now() - interval '24 hours' GROUP BY 1"""))}
+    pol = c.conn.execute(text("SELECT automation_enabled, case_creation, auto_actions FROM novrsoc.soar_policies")).first()
+    if pol is not None and (pol.automation_enabled or pol.case_creation):
+        cid = c.cite("soar_automation", c.p.org_id, "NovrSOAR automation (24 h)",
+                     ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in auto.items()) or "no decision", "/app/soar/automation")
+        c.lines.append("Automation is on" + (f" (pre-authorized: {', '.join(pol.auto_actions)})" if pol.auto_actions else " (nothing pre-authorized)")
+                       + ". Last 24 hours: " + (", ".join(f"{v} {k.replace('_', ' ')}" for k, v in auto.items()) or "no decision") + f" [{cid}].")
+
+
+ROLE_LABEL = {"soc_manager": "SOC managers", "analyst": "analysts", "executive": "executives", "portal_user": "portal users", "client_admin": "organization administrators",
+              "super_admin": "platform administrators"}
+
+
+def t_team(c: Ctx) -> None:
+    """People of the organization by role and who is online, from presence heartbeats (never guessed)."""
+    from app.modules.presence import team
+    t = team(c.conn)
+    c.tool("team", "org:read", "ok", f"{t.members} member(s), {t.assigned_staff} assigned NovrSOC staff", len(t.by_role))
+    roles = ", ".join(f"{r.members} {ROLE_LABEL.get(r.role, r.role)}" for r in t.by_role) or "nobody"
+    cid = c.cite("team", c.p.org_id, "Team of the organization", f"{roles}; {t.assigned_staff} NovrSOC staff assigned", "/app/admin")
+    c.lines.append(f"Team: {roles} (including {t.assigned_staff} NovrSOC staff assigned to this organization) [{cid}].")
+    if not t.presence_tracked:
+        c.lines.append("Online now: not tracked yet. Presence comes from open NovrSOC tabs, and none has reported for this organization.")
+        return
+    online = ", ".join(f"{r.online} of {r.members} {ROLE_LABEL.get(r.role, r.role)}" for r in t.by_role if r.members)
+    cid = c.cite("presence", c.p.org_id, "Online now", f"{t.online} online within {t.online_window_minutes} minutes: {online}", "/app/admin")
+    c.lines.append(f"Online now (an open NovrSOC tab within {t.online_window_minutes} minutes): {t.online} - {online} [{cid}].")
 
 
 def t_reports(c: Ctx) -> None:
@@ -327,18 +355,21 @@ TOOLS = [  # (name, permission, trigger, function)
     ("threat_intel", "intel:read", re.compile(r"threat|indicator|\bioc|actor|\bapt|intel|malicious|reputation|[a-f0-9]{64}", re.I), t_intel),
     ("soar", "cases:read", re.compile(r"soar|playbook|approval|response action|automation", re.I), t_soar),
     ("reports", "reports:read", re.compile(r"report", re.I), t_reports),
+    ("team", "org:read", re.compile(r"analyst|team|staff|people|colleague|member|who is (online|working|on shift|on duty)|\bonline\b|"
+                                    r"on shift|on duty|how many (users|people|managers)", re.I), t_team),
 ]
 CAPABILITIES = ("I can answer questions about your organization's alerts, cases, SLA, assets, vulnerabilities and CVEs, security posture, "
-                "threat intelligence (indicators, matches, actors), SOAR approvals and reports, and generate a report when your role allows it. "
+                "threat intelligence (indicators, matches, actors), SOAR approvals and automation, your team (members by role and who is online), "
+                "and reports, and generate a report when your role allows it. "
                 "Try: \"What critical alerts came in today?\", \"Which cases are breaching SLA?\", \"Tell me about CVE-2024-3400\", "
-                "\"What is our security posture?\".")
+                "\"What is our security posture?\", \"How many analysts are online?\".")
 
 
 def answer(conn: Connection, p: Principal, q: str, settings: Settings, request: Request) -> tuple[str, list[ChatCitation], list[ChatToolCall], str]:
     c = Ctx(conn, p, q, settings, request)
     if ACTION.search(q) and not re.search(r"\b(how many|which|what|show|list|were|was)\b", q, re.I):
         return ("NovrChat is read-only. It cannot block, isolate, disable, approve, delete or run anything. Response actions go through "
-                "SOAR, where every consequential step needs a second person's approval.", [], [], "refused")
+                "NovrSOAR, where every consequential step needs a person's approval or the organization's pre-authorization policy.", [], [], "refused")
     chosen = [t for t in TOOLS if t[2].search(q)]
     if not chosen:
         return CAPABILITIES, [], [], "complete"

@@ -14,12 +14,12 @@ export const ONBOARDING_STEPS: Record<string, { label: string; tab: OrgTab; hint
     organization_created: { label: 'Organization created', tab: 'settings', hint: 'The organization record exists.' },
     profile_completed: { label: 'Contact and profile', tab: 'settings', hint: 'A contact name and e-mail are recorded.' },
     users_added: { label: 'Users and analysts', tab: 'users', hint: 'At least one member (home or assigned).' },
-    telemetry_configured: { label: 'Telemetry attributed', tab: 'integrations', hint: 'Wazuh groups mapped or syslog / agentless sources registered.' },
-    wazuh_groups_mapped: { label: 'Wazuh groups mapped', tab: 'integrations', hint: 'Optional when the organization uses syslog only.' },
-    log_sources_registered: { label: 'Syslog / agentless sources', tab: 'integrations', hint: 'Optional when the organization uses Wazuh agents only.' },
+    telemetry_configured: { label: 'Telemetry attributed', tab: 'integrations', hint: 'NovrAgent groups mapped or syslog / agentless sources registered.' },
+    wazuh_groups_mapped: { label: 'NovrAgent groups mapped', tab: 'integrations', hint: 'Optional when the organization uses syslog only.' },
+    log_sources_registered: { label: 'Syslog / agentless sources', tab: 'integrations', hint: 'Optional when the organization uses NovrAgents only.' },
     telemetry_received: { label: 'First security event received', tab: 'integrations', hint: 'An alert has been stored for the organization.' },
     sites_defined: { label: 'Sites and networks', tab: 'assets', hint: 'At least one site with its networks.' },
-    assets_inventoried: { label: 'Assets in the inventory', tab: 'assets', hint: 'Reconciled from Wazuh, sources or entered.' },
+    assets_inventoried: { label: 'Assets in the inventory', tab: 'assets', hint: 'Reconciled from NovrAgents, sources or entered.' },
     sla_policies_set: { label: 'SLA policies', tab: 'policies', hint: 'Response and resolution targets per severity.' },
     response_policy_set: { label: 'SOAR response policy', tab: 'policies', hint: 'Which actions may be approved, on which groups.' },
     subscription_set: { label: 'Plan and subscription', tab: 'billing', hint: 'A plan recorded (no payment is taken).' },
@@ -38,6 +38,7 @@ export const SOURCE_STATUS: Record<Schemas['LogSourceView']['status'], { label: 
     receiving: { label: 'Receiving', tone: 'good' }, quiet: { label: 'Quiet (last 24 h)', tone: 'warning' },
     silent: { label: 'Silent', tone: 'serious' }, never_received: { label: 'No event yet', tone: 'neutral' },
     disabled: { label: 'Disabled', tone: 'neutral' }, retired: { label: 'Retired', tone: 'neutral' },
+    pending_verification: { label: 'Awaiting NovrSOC verification', tone: 'warning' },
 };
 
 export const DEVICE_TYPES: readonly (readonly [Schemas['LogSourceCreate']['device_type'], string])[] = [

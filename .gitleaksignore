@@ -1,0 +1,6 @@
+# Reviewed false positives. One exact finding per line (commit:file:rule:line); no rule-wide or path-wide allowlists.
+#
+# apps/api/tests/test_provider_policy.py line 151 in commit 1391c71: a synthetic access-key-shaped placeholder (sequential
+# alphabet) used as INPUT to mask_identifiers(); the test asserts it is replaced by [TOKEN]. It is not a credential and has
+# never been valid. Later commits no longer contain the literal (it is written as two concatenated strings).
+1391c71ab5a8c454d12926543fe487bf0cebb324:apps/api/tests/test_provider_policy.py:aws-access-token:151

@@ -28,7 +28,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
 from app.modules import ModuleInfo
-from app.protection import engine
+from app.protection import engine, live, ops
 from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.protection import (BrandFindingList, BrandFindingTriage, BrandFindingView, DmarcRecord, DmarcReportList,
                                              DmarcReportView, DmarcUpload, EmailDomain, EmailDomainCreate, EmailDomainList,
@@ -46,8 +46,12 @@ def _audit(p: Principal, request: Request, action: str, rtype: str, rid: str, de
 
 # ---------------------------------------------------------------- Email Security
 def _domain(r) -> EmailDomain:
+    chk = getattr(r, "auth_check", None) or {}
     return EmailDomain(id=r.id, domain=str(r.domain), verification=r.verification,
-                       verification_txt_name=f"_novrsoc-verify.{r.domain}", dmarc_policy=r.dmarc_policy)
+                       verification_txt_name=f"_novrsoc-verify.{r.domain}", dmarc_policy=r.dmarc_policy,
+                       spf_valid=(bool(chk["spf"]["present"]) and not chk["spf"]["errors"]) if chk else None,
+                       dkim_selectors_found=[d["selector"] for d in chk.get("dkim", [])][:20] if chk else [],
+                       last_checked_at=getattr(r, "auth_checked_at", None))
 
 
 @router.get("/email/domains", response_model=EmailDomainList, summary="Email domains of the organization")
@@ -149,25 +153,8 @@ def run_monitoring(subject_id: uuid.UUID, request: Request, p: Principal = Depen
         raise not_found("Watch subject not found")
     if s.type != "domain":
         raise ApiError(422, "unsupported_subject", "Only domain subjects have an offline monitoring source in this release")
-    source = settings.brand_resolver
-    new = 0
-    if source == "unconfigured":
-        outcome = "source_unconfigured"
-    else:
-        cands = dict(engine.lookalikes(s.value))
-        for cand, info in engine.resolve_test_adapter(list(cands)).items():
-            r = conn.execute(text("""INSERT INTO novrsoc.brand_findings (org_id, subject_id, source, value, url, summary, severity, evidence)
-                                     VALUES (:o, :s, 'test_adapter', :v, :u, :sum, :sev, CAST(:e AS jsonb))
-                                     ON CONFLICT (org_id, subject_id, source, value) DO NOTHING RETURNING id"""),
-                             {"o": p.org_id, "s": s.id, "v": cand, "u": f"https://{cand}/",
-                              "sum": f"Registered lookalike of {s.value} ({cands[cand]}){' with mail exchanger' if info.get('mx') else ''}",
-                              "sev": "high" if info.get("mx") else "medium",
-                              "e": json.dumps({**info, "technique": cands[cand], "adapter": "test_adapter (fixture, not live DNS)"})}).first()
-            new += 1 if r else 0
-        outcome = "completed"
-    run = conn.execute(text("""INSERT INTO novrsoc.brand_monitoring_runs (org_id, subject_id, source, finished_at, outcome, new_findings)
-                               VALUES (:o, :s, :src, now(), :out, :n) RETURNING *"""),
-                       {"o": p.org_id, "s": s.id, "src": source, "out": outcome, "n": new}).one()
+    outcome, new, source = ops.monitor_subject(conn, settings, p.org_id, s)
+    run = ops.record_run(conn, p.org_id, s.id, source, outcome, new)
     _audit(p, request, "BRAND_MONITORING_RUN", "brand_subject", str(s.id), {"outcome": outcome, "new_findings": new, "source": source})
     return MonitoringRun(id=run.id, subject_id=run.subject_id, started_at=run.started_at, finished_at=run.finished_at, outcome=run.outcome,
                          new_findings=run.new_findings)
@@ -262,3 +249,109 @@ def brand_indicator(finding_id: uuid.UUID, request: Request, p: Principal = Depe
                               user_id=p.user_id, label=p.email)
     _audit(p, request, "TI_INDICATORS_IMPORTED", "ti_indicators", "brand_protection", {"imported": c.imported, "finding": str(f.id)})
     return IndicatorImportResult(imported=c.imported, unchanged=c.unchanged)
+
+
+# ---------------------------------------------------------------- Email Security (live checks, provider events) and Brand audit
+from novrsoc_contracts.v1.mssp import (BrandAuditReport, BrandAuditSubject, EmailDomainCheck, EmailEventList,  # noqa: E402
+                                       EmailEventTriage, EmailEventView)
+
+
+@router.post("/email/domains/{domain_id}/check", response_model=EmailDomainCheck,
+             summary="Check SPF, DKIM, DMARC and MX of a domain now (DNS over HTTPS)")
+def check_domain(domain_id: uuid.UUID, request: Request, p: Principal = Depends(require("protection:manage")),
+                 conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> EmailDomainCheck:
+    r = conn.execute(text("SELECT * FROM novrsoc.email_domains WHERE id = :i"), {"i": domain_id}).first()
+    if r is None:
+        raise not_found("Domain not found")
+    try:
+        res = ops.check_email_domain(conn, settings, r)
+    except live.LookupFailed as e:
+        raise ApiError(503, "integration_unavailable", str(e)) from None
+    _audit(p, request, "EMAIL_DOMAIN_CHECKED", "email_domain", str(r.domain), {"score": res["score"], "status": res["status"]})
+    return EmailDomainCheck(**{k: res[k] for k in ("domain", "score", "status", "spf", "dmarc", "dkim", "dkim_note", "mx")},
+                            checked_at=res["checked_at"])
+
+
+@router.get("/email/domains/{domain_id}/check", response_model=EmailDomainCheck, summary="The last authentication check of a domain")
+def last_check(domain_id: uuid.UUID, p: Principal = Depends(require("protection:read")),
+               conn: Connection = Depends(request_connection)) -> EmailDomainCheck:
+    r = conn.execute(text("SELECT auth_check FROM novrsoc.email_domains WHERE id = :i"), {"i": domain_id}).first()
+    if r is None or not r.auth_check:
+        raise not_found("This domain has not been checked yet")
+    c = r.auth_check
+    return EmailDomainCheck(**{k: c[k] for k in ("domain", "score", "status", "spf", "dmarc", "dkim", "dkim_note", "mx")},
+                            checked_at=c["checked_at"])
+
+
+def _event(r) -> EmailEventView:
+    return EmailEventView(id=r.id, provider=r.provider, received_at=r.received_at, sender=r.sender, sender_domain=r.sender_domain,
+                          recipient=r.recipient, subject=r.subject, source_ip=str(r.source_ip) if r.source_ip else None, urls=r.urls,
+                          categories=list(r.categories), action=r.action, action_by=r.action_by, risk=r.risk, risk_signals=r.risk_signals,
+                          status=r.status, case_id=r.case_id, alert_id=getattr(r, "alert_id", None))
+
+
+@router.get("/email/events", response_model=EmailEventList, summary="Email threats reported by the connected providers (metadata only)")
+def email_events(risk: str | None = None, status: str | None = None, p: Principal = Depends(require("protection:read")),
+                 conn: Connection = Depends(request_connection)) -> EmailEventList:
+    rows = conn.execute(text("""SELECT * FROM novrsoc.email_events WHERE (CAST(:r AS text) IS NULL OR risk = :r)
+                                AND (CAST(:s AS text) IS NULL OR status = :s) ORDER BY received_at DESC LIMIT 300"""),
+                        {"r": risk, "s": status}).all()
+    n = conn.execute(text("""SELECT count(*) FROM novrsoc.integration_connectors WHERE disconnected_at IS NULL
+                             AND provider IN ('microsoft_graph', 'google_workspace')""")).scalar()
+    return EmailEventList(items=[_event(r) for r in rows], connectors=n,
+                          state="no_connector" if not n else "collecting" if rows else "no_events")
+
+
+@router.post("/email/events/{event_id}/triage", response_model=EmailEventView, summary="Triage an email threat")
+def triage_email(event_id: uuid.UUID, body: EmailEventTriage, request: Request, p: Principal = Depends(require("protection:manage")),
+                 conn: Connection = Depends(request_connection)) -> EmailEventView:
+    r = conn.execute(text("UPDATE novrsoc.email_events SET status = :s WHERE id = :i RETURNING *"), {"s": body.status, "i": event_id}).first()
+    if r is None:
+        raise not_found("Email event not found")
+    _audit(p, request, "EMAIL_EVENT_TRIAGED", "email_event", str(event_id), {"status": body.status, "note": body.note})
+    return _event(r)
+
+
+@router.post("/email/events/{event_id}/case", response_model=CasePromotionResult, status_code=201,
+             summary="Open a case from an email threat (one case per event)")
+def email_case(event_id: uuid.UUID, request: Request, p: Principal = Depends(require("cases:write")),
+               conn: Connection = Depends(request_connection)) -> CasePromotionResult:
+    e = conn.execute(text("SELECT * FROM novrsoc.email_events WHERE id = :i"), {"i": event_id}).first()
+    if e is None:
+        raise not_found("Email event not found")
+    sev = {"critical": "critical", "high": "high", "medium": "medium"}.get(e.risk, "low")
+    case_id, created = create_case_for(conn, p, title=f"Email threat: {(e.subject or e.sender or 'message')[:150]}", severity=sev,
+                                       source="email_security", source_id=f"email_event:{e.id}",
+                                       summary=f"{', '.join(e.categories)} from {e.sender or 'unknown sender'} to {e.recipient or 'a mailbox'} "
+                                               f"({e.provider}, action {e.action}). URLs: "
+                                               f"{', '.join(u.get('domain', '') for u in (e.urls or [])[:10]) or 'none'}.")
+    conn.execute(text("UPDATE novrsoc.email_events SET case_id = :c, status = 'investigating' WHERE id = :i"), {"c": case_id, "i": e.id})
+    if created:
+        _audit(p, request, "CASE_CREATED", "case", str(case_id), {"source": "email_security", "email_event": str(e.id)})
+    return CasePromotionResult(case_id=case_id, created=created, linked_alert_ids=[])
+
+
+@router.get("/brand/audit", response_model=BrandAuditReport, summary="Brand audit: findings per watch subject, sources and monitoring history")
+def brand_audit(p: Principal = Depends(require("protection:read")), conn: Connection = Depends(request_connection),
+                settings: Settings = Depends(get_settings)) -> BrandAuditReport:
+    subjects = []
+    for s in conn.execute(text("SELECT * FROM novrsoc.brand_watch_subjects ORDER BY value")).all():
+        f = conn.execute(text("SELECT severity, source, status FROM novrsoc.brand_findings WHERE subject_id = :s"), {"s": s.id}).all()
+        run = conn.execute(text("""SELECT started_at, outcome FROM novrsoc.brand_monitoring_runs WHERE subject_id = :s
+                                   ORDER BY started_at DESC LIMIT 1"""), {"s": s.id}).first()
+        by_sev: dict[str, int] = {}
+        by_src: dict[str, int] = {}
+        for x in f:
+            by_sev[x.severity] = by_sev.get(x.severity, 0) + 1
+            by_src[x.source] = by_src.get(x.source, 0) + 1
+        subjects.append(BrandAuditSubject(subject_id=s.id, value=s.value, findings_total=len(f),
+                                          open_findings=sum(1 for x in f if x.status in ("new", "triaged")), by_severity=by_sev,
+                                          by_source=by_src, last_run_at=run.started_at if run else None,
+                                          last_outcome=run.outcome if run else None))
+    limits = []
+    if settings.brand_resolver == "unconfigured":
+        limits.append("No monitoring source is configured (NOVRSOC_BRAND_RESOLVER): no lookalike registration was checked.")
+    if not settings.doh_url:
+        limits.append("DNS over HTTPS is not configured (NOVRSOC_DOH_URL): mail-exchanger checks of lookalikes are skipped.")
+    limits.append("Social media, app store and takedown sources are not connected in this release.")
+    return BrandAuditReport(generated_at=_dt.now(_tz.utc), resolver=settings.brand_resolver, subjects=subjects, limitations=limits)

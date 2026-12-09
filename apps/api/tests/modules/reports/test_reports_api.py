@@ -79,7 +79,7 @@ def test_unavailable_types_and_formats_are_refused(as_user):
     # Consolidation: every report type exists now; each reads actual records and labels every source state.
     r = a.post("/api/v1/reports", _req(rtype="vms_executive"))
     assert r.status_code == 201 and {s["key"] for s in r.json()["sections"]} == {"exposure", "activity", "scans"}
-    assert as_user("portal_a").get("/api/v1/reports").status_code == 403
+    assert as_user("portal_a").get("/api/v1/reports").status_code == 200   # MSSP portal: authorized reports
 
 
 def test_downloads_are_checksummed(as_user):

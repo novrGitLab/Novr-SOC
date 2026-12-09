@@ -27,9 +27,14 @@ const P = {
     retest: '/api/v1/vms/findings/{finding_id}/retest', remediation: '/api/v1/vms/remediation', task: '/api/v1/vms/remediation/{task_id}',
     risk: '/api/v1/vms/risk', services: '/api/v1/vms/services', vmsAudit: '/api/v1/vms/audit', schedules: '/api/v1/vms/schedules',
     schedule: '/api/v1/vms/schedules/{schedule_id}', vmsReport: '/api/v1/vms/report', vmsStatus: '/api/v1/vms/status', scopes: '/api/v1/vms/scopes',
-    scans: '/api/v1/vms/scans',
+    scans: '/api/v1/vms/scans', scanCancel: '/api/v1/vms/scans/{scan_id}/cancel', scanRetry: '/api/v1/vms/scans/{scan_id}/retry',
     actors: '/api/v1/insights/actors', actor: '/api/v1/insights/actors/{actor_id}', actorLinks: '/api/v1/insights/actors/{actor_id}/links',
     cves: '/api/v1/insights/cves', cveImport: '/api/v1/insights/cves/import', cveStix: '/api/v1/insights/cves/import-stix',
+    actorStix: '/api/v1/insights/actors/import-stix', advisories: '/api/v1/insights/advisories', advisory: '/api/v1/insights/advisories/{advisory_id}',
+    advisoryLinks: '/api/v1/insights/advisories/{advisory_id}/links', advisoryLink: '/api/v1/insights/advisories/{advisory_id}/links/{link_id}',
+    advisoryRevisions: '/api/v1/insights/advisories/{advisory_id}/revisions', advisoryStix: '/api/v1/insights/advisories/import-stix',
+    tiSources: '/api/v1/insights/sources', tiSource: '/api/v1/insights/sources/{source_id}', tiSourceRetry: '/api/v1/insights/sources/{source_id}/retry',
+    tiSourceRuns: '/api/v1/insights/sources/{source_id}/runs',
     snapshots: '/api/v1/insights/snapshots',
     findingExplain: '/api/v1/nhai/finding-explanations', assetSummary: '/api/v1/nhai/asset-summaries',
     cniiOverview: '/api/v1/cnii/overview', cniiAuth: '/api/v1/cnii/authorizations', cniiRevoke: '/api/v1/cnii/authorizations/{authorization_id}/revoke',
@@ -52,6 +57,16 @@ const P = {
     sources: '/api/v1/log-sources', source: '/api/v1/log-sources/{source_id}', sourceRetire: '/api/v1/log-sources/{source_id}/retire',
     sourceReassign: '/api/v1/log-sources/{source_id}/reassign', alerts: '/api/v1/soc/alerts', sites: '/api/v1/sites',
     soarPolicy: '/api/v1/soar/policy', endpoints: '/api/v1/endpoints',
+    vmsPolicy: '/api/v1/vms/policy', enrollments: '/api/v1/vms/enrollments', enrollEvaluate: '/api/v1/vms/enrollments/evaluate',
+    enrollExclusion: '/api/v1/vms/enrollments/{asset_id}/exclusion', caseAssist: '/api/v1/nhai/case-assistance',
+    cmdScope: '/api/v1/command/scope', cmdOverview: '/api/v1/command/overview', cmdView: '/api/v1/command/views/{view}',
+    cmdExport: '/api/v1/command/views/{view}/export',
+    orgPortal: '/api/v1/admin/organizations/{org_id}/portal', orgLogo: '/api/v1/admin/organizations/{org_id}/logo',
+    orgInvites: '/api/v1/admin/organizations/{org_id}/invitations',
+    orgInviteRevoke: '/api/v1/admin/organizations/{org_id}/invitations/{invitation_id}/revoke',
+    orgAgentGroup: '/api/v1/admin/organizations/{org_id}/agent-group', sourceVerify: '/api/v1/log-sources/{source_id}/verify',
+    onboardingStatus: '/api/v1/onboarding/status', onboardingInstaller: '/api/v1/onboarding/installer',
+    onboardingTickets: '/api/v1/onboarding/tickets', onboardingTicketRevoke: '/api/v1/onboarding/tickets/{ticket_id}/revoke',
 } as const satisfies Record<string, ApiPath>;
 
 export const exportDownloadPath = (id: string) => `/api/v1/admin/exports/${encodeURIComponent(id)}/download`;
@@ -126,7 +141,28 @@ export const vmsxApi = {
     scopes: (o: O) => get<Schemas['VmsScopeList']>(P.scopes, o),
     createScope: (o: O, body: Schemas['VmsScopeCreate']) => post<Schemas['VmsScopeView']>(P.scopes, o, body),
     scans: (o: O) => get<Schemas['VmsScanList']>(P.scans, o),
+    cancelScan: (o: O, id: string, reason: string) =>
+        post<Schemas['VmsScanView']>(fillPath(P.scanCancel, { scan_id: id }), o, { reason } satisfies Schemas['VmsScanCancel']),
+    retryScan: (o: O, id: string) => post<Schemas['VmsScanView']>(fillPath(P.scanRetry, { scan_id: id }), o),
     createScan: (o: O, body: Schemas['VmsScanCreate']) => post<Schemas['VmsScanView']>(P.scans, o, body),
+    policy: (o: O) => get<Schemas['VmsScanPolicy']>(P.vmsPolicy, o),
+    savePolicy: (o: O, body: Schemas['VmsScanPolicyUpdate']) => put<Schemas['VmsScanPolicy']>(P.vmsPolicy, o, body),
+    enrollments: (o: O, status?: string) => get<Schemas['VmsEnrollmentList']>(P.enrollments + queryString({ status }), o),
+    evaluate: (o: O) => post<Schemas['VmsEnrollmentEvaluation']>(P.enrollEvaluate, o),
+    exclude: (o: O, assetId: string, excluded: boolean, reason: string) =>
+        post<Schemas['VmsEnrollmentView']>(fillPath(P.enrollExclusion, { asset_id: assetId }), o, { excluded, reason }),
+};
+
+export type CommandView = Schemas['CommandList']['view'];
+export type CommandQuery = { org?: string; q?: string; severity?: string; status?: string; since_hours?: number; sort?: 'recent' | 'severity'; limit?: number };
+
+/** Command Center: platform-wide views. The scope comes from the signed-in person's role and home organization, so no
+ *  organization header is sent; the API reads each organization under its own access rules. */
+export const commandApi = {
+    scope: () => get<Schemas['CommandScope']>(P.cmdScope, null),
+    overview: (org?: string) => get<Schemas['CommandOverview']>(P.cmdOverview + queryString({ org }), null),
+    view: (view: CommandView, q: CommandQuery) => get<Schemas['CommandList']>(fillPath(P.cmdView, { view }) + queryString(q), null),
+    exportPath: (view: CommandView, q: CommandQuery) => fillPath(P.cmdExport, { view }) + queryString({ ...q, limit: undefined }),
 };
 
 export const intelApi = {
@@ -139,6 +175,21 @@ export const intelApi = {
     importStix: (o: O) => post<Schemas['CveImportResult']>(P.cveStix, o),
     snapshots: (o: O, subject?: string) => get<Schemas['SnapshotList']>(P.snapshots + queryString({ subject }), o),
     snapshot: (o: O, body: Schemas['SnapshotCreate']) => post<Schemas['SnapshotView']>(P.snapshots, o, body),
+    actor: (o: O, id: string) => get<Schemas['ActorDetail']>(fillPath(P.actor, { actor_id: id }), o),
+    importActorsStix: (o: O, body: Schemas['StixDerivedImport']) => post<Schemas['StixDerivedResult']>(P.actorStix, o, body),
+    advisories: (o: O, q: Record<string, string | undefined> = {}) => get<Schemas['AdvisoryList']>(P.advisories + queryString(q), o),
+    advisory: (o: O, id: string) => get<Schemas['AdvisoryView']>(fillPath(P.advisory, { advisory_id: id }), o),
+    createAdvisory: (o: O, body: Schemas['AdvisoryUpsert']) => post<Schemas['AdvisoryView']>(P.advisories, o, body),
+    updateAdvisory: (o: O, id: string, body: Schemas['AdvisoryUpsert']) => put<Schemas['AdvisoryView']>(fillPath(P.advisory, { advisory_id: id }), o, body),
+    linkAdvisory: (o: O, id: string, body: Schemas['AdvisoryLinkCreate']) => post<Schemas['AdvisoryView']>(fillPath(P.advisoryLinks, { advisory_id: id }), o, body),
+    unlinkAdvisory: (o: O, id: string, linkId: string) => del<Schemas['AdvisoryView']>(fillPath(P.advisoryLink, { advisory_id: id, link_id: linkId }), o),
+    advisoryRevisions: (o: O, id: string) => get<Schemas['RevisionList']>(fillPath(P.advisoryRevisions, { advisory_id: id }), o),
+    importAdvisoriesStix: (o: O, body: Schemas['StixDerivedImport']) => post<Schemas['StixDerivedResult']>(P.advisoryStix, o, body),
+    sources: (o: O) => get<Schemas['SourceList']>(P.tiSources, o),
+    createSource: (o: O, body: Schemas['SourceUpsert']) => post<Schemas['SourceView']>(P.tiSources, o, body),
+    updateSource: (o: O, id: string, body: Schemas['SourceUpsert']) => put<Schemas['SourceView']>(fillPath(P.tiSource, { source_id: id }), o, body),
+    retrySource: (o: O, id: string) => post<Schemas['SourceView']>(fillPath(P.tiSourceRetry, { source_id: id }), o),
+    sourceRuns: (o: O, id: string) => get<Schemas['SourceRunsView']>(fillPath(P.tiSourceRuns, { source_id: id }), o),
 };
 
 export const cniiApi = {
@@ -219,6 +270,25 @@ export const orgApi = {
     sites: (org: string) => get<Schemas['SiteList']>(P.sites, org),
     endpoints: (org: string) => get<Schemas['EndpointInventory']>(P.endpoints, org),
     soarPolicy: (org: string) => get<Schemas['SoarPolicyView']>(P.soarPolicy, org),
+    // portals, branding, invitations and the provisioned agent group (platform administrators)
+    portal: (o: O, id: string) => get<Schemas['OrgPortalView']>(fillPath(P.orgPortal, { org_id: id }), o),
+    setPortal: (o: O, id: string, body: Schemas['OrgPortalUpdate']) => put<Schemas['OrgPortalView']>(fillPath(P.orgPortal, { org_id: id }), o, body),
+    setLogo: (o: O, id: string, body: Schemas['LogoUpload']) => put<Schemas['OrgPortalView']>(fillPath(P.orgLogo, { org_id: id }), o, body),
+    removeLogo: (o: O, id: string) => del<Schemas['OrgPortalView']>(fillPath(P.orgLogo, { org_id: id }), o),
+    invitations: (o: O, id: string) => get<Schemas['InvitationList']>(fillPath(P.orgInvites, { org_id: id }), o),
+    invite: (o: O, id: string, body: Schemas['InvitationCreate']) => post<Schemas['InvitationCreated']>(fillPath(P.orgInvites, { org_id: id }), o, body),
+    revokeInvite: (o: O, id: string, inv: string) =>
+        post<Schemas['InvitationView']>(fillPath(P.orgInviteRevoke, { org_id: id, invitation_id: inv }), o),
+    agentGroup: (o: O, id: string) => get<Schemas['AgentGroupView']>(fillPath(P.orgAgentGroup, { org_id: id }), o),
+    provisionAgentGroup: (o: O, id: string) => post<Schemas['AgentGroupView']>(fillPath(P.orgAgentGroup, { org_id: id }), o),
+};
+
+export const onboardingApi = {
+    status: (o: O) => get<Schemas['TenantOnboarding']>(P.onboardingStatus, o),
+    installer: (o: O, os: Schemas['InstallerRequest']['os'], endpoints: number) =>
+        post<Schemas['InstallerCommand']>(P.onboardingInstaller, o, { os, endpoints } satisfies Schemas['InstallerRequest']),
+    tickets: (o: O) => get<Schemas['AgentEnrollmentTicketList']>(P.onboardingTickets, o),
+    revokeTicket: (o: O, id: string) => post<Schemas['AgentEnrollmentTicket']>(fillPath(P.onboardingTicketRevoke, { ticket_id: id }), o),
 };
 
 /** Syslog and agentless sources: registration is the only way a Wazuh-manager event (agent 000) reaches an organization. */
@@ -230,4 +300,5 @@ export const sourcesApi = {
     retire: (o: O, id: string, reason: string) => post<Schemas['LogSourceView']>(fillPath(P.sourceRetire, { source_id: id }), o, { reason }),
     reassign: (o: O, id: string, body: Schemas['LogSourceReassign']) => post<Schemas['LogSourceView']>(fillPath(P.sourceReassign, { source_id: id }), o, body),
     alerts: (o: O, id: string) => get<Schemas['AlertList']>(P.alerts + queryString({ log_source_id: id, limit: 25 }), o),
+    verify: (o: O, id: string) => post<Schemas['LogSourceView']>(fillPath(P.sourceVerify, { source_id: id }), o),
 };

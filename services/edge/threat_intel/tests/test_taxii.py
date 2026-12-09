@@ -56,7 +56,7 @@ class TaxiiClientTests(unittest.TestCase):
             req = urllib.request.Request(srv.url + "/taxii2/", headers={"Accept": "application/json",
                                          "Authorization": "Basic " + __import__("base64").b64encode(f"{USER}:{PASSWORD}".encode()).decode()})
             with self.assertRaises(urllib.error.HTTPError) as e:
-                urllib.request.urlopen(req)
+                urllib.request.urlopen(req)  # nosec B310  # request to the in-process loopback test server
             self.assertEqual(e.exception.code, 406)
 
 
@@ -69,7 +69,7 @@ class FeederTests(unittest.TestCase):
         self.events = []
 
     def cfg(self, url, enabled=True):
-        return {"api_url": "http://127.0.0.1:1", "state_file": os.path.join(self.dir, "state.json"),
+        return {"api_url": "http://127.0.0.1:1", "allow_loopback_http": True, "state_file": os.path.join(self.dir, "state.json"),
                 "sources": [{"name": "demo-feed", "api_root": url + "/api1/", "collection_id": COLLECTION, "user": USER,
                              "token_file": self.token, "enabled": enabled, "page_size": 2}]}
 
@@ -97,6 +97,28 @@ class FeederTests(unittest.TestCase):
             out = run_once(self.cfg(srv.url), self.log, client_factory=lambda s: client(), sink=FakeSink(fail=True))
             self.assertIn("error", out["demo-feed"])
             self.assertFalse(os.path.exists(os.path.join(self.dir, "state.json")))
+
+    def test_a_source_disabled_in_the_catalogue_is_skipped(self):
+        class CatalogueSink(FakeSink):
+            def catalogue(self, token):
+                return {"demo-feed": {"name": "demo-feed", "enabled": False}}
+        with TaxiiTestServer() as srv:
+            sink = CatalogueSink()
+            out = run_once(self.cfg(srv.url), self.log, client_factory=lambda s: client(), sink=sink)
+            self.assertEqual(out["demo-feed"], {"skipped": "disabled_in_catalogue"})
+            self.assertEqual(sink.calls, [])
+
+    def test_a_failed_attempt_is_reported_with_a_code_only(self):
+        reports = []
+
+        class ReportingSink(FakeSink):
+            def catalogue(self, token):
+                return None                                  # an API without the catalogue: the local flag decides
+            def report(self, token, source, collection, code, error):
+                reports.append((source, code))
+        with TaxiiTestServer() as srv:
+            run_once(self.cfg(srv.url), self.log, client_factory=lambda s: client(), sink=ReportingSink(fail=True))
+        self.assertEqual(reports, [("demo-feed", "http_503")])
 
 
 if __name__ == "__main__":

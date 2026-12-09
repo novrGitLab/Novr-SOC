@@ -101,11 +101,11 @@ def _integrations(r) -> OrgIntegrations:
         notes.append(f"Organization is {r.status}")
     elif not configured:
         health = "not_configured"
-        notes.append("No Wazuh group mapped and no syslog or agentless source registered")
+        notes.append("No NovrAgent group mapped and no syslog or agentless source registered")
     else:
         health = "ok"
         if r.wazuh_groups and not r.wazuh_agents:
-            health = "attention"; notes.append("Wazuh groups are mapped but no agent has been reconciled into the inventory yet")
+            health = "attention"; notes.append("NovrAgent groups are mapped but no agent has been reconciled into the inventory yet")
         if r.log_sources_never:
             health = "attention"; notes.append(f"{r.log_sources_never} enabled source(s) have not sent any event yet")
         if r.log_sources_disabled:
@@ -160,6 +160,9 @@ def get_org(org_id: uuid.UUID, p: Principal = Depends(require("users:manage")), 
     return _detail(conn, org_id)
 
 
+_ORG_EDITABLE = frozenset(OrgUpdate.model_fields)      # the only organization columns this endpoint may write
+
+
 @router.patch("/organizations/{org_id}", response_model=OrgDetail, summary="Edit an organization's profile (audited)")
 def update_org(org_id: uuid.UUID, body: OrgUpdate, request: Request, p: Principal = Depends(require("users:manage")),
                conn: Connection = Depends(request_connection)) -> OrgDetail:
@@ -168,10 +171,10 @@ def update_org(org_id: uuid.UUID, body: OrgUpdate, request: Request, p: Principa
     if cur is None:
         raise not_found("Organization not found")
     new = {k: v for k, v in body.model_dump().items() if v is not None}
-    changed = sorted(k for k, v in new.items() if getattr(cur, k) != v)
+    changed = sorted(k for k, v in new.items() if k in _ORG_EDITABLE and getattr(cur, k) != v)
     if changed:
-        sets = ", ".join(f"{k} = :{k}" for k in changed)
-        conn.execute(text(f"UPDATE novrsoc.organizations SET {sets}, updated_at = now() WHERE id = :o"), {**{k: new[k] for k in changed}, "o": org_id})
+        sets = ", ".join(f"{k} = :{k}" for k in changed)        # k is allow-listed above; values are bound
+        conn.execute(text(f"UPDATE novrsoc.organizations SET {sets}, updated_at = now() WHERE id = :o"), {**{k: new[k] for k in changed}, "o": org_id})  # nosec B608  # column names allow-listed in code; values bound
         _audit(p, request, "ORG_UPDATED", "organization", str(org_id), {"fields": changed})
     return _detail(conn, org_id)
 
@@ -188,7 +191,7 @@ def change_org_status(org_id: uuid.UUID, body: OrgStatusChange, request: Request
     if r.status == body.status:
         raise ApiError(409, "conflict", f"The organization is already {body.status}")
     if body.status == "archived" and (r.wazuh_groups or r.log_sources):
-        raise ApiError(409, "conflict", "Remove its Wazuh group mappings and retire or reassign its log sources before archiving: "
+        raise ApiError(409, "conflict", "Remove its NovrAgent group mappings and retire or reassign its log sources before archiving: "
                                         "an archived organization must not receive security events",
                        {"wazuh_groups": r.wazuh_groups, "log_sources": r.log_sources})
     conn.execute(text("""UPDATE novrsoc.organizations SET status = :s, status_reason = :r, updated_at = now(),
@@ -221,6 +224,11 @@ def create_user(body: AdminUserCreate, request: Request, p: Principal = Depends(
     kind = conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": p.org_id}).scalar()
     if body.role == "super_admin" and kind != "platform":
         raise ApiError(422, "validation_error", "super_admin exists only in the platform organization")
+    if kind != "client" and body.role == "client_admin":
+        raise ApiError(422, "validation_error", "client_admin is the administrator of a client organization")
+    if kind == "client" and body.role in ("soc_manager", "analyst"):
+        raise ApiError(422, "validation_error", "NovrSOC operators (soc_manager, analyst) belong to the platform organization; a client "
+                       "organization's own members are executive or portal_user accounts")
     password = secrets.token_urlsafe(18)
     try:
         with conn.begin_nested():
@@ -286,7 +294,7 @@ def issue_identity(body: ServiceIdentityCreate, request: Request, p: Principal =
         raise ApiError(422, "validation_error", f"A {body.kind} identity holds: {', '.join(sorted(KIND_SCOPES[body.kind]))}")
     kind = conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": p.org_id}).scalar()
     if body.kind in PLATFORM_ONLY_KINDS and kind != "platform":
-        raise ApiError(422, "validation_error", "A forwarder identity belongs to the platform organization")
+        raise ApiError(422, "validation_error", "A NovrFORWARDER identity belongs to the platform organization")
     ident = uuid.uuid4()
     token, secret_hash = new_machine_credential(ident)
     try:
@@ -458,7 +466,7 @@ _EXPORT_COLS = ("id, dataset, format, period_start, period_end, justification, r
 
 @router.get("/exports", response_model=DataExportList, summary="Authorized data exports of the active organization")
 def list_exports(p: Principal = Depends(require("exports:manage")), conn: Connection = Depends(request_connection)) -> DataExportList:
-    rows = conn.execute(text(f"SELECT {_EXPORT_COLS} FROM novrsoc.data_exports ORDER BY created_at DESC LIMIT 200")).all()
+    rows = conn.execute(text(f"SELECT {_EXPORT_COLS} FROM novrsoc.data_exports ORDER BY created_at DESC LIMIT 200")).all()  # nosec B608  # interpolates the module constant(s) _EXPORT_COLS only; values bound
     return DataExportList(items=[_export_view(r) for r in rows], max_rows=EXPORT_MAX_ROWS)
 
 
@@ -485,7 +493,7 @@ def create_export(body: DataExportCreate, request: Request, p: Principal = Depen
     digest = _hashlib.sha256(content.encode()).hexdigest()
     r = conn.execute(text(f"""INSERT INTO novrsoc.data_exports (org_id, dataset, format, period_start, period_end, justification, recipient,
                                                                 row_count, truncated, content, sha256, requested_by, requested_label, expires_at)
-                              VALUES (:o, :d, :f, :s, :e, :j, :rc, :n, :t, :c, :h, :u, :l, :x) RETURNING {_EXPORT_COLS}"""),
+                              VALUES (:o, :d, :f, :s, :e, :j, :rc, :n, :t, :c, :h, :u, :l, :x) RETURNING {_EXPORT_COLS}"""),  # nosec B608  # interpolates the module constant(s) _EXPORT_COLS only; values bound
                      {"o": p.org_id, "d": body.dataset, "f": body.format, "s": body.period_start, "e": body.period_end, "j": body.justification,
                       "rc": body.recipient, "n": len(rows), "t": truncated, "c": content, "h": digest, "u": p.user_id, "l": p.email,
                       "x": _NOW() + _td(days=body.expires_in_days)}).one()
@@ -517,7 +525,7 @@ def download_export(export_id: uuid.UUID, request: Request, p: Principal = Depen
 @router.post("/exports/{export_id}/revoke", response_model=DataExportView, summary="Revoke an export (it can no longer be downloaded)")
 def revoke_export(export_id: uuid.UUID, request: Request, p: Principal = Depends(require("exports:manage")),
                   conn: Connection = Depends(request_connection)) -> DataExportView:
-    r = conn.execute(text(f"UPDATE novrsoc.data_exports SET revoked_at = now() WHERE id = :i AND revoked_at IS NULL RETURNING {_EXPORT_COLS}"),
+    r = conn.execute(text(f"UPDATE novrsoc.data_exports SET revoked_at = now() WHERE id = :i AND revoked_at IS NULL RETURNING {_EXPORT_COLS}"),  # nosec B608  # interpolates the module constant(s) _EXPORT_COLS only; values bound
                      {"i": export_id}).first()
     if r is None:
         raise not_found("Active export not found")
@@ -618,6 +626,9 @@ def grant_membership(user_id: uuid.UUID, body: MembershipGrant, request: Request
         raise not_found("User not found")
     if home.role_key in ("portal_user", "super_admin"):
         raise ApiError(422, "validation_error", f"A {home.role_key} account cannot be assigned to other organizations")
+    if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": home.org_id}).scalar() != "platform":
+        raise ApiError(422, "validation_error", "Only NovrSOC platform staff can be assigned to other organizations: a client "
+                       "organization's members never reach another organization")
     if body.access_scope == "operations" and home.role_key == "executive":
         raise ApiError(422, "validation_error", "Executives receive reporting assignments only")
     if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": body.org_id}).scalar() != "client":
@@ -660,6 +671,8 @@ def analytics(p: Principal = Depends(require("platform:monitor")), conn: Connect
     return PlatformAnalytics(generated_at=_NOW(), organizations=rows, totals=totals)
 
 
+_COMPONENT_LABEL = {"jobs_worker": "Background jobs", "nhai_worker": "NHAAI", "vms_worker": "NovrVMS", "forwarder": "NovrFORWARDER",
+                    "response_bridge": "NovrSOAR", "ti_feeder": "Threat intelligence feeder"}
 _CONNECTOR = {"connected": "ok", "local_fixture": "degraded", "unconfigured": "unconfigured", "unavailable": "failing", "error": "failing"}
 
 
@@ -679,27 +692,27 @@ def health(p: Principal = Depends(require("platform:monitor")), conn: Connection
     c.append(ComponentHealth(key="migrations", label="Schema migrations", state="ok" if rev == head else "failing", checked_at=now,
                              detail=f"at {rev}, build expects {head}"))
     for st in _registry.wazuh_states(settings):
-        c.append(ComponentHealth(key=st.connector, label=st.connector.replace("_", " ").title(), state=_CONNECTOR[st.state],
+        c.append(ComponentHealth(key=st.connector, label={"wazuh_manager": "NovrSIEM", "wazuh_indexer": "NovrSIEM event store"}.get(st.connector, st.connector.replace("_", " ").title()), state=_CONNECTOR[st.state],
                                  detail=st.detail or st.state, checked_at=st.checked_at))
     nhai_mod, ollama = _nhai(conn, settings)
-    c.append(ComponentHealth(key="nhai", label="NHAI inference", state=_CONNECTOR[ollama.state], detail=nhai_mod.note, checked_at=ollama.checked_at))
-    c.append(ComponentHealth(key="soar_bridge", label="SOAR execution bridge (Server 1)", checked_at=now,
+    c.append(ComponentHealth(key="nhai", label="NHAAI inference", state=_CONNECTOR[ollama.state], detail=nhai_mod.note, checked_at=ollama.checked_at))
+    c.append(ComponentHealth(key="soar_bridge", label="NovrSOAR", checked_at=now,
                              state="unconfigured" if not settings.soar_bridge_url else "unknown",
                              detail="Not configured: consequential steps fail closed." if not settings.soar_bridge_url else
                              "Configured; its state is established by each dispatch receipt (see SOAR failures below)."))
     workers = h["vms_workers"]
     stale = [w for w in workers if _dt.fromisoformat(w["received_at"]) < now - _td(seconds=180)]
-    c.append(ComponentHealth(key="vms_workers", label="VMS workers (Server 2, vms profile)",
+    c.append(ComponentHealth(key="vms_workers", label="NovrVMS",
                              state="unconfigured" if not workers else "degraded" if stale else "ok",
-                             detail=f"{len(workers)} worker(s), {len(stale)} stale" if workers else "No VMS worker has reported."))
+                             detail=f"{len(workers)} NovrVMS instance(s), {len(stale)} stale" if workers else "NovrVMS has not reported."))
     last = h["ingest"]["last_batch_at"]
-    c.append(ComponentHealth(key="forwarder", label="Alert forwarder (Server 1)",
+    c.append(ComponentHealth(key="forwarder", label="NovrFORWARDER",
                              state="unconfigured" if last is None else "ok" if _dt.fromisoformat(last) > now - _td(hours=1) else "degraded",
                              detail="No alert batch received yet." if last is None else f"Last batch {last}; {h['ingest']['batches_24h']} in 24 h; "
                                                                                        f"{h['ingest']['quarantined_24h']} quarantined"))
     q = h["nhai_queue"]
     oldest = q["oldest_queued_at"]
-    c.append(ComponentHealth(key="nhai_queue", label="NHAI job queue",
+    c.append(ComponentHealth(key="nhai_queue", label="NHAAI job queue",
                              state="degraded" if oldest and _dt.fromisoformat(oldest) < now - _td(minutes=30) else "ok",
                              detail=f"{q['queued']} queued, {q['running']} running, {q['failed_24h']} failed in 24 h"))
     b = h["backups"]
@@ -710,10 +723,10 @@ def health(p: Principal = Depends(require("platform:monitor")), conn: Connection
                              f"Last success {b['last_succeeded_at']}; last drill {b['last_drill_status'] or 'none'}"))
     for hb in conn.execute(text("SELECT * FROM novrsoc.platform_heartbeats ORDER BY component")):
         fresh = hb.last_seen_at > now - _td(minutes=10)
-        c.append(ComponentHealth(key=hb.component, label=hb.component.replace("_", " ").title(), checked_at=hb.last_seen_at,
+        c.append(ComponentHealth(key=hb.component, label=_COMPONENT_LABEL.get(hb.component, hb.component.replace("_", " ").title()), checked_at=hb.last_seen_at,
                                  state=hb.state if fresh else "failing", detail=hb.detail if fresh else f"No heartbeat since {hb.last_seen_at}"))
     if not any(x.key == "jobs_worker" for x in c):
-        c.append(ComponentHealth(key="jobs_worker", label="Background jobs worker", state="unknown", detail="The jobs worker has not reported."))
+        c.append(ComponentHealth(key="jobs_worker", label="Background jobs", state="unknown", detail="The background jobs service has not reported."))
     return PlatformHealth(generated_at=now, components=c, workers=workers, failures_24h=h["failures_24h"],
                           queues={"nhai": q, "soar": h["soar"], "vms": h["vms_jobs"], "ingest": h["ingest"]})
 
@@ -732,3 +745,230 @@ def quarantine(p: Principal = Depends(require("users:manage")), conn: Connection
         kind, value = classify_location(r.loc)
         srcs.append(QuarantinedSource(kind=kind, value=value, reason=r.reason, events=r.n, last_seen_at=r.last))
     return QuarantineSummary(last_24h=n, by_reason=by, unmapped_groups=groups, unattributed_sources=srcs)
+
+
+from app import portal as portals  # noqa: E402
+from app.core.security import new_token, sha256  # noqa: E402
+from app.connectors.base import ConnectorError as _ConnectorError  # noqa: E402
+from novrsoc_contracts.v1.portal import (AgentGroupView, InvitationCreate, InvitationCreated, InvitationList, InvitationView,  # noqa: E402
+                                         LogoUpload, OrgPortalUpdate, OrgPortalView)
+
+
+# ================================================================ organization portals, branding, invitations, agent group
+def _in_org(conn: Connection, org_id: uuid.UUID) -> None:
+    conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org_id)})
+
+
+def _org_row(conn: Connection, org_id: uuid.UUID):
+    r = conn.execute(text("""SELECT id, slug::text AS slug, name, kind, status, portal_subdomain::text AS sub, portal_enabled,
+                                    brand_display_name, brand_primary_color, brand_secondary_color, brand_logo_sha256
+                             FROM novrsoc.organizations WHERE id = :o"""), {"o": org_id}).first()
+    if r is None:
+        raise not_found("Organization not found")
+    return r
+
+
+def _portal_view(r, settings: _Settings) -> OrgPortalView:
+    warnings = []
+    c = portals.contrast(r.brand_primary_color, "#ffffff") if r.brand_primary_color else None
+    if r.portal_enabled and not settings.portal_base_domain:
+        warnings.append("This installation has no portal base domain: the portal is not reachable until one is configured.")
+    applied = portals.theme_for(r.brand_primary_color) is not None
+    if r.brand_primary_color and not applied:
+        warnings.append(f"The primary color is not applied to the portal theme: it needs a contrast of at least "
+                        f"{portals.THEME_MIN_CONTRAST}:1 against white (it has {c}:1). The logo and name are still shown.")
+    url = portals.base_url(settings, r.sub, r.portal_enabled) if r.portal_enabled and settings.portal_base_domain else None
+    return OrgPortalView(portal_subdomain=r.sub, portal_enabled=r.portal_enabled, url=url, display_name=r.brand_display_name or r.name,
+                         primary_color=r.brand_primary_color, secondary_color=r.brand_secondary_color,
+                         text_on_primary=portals.text_on(r.brand_primary_color) if r.brand_primary_color else None,
+                         contrast_primary_on_white=c, has_logo=r.brand_logo_sha256 is not None, logo_sha256=r.brand_logo_sha256,
+                         theme_applied=applied, warnings=warnings)
+
+
+@router.get("/organizations/{org_id}/portal", response_model=OrgPortalView, summary="An organization's portal address and branding")
+def get_portal(org_id: uuid.UUID, p: Principal = Depends(require("users:manage")), conn: Connection = Depends(request_connection),
+               settings: _Settings = Depends(_get_settings)) -> OrgPortalView:
+    _platform_admin(p)
+    return _portal_view(_org_row(conn, org_id), settings)
+
+
+@router.put("/organizations/{org_id}/portal", response_model=OrgPortalView, summary="Set an organization's portal and branding (audited)")
+def put_portal(org_id: uuid.UUID, body: OrgPortalUpdate, request: Request, p: Principal = Depends(require("users:manage")),
+               conn: Connection = Depends(request_connection), settings: _Settings = Depends(_get_settings)) -> OrgPortalView:
+    _platform_admin(p)
+    cur = _org_row(conn, org_id)
+    if cur.kind != "client" and (body.portal_enabled or body.portal_subdomain):
+        raise ApiError(422, "validation_error", "Portals are for client organizations; the platform has the platform address")
+    sub = body.portal_subdomain.lower() if body.portal_subdomain else None
+    if sub in portals.RESERVED:
+        raise ApiError(422, "subdomain_reserved", f"'{sub}' is reserved")
+    if body.portal_enabled and not sub:
+        raise ApiError(422, "validation_error", "Enabling a portal needs a subdomain")
+    if body.portal_enabled and cur.status != "active":
+        raise ApiError(409, "conflict", "Only an active organization can have an enabled portal")
+    primary = body.primary_color.lower() if body.primary_color else None
+    secondary = body.secondary_color.lower() if body.secondary_color else None
+    try:
+        with conn.begin_nested():
+            conn.execute(text("""UPDATE novrsoc.organizations SET portal_subdomain = :s, portal_enabled = :e, brand_display_name = :d,
+                                   brand_primary_color = :p1, brand_secondary_color = :p2, updated_at = now() WHERE id = :o"""),
+                         {"s": sub, "e": body.portal_enabled, "d": body.display_name.strip(), "p1": primary, "p2": secondary, "o": org_id})
+    except IntegrityError:
+        raise ApiError(409, "subdomain_taken", "Another organization already uses this subdomain") from None
+    changed = {k: [a, b] for k, a, b in (("portal_subdomain", cur.sub, sub), ("portal_enabled", cur.portal_enabled, body.portal_enabled),
+                                         ("display_name", cur.brand_display_name, body.display_name.strip()),
+                                         ("primary_color", cur.brand_primary_color, primary),
+                                         ("secondary_color", cur.brand_secondary_color, secondary)) if a != b}
+    if changed:
+        _audit(p, request, "ORG_PORTAL_UPDATED", "organization", str(org_id), {"changed": changed})
+    if body.portal_enabled and not cur.portal_enabled:
+        # Members signed in on the platform address before the portal existed sign in again at the portal.
+        ended = conn.execute(text("SELECT novrsoc.admin_end_platform_sessions(:o)"), {"o": org_id}).scalar()
+        _audit(p, request, "ORG_PORTAL_ENABLED", "organization", str(org_id), {"platform_sessions_ended": ended})
+    return _portal_view(_org_row(conn, org_id), settings)
+
+
+@router.put("/organizations/{org_id}/logo", response_model=OrgPortalView, summary="Upload an organization's logo (PNG, JPEG, WebP; audited)")
+def put_logo(org_id: uuid.UUID, body: LogoUpload, request: Request, p: Principal = Depends(require("users:manage")),
+             conn: Connection = Depends(request_connection), settings: _Settings = Depends(_get_settings)) -> OrgPortalView:
+    _platform_admin(p)
+    _org_row(conn, org_id)
+    data, digest = portals.check_logo(body.content_type, body.data_base64)
+    conn.execute(text("""UPDATE novrsoc.organizations SET brand_logo = :b, brand_logo_type = :t, brand_logo_sha256 = :h, updated_at = now()
+                         WHERE id = :o"""), {"b": data, "t": body.content_type, "h": digest, "o": org_id})
+    _audit(p, request, "ORG_LOGO_UPDATED", "organization", str(org_id), {"bytes": len(data), "sha256": digest, "type": body.content_type})
+    return _portal_view(_org_row(conn, org_id), settings)
+
+
+@router.delete("/organizations/{org_id}/logo", response_model=OrgPortalView, summary="Remove an organization's logo (audited)")
+def delete_logo(org_id: uuid.UUID, request: Request, p: Principal = Depends(require("users:manage")),
+                conn: Connection = Depends(request_connection), settings: _Settings = Depends(_get_settings)) -> OrgPortalView:
+    _platform_admin(p)
+    _org_row(conn, org_id)
+    conn.execute(text("UPDATE novrsoc.organizations SET brand_logo = NULL, brand_logo_type = NULL, brand_logo_sha256 = NULL WHERE id = :o"),
+                 {"o": org_id})
+    _audit(p, request, "ORG_LOGO_REMOVED", "organization", str(org_id), {})
+    return _portal_view(_org_row(conn, org_id), settings)
+
+
+def _invitation(r) -> InvitationView:
+    now = _NOW()
+    state = "revoked" if r.revoked_at else "accepted" if r.accepted_at else "expired" if r.expires_at <= now else "open"
+    return InvitationView(id=r.id, email=str(r.email), role=r.role_key, state=state, invited_label=r.invited_label, created_at=r.created_at,
+                          expires_at=r.expires_at, accepted_at=r.accepted_at)
+
+
+@router.get("/organizations/{org_id}/invitations", response_model=InvitationList, summary="Invitations of an organization")
+def list_invitations(org_id: uuid.UUID, p: Principal = Depends(require("users:manage")), conn: Connection = Depends(request_connection)) -> InvitationList:
+    _platform_admin(p)
+    _org_row(conn, org_id)
+    _in_org(conn, org_id)
+    rows = conn.execute(text("SELECT * FROM novrsoc.user_invitations ORDER BY created_at DESC LIMIT 200")).all()
+    _in_org(conn, p.org_id)
+    return InvitationList(items=[_invitation(r) for r in rows])
+
+
+@router.post("/organizations/{org_id}/invitations", response_model=InvitationCreated, status_code=201,
+             summary="Invite an organization administrator or member (the link is shown once; audited)")
+def create_invitation(org_id: uuid.UUID, body: InvitationCreate, request: Request, p: Principal = Depends(require("users:manage")),
+                      conn: Connection = Depends(request_connection), settings: _Settings = Depends(_get_settings)) -> InvitationCreated:
+    _platform_admin(p)
+    org = _org_row(conn, org_id)
+    if org.kind != "client" or org.status != "active":
+        raise ApiError(409, "conflict", "Invitations are for active client organizations")
+    if body.role in ("soc_manager", "analyst"):
+        raise ApiError(422, "validation_error", "A client organization's members are client_admin, executive or portal_user accounts; NovrSOC "
+                       "operators belong to the platform organization")
+    email = body.email.strip().lower()
+    if conn.execute(text("SELECT 1 FROM novrsoc.users WHERE email = :e"), {"e": email}).first():   # platform administrators see users
+        raise ApiError(409, "account_exists", "An account with this email already exists: add it to the organization as a member instead")
+    token = new_token()
+    _in_org(conn, org_id)
+    try:
+        with conn.begin_nested():
+            r = conn.execute(text("""INSERT INTO novrsoc.user_invitations (org_id, email, role_key, token_hash, invited_by, invited_label,
+                                                                          expires_at)
+                                     VALUES (:o, :e, :r, :h, :u, :l, now() + make_interval(hours => :ttl)) RETURNING *"""),
+                             {"o": org_id, "e": email, "r": body.role, "h": sha256(token), "u": p.user_id, "l": p.email,
+                              "ttl": settings.invitation_ttl_hours}).one()
+    except IntegrityError:
+        raise ApiError(409, "conflict", "An open invitation for this email already exists: revoke it first") from None
+    finally:
+        _in_org(conn, p.org_id)
+    _audit(p, request, "INVITATION_CREATED", "invitation", str(r.id), {"org": org.slug, "email": email, "role": body.role})
+    link = f"{portals.base_url(settings, org.sub, org.portal_enabled)}/invite#{token}"
+    from app.notify import email as mail
+    delivery = "not requested"
+    if body.send_email:
+        delivery = mail.send(settings, [email], f"Your NovrSOC portal invitation ({org.name})",
+                             f"You have been invited to {org.name}'s NovrSOC security portal.\n"
+                             f"Open this one-time link to create your account (it expires in {settings.invitation_ttl_hours} hours):\n"
+                             f"{link}")
+        _audit(p, request, "INVITATION_EMAILED", "invitation", str(r.id), {"delivery": delivery})
+    return InvitationCreated(invitation=_invitation(r), link=link, delivery=delivery)
+
+
+@router.post("/organizations/{org_id}/invitations/{invitation_id}/revoke", response_model=InvitationView, summary="Revoke an invitation (audited)")
+def revoke_invitation(org_id: uuid.UUID, invitation_id: uuid.UUID, request: Request, p: Principal = Depends(require("users:manage")),
+                      conn: Connection = Depends(request_connection)) -> InvitationView:
+    _platform_admin(p)
+    _org_row(conn, org_id)
+    _in_org(conn, org_id)
+    r = conn.execute(text("""UPDATE novrsoc.user_invitations SET revoked_at = now()
+                             WHERE id = :i AND accepted_at IS NULL AND revoked_at IS NULL RETURNING *"""), {"i": invitation_id}).first()
+    _in_org(conn, p.org_id)
+    if r is None:
+        raise not_found("No open invitation with this id")
+    _audit(p, request, "INVITATION_REVOKED", "invitation", str(invitation_id), {"email": str(r.email)})
+    return _invitation(r)
+
+
+@router.get("/organizations/{org_id}/agent-group", response_model=AgentGroupView, summary="The organization's provisioned agent group")
+def get_agent_group(org_id: uuid.UUID, p: Principal = Depends(require("users:manage")), conn: Connection = Depends(request_connection),
+                    settings: _Settings = Depends(_get_settings)) -> AgentGroupView:
+    _platform_admin(p)
+    _org_row(conn, org_id)
+    _in_org(conn, org_id)
+    g = conn.execute(text("SELECT group_name, created_at FROM novrsoc.wazuh_group_mappings WHERE provisioned")).first()
+    _in_org(conn, p.org_id)
+    on, detail = _on_manager(settings, g.group_name, create=False) if g else (None, "")
+    return AgentGroupView(provisioned=g is not None, group_name=g.group_name if g else None, created_at=g.created_at if g else None,
+                          on_manager=on, manager_detail=detail)
+
+
+def _on_manager(settings: _Settings, group: str, *, create: bool) -> tuple[bool | None, str]:
+    """Whether the group exists on the NovrSIEM manager (created now when `create`). None: enrollment not configured."""
+    client = _registry.enrollment(settings)
+    if client is None:
+        return None, _registry.enrollment_problem(settings) or ""
+    try:
+        if create:
+            return True, "created on the NovrSIEM manager" if client.ensure_group(group) else "present on the NovrSIEM manager"
+        return client.has_group(group), ""
+    except _ConnectorError as e:
+        return False, f"NovrSIEM: {e}"[:300]
+
+
+@router.post("/organizations/{org_id}/agent-group", response_model=AgentGroupView,
+             summary="Provision the organization's agent group: an unguessable name, mapped to it (idempotent; audited)")
+def provision_agent_group(org_id: uuid.UUID, request: Request, p: Principal = Depends(require("users:manage")),
+                          conn: Connection = Depends(request_connection), settings: _Settings = Depends(_get_settings)) -> AgentGroupView:
+    _platform_admin(p)
+    org = _org_row(conn, org_id)
+    if org.kind != "client" or org.status != "active":
+        raise ApiError(409, "conflict", "Agent groups are provisioned for active client organizations")
+    _in_org(conn, org_id)
+    try:
+        g = conn.execute(text("SELECT group_name, created_at FROM novrsoc.wazuh_group_mappings WHERE provisioned")).first()
+        if g is None:
+            name = portals.provisioned_group_name(org.slug)
+            g = conn.execute(text("""INSERT INTO novrsoc.wazuh_group_mappings (org_id, group_name, created_by, provisioned)
+                                     VALUES (:o, :g, :u, true) RETURNING group_name, created_at"""),
+                             {"o": org_id, "g": name, "u": p.user_id}).one()
+            _audit(p, request, "AGENT_GROUP_PROVISIONED", "wazuh_group", g.group_name, {"org": org.slug})
+    finally:
+        _in_org(conn, p.org_id)
+    on, detail = _on_manager(settings, g.group_name, create=True)
+    if on:
+        _audit(p, request, "AGENT_GROUP_ON_MANAGER", "wazuh_group", g.group_name, {"detail": detail})
+    return AgentGroupView(provisioned=True, group_name=g.group_name, created_at=g.created_at, on_manager=on, manager_detail=detail)
