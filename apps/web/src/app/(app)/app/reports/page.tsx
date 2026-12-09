@@ -62,7 +62,7 @@ export default function ReportsPage() {
                         <Select label="Format" options={FORMATS} value={format} onChange={setFormat} />
                         <button type="submit" className={btn('primary', 'md')} disabled={busy} data-testid="report-submit">Generate report</button>
                     </form>
-                    <p className="mt-3 text-[11px] text-foreground-muted">Downloads are JSON or CSV with a verified SHA-256; open a report to preview and print it (Save as PDF from the browser).</p>
+                    <p className="mt-3 text-[11px] text-foreground-muted">Downloads are JSON or CSV with a verified SHA-256; open a report to preview and print it from the browser. NovrSOC does not generate PDF files.</p>
                     <div className="mt-2"><Notice msg={msg} /></div>
                 </Card>
             )}

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.connectors.base import ConnectorError
+
 RATE_LIMITED = "rate_limited"
 TIMEOUT = "timeout"
 AUTH_FAILED = "auth_failed"
@@ -33,7 +35,7 @@ SAFE_MESSAGES = {
 
 
 @dataclass(eq=False)          # not frozen: the interpreter sets __traceback__ / __cause__ on a raised exception
-class ProviderFailure(Exception):
+class ProviderFailure(ConnectorError):   # a ConnectorError, so the AI gateway handles it like any backend failure
     code: str
 
     @property

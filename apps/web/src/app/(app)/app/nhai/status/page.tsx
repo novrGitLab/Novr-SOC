@@ -68,13 +68,10 @@ function Status({ d }: { d: Schemas['NhaiAdminStatus'] }) {
                         {d.last_failure_code ? ` (${d.last_failure_code.replace(/_/g, ' ')})` : ''}</p>
                 </Card>
                 <Card>
-                    <SectionTitle title="Token budget" hint="Per organization, per UTC day" />
+                    <SectionTitle title="Token use" hint="This organization, today (UTC); metered, no cap" />
                     <div className="mt-3 text-sm space-y-1" data-testid="nhai-admin-budget" data-state={b.state}>
-                        <p>{b.state === 'unlimited' ? 'No daily limit is set (plan limits are not yet approved).' : `${b.used_today.toLocaleString()} of ${b.daily_budget.toLocaleString()} tokens used today`}</p>
-                        <p className="text-xs text-foreground-muted">Used today: {b.used_today.toLocaleString()} tokens
-                            {b.remaining != null ? ` · ${b.remaining.toLocaleString()} remaining` : ''}</p>
-                        {b.state === 'exhausted' && <StatusPill tone="critical" label="Budget exhausted: new jobs fail until tomorrow (UTC)" />}
-                        {b.state === 'near' && <StatusPill tone="warning" label="Above 80% of the daily budget" />}
+                        <p>{b.used_today.toLocaleString()} tokens used today</p>
+                        <p className="text-xs text-foreground-muted">There is no daily or per-organization token cap (owner decision). Usage is recorded for reporting.</p>
                     </div>
                 </Card>
             </div>

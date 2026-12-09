@@ -806,6 +806,20 @@
           "title": "Action By",
           "type": "string"
         },
+        "alert_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The canonical alert of a promoted high/critical event",
+          "title": "Alert Id"
+        },
         "case_id": {
           "anyOf": [
             {

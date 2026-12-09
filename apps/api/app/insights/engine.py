@@ -43,6 +43,7 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 CVE = re.compile(r"^CVE-\d{4}-\d{4,7}$")
 TEXT_IPV4 = re.compile(r"(?<!\d)(?<!\d\.)(?:\d{1,3}\.){3}\d{1,3}(?!\d|\.\d)")  # a trailing full stop still matches
 TEXT_SHA256 = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{64}(?![0-9A-Fa-f])")
+TEXT_CVE = re.compile(r"(?<![A-Za-z0-9-])CVE-\d{4}-\d{4,7}(?![A-Za-z0-9])", re.IGNORECASE)   # whole ids only
 TEXT_URL = re.compile(r"\bhttps?://[^\s\"'<>]{3,2000}")
 TEXT_SCAN_LIMIT = 16_384      # bounded text scanning
 MAX_OBSERVABLES = 200
@@ -131,6 +132,8 @@ def extract_observables(raw: dict, *, src_ip: str | None = None) -> list[Observa
             add("ipv4", m.group(0), "full_log")
         for m in TEXT_SHA256.finditer(chunk):
             add("sha256", m.group(0), "full_log")
+        for m in TEXT_CVE.finditer(chunk):
+            add("cve", m.group(0), "full_log")
     return out
 
 

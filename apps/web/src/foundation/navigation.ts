@@ -65,7 +65,9 @@ export const FOUNDATION_NAV: NavSection[] = [
         items: [
             live('insights', 'Threat Insights', 'insights', '/app/insights', 'intel:read'),
             live('actors', 'Threat actors', 'actors', '/app/insights/actors', 'intel:read'),
+            live('advisories', 'Threat advisories', 'reports', '/app/insights/advisories', 'intel:read'),
             live('cves', 'CVE intelligence', 'cves', '/app/insights/cves', 'intel:read'),
+            live('ti-sources', 'Intelligence sources', 'collectors', '/app/insights/sources', 'intel:read'),
             live('nhai', 'NHAAI analysis', 'nhai', '/app/nhai', 'nhai:analyze'),
         ],
     },

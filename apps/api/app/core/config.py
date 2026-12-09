@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     wazuh_mode: Literal["unconfigured", "local_fixture", "live"] = "unconfigured"
     # NHAAI inference backend used by the NHAAI worker (never by the API process). test_adapter is a deterministic,
     # labelled stand-in for development/test; ollama is the local model behind an authenticated TLS proxy.
-    nhai_backend: Literal["unconfigured", "test_adapter", "ollama"] = "unconfigured"
+    nhai_backend: Literal["unconfigured", "test_adapter", "ollama", "nim"] = "unconfigured"
     nhai_model: str = Field(default="qwen2.5:3b", pattern=r"^[a-z0-9._:-]{1,80}$")
     # Ollama CPU threads per request (unset: Ollama uses every core). Set it to the CPUs Ollama may actually use (its
     # systemd CPUQuota / 100), or inference contends for the quota and slows down several times.
@@ -60,11 +60,16 @@ class Settings(BaseSettings):
     # NOVR INTELLIGENCE provider boundary. An external provider is NOT selected: nhai_external_provider_enabled stays
     # False until DEC-1 (provider) and DEC-2 (outbound data) are approved. Ollama remains the fallback.
     nhai_external_provider_enabled: bool = False
+    # NVIDIA NIM (DEC-1). The API key is read from this FILE (mode 0400); the base URL and model come from NP_LLM_BASE_URL /
+    # NIM_BASE_URL and NP_BULK_MODEL in the worker's environment (app/connectors/nim.py). Empty = NIM is not configured.
+    nhai_nim_api_key_file: str = ""
+    nhai_nim_allowed_hosts: str = ""        # extra hosts for a self-hosted NIM (default: hosts ending in .nvidia.com)
+    nhai_nim_timeout_seconds: int = Field(default=60, ge=10, le=300)
     # Evidence reference types allowed to leave the platform for an external provider (DEC-2). Empty = nothing leaves.
     # Comma-separated, e.g. "alert,finding". Credential, session and identity types are refused even when listed.
     nhai_external_allowed_ref_types: str = ""
-    # Daily token budget per organization (DEC-4). 0 = unlimited (the default until plan limits are set).
-    ai_org_token_budget_daily: int = Field(default=0, ge=0, le=1_000_000_000)
+    # No AI token cap (owner decision 2026-12-08): usage is metered in ai_usage_events only. A leftover
+    # NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY in an env file is ignored (extra="ignore").
     # Retention (DEC-12). 0 = keep. Retention is reported by dry run only; nothing is deleted by these settings alone.
     retention_ai_usage_days: int = Field(default=0, ge=0, le=3650)
     retention_indicators_days: int = Field(default=0, ge=0, le=3650)
@@ -92,6 +97,10 @@ class Settings(BaseSettings):
     # Keyless CVE enrichment for each organization's open findings (jobs worker): CISA KEV catalog and FIRST EPSS.
     # 0 hours = off. Only public CVE identifiers leave the platform.
     ti_cve_sync_hours: int = Field(default=24, ge=0, le=168)
+    # KEV-to-alert correlation (jobs worker): relates the organization's known-exploited CVEs to its recent alerts. Evidence only.
+    # 0 minutes = off (the default: it is switched on per environment, by decision). The look-back bounds how many alerts each run scans.
+    ti_kev_correlation_minutes: int = Field(default=0, ge=0, le=1440)
+    ti_kev_lookback_days: int = Field(default=7, ge=1, le=90)
     ti_kev_url: str = Field(default="https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
                             pattern=r"^https://")
     ti_epss_url: str = Field(default="https://api.first.org/data/v1/epss", pattern=r"^https://")

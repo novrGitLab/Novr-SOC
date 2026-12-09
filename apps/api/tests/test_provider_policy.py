@@ -25,8 +25,10 @@ def no_sleep(_s):
 
 # ---- registry ------------------------------------------------------------------------------------------------------
 def test_registry_holds_only_backends_that_exist():
-    assert set(REGISTRY) == {"ollama", "test_adapter"}
-    assert all(i.kind != "external" for i in REGISTRY.values())          # no external provider is registered (DEC-1)
+    assert set(REGISTRY) == {"ollama", "nim", "test_adapter"}
+    external = [i.name for i in REGISTRY.values() if i.kind == "external"]
+    assert external == ["nim"]                                             # DEC-1: the one selected hosted provider, nothing else
+    assert all(i.implemented for i in REGISTRY.values())
 
 
 def test_require_usable_fails_closed():
@@ -142,13 +144,13 @@ def test_estimate_is_an_upper_bound():
 
 # ---- outbound identifier masking -----------------------------------------------------------------------------------
 def test_identifiers_are_masked_but_evidence_values_are_kept():
-    text, n = mask_identifiers("user bob.smith@example.co.uk logged in from 10.0.0.5 host web-01 sha256 44d88612fea8a8f36de82e1278abb02f")
+    text, n = mask_identifiers("user bob.smith@mail.example logged in from 10.0.0.5 host web-01 sha256 44d88612fea8a8f36de82e1278abb02f")
     assert "[EMAIL]" in text and "bob.smith" not in text and n == 1
     assert "10.0.0.5" in text and "web-01" in text and "44d88612fea8a8f36de82e1278abb02f" in text
 
 
 def test_tokens_and_valid_cards_are_masked_and_other_numbers_are_not():
-    t, n = mask_identifiers("key AKIAABCDEFGHIJKLMNOP jwt eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4 card 4111 1111 1111 1111 next")
+    t, n = mask_identifiers("key AKIA" "ABCDEFGHIJKLMNOP jwt eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.SflKxwRJSMeKKF2QT4 card 4111 1111 1111 1111 next")
     assert t.count("[TOKEN]") == 2 and "[CARD] next" in t and n == 3
     t2, n2 = mask_identifiers("order 1234567890123 at 2026-12-06T10:00:00Z port 51820")          # 13 digits, not Luhn-valid
     assert n2 == 0 and t2.startswith("order 1234567890123")

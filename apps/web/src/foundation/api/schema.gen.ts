@@ -1506,7 +1506,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/insights/actors/{actor_id}": {
+    "/api/v1/insights/actors/import-stix": {
         parameters: {
             query?: never;
             header?: never;
@@ -1514,6 +1514,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        /** Derive actor profiles from stored STIX intrusion-set / threat-actor objects (preview by default; never overwrites) */
+        post: operations["import_actors_stix_api_v1_insights_actors_import_stix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/actors/{actor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A threat actor with its indicators, advisories and history */
+        get: operations["actor_detail_api_v1_insights_actors__actor_id__get"];
         /** Update a threat actor profile */
         put: operations["update_actor_api_v1_insights_actors__actor_id__put"];
         post?: never;
@@ -1552,6 +1570,110 @@ export interface paths {
         post?: never;
         /** Remove an actor association */
         delete: operations["unlink_actor_api_v1_insights_actors__actor_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Threat advisories: the organization's own and NovrSOC's shared ones */
+        get: operations["list_advisories_api_v1_insights_advisories_get"];
+        put?: never;
+        /** Record a threat advisory (from a cited publication) */
+        post: operations["create_advisory_api_v1_insights_advisories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/import-stix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Derive advisories from stored STIX 2.1 reports (preview by default; idempotent) */
+        post: operations["import_advisories_stix_api_v1_insights_advisories_import_stix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One advisory with its links and CVE context */
+        get: operations["get_advisory_api_v1_insights_advisories__advisory_id__get"];
+        /** Update an advisory (a new revision is recorded) */
+        put: operations["update_advisory_api_v1_insights_advisories__advisory_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Associate an advisory with an indicator or a threat actor visible here, with a rationale */
+        post: operations["link_advisory_api_v1_insights_advisories__advisory_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an advisory association */
+        delete: operations["unlink_advisory_api_v1_insights_advisories__advisory_id__links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/advisories/{advisory_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ingestion and update history of an advisory */
+        get: operations["advisory_revisions_api_v1_insights_advisories__advisory_id__revisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1698,6 +1820,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/ingest/run-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** TAXII feeder (machine identity): report an attempt that failed */
+        post: operations["feeder_run_report_api_v1_insights_ingest_run_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/ingest/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** TAXII feeder (machine identity): catalogue state of edge-feeder sources */
+        get: operations["feeder_sources_api_v1_insights_ingest_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/ingest/stix": {
         parameters: {
             query?: never;
@@ -1812,6 +1968,75 @@ export interface paths {
         put?: never;
         /** Freeze the current CVSS (per CVE) or IOC (per indicator) state as evidence, with a checksum */
         post: operations["create_snapshot_api_v1_insights_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intelligence source catalogue of the organization (no credential values) */
+        get: operations["list_sources_api_v1_insights_sources_get"];
+        put?: never;
+        /** Register an intelligence source (disabled unless enabled here) */
+        post: operations["create_source_api_v1_insights_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update a source: enable/disable, credential reference, polling, configuration */
+        put: operations["update_source_api_v1_insights_sources__source_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources/{source_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the source's runner to try again at its next cycle */
+        post: operations["retry_source_api_v1_insights_sources__source_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sources/{source_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A source and its ingestion history (successes and failures) */
+        get: operations["source_runs_api_v1_insights_sources__source_id__runs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4165,6 +4390,25 @@ export interface components {
          * @enum {string}
          */
         ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account" | "gather_evidence" | "request_analysis" | "verify";
+        /** ActorDetail */
+        ActorDetail: {
+            actor: components["schemas"]["ThreatActorView"];
+            /**
+             * Advisories
+             * @default []
+             */
+            advisories: components["schemas"]["AdvisoryView"][];
+            /**
+             * Indicators
+             * @default []
+             */
+            indicators: components["schemas"]["IndicatorRecord"][];
+            /**
+             * Revisions
+             * @default []
+             */
+            revisions: components["schemas"]["RevisionView"][];
+        };
         /** ActorLinkCreate */
         ActorLinkCreate: {
             /**
@@ -4391,6 +4635,245 @@ export interface components {
         AdminUserList: {
             /** Items */
             items: components["schemas"]["AdminUser"][];
+        };
+        /** AdvisoryCveContext */
+        AdvisoryCveContext: {
+            /** Cve Id */
+            cve_id: string;
+            /** Cvss V3 */
+            cvss_v3?: number | null;
+            /** Epss */
+            epss?: number | null;
+            /**
+             * Kev
+             * @default false
+             */
+            kev: boolean;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+        };
+        /** AdvisoryLinkCreate */
+        AdvisoryLinkCreate: {
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryLinkView */
+        AdvisoryLinkView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Label
+             * @description The indicator value or the actor name, when visible here
+             */
+            label: string;
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryList */
+        AdvisoryList: {
+            /** Items */
+            items: components["schemas"]["AdvisoryView"][];
+        };
+        /**
+         * AdvisoryUpsert
+         * @description A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own.
+         */
+        AdvisoryUpsert: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /** Severity */
+            severity?: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+        };
+        /** AdvisoryView */
+        AdvisoryView: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /**
+             * Central
+             * @default false
+             */
+            central: boolean;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Cve Context
+             * @default []
+             */
+            cve_context: components["schemas"]["AdvisoryCveContext"][];
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["AdvisoryLinkView"][];
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /** Revision */
+            revision: number;
+            /** Severity */
+            severity?: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Source Ref
+             * @default
+             */
+            source_ref: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Stix Id */
+            stix_id?: string | null;
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * AgentEnrollmentRequest
@@ -4657,9 +5140,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -7698,6 +8182,11 @@ export interface components {
             action: string;
             /** Action By */
             action_by: string;
+            /**
+             * Alert Id
+             * @description The canonical alert of a promoted high/critical event
+             */
+            alert_id?: string | null;
             /** Case Id */
             case_id?: string | null;
             /** Categories */
@@ -7930,10 +8419,27 @@ export interface components {
          * @enum {string}
          */
         Exposure: "internal" | "dmz" | "internet" | "unknown";
+        /** ExternalReference */
+        ExternalReference: {
+            /**
+             * External Id
+             * @default
+             */
+            external_id: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /** FeedRun */
         FeedRun: {
             /** Collection */
             collection: string;
+            /** Error Code */
+            error_code?: string | null;
             /**
              * Id
              * Format: uuid
@@ -7945,6 +8451,12 @@ export interface components {
             objects_received: number;
             /** Objects Stored */
             objects_stored: number;
+            /**
+             * Outcome
+             * @default succeeded
+             * @enum {string}
+             */
+            outcome: "succeeded" | "failed" | "refused";
             /**
              * Received At
              * Format: date-time
@@ -8031,6 +8543,48 @@ export interface components {
             organization_scope: "active_organization";
             /** Sources */
             sources: components["schemas"]["FeedSourceStatus"][];
+        };
+        /**
+         * FeederRunReport
+         * @description The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise).
+         */
+        FeederRunReport: {
+            /**
+             * Collection
+             * @default
+             */
+            collection: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Error Code */
+            error_code: string;
+            /**
+             * Outcome
+             * @default failed
+             * @constant
+             */
+            outcome: "failed";
+            /** Source */
+            source: string;
+        };
+        /** FeederSourceList */
+        FeederSourceList: {
+            /** Items */
+            items: components["schemas"]["FeederSourceState"][];
+        };
+        /** FeederSourceState */
+        FeederSourceState: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Poll Interval Minutes */
+            poll_interval_minutes: number;
+            /** Retry Requested */
+            retry_requested: boolean;
         };
         /** FindingCveIntel */
         FindingCveIntel: {
@@ -9332,7 +9886,8 @@ export interface components {
         };
         /**
          * NhaiBudgetStatus
-         * @description `unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.
+         * @description Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active
+         *     organization. The other states are kept so the contract stays compatible with earlier clients.
          */
         NhaiBudgetStatus: {
             /** Daily Budget */
@@ -9349,8 +9904,9 @@ export interface components {
         };
         /**
          * NhaiExternalGate
-         * @description The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external
-         *     provider exists in this release, so nothing can be sent.
+         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
+         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
+         *     the approved reference types.
          */
         NhaiExternalGate: {
             /**
@@ -11499,6 +12055,37 @@ export interface components {
              */
             note: string;
         };
+        /** RevisionList */
+        RevisionList: {
+            /** Items */
+            items: components["schemas"]["RevisionView"][];
+        };
+        /** RevisionView */
+        RevisionView: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "linked" | "unlinked" | "imported";
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed Label */
+            changed_label: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
+        };
         /** RiskAssetRow */
         RiskAssetRow: {
             /** Asset Id */
@@ -12574,6 +13161,215 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SourceList */
+        SourceList: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["SourceView"][];
+        };
+        /** SourceRunsView */
+        SourceRunsView: {
+            /** Runs */
+            runs: components["schemas"]["FeedRun"][];
+            source: components["schemas"]["SourceView"];
+        };
+        /**
+         * SourceUpsert
+         * @description An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds
+         *     them (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.
+         *     `config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused.
+         */
+        SourceUpsert: {
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** SourceView */
+        SourceView: {
+            /**
+             * Advisories Total
+             * @default 0
+             */
+            advisories_total: number;
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Credential Present
+             * @description Never known to the API: the runner holds credentials
+             */
+            credential_present?: boolean | null;
+            /**
+             * Cursor
+             * @default {}
+             */
+            cursor: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Indicators Active
+             * @default 0
+             */
+            indicators_active: number;
+            /**
+             * Indicators Total
+             * @default 0
+             */
+            indicators_total: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /** Last Attempt At */
+            last_attempt_at?: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /** Last Error Code */
+            last_error_code?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Registered By
+             * @default
+             */
+            registered_by: string;
+            /** Retry Requested At */
+            retry_requested_at?: string | null;
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "configuration_required" | "never_run" | "healthy" | "stale" | "failing";
+            /** State Reason */
+            state_reason: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** Statement */
         Statement: {
             /** Citation Ids */
@@ -12617,6 +13413,59 @@ export interface components {
             step_key: string;
             /** Target */
             target: string | null;
+        };
+        /**
+         * StixDerivedImport
+         * @description Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already
+         *     stored for the organization. `preview` changes nothing and returns what would happen.
+         */
+        StixDerivedImport: {
+            /**
+             * Preview
+             * @default true
+             */
+            preview: boolean;
+            /** Source */
+            source?: string | null;
+        };
+        /** StixDerivedItem */
+        StixDerivedItem: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "unchanged" | "skip";
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Stix Id */
+            stix_id: string;
+        };
+        /** StixDerivedResult */
+        StixDerivedResult: {
+            /**
+             * Created
+             * @default 0
+             */
+            created: number;
+            /** Items */
+            items: components["schemas"]["StixDerivedItem"][];
+            /** Preview */
+            preview: boolean;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
         };
         /**
          * StixIngest
@@ -12707,9 +13556,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -21792,6 +22642,142 @@ export interface operations {
             };
         };
     };
+    import_actors_stix_api_v1_insights_actors_import_stix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StixDerivedImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StixDerivedResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    actor_detail_api_v1_insights_actors__actor_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActorDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     update_actor_api_v1_insights_actors__actor_id__put: {
         parameters: {
             query?: never;
@@ -21953,6 +22939,558 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreatActorView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_advisories_api_v1_insights_advisories_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                severity?: ("low" | "medium" | "high" | "critical") | null;
+                cve?: string | null;
+                status?: ("active" | "withdrawn") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_advisory_api_v1_insights_advisories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvisoryUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_advisories_stix_api_v1_insights_advisories_import_stix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StixDerivedImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StixDerivedResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_advisory_api_v1_insights_advisories__advisory_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_advisory_api_v1_insights_advisories__advisory_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvisoryUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    link_advisory_api_v1_insights_advisories__advisory_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvisoryLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlink_advisory_api_v1_insights_advisories__advisory_id__links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvisoryView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    advisory_revisions_api_v1_insights_advisories__advisory_id__revisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advisory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionList"];
                 };
             };
             /** @description Bad request */
@@ -22604,6 +24142,140 @@ export interface operations {
             };
         };
     };
+    feeder_run_report_api_v1_insights_ingest_run_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeederRunReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedRun"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feeder_sources_api_v1_insights_ingest_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeederSourceList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     feeder_ingest_api_v1_insights_ingest_stix_post: {
         parameters: {
             query?: never;
@@ -23098,6 +24770,345 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sources_api_v1_insights_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_source_api_v1_insights_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_source_api_v1_insights_sources__source_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_source_api_v1_insights_sources__source_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    source_runs_api_v1_insights_sources__source_id__runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRunsView"];
                 };
             };
             /** @description Bad request */

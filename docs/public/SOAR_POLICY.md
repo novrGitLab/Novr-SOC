@@ -4,6 +4,25 @@ NovrSOC's SOAR (Security Orchestration, Automation and Response) coordinates ale
 approvals and authorized response actions. This policy states what it may do. The API and the database enforce
 every rule below; the interface only reflects them.
 
+## 0. Operating posture (current phase)
+
+The rules below describe what the software can do. What an organization is allowed to do is narrower, and this section
+wins wherever the two seem to differ:
+
+- **Dry run is the default and the only mode in use.** Live mode needs the playbook's policy, the organization's policy
+  and the bridge's `allow_live` all on. The bridge ships with `allow_live: false` and the `simulated` adapter. No live
+  containment is authorized until the simulated procedure in §12 and the pilot integration checks pass and the owner
+  approves it in writing.
+- **Consequential steps wait for a second person.** A person with `response:approve`, other than the requester, approves
+  each `block_ip`, `isolate_agent` and `disable_account` step. Pre-authorization (§1.7, §11) is a capability of the
+  software that **no organization uses**: its list of pre-authorized actions is empty by default and stays empty until
+  the owner decides otherwise. That decision has not been made. Switching it on for an organization is a policy change
+  that is audited with its full content, and needs the owner's approval first.
+- **No action is initiated by AI** (§9), by an enrichment result, or by a Threat Insights or KEV match. A match raises an
+  alert's detection confidence and is shown as evidence; it opens no case and starts no run.
+- **Cases from the rule catalogue open only for rules the owner has approved.** The catalogue ships with every rule
+  disabled until the owner approves its checksum (see [`RULE_APPROVAL_REGISTER.md`](RULE_APPROVAL_REGISTER.md)).
+
 ## 1. Authorization
 
 A consequential action is one of `block_ip`, `isolate_agent` or `disable_account`. It runs only when all of these

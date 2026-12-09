@@ -10,6 +10,25 @@ export interface components {
          * @enum {string}
          */
         ActionType: "enrich_iocs" | "notify_email" | "notify_ciso" | "create_task" | "block_ip" | "isolate_agent" | "disable_account" | "gather_evidence" | "request_analysis" | "verify";
+        /** ActorDetail */
+        ActorDetail: {
+            actor: components["schemas"]["ThreatActorView"];
+            /**
+             * Advisories
+             * @default []
+             */
+            advisories: components["schemas"]["AdvisoryView"][];
+            /**
+             * Indicators
+             * @default []
+             */
+            indicators: components["schemas"]["IndicatorRecord"][];
+            /**
+             * Revisions
+             * @default []
+             */
+            revisions: components["schemas"]["RevisionView"][];
+        };
         /** ActorLinkCreate */
         ActorLinkCreate: {
             /**
@@ -251,6 +270,278 @@ export interface components {
         AdminUserList: {
             /** Items */
             items: components["schemas"]["AdminUser"][];
+        };
+        /** AdvisoryCveContext */
+        AdvisoryCveContext: {
+            /** Cve Id */
+            cve_id: string;
+            /**
+             * Cvss V3
+             * @default null
+             */
+            cvss_v3: number | null;
+            /**
+             * Epss
+             * @default null
+             */
+            epss: number | null;
+            /**
+             * Kev
+             * @default false
+             */
+            kev: boolean;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+        };
+        /** AdvisoryLinkCreate */
+        AdvisoryLinkCreate: {
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryLinkView */
+        AdvisoryLinkView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /** Exists */
+            exists: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Label
+             * @description The indicator value or the actor name, when visible here
+             */
+            label: string;
+            /**
+             * Link Type
+             * @enum {string}
+             */
+            link_type: "indicator" | "actor";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Ref Id
+             * Format: uuid
+             */
+            ref_id: string;
+        };
+        /** AdvisoryList */
+        AdvisoryList: {
+            /** Items */
+            items: components["schemas"]["AdvisoryView"][];
+        };
+        /**
+         * AdvisoryUpsert
+         * @description A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own.
+         */
+        AdvisoryUpsert: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /**
+             * Confidence
+             * @default null
+             */
+            confidence: number | null;
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Severity
+             * @default null
+             */
+            severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+        };
+        /** AdvisoryView */
+        AdvisoryView: {
+            /**
+             * Affected Products
+             * @default []
+             */
+            affected_products: string[];
+            /**
+             * Analyst Notes
+             * @default
+             */
+            analyst_notes: string;
+            /**
+             * Central
+             * @default false
+             */
+            central: boolean;
+            /**
+             * Confidence
+             * @default null
+             */
+            confidence: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Label */
+            created_label: string;
+            /**
+             * Cve Context
+             * @default []
+             */
+            cve_context: components["schemas"]["AdvisoryCveContext"][];
+            /**
+             * Cves
+             * @default []
+             */
+            cves: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External References
+             * @default []
+             */
+            external_references: components["schemas"]["ExternalReference"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["AdvisoryLinkView"][];
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Reference */
+            reference: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Severity
+             * @default null
+             */
+            severity: ("low" | "medium" | "high" | "critical") | null;
+            /**
+             * Shared
+             * @description Platform organization only: readable by every client organization; TLP clear or green only
+             * @default false
+             */
+            shared: boolean;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /**
+             * Source Ref
+             * @default
+             */
+            source_ref: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /**
+             * Stix Id
+             * @default null
+             */
+            stix_id: string | null;
+            /** Title */
+            title: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * AgentEnrollmentRequest
@@ -553,9 +844,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**
@@ -4525,6 +4817,12 @@ export interface components {
             /** Action By */
             action_by: string;
             /**
+             * Alert Id
+             * @description The canonical alert of a promoted high/critical event
+             * @default null
+             */
+            alert_id: string | null;
+            /**
              * Case Id
              * @default null
              */
@@ -4929,10 +5227,30 @@ export interface components {
          * @enum {string}
          */
         Exposure: "internal" | "dmz" | "internet" | "unknown";
+        /** ExternalReference */
+        ExternalReference: {
+            /**
+             * External Id
+             * @default
+             */
+            external_id: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /** FeedRun */
         FeedRun: {
             /** Collection */
             collection: string;
+            /**
+             * Error Code
+             * @default null
+             */
+            error_code: string | null;
             /**
              * Id
              * Format: uuid
@@ -4944,6 +5262,12 @@ export interface components {
             objects_received: number;
             /** Objects Stored */
             objects_stored: number;
+            /**
+             * Outcome
+             * @default succeeded
+             * @enum {string}
+             */
+            outcome: "succeeded" | "failed" | "refused";
             /**
              * Received At
              * Format: date-time
@@ -5039,6 +5363,48 @@ export interface components {
             organization_scope: "active_organization";
             /** Sources */
             sources: components["schemas"]["FeedSourceStatus"][];
+        };
+        /**
+         * FeederRunReport
+         * @description The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise).
+         */
+        FeederRunReport: {
+            /**
+             * Collection
+             * @default
+             */
+            collection: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Error Code */
+            error_code: string;
+            /**
+             * Outcome
+             * @default failed
+             * @constant
+             */
+            outcome: "failed";
+            /** Source */
+            source: string;
+        };
+        /** FeederSourceList */
+        FeederSourceList: {
+            /** Items */
+            items: components["schemas"]["FeederSourceState"][];
+        };
+        /** FeederSourceState */
+        FeederSourceState: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Poll Interval Minutes */
+            poll_interval_minutes: number;
+            /** Retry Requested */
+            retry_requested: boolean;
         };
         /** Finding */
         Finding: {
@@ -6879,7 +7245,8 @@ export interface components {
         };
         /**
          * NhaiBudgetStatus
-         * @description `unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.
+         * @description Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active
+         *     organization. The other states are kept so the contract stays compatible with earlier clients.
          */
         NhaiBudgetStatus: {
             /** Daily Budget */
@@ -6899,8 +7266,9 @@ export interface components {
         };
         /**
          * NhaiExternalGate
-         * @description The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external
-         *     provider exists in this release, so nothing can be sent.
+         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
+         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
+         *     the approved reference types.
          */
         NhaiExternalGate: {
             /**
@@ -9536,6 +9904,37 @@ export interface components {
              */
             retry_on: ("timeout" | "connector_unavailable" | "rate_limited")[];
         };
+        /** RevisionList */
+        RevisionList: {
+            /** Items */
+            items: components["schemas"]["RevisionView"][];
+        };
+        /** RevisionView */
+        RevisionView: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "created" | "updated" | "linked" | "unlinked" | "imported";
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed Label */
+            changed_label: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
+        };
         /** RiskAssetRow */
         RiskAssetRow: {
             /**
@@ -10943,6 +11342,228 @@ export interface components {
              */
             type: "syslog_udp" | "syslog_tcp" | "syslog_tls" | "file" | "windows_event";
         };
+        /** SourceList */
+        SourceList: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["SourceView"][];
+        };
+        /** SourceRunsView */
+        SourceRunsView: {
+            /** Runs */
+            runs: components["schemas"]["FeedRun"][];
+            source: components["schemas"]["SourceView"];
+        };
+        /**
+         * SourceUpsert
+         * @description An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds
+         *     them (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.
+         *     `config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused.
+         */
+        SourceUpsert: {
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** SourceView */
+        SourceView: {
+            /**
+             * Advisories Total
+             * @default 0
+             */
+            advisories_total: number;
+            /**
+             * Auth Mode
+             * @default none
+             * @enum {string}
+             */
+            auth_mode: "none" | "api_key_file" | "basic_file" | "vault";
+            /**
+             * Auth Ref
+             * @default
+             */
+            auth_ref: string;
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Credential Present
+             * @description Never known to the API: the runner holds credentials
+             * @default null
+             */
+            credential_present: boolean | null;
+            /**
+             * Cursor
+             * @default {}
+             */
+            cursor: {
+                [key: string]: unknown;
+            };
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Indicators Active
+             * @default 0
+             */
+            indicators_active: number;
+            /**
+             * Indicators Total
+             * @default 0
+             */
+            indicators_total: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "indicators" | "cves" | "advisories" | "stix" | "mixed";
+            /**
+             * Last Attempt At
+             * @default null
+             */
+            last_attempt_at: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Error Code
+             * @default null
+             */
+            last_error_code: string | null;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Licence Note
+             * @default
+             */
+            licence_note: string;
+            /** Name */
+            name: string;
+            /**
+             * Poll Interval Minutes
+             * @default 0
+             */
+            poll_interval_minutes: number;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "cisa_kev" | "first_epss" | "cisa_kev_epss" | "abusech_feodo" | "abusech_threatfox" | "abusech_urlhaus" | "nvd" | "taxii" | "misp" | "stix_upload" | "manual" | "other";
+            /**
+             * Registered By
+             * @default
+             */
+            registered_by: string;
+            /**
+             * Retry Requested At
+             * @default null
+             */
+            retry_requested_at: string | null;
+            /**
+             * Runner
+             * @enum {string}
+             */
+            runner: "edge_feeder" | "jobs_worker" | "manual";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "disabled" | "configuration_required" | "never_run" | "healthy" | "stale" | "failing";
+            /** State Reason */
+            state_reason: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** Statement */
         Statement: {
             /** Citation Ids */
@@ -10995,6 +11616,62 @@ export interface components {
             step_key: string;
             /** Target */
             target: string | null;
+        };
+        /**
+         * StixDerivedImport
+         * @description Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already
+         *     stored for the organization. `preview` changes nothing and returns what would happen.
+         */
+        StixDerivedImport: {
+            /**
+             * Preview
+             * @default true
+             */
+            preview: boolean;
+            /**
+             * Source
+             * @default null
+             */
+            source: string | null;
+        };
+        /** StixDerivedItem */
+        StixDerivedItem: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "unchanged" | "skip";
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Stix Id */
+            stix_id: string;
+        };
+        /** StixDerivedResult */
+        StixDerivedResult: {
+            /**
+             * Created
+             * @default 0
+             */
+            created: number;
+            /** Items */
+            items: components["schemas"]["StixDerivedItem"][];
+            /** Preview */
+            preview: boolean;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
         };
         /**
          * StixIngest
@@ -11097,9 +11774,10 @@ export interface components {
             severity: components["schemas"]["Severity"];
             /**
              * Source
+             * @description wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events
              * @enum {string}
              */
-            source: "wazuh" | "local_fixture";
+            source: "wazuh" | "local_fixture" | "microsoft_graph" | "google_workspace";
             /** Src Ip */
             src_ip: string | null;
             /**

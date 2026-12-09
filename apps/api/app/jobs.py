@@ -78,22 +78,58 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         sync_assets_if_due(engine, settings, org, totals)
         orchestrate(engine, settings, org, totals)
         enrich_cves(engine, settings, org, totals)
+        correlate_kev(engine, settings, org, totals)
         retention_dry_run(engine, settings, org, totals)
     return totals
 
 
 def enrich_cves(engine: Engine, settings: Settings, org, totals: dict) -> None:
     """CISA KEV + FIRST EPSS for the organization's open findings, when due (own transaction; failures stay local)."""
-    from app.insights import feeds
+    from app.insights import cti, feeds
     try:
         with engine.begin() as conn:
             conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
-            if feeds.due(conn, settings):
+            if settings.ti_cve_sync_hours <= 0:
+                return
+            # The source catalogue decides: a disabled cisa_kev_epss row stops the sync; a retry request runs it now.
+            src = conn.execute(text("SELECT enabled, retry_requested_at FROM novrsoc.ti_sources WHERE name = :n"), {"n": feeds.SOURCE}).first()
+            if src is not None and not src.enabled:
+                return
+            if (src is not None and src.retry_requested_at is not None) or feeds.due(conn, settings):
+                cti.ensure_source(conn, org, feeds.SOURCE, provider="cisa_kev_epss", kind="cves", runner="jobs_worker",
+                                  registered_by="jobs worker (NOVRSOC_TI_CVE_SYNC_HOURS)")
                 r = feeds.sync_org(conn, settings, org)
+                cti.record_success(conn, feeds.SOURCE)
                 totals["cve_enriched"] = totals.get("cve_enriched", 0) + r["stored"]
-    except Exception:
+    except Exception as e:
         totals["cve_sync_errors"] = totals.get("cve_sync_errors", 0) + 1
         log.exception("CVE enrichment failed for an organization")
+        try:                                       # the failed attempt is history and health too (own transaction)
+            with engine.begin() as conn:
+                conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+                cti.ensure_source(conn, org, feeds.SOURCE, provider="cisa_kev_epss", kind="cves", runner="jobs_worker",
+                                  registered_by="jobs worker (NOVRSOC_TI_CVE_SYNC_HOURS)")
+                cti.record_failure(conn, org, feeds.SOURCE, collection="cve-enrichment", error_code="sync_failed",
+                                   error=f"{type(e).__name__}: {e}")
+        except Exception:
+            log.exception("recording the CVE enrichment failure failed")
+
+
+def correlate_kev(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """Relate the organization's known-exploited CVEs (CISA KEV) to its recent alerts. Evidence only: it opens no alert and no
+    case and triggers no response. Off unless NOVRSOC_TI_KEV_CORRELATION_MINUTES is above 0. Own transaction; a failure stays
+    local to the organization."""
+    from datetime import timedelta
+    from app.insights import kev
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            if kev.due(conn, settings.ti_kev_correlation_minutes):
+                r = kev.correlate(conn, org, since=datetime.now(timezone.utc) - timedelta(days=settings.ti_kev_lookback_days))
+                totals["kev_matches"] = totals.get("kev_matches", 0) + r["new_matches"]
+    except Exception:
+        totals["kev_errors"] = totals.get("kev_errors", 0) + 1
+        log.exception("KEV correlation failed for an organization")
 
 
 def retention_dry_run(engine: Engine, settings: Settings, org, totals: dict) -> None:
@@ -123,10 +159,16 @@ def retention_dry_run(engine: Engine, settings: Settings, org, totals: dict) -> 
 def orchestrate(engine: Engine, settings: Settings, org, totals: dict) -> None:
     """NovrSOAR policy-driven orchestration for one organization, in its OWN transaction (after the asset links of this
     cycle, so new alerts carry their canonical asset). Off unless the organization switched it on."""
+    from app.protection import email_cases
     from app.soar import automation
     try:
         with engine.begin() as conn:
             conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            # Email Security: qualifying events (high/critical, new) become canonical alerts first, so the engine
+            # below decides their case in this same cycle.
+            e = email_cases.promote(conn, org)
+            totals["email_promoted"] = totals.get("email_promoted", 0) + e["promoted"]
+            totals["email_promotion_failed"] = totals.get("email_promotion_failed", 0) + e["failed"]
             r = automation.process(conn, settings, org)
         totals["soar_alerts"] += r["alerts"]
         totals["soar_cases"] += r["cases"]

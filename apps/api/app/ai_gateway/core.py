@@ -178,9 +178,11 @@ class Gateway:
                 fut.cancel()
                 self.record_usage(UsageEvent(**event, outcome="timeout"))
                 raise GatewayRejected(RejectReason.TIMEOUT, 504) from None
-            except ConnectorError:
+            except ConnectorError as e:
                 self.record_usage(UsageEvent(**event, outcome="backend_error"))
-                raise GatewayRejected(RejectReason.BACKEND_UNAVAILABLE, 503) from None
+                rejected = GatewayRejected(RejectReason.BACKEND_UNAVAILABLE, 503)
+                rejected.provider_code = getattr(e, "code", None)       # a fixed code (inference_errors.py), never provider text
+                raise rejected from None
             tokens = gen.prompt_tokens + gen.completion_tokens
             self.record_usage(UsageEvent(**event, outcome="ok", prompt_tokens=gen.prompt_tokens,
                                          completion_tokens=gen.completion_tokens,

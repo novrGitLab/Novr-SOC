@@ -10,8 +10,9 @@ Rules carried by these models (tested in packages/contracts/tests/test_nhai_gate
   * Results are DRAFTS. They become usable (e.g. a case note) only through an explicit human review.
   * A recommendation may name an action, but the AI never executes it. Consequential actions
     (v1/soar.CONSEQUENTIAL_ACTIONS) always require a human approval through the SOAR approval flow.
-  * Inference runs through the AI Gateway. Today the only implemented backend is local Ollama (candidate models: qwen3:4b,
-    qwen2.5:3b). An external provider is not selected (DEC-1) and nothing leaves the platform.
+  * Inference runs through the AI Gateway. Backends: local Ollama (candidate models: qwen3:4b, qwen2.5:3b) and NVIDIA NIM
+    (the hosted provider selected under DEC-1). Nothing leaves the platform until an outbound gate is open and DEC-2 approves
+    evidence categories.
 """
 from __future__ import annotations
 
@@ -363,7 +364,8 @@ class NhaiOutcomeCount(Contract):
 
 
 class NhaiBudgetStatus(Contract):
-    """`unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization."""
+    """Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active
+    organization. The other states are kept so the contract stays compatible with earlier clients."""
     state: Literal["unlimited", "within", "near", "exhausted"]
     daily_budget: int = Field(ge=0)
     used_today: int = Field(ge=0)
@@ -371,8 +373,9 @@ class NhaiBudgetStatus(Contract):
 
 
 class NhaiExternalGate(Contract):
-    """The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external
-    provider exists in this release, so nothing can be sent."""
+    """The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
+    when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
+    the approved reference types."""
     state: Literal["closed", "open_without_approved_types", "open"]
     provider_implemented: bool = False
     approved_ref_types: list[str] = []

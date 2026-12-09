@@ -263,9 +263,12 @@
           "$ref": "#/$defs/Severity"
         },
         "source": {
+          "description": "wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events",
           "enum": [
             "wazuh",
-            "local_fixture"
+            "local_fixture",
+            "microsoft_graph",
+            "google_workspace"
           ],
           "title": "Source",
           "type": "string"
@@ -1190,9 +1193,12 @@
           "$ref": "#/$defs/Severity"
         },
         "source": {
+          "description": "wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events",
           "enum": [
             "wazuh",
-            "local_fixture"
+            "local_fixture",
+            "microsoft_graph",
+            "google_workspace"
           ],
           "title": "Source",
           "type": "string"

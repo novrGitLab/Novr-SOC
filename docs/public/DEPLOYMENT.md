@@ -156,6 +156,28 @@ NovrSOC's database and API. NovrVMS talks to it only through gvmd's GMP socket, 
 To stop scanning at once, either unset `NOVRSOC_GREENBONE_ENGINE` and recreate `vms-greenbone`, or disable the
 organization's scan policy. A running Greenbone task is stopped and deleted by its job when it times out or fails.
 
+**Feed update and recovery.** The feed data (vulnerability tests, Notus advisories, SCAP, CERT-Bund and DFN-CERT,
+data objects, report formats, GPG keys) arrives as pinned **data images**. Their containers have no network
+(`network_mode: none`): they copy the feed into named volumes and exit. Nothing downloads a feed at run time, so a feed
+is only as new as the digests pinned in `/etc/novrsoc-v2/greenbone.env`, and the scanner never reaches a feed server.
+
+- *Check age.* `docker compose --profile greenbone run --rm vms-greenbone python v2_adapter.py --greenbone-check` prints
+  every feed with its age. Do this weekly, and before any authorised scan; an old feed makes a scan blind to recent
+  vulnerabilities without saying so.
+- *Update.* With no scan running: read the new data images' release notes, pin the new digests in `greenbone.env`, keep the
+  previous values in a note, then `cd deploy/server2/greenbone && docker compose --env-file /etc/novrsoc-v2/greenbone.env
+  up -d` so the data containers copy the new feed. Wait until gvmd's log reports the NVT and SCAP sync complete, then run
+  `--greenbone-check` again and confirm `ok: true` and younger feed ages. Pin all feed images from the same release.
+- *Roll back.* Restore the previous digests and run the same `up -d`. The volumes are overwritten by the older feed. gvmd
+  keeps its own database (`pg-gvm`), which is unaffected by a feed rollback.
+- *Recover a broken feed volume.* Stop `vms-greenbone` first (no scan may run), remove only the damaged feed volume, run
+  `up -d` so its data container copies the feed again, and wait for the sync. Do not remove `psql_data_vol` or
+  `gvmd_data_vol`: they hold gvmd's users, targets and tasks. Back those volumes up with the host backups and test a
+  restore before relying on them.
+- *Whatever fails, scanning stays disabled.* While the check reports anything but `ok: true`, leave
+  `NOVRSOC_GREENBONE_ENGINE` unset and `NOVRSOC_VMS_SCANNING=disabled`. A scan needs an authorised scope, an enabled scan
+  policy and a current feed, and no scan against a customer or external asset is started by this procedure.
+
 ## 4. First administrator
 
 Migrations seed only the role and permission catalogues: no organization, user, plan, playbook or security record.
@@ -437,7 +459,39 @@ production with it off, and refuses `NOVRSOC_MFA_REQUIRED_ROLES` without a vault
 Rollback: the previous image should run against the new schema because the changes are additive (by reasoning, not tested).
 `downgrade` of `0027` drops the MFA columns and therefore every enrolment, and the AI usage ledger; `0028` drops the
 retention dry-run history. Roll the image back first, and prefer leaving the schema in place and turning the feature off
-by not enrolling. Restore from backup only for data loss. Full review: `docs/v2-audit/CLOSEOUT_STABILISATION_2026-12-06.md`.
+by not enrolling. Restore from backup only for data loss. The migration review is summarised in this section.
+
+## 5b. Approved build: CTI catalogue, advisories, email-to-case (not applied)
+
+Migration `0029_cti_sources_email` (after `0028`) is written, has run only against disposable test databases, and is
+**not applied anywhere**. It is additive:
+
+| Change | Effect on existing rows |
+|---|---|
+| New tables `ti_sources`, `ti_advisories`, `ti_advisory_links`, `ti_revisions`, all with row-level security | None |
+| `ti_feed_runs` gains `outcome` (default `succeeded`) and `error_code` (default empty) | Existing runs read as succeeded |
+| `email_events` gains `alert_id` (nullable, FK to alerts, `ON DELETE SET NULL`), `promotion_attempts` (0), `promotion_error` ('') and a partial index | Existing events are untouched; existing `new` high/critical events become eligible for promotion at the first jobs-worker cycle after the upgrade |
+| `alerts_source_check` also accepts `google_workspace` | None |
+
+Prerequisites, in addition to 5a: `0027` and `0028` applied; an encrypted backup taken and restored on a copy; the copy
+upgraded first.
+
+On the copy, check: the four tables have row-level security and the application role has only the grants the migration
+lists (`ti_revisions` is SELECT/INSERT only); the API still signs in; with managed cases on, one synthetic high email
+event becomes one alert and one case (dry-run playbook only) after one jobs-worker cycle.
+
+**Before the upgrade, decide about backlog:** every `new` high or critical email event already stored will be promoted at
+the first cycles (at most 200 events per organization per cycle, oldest first). Every organization gets the alerts; a case
+opens only where the organization has managed cases switched on. If that
+backlog should not open cases, triage those events (dismiss or mark them processed) before the upgrade.
+
+Order: `migrate`, then the API and jobs-worker images. The edge feeder can be upgraded at any time after the API: it asks
+the catalogue and falls back to its local configuration if the API is older.
+
+Rollback: roll the images back first; the previous images ignore the new tables and columns. `downgrade` of `0029` drops
+the catalogue, advisories and their history, and the email-to-alert link. It **refuses** while any alert has source
+`google_workspace`, because those rows would violate the restored check: keep the schema in that case, or remove those
+alerts deliberately after export. Restore from backup only for data loss.
 
 ## 6. Server 1 and approval gates
 

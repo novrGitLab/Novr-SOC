@@ -17,6 +17,43 @@
         "title": "ActionType",
         "type": "string"
       },
+      "ActorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/ThreatActorView"
+          },
+          "advisories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryView"
+            },
+            "title": "Advisories",
+            "type": "array"
+          },
+          "indicators": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/IndicatorRecord"
+            },
+            "title": "Indicators",
+            "type": "array"
+          },
+          "revisions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RevisionView"
+            },
+            "title": "Revisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor"
+        ],
+        "title": "ActorDetail",
+        "type": "object"
+      },
       "ActorLinkCreate": {
         "additionalProperties": false,
         "properties": {
@@ -511,6 +548,529 @@
           "items"
         ],
         "title": "AdminUserList",
+        "type": "object"
+      },
+      "AdvisoryCveContext": {
+        "additionalProperties": false,
+        "properties": {
+          "cve_id": {
+            "title": "Cve Id",
+            "type": "string"
+          },
+          "cvss_v3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cvss V3"
+          },
+          "epss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epss"
+          },
+          "kev": {
+            "default": false,
+            "title": "Kev",
+            "type": "boolean"
+          },
+          "open_findings": {
+            "default": 0,
+            "title": "Open Findings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cve_id"
+        ],
+        "title": "AdvisoryCveContext",
+        "type": "object"
+      },
+      "AdvisoryLinkCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "link_type": {
+            "enum": [
+              "indicator",
+              "actor"
+            ],
+            "title": "Link Type",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "ref_id": {
+            "format": "uuid",
+            "title": "Ref Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_type",
+          "ref_id",
+          "rationale"
+        ],
+        "title": "AdvisoryLinkCreate",
+        "type": "object"
+      },
+      "AdvisoryLinkView": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_label": {
+            "title": "Created Label",
+            "type": "string"
+          },
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "The indicator value or the actor name, when visible here",
+            "title": "Label",
+            "type": "string"
+          },
+          "link_type": {
+            "enum": [
+              "indicator",
+              "actor"
+            ],
+            "title": "Link Type",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "ref_id": {
+            "format": "uuid",
+            "title": "Ref Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_type",
+          "ref_id",
+          "rationale",
+          "id",
+          "label",
+          "exists",
+          "created_label",
+          "created_at"
+        ],
+        "title": "AdvisoryLinkView",
+        "type": "object"
+      },
+      "AdvisoryList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AdvisoryList",
+        "type": "object"
+      },
+      "AdvisoryUpsert": {
+        "additionalProperties": false,
+        "description": "A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own.",
+        "properties": {
+          "affected_products": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Affected Products",
+            "type": "array"
+          },
+          "analyst_notes": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "Analyst Notes",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "cves": {
+            "default": [],
+            "items": {
+              "pattern": "^CVE-\\d{4}-\\d{4,7}$",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Cves",
+            "type": "array"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description",
+            "type": "string"
+          },
+          "external_references": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ExternalReference"
+            },
+            "maxItems": 50,
+            "title": "External References",
+            "type": "array"
+          },
+          "modified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "publisher": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "shared": {
+            "default": false,
+            "description": "Platform organization only: readable by every client organization; TLP clear or green only",
+            "title": "Shared",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "manual",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "default": "active",
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          },
+          "tlp": {
+            "$ref": "#/components/schemas/Tlp",
+            "default": "amber"
+          }
+        },
+        "required": [
+          "reference",
+          "title",
+          "publisher"
+        ],
+        "title": "AdvisoryUpsert",
+        "type": "object"
+      },
+      "AdvisoryView": {
+        "additionalProperties": false,
+        "properties": {
+          "affected_products": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Affected Products",
+            "type": "array"
+          },
+          "analyst_notes": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "Analyst Notes",
+            "type": "string"
+          },
+          "central": {
+            "default": false,
+            "title": "Central",
+            "type": "boolean"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_label": {
+            "title": "Created Label",
+            "type": "string"
+          },
+          "cve_context": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryCveContext"
+            },
+            "title": "Cve Context",
+            "type": "array"
+          },
+          "cves": {
+            "default": [],
+            "items": {
+              "pattern": "^CVE-\\d{4}-\\d{4,7}$",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Cves",
+            "type": "array"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description",
+            "type": "string"
+          },
+          "external_references": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ExternalReference"
+            },
+            "maxItems": 50,
+            "title": "External References",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryLinkView"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "modified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "publisher": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Severity"
+          },
+          "shared": {
+            "default": false,
+            "description": "Platform organization only: readable by every client organization; TLP clear or green only",
+            "title": "Shared",
+            "type": "boolean"
+          },
+          "source": {
+            "default": "manual",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Source",
+            "type": "string"
+          },
+          "source_ref": {
+            "default": "",
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "status": {
+            "default": "active",
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stix_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stix Id"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          },
+          "tlp": {
+            "$ref": "#/components/schemas/Tlp",
+            "default": "amber"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "title",
+          "publisher",
+          "id",
+          "revision",
+          "created_label",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdvisoryView",
         "type": "object"
       },
       "AgentEnrollmentRequest": {
@@ -1133,9 +1693,12 @@
             "$ref": "#/components/schemas/Severity"
           },
           "source": {
+            "description": "wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events",
             "enum": [
               "wazuh",
-              "local_fixture"
+              "local_fixture",
+              "microsoft_graph",
+              "google_workspace"
             ],
             "title": "Source",
             "type": "string"
@@ -8495,6 +9058,19 @@
             "title": "Action By",
             "type": "string"
           },
+          "alert_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The canonical alert of a promoted high/critical event",
+            "title": "Alert Id"
+          },
           "case_id": {
             "anyOf": [
               {
@@ -9070,12 +9646,51 @@
         "title": "Exposure",
         "type": "string"
       },
+      "ExternalReference": {
+        "additionalProperties": false,
+        "properties": {
+          "external_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "External Id",
+            "type": "string"
+          },
+          "source_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Name",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_name"
+        ],
+        "title": "ExternalReference",
+        "type": "object"
+      },
       "FeedRun": {
         "additionalProperties": false,
         "properties": {
           "collection": {
             "title": "Collection",
             "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
           },
           "id": {
             "format": "uuid",
@@ -9093,6 +9708,16 @@
           "objects_stored": {
             "title": "Objects Stored",
             "type": "integer"
+          },
+          "outcome": {
+            "default": "succeeded",
+            "enum": [
+              "succeeded",
+              "failed",
+              "refused"
+            ],
+            "title": "Outcome",
+            "type": "string"
           },
           "received_at": {
             "format": "date-time",
@@ -9287,6 +9912,92 @@
           "sources"
         ],
         "title": "FeedStatus",
+        "type": "object"
+      },
+      "FeederRunReport": {
+        "additionalProperties": false,
+        "description": "The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise).",
+        "properties": {
+          "collection": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Collection",
+            "type": "string"
+          },
+          "error": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Error",
+            "type": "string"
+          },
+          "error_code": {
+            "pattern": "^[a-z0-9_]{2,40}$",
+            "title": "Error Code",
+            "type": "string"
+          },
+          "outcome": {
+            "const": "failed",
+            "default": "failed",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "source": {
+            "pattern": "^[a-z0-9][a-z0-9_.-]{1,59}$",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "error_code"
+        ],
+        "title": "FeederRunReport",
+        "type": "object"
+      },
+      "FeederSourceList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeederSourceState"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FeederSourceList",
+        "type": "object"
+      },
+      "FeederSourceState": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "poll_interval_minutes": {
+            "title": "Poll Interval Minutes",
+            "type": "integer"
+          },
+          "retry_requested": {
+            "title": "Retry Requested",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "enabled",
+          "poll_interval_minutes",
+          "retry_requested"
+        ],
+        "title": "FeederSourceState",
         "type": "object"
       },
       "FindingCveIntel": {
@@ -12377,7 +13088,7 @@
       },
       "NhaiBudgetStatus": {
         "additionalProperties": false,
-        "description": "`unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.",
+        "description": "Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active\norganization. The other states are kept so the contract stays compatible with earlier clients.",
         "properties": {
           "daily_budget": {
             "minimum": 0.0,
@@ -12421,7 +13132,7 @@
       },
       "NhaiExternalGate": {
         "additionalProperties": false,
-        "description": "The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external\nprovider exists in this release, so nothing can be sent.",
+        "description": "The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true\nwhen the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for\nthe approved reference types.",
         "properties": {
           "approved_ref_types": {
             "default": [],
@@ -17307,6 +18018,72 @@
         "title": "RetestRequest",
         "type": "object"
       },
+      "RevisionList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RevisionList",
+        "type": "object"
+      },
+      "RevisionView": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "created",
+              "updated",
+              "linked",
+              "unlinked",
+              "imported"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_label": {
+            "title": "Changed Label",
+            "type": "string"
+          },
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "sha256",
+          "changed_label",
+          "changed_at",
+          "content"
+        ],
+        "title": "RevisionView",
+        "type": "object"
+      },
       "RiskAssetRow": {
         "additionalProperties": false,
         "properties": {
@@ -19690,6 +20467,388 @@
         "title": "SoarTimelineEntry",
         "type": "object"
       },
+      "SourceList": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "items"
+        ],
+        "title": "SourceList",
+        "type": "object"
+      },
+      "SourceRunsView": {
+        "additionalProperties": false,
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/FeedRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceView"
+          }
+        },
+        "required": [
+          "source",
+          "runs"
+        ],
+        "title": "SourceRunsView",
+        "type": "object"
+      },
+      "SourceUpsert": {
+        "additionalProperties": false,
+        "description": "An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds\nthem (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.\n`config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused.",
+        "properties": {
+          "auth_mode": {
+            "default": "none",
+            "enum": [
+              "none",
+              "api_key_file",
+              "basic_file",
+              "vault"
+            ],
+            "title": "Auth Mode",
+            "type": "string"
+          },
+          "auth_ref": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Auth Ref",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Config",
+            "type": "object"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "indicators",
+              "cves",
+              "advisories",
+              "stix",
+              "mixed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "licence_note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Licence Note",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z0-9][a-z0-9_.-]{1,59}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "poll_interval_minutes": {
+            "default": 0,
+            "maximum": 10080.0,
+            "minimum": 0.0,
+            "title": "Poll Interval Minutes",
+            "type": "integer"
+          },
+          "provider": {
+            "enum": [
+              "cisa_kev",
+              "first_epss",
+              "cisa_kev_epss",
+              "abusech_feodo",
+              "abusech_threatfox",
+              "abusech_urlhaus",
+              "nvd",
+              "taxii",
+              "misp",
+              "stix_upload",
+              "manual",
+              "other"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "runner": {
+            "enum": [
+              "edge_feeder",
+              "jobs_worker",
+              "manual"
+            ],
+            "title": "Runner",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "provider",
+          "kind",
+          "runner"
+        ],
+        "title": "SourceUpsert",
+        "type": "object"
+      },
+      "SourceView": {
+        "additionalProperties": false,
+        "properties": {
+          "advisories_total": {
+            "default": 0,
+            "title": "Advisories Total",
+            "type": "integer"
+          },
+          "auth_mode": {
+            "default": "none",
+            "enum": [
+              "none",
+              "api_key_file",
+              "basic_file",
+              "vault"
+            ],
+            "title": "Auth Mode",
+            "type": "string"
+          },
+          "auth_ref": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Auth Ref",
+            "type": "string"
+          },
+          "config": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Config",
+            "type": "object"
+          },
+          "consecutive_failures": {
+            "default": 0,
+            "title": "Consecutive Failures",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credential_present": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Never known to the API: the runner holds credentials",
+            "title": "Credential Present"
+          },
+          "cursor": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Cursor",
+            "type": "object"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indicators_active": {
+            "default": 0,
+            "title": "Indicators Active",
+            "type": "integer"
+          },
+          "indicators_total": {
+            "default": 0,
+            "title": "Indicators Total",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "indicators",
+              "cves",
+              "advisories",
+              "stix",
+              "mixed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "last_error": {
+            "default": "",
+            "title": "Last Error",
+            "type": "string"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "licence_note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Licence Note",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z0-9][a-z0-9_.-]{1,59}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "poll_interval_minutes": {
+            "default": 0,
+            "maximum": 10080.0,
+            "minimum": 0.0,
+            "title": "Poll Interval Minutes",
+            "type": "integer"
+          },
+          "provider": {
+            "enum": [
+              "cisa_kev",
+              "first_epss",
+              "cisa_kev_epss",
+              "abusech_feodo",
+              "abusech_threatfox",
+              "abusech_urlhaus",
+              "nvd",
+              "taxii",
+              "misp",
+              "stix_upload",
+              "manual",
+              "other"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "registered_by": {
+            "default": "",
+            "title": "Registered By",
+            "type": "string"
+          },
+          "retry_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry Requested At"
+          },
+          "runner": {
+            "enum": [
+              "edge_feeder",
+              "jobs_worker",
+              "manual"
+            ],
+            "title": "Runner",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "disabled",
+              "configuration_required",
+              "never_run",
+              "healthy",
+              "stale",
+              "failing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_reason": {
+            "title": "State Reason",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "provider",
+          "kind",
+          "runner",
+          "id",
+          "state",
+          "state_reason",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SourceView",
+        "type": "object"
+      },
       "Statement": {
         "additionalProperties": false,
         "properties": {
@@ -19838,6 +20997,104 @@
           "message"
         ],
         "title": "StepView",
+        "type": "object"
+      },
+      "StixDerivedImport": {
+        "additionalProperties": false,
+        "description": "Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already\nstored for the organization. `preview` changes nothing and returns what would happen.",
+        "properties": {
+          "preview": {
+            "default": true,
+            "title": "Preview",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "StixDerivedImport",
+        "type": "object"
+      },
+      "StixDerivedItem": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "update",
+              "unchanged",
+              "skip"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "stix_id": {
+            "title": "Stix Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stix_id",
+          "name",
+          "action"
+        ],
+        "title": "StixDerivedItem",
+        "type": "object"
+      },
+      "StixDerivedResult": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "default": 0,
+            "title": "Created",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StixDerivedItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "preview": {
+            "title": "Preview",
+            "type": "boolean"
+          },
+          "skipped": {
+            "default": 0,
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "updated": {
+            "default": 0,
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "preview",
+          "items"
+        ],
+        "title": "StixDerivedResult",
         "type": "object"
       },
       "StixIngest": {
@@ -20036,9 +21293,12 @@
             "$ref": "#/components/schemas/Severity"
           },
           "source": {
+            "description": "wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events",
             "enum": [
               "wazuh",
-              "local_fixture"
+              "local_fixture",
+              "microsoft_graph",
+              "google_workspace"
             ],
             "title": "Source",
             "type": "string"
@@ -33054,7 +34314,169 @@
         ]
       }
     },
+    "/api/v1/insights/actors/import-stix": {
+      "post": {
+        "operationId": "import_actors_stix_api_v1_insights_actors_import_stix_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StixDerivedImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StixDerivedResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Derive actor profiles from stored STIX intrusion-set / threat-actor objects (preview by default; never overwrites)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
     "/api/v1/insights/actors/{actor_id}": {
+      "get": {
+        "operationId": "actor_detail_api_v1_insights_actors__actor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "actor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Actor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActorDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "A threat actor with its indicators, advisories and history",
+        "tags": [
+          "insights"
+        ]
+      },
       "put": {
         "operationId": "update_actor_api_v1_insights_actors__actor_id__put",
         "parameters": [
@@ -33328,6 +34750,758 @@
           }
         },
         "summary": "Remove an actor association",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/advisories": {
+      "get": {
+        "operationId": "list_advisories_api_v1_insights_advisories_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cve",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^CVE-\\d{4}-\\d{4,7}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cve"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisoryList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Threat advisories: the organization's own and NovrSOC's shared ones",
+        "tags": [
+          "insights"
+        ]
+      },
+      "post": {
+        "operationId": "create_advisory_api_v1_insights_advisories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisoryUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisoryView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Record a threat advisory (from a cited publication)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/advisories/import-stix": {
+      "post": {
+        "operationId": "import_advisories_stix_api_v1_insights_advisories_import_stix_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StixDerivedImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StixDerivedResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Derive advisories from stored STIX 2.1 reports (preview by default; idempotent)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/advisories/{advisory_id}": {
+      "get": {
+        "operationId": "get_advisory_api_v1_insights_advisories__advisory_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "advisory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Advisory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisoryView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "One advisory with its links and CVE context",
+        "tags": [
+          "insights"
+        ]
+      },
+      "put": {
+        "operationId": "update_advisory_api_v1_insights_advisories__advisory_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "advisory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Advisory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisoryUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisoryView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Update an advisory (a new revision is recorded)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/advisories/{advisory_id}/links": {
+      "post": {
+        "operationId": "link_advisory_api_v1_insights_advisories__advisory_id__links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "advisory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Advisory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvisoryLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisoryView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Associate an advisory with an indicator or a threat actor visible here, with a rationale",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/advisories/{advisory_id}/links/{link_id}": {
+      "delete": {
+        "operationId": "unlink_advisory_api_v1_insights_advisories__advisory_id__links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "advisory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Advisory Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdvisoryView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Remove an advisory association",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/advisories/{advisory_id}/revisions": {
+      "get": {
+        "operationId": "advisory_revisions_api_v1_insights_advisories__advisory_id__revisions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "advisory_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Advisory Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Ingestion and update history of an advisory",
         "tags": [
           "insights"
         ]
@@ -34060,6 +36234,158 @@
         ]
       }
     },
+    "/api/v1/insights/ingest/run-report": {
+      "post": {
+        "operationId": "feeder_run_report_api_v1_insights_ingest_run_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeederRunReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "TAXII feeder (machine identity): report an attempt that failed",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/ingest/sources": {
+      "get": {
+        "operationId": "feeder_sources_api_v1_insights_ingest_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeederSourceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "TAXII feeder (machine identity): catalogue state of edge-feeder sources",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
     "/api/v1/insights/ingest/stix": {
       "post": {
         "operationId": "feeder_ingest_api_v1_insights_ingest_stix_post",
@@ -34741,6 +37067,415 @@
           }
         },
         "summary": "Freeze the current CVSS (per CVE) or IOC (per indicator) state as evidence, with a checksum",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/sources": {
+      "get": {
+        "operationId": "list_sources_api_v1_insights_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Intelligence source catalogue of the organization (no credential values)",
+        "tags": [
+          "insights"
+        ]
+      },
+      "post": {
+        "operationId": "create_source_api_v1_insights_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Register an intelligence source (disabled unless enabled here)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/sources/{source_id}": {
+      "put": {
+        "operationId": "update_source_api_v1_insights_sources__source_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Update a source: enable/disable, credential reference, polling, configuration",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/sources/{source_id}/retry": {
+      "post": {
+        "operationId": "retry_source_api_v1_insights_sources__source_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Ask the source's runner to try again at its next cycle",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/sources/{source_id}/runs": {
+      "get": {
+        "operationId": "source_runs_api_v1_insights_sources__source_id__runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceRunsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "A source and its ingestion history (successes and failures)",
         "tags": [
           "insights"
         ]

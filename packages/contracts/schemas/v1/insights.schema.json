@@ -1,5 +1,42 @@
 {
   "$defs": {
+    "ActorDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/ThreatActorView"
+        },
+        "advisories": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AdvisoryView"
+          },
+          "title": "Advisories",
+          "type": "array"
+        },
+        "indicators": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/IndicatorRecord"
+          },
+          "title": "Indicators",
+          "type": "array"
+        },
+        "revisions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RevisionView"
+          },
+          "title": "Revisions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor"
+      ],
+      "title": "ActorDetail",
+      "type": "object"
+    },
     "ActorLinkCreate": {
       "additionalProperties": false,
       "properties": {
@@ -144,6 +181,540 @@
         "name"
       ],
       "title": "ActorSource",
+      "type": "object"
+    },
+    "AdvisoryCveContext": {
+      "additionalProperties": false,
+      "properties": {
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        },
+        "cvss_v3": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cvss V3"
+        },
+        "epss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epss"
+        },
+        "kev": {
+          "default": false,
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "open_findings": {
+          "default": 0,
+          "title": "Open Findings",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cve_id"
+      ],
+      "title": "AdvisoryCveContext",
+      "type": "object"
+    },
+    "AdvisoryLinkCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "link_type": {
+          "enum": [
+            "indicator",
+            "actor"
+          ],
+          "title": "Link Type",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "ref_id": {
+          "format": "uuid",
+          "title": "Ref Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "link_type",
+        "ref_id",
+        "rationale"
+      ],
+      "title": "AdvisoryLinkCreate",
+      "type": "object"
+    },
+    "AdvisoryLinkView": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_label": {
+          "title": "Created Label",
+          "type": "string"
+        },
+        "exists": {
+          "title": "Exists",
+          "type": "boolean"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "description": "The indicator value or the actor name, when visible here",
+          "title": "Label",
+          "type": "string"
+        },
+        "link_type": {
+          "enum": [
+            "indicator",
+            "actor"
+          ],
+          "title": "Link Type",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "ref_id": {
+          "format": "uuid",
+          "title": "Ref Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "link_type",
+        "ref_id",
+        "rationale",
+        "id",
+        "label",
+        "exists",
+        "created_label",
+        "created_at"
+      ],
+      "title": "AdvisoryLinkView",
+      "type": "object"
+    },
+    "AdvisoryList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/AdvisoryView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "AdvisoryList",
+      "type": "object"
+    },
+    "AdvisoryUpsert": {
+      "additionalProperties": false,
+      "description": "A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own.",
+      "properties": {
+        "affected_products": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Affected Products",
+          "type": "array"
+        },
+        "analyst_notes": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Analyst Notes",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "cves": {
+          "default": [],
+          "items": {
+            "pattern": "^CVE-\\d{4}-\\d{4,7}$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Cves",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Description",
+          "type": "string"
+        },
+        "external_references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExternalReference"
+          },
+          "maxItems": 50,
+          "title": "External References",
+          "type": "array"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "publisher": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        },
+        "shared": {
+          "default": false,
+          "description": "Platform organization only: readable by every client organization; TLP clear or green only",
+          "title": "Shared",
+          "type": "boolean"
+        },
+        "source": {
+          "default": "manual",
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "tlp": {
+          "$ref": "#/$defs/Tlp",
+          "default": "amber"
+        }
+      },
+      "required": [
+        "reference",
+        "title",
+        "publisher"
+      ],
+      "title": "AdvisoryUpsert",
+      "type": "object"
+    },
+    "AdvisoryView": {
+      "additionalProperties": false,
+      "properties": {
+        "affected_products": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Affected Products",
+          "type": "array"
+        },
+        "analyst_notes": {
+          "default": "",
+          "maxLength": 8000,
+          "title": "Analyst Notes",
+          "type": "string"
+        },
+        "central": {
+          "default": false,
+          "title": "Central",
+          "type": "boolean"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_label": {
+          "title": "Created Label",
+          "type": "string"
+        },
+        "cve_context": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AdvisoryCveContext"
+          },
+          "title": "Cve Context",
+          "type": "array"
+        },
+        "cves": {
+          "default": [],
+          "items": {
+            "pattern": "^CVE-\\d{4}-\\d{4,7}$",
+            "type": "string"
+          },
+          "maxItems": 500,
+          "title": "Cves",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Description",
+          "type": "string"
+        },
+        "external_references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExternalReference"
+          },
+          "maxItems": 50,
+          "title": "External References",
+          "type": "array"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "links": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AdvisoryLinkView"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "publisher": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        },
+        "shared": {
+          "default": false,
+          "description": "Platform organization only: readable by every client organization; TLP clear or green only",
+          "title": "Shared",
+          "type": "boolean"
+        },
+        "source": {
+          "default": "manual",
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Source",
+          "type": "string"
+        },
+        "source_ref": {
+          "default": "",
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "stix_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stix Id"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "tlp": {
+          "$ref": "#/$defs/Tlp",
+          "default": "amber"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "title",
+        "publisher",
+        "id",
+        "revision",
+        "created_label",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AdvisoryView",
       "type": "object"
     },
     "BehaviouralSignal": {
@@ -631,12 +1202,52 @@
       "title": "CveRecordIn",
       "type": "object"
     },
+    "ExternalReference": {
+      "additionalProperties": false,
+      "properties": {
+        "external_id": {
+          "default": "",
+          "maxLength": 200,
+          "title": "External Id",
+          "type": "string"
+        },
+        "source_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_name"
+      ],
+      "title": "ExternalReference",
+      "type": "object"
+    },
     "FeedRun": {
       "additionalProperties": false,
       "properties": {
         "collection": {
           "title": "Collection",
           "type": "string"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
         },
         "id": {
           "format": "uuid",
@@ -654,6 +1265,16 @@
         "objects_stored": {
           "title": "Objects Stored",
           "type": "integer"
+        },
+        "outcome": {
+          "default": "succeeded",
+          "enum": [
+            "succeeded",
+            "failed",
+            "refused"
+          ],
+          "title": "Outcome",
+          "type": "string"
         },
         "received_at": {
           "format": "date-time",
@@ -851,6 +1472,92 @@
         "sources"
       ],
       "title": "FeedStatus",
+      "type": "object"
+    },
+    "FeederRunReport": {
+      "additionalProperties": false,
+      "description": "The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise).",
+      "properties": {
+        "collection": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Collection",
+          "type": "string"
+        },
+        "error": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Error",
+          "type": "string"
+        },
+        "error_code": {
+          "pattern": "^[a-z0-9_]{2,40}$",
+          "title": "Error Code",
+          "type": "string"
+        },
+        "outcome": {
+          "const": "failed",
+          "default": "failed",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^[a-z0-9][a-z0-9_.-]{1,59}$",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "error_code"
+      ],
+      "title": "FeederRunReport",
+      "type": "object"
+    },
+    "FeederSourceList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/FeederSourceState"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "FeederSourceList",
+      "type": "object"
+    },
+    "FeederSourceState": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "poll_interval_minutes": {
+          "title": "Poll Interval Minutes",
+          "type": "integer"
+        },
+        "retry_requested": {
+          "title": "Retry Requested",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "enabled",
+        "poll_interval_minutes",
+        "retry_requested"
+      ],
+      "title": "FeederSourceState",
       "type": "object"
     },
     "Indicator": {
@@ -1585,6 +2292,72 @@
       "title": "RetentionStatus",
       "type": "object"
     },
+    "RevisionList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RevisionView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "RevisionList",
+      "type": "object"
+    },
+    "RevisionView": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "created",
+            "updated",
+            "linked",
+            "unlinked",
+            "imported"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "changed_at": {
+          "format": "date-time",
+          "title": "Changed At",
+          "type": "string"
+        },
+        "changed_label": {
+          "title": "Changed Label",
+          "type": "string"
+        },
+        "content": {
+          "additionalProperties": true,
+          "title": "Content",
+          "type": "object"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "sha256",
+        "changed_label",
+        "changed_at",
+        "content"
+      ],
+      "title": "RevisionView",
+      "type": "object"
+    },
     "Severity": {
       "enum": [
         "info",
@@ -1699,6 +2472,492 @@
         "captured_at"
       ],
       "title": "SnapshotView",
+      "type": "object"
+    },
+    "SourceList": {
+      "additionalProperties": false,
+      "properties": {
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SourceView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "generated_at",
+        "items"
+      ],
+      "title": "SourceList",
+      "type": "object"
+    },
+    "SourceRunsView": {
+      "additionalProperties": false,
+      "properties": {
+        "runs": {
+          "items": {
+            "$ref": "#/$defs/FeedRun"
+          },
+          "title": "Runs",
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceView"
+        }
+      },
+      "required": [
+        "source",
+        "runs"
+      ],
+      "title": "SourceRunsView",
+      "type": "object"
+    },
+    "SourceUpsert": {
+      "additionalProperties": false,
+      "description": "An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds\nthem (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.\n`config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused.",
+      "properties": {
+        "auth_mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "api_key_file",
+            "basic_file",
+            "vault"
+          ],
+          "title": "Auth Mode",
+          "type": "string"
+        },
+        "auth_ref": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Auth Ref",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Config",
+          "type": "object"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "indicators",
+            "cves",
+            "advisories",
+            "stix",
+            "mixed"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "licence_note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Licence Note",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_.-]{1,59}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "poll_interval_minutes": {
+          "default": 0,
+          "maximum": 10080,
+          "minimum": 0,
+          "title": "Poll Interval Minutes",
+          "type": "integer"
+        },
+        "provider": {
+          "enum": [
+            "cisa_kev",
+            "first_epss",
+            "cisa_kev_epss",
+            "abusech_feodo",
+            "abusech_threatfox",
+            "abusech_urlhaus",
+            "nvd",
+            "taxii",
+            "misp",
+            "stix_upload",
+            "manual",
+            "other"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "runner": {
+          "enum": [
+            "edge_feeder",
+            "jobs_worker",
+            "manual"
+          ],
+          "title": "Runner",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "provider",
+        "kind",
+        "runner"
+      ],
+      "title": "SourceUpsert",
+      "type": "object"
+    },
+    "SourceView": {
+      "additionalProperties": false,
+      "properties": {
+        "advisories_total": {
+          "default": 0,
+          "title": "Advisories Total",
+          "type": "integer"
+        },
+        "auth_mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "api_key_file",
+            "basic_file",
+            "vault"
+          ],
+          "title": "Auth Mode",
+          "type": "string"
+        },
+        "auth_ref": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Auth Ref",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Config",
+          "type": "object"
+        },
+        "consecutive_failures": {
+          "default": 0,
+          "title": "Consecutive Failures",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "credential_present": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Never known to the API: the runner holds credentials",
+          "title": "Credential Present"
+        },
+        "cursor": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Cursor",
+          "type": "object"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "indicators_active": {
+          "default": 0,
+          "title": "Indicators Active",
+          "type": "integer"
+        },
+        "indicators_total": {
+          "default": 0,
+          "title": "Indicators Total",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "indicators",
+            "cves",
+            "advisories",
+            "stix",
+            "mixed"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_attempt_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Attempt At"
+        },
+        "last_error": {
+          "default": "",
+          "title": "Last Error",
+          "type": "string"
+        },
+        "last_error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Error Code"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "licence_note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Licence Note",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9_.-]{1,59}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "poll_interval_minutes": {
+          "default": 0,
+          "maximum": 10080,
+          "minimum": 0,
+          "title": "Poll Interval Minutes",
+          "type": "integer"
+        },
+        "provider": {
+          "enum": [
+            "cisa_kev",
+            "first_epss",
+            "cisa_kev_epss",
+            "abusech_feodo",
+            "abusech_threatfox",
+            "abusech_urlhaus",
+            "nvd",
+            "taxii",
+            "misp",
+            "stix_upload",
+            "manual",
+            "other"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "registered_by": {
+          "default": "",
+          "title": "Registered By",
+          "type": "string"
+        },
+        "retry_requested_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retry Requested At"
+        },
+        "runner": {
+          "enum": [
+            "edge_feeder",
+            "jobs_worker",
+            "manual"
+          ],
+          "title": "Runner",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "disabled",
+            "configuration_required",
+            "never_run",
+            "healthy",
+            "stale",
+            "failing"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "state_reason": {
+          "title": "State Reason",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "provider",
+        "kind",
+        "runner",
+        "id",
+        "state",
+        "state_reason",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "SourceView",
+      "type": "object"
+    },
+    "StixDerivedImport": {
+      "additionalProperties": false,
+      "description": "Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already\nstored for the organization. `preview` changes nothing and returns what would happen.",
+      "properties": {
+        "preview": {
+          "default": true,
+          "title": "Preview",
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "title": "StixDerivedImport",
+      "type": "object"
+    },
+    "StixDerivedItem": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "create",
+            "update",
+            "unchanged",
+            "skip"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "stix_id": {
+          "title": "Stix Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stix_id",
+        "name",
+        "action"
+      ],
+      "title": "StixDerivedItem",
+      "type": "object"
+    },
+    "StixDerivedResult": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "default": 0,
+          "title": "Created",
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/StixDerivedItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "preview": {
+          "title": "Preview",
+          "type": "boolean"
+        },
+        "skipped": {
+          "default": 0,
+          "title": "Skipped",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "preview",
+        "items"
+      ],
+      "title": "StixDerivedResult",
       "type": "object"
     },
     "StixIngest": {

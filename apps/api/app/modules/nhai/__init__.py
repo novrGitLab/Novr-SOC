@@ -310,6 +310,14 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
     elif name == "test_adapter":
         backend = NhaiStatusCheck(key="backend", label="Inference backend", state="degraded",
                                   detail="Deterministic test adapter. It is not a real model and is for development only.")
+    elif name == "nim" and worker.state == "healthy":
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="healthy",
+                                  detail="NVIDIA NIM is the selected provider and the worker reports ok. Evidence leaves only as the "
+                                         "external gate allows; local Ollama is the fallback. The API does not call the provider itself.")
+    elif name == "nim":
+        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unknown" if worker.state == "unknown" else
+                                  ("unavailable" if worker.state == "unavailable" else "degraded"),
+                                  detail="NVIDIA NIM is configured but the worker is not reporting healthy, so its state is not known.")
     elif worker.state == "healthy":
         backend = NhaiStatusCheck(key="backend", label="Inference backend", state="healthy",
                                   detail="Local Ollama is configured and the worker reports ok. The API does not call the model itself.")
@@ -326,18 +334,13 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         gate_state = "open_without_approved_types"
     else:
         gate_state = "open"
-    gate = NhaiExternalGate(state=gate_state, provider_implemented=False,
+    gate = NhaiExternalGate(state=gate_state, provider_implemented=True,
                             approved_ref_types=sorted(policy.allowed_ref_types - NEVER_EXTERNAL_REF_TYPES),
                             never_external_ref_types=sorted(NEVER_EXTERNAL_REF_TYPES))
     last_fail = conn.execute(text("""SELECT finished_at, error_code FROM novrsoc.nhai_jobs
                                       WHERE status IN ('failed', 'timed_out') ORDER BY finished_at DESC NULLS LAST LIMIT 1""")).first()
     used = ai_usage.tokens_used_today(conn)
-    daily = int(settings.ai_org_token_budget_daily)
-    if daily <= 0:
-        budget = NhaiBudgetStatus(state="unlimited", daily_budget=0, used_today=used, remaining=None)
-    else:
-        bstate = "exhausted" if used >= daily else ("near" if used >= 0.8 * daily else "within")
-        budget = NhaiBudgetStatus(state=bstate, daily_budget=daily, used_today=used, remaining=max(0, daily - used))
+    budget = NhaiBudgetStatus(state="unlimited", daily_budget=0, used_today=used, remaining=None)   # no cap: metering only
     days = conn.execute(text("""SELECT (created_at AT TIME ZONE 'UTC')::date AS d, count(*) AS n,
                                         COALESCE(sum(prompt_tokens), 0)::bigint AS p, COALESCE(sum(completion_tokens), 0)::bigint AS c
                                    FROM novrsoc.ai_usage_events WHERE created_at > now() - interval '7 days'
@@ -348,14 +351,18 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         NhaiStatusCheck(key="backend_selected", label="Backend selected", state="healthy" if name != "unconfigured" else "unconfigured",
                         detail=f"NOVRSOC_NHAI_BACKEND={name}"),
         NhaiStatusCheck(key="worker_heartbeat", label="Worker heartbeat", state=worker.state, detail=worker.detail),
-        NhaiStatusCheck(key="external_provider", label="External provider", state="unconfigured",
-                        detail="Not selected (DEC-1). No external provider adapter exists, so no evidence can leave the platform."),
+        NhaiStatusCheck(key="external_provider", label="External provider",
+                        state="disabled" if gate_state == "closed" else "unknown",
+                        detail="NVIDIA NIM is the selected provider (DEC-1) and its adapter exists. The outbound gate is closed, so no "
+                               "evidence can leave the platform." if gate_state == "closed"
+                        else "The outbound gate is open. The API does not hold the provider key or call the provider: the worker "
+                             "reports whether it answers."),
         NhaiStatusCheck(key="external_evidence_types", label="Approved outbound evidence types",
-                        state="disabled" if not policy.allows_anything else "degraded",
+                        state="disabled" if not policy.allows_anything else "healthy",
                         detail="None approved (DEC-2); outbound is default-deny." if not policy.allows_anything
-                        else "Types are listed but no provider exists to receive them."),
-        NhaiStatusCheck(key="token_budget", label="Daily token budget", state="disabled" if daily <= 0 else "healthy",
-                        detail="Unlimited until plan limits are approved (DEC-4)." if daily <= 0 else f"{daily} tokens per organization per UTC day."),
+                        else "Only the listed non-sensitive types may be sent, after redaction and identifier masking."),
+        NhaiStatusCheck(key="token_budget", label="Token cap", state="disabled",
+                        detail="No daily or per-organization token cap (owner decision). Usage is metered below."),
         NhaiStatusCheck(key="usage_ledger", label="Usage ledger", state="healthy" if days or used else "unknown",
                         detail="Rows exist for this organization." if days or used else "No usage recorded for this organization in the last 7 days."),
     ]

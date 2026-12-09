@@ -98,6 +98,28 @@ class FeederTests(unittest.TestCase):
             self.assertIn("error", out["demo-feed"])
             self.assertFalse(os.path.exists(os.path.join(self.dir, "state.json")))
 
+    def test_a_source_disabled_in_the_catalogue_is_skipped(self):
+        class CatalogueSink(FakeSink):
+            def catalogue(self, token):
+                return {"demo-feed": {"name": "demo-feed", "enabled": False}}
+        with TaxiiTestServer() as srv:
+            sink = CatalogueSink()
+            out = run_once(self.cfg(srv.url), self.log, client_factory=lambda s: client(), sink=sink)
+            self.assertEqual(out["demo-feed"], {"skipped": "disabled_in_catalogue"})
+            self.assertEqual(sink.calls, [])
+
+    def test_a_failed_attempt_is_reported_with_a_code_only(self):
+        reports = []
+
+        class ReportingSink(FakeSink):
+            def catalogue(self, token):
+                return None                                  # an API without the catalogue: the local flag decides
+            def report(self, token, source, collection, code, error):
+                reports.append((source, code))
+        with TaxiiTestServer() as srv:
+            run_once(self.cfg(srv.url), self.log, client_factory=lambda s: client(), sink=ReportingSink(fail=True))
+        self.assertEqual(reports, [("demo-feed", "http_503")])
+
 
 if __name__ == "__main__":
     unittest.main()

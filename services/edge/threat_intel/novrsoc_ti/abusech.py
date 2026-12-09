@@ -26,6 +26,7 @@ MAX_BYTES = 32 * 1024 * 1024
 NS = uuid.UUID("6f1f3a66-1c3b-4c2e-9a8e-0b6d7f5d2c11")   # deterministic indicator ids: the same IOC is the same object
 THREATFOX_URL = "https://threatfox-api.abuse.ch/api/v1/"
 URLHAUS_URL = "https://urlhaus-api.abuse.ch/v1/urls/recent/limit/{limit}/"
+FEODO_URL = "https://feodotracker.abuse.ch/downloads/ipblocklist.json"     # a static file: no Auth-Key
 LICENCE = "abuse.ch community data under its fair-use terms; commercial use may require the abuse.ch/Spamhaus commercial API"
 
 
@@ -94,12 +95,14 @@ def indicator(source: str, ioc_type: str, value: str, *, name: str, confidence: 
     return obj
 
 
-def _post(url: str, auth_key: str, body: Optional[bytes], ca: Optional[str], opener=None) -> dict:
+def _post(url: str, auth_key: Optional[str], body: Optional[bytes], ca: Optional[str], opener=None) -> dict:
     ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
     op = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
-    # ThreatFox takes a JSON POST; URLhaus "recent" is a GET (a POST is answered 405)
-    req = urllib.request.Request(url, data=body, method="POST" if body is not None else "GET",
-                                 headers={"Auth-Key": auth_key, "Content-Type": "application/json", "User-Agent": "novrsoc-ti"})
+    # ThreatFox takes a JSON POST; URLhaus "recent" is a GET (a POST is answered 405); Feodo is a keyless GET
+    headers = {"Content-Type": "application/json", "User-Agent": "novrsoc-ti"}
+    if auth_key:
+        headers["Auth-Key"] = auth_key
+    req = urllib.request.Request(url, data=body, method="POST" if body is not None else "GET", headers=headers)
     try:
         with op.open(req, timeout=60) as r:
             raw = r.read(MAX_BYTES + 1)
@@ -140,6 +143,30 @@ def urlhaus(auth_key: str, limit: int = 1000, ca: Optional[str] = None, opener=N
         o = indicator("URLhaus", "url", r.get("url", ""), confidence=None, first_seen=r.get("date_added"), last_seen=None,
                       name=f"URLhaus {r.get('threat') or 'malware_download'} ({r.get('url_status') or 'unknown'})",
                       reference=r.get("urlhaus_reference") or "", labels=[r.get("threat")] + list(r.get("tags") or []), ttl_days=ttl_days)
+        if o:
+            out.append(o)
+    return out
+
+
+def feodo(ca: Optional[str] = None, opener=None, ttl_days: int = 14) -> list:
+    """Feodo Tracker: abuse.ch's botnet command-and-control blocklist (a short list of currently known C2 servers). Keyless.
+    An online C2 is high confidence; an offline one is kept at low confidence until it expires."""
+    d = _post(FEODO_URL, None, None, ca, opener)
+    if not isinstance(d, list):
+        raise TaxiiError("Feodo Tracker answer is not a list")
+    out = []
+    for r in d[:5000]:
+        if not isinstance(r, dict):
+            continue
+        ip = str(r.get("ip_address") or "")
+        online = str(r.get("status") or "").lower() == "online"
+        last = r.get("last_online")
+        last = f"{last} 00:00:00" if isinstance(last, str) and len(last) == 10 else last
+        o = indicator("FeodoTracker", "ip", ip, confidence=90 if online else 40,
+                      name=f"Feodo Tracker C2 ({r.get('malware') or 'unknown'}, {'online' if online else 'offline'})",
+                      first_seen=r.get("first_seen"), last_seen=last,
+                      reference=f"https://feodotracker.abuse.ch/browse/host/{ip}/" if ip else "",
+                      labels=["botnet_cc", r.get("malware")], ttl_days=ttl_days)
         if o:
             out.append(o)
     return out

@@ -63,10 +63,11 @@ def test_only_a_platform_forwarder_with_scope_may_ingest(fixture_app, owner, wor
 def test_alert_list_detail_filters_and_isolation(fixture_alerts, as_user):
     a = as_user("analyst_a")
     lst = a.get("/api/v1/soc/alerts").json()
-    assert lst["total"] >= 4 and all(i["source"] in ("local_fixture", "wazuh") for i in lst["items"])
+    # promoted Email Security events (test_email_cases) share this organization: they are alerts too, without agents
+    assert lst["total"] >= 4 and all(i["source"] in ("local_fixture", "wazuh", "microsoft_graph", "google_workspace") for i in lst["items"])
     crit = a.get("/api/v1/soc/alerts?severity=critical").json()["items"]
     assert crit and all(i["severity"] == "critical" for i in crit)
-    one = crit[0]["id"]
+    one = next(i["id"] for i in crit if i["source"] == "local_fixture")
     d = a.get(f"/api/v1/soc/alerts/{one}").json()
     assert d["agent_groups"] == ["nv-alpha-workstations"] and d["rule_level"] == 13
     assert as_user("manager_b").get(f"/api/v1/soc/alerts/{one}").status_code == 404

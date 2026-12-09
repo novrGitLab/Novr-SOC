@@ -127,3 +127,67 @@ def test_indicators_expire_after_their_ttl():
     vu = datetime.strptime(o["valid_until"], "%Y-%m-%dT%H:%M:%S.000Z").replace(tzinfo=timezone.utc)
     assert o["valid_until"] > o["valid_from"]
     assert timedelta(days=29) < vu - datetime.now(timezone.utc) <= timedelta(days=30, minutes=1)
+
+
+FEODO = [{"ip_address": "198.51.100.20", "port": 443, "status": "online", "malware": "QakBot", "first_seen": "2026-11-20 08:00:00",
+          "last_online": "2026-12-05"},
+         {"ip_address": "203.0.113.21", "port": 8080, "status": "offline", "malware": "Emotet", "first_seen": "2026-10-01 08:00:00",
+          "last_online": "2026-10-20"},
+         {"ip_address": "not-an-ip", "status": "online"}, "garbage"]
+
+
+def test_feodo_is_keyless_a_get_and_yields_valid_stix_with_status_confidence():
+    from novrsoc_ti import abusech
+    seen = []
+
+    class Op:
+        def open(self, req, timeout=None):
+            seen.append((req.get_method(), req.data, req.get_header("Auth-key"), req.full_url))
+            return io.BytesIO(json.dumps(FEODO).encode())
+    objs = abusech.feodo(None, Op())
+    assert seen == [("GET", None, None, abusech.FEODO_URL)]                       # no key header, no body, fixed address
+    assert [(o["pattern"], o["confidence"]) for o in objs] == [("[ipv4-addr:value = '198.51.100.20']", 90),
+                                                               ("[ipv4-addr:value = '203.0.113.21']", 40)]
+    assert stix21.normalize_bundle({"type": "bundle", "objects": objs})[1] == []
+    assert objs[0]["external_references"][0]["source_name"] == "FeodoTracker"
+    assert abusech.feodo(None, Op()) == objs                                       # deterministic ids: no duplicates across runs
+
+
+def test_feodo_rejects_an_answer_that_is_not_a_list():
+    from novrsoc_ti import abusech
+    try:
+        abusech.feodo(None, Opener({"not": "a list"}))
+    except TaxiiError:
+        return
+    raise AssertionError("expected TaxiiError")
+
+
+def test_feodo_source_is_keyless_in_the_boundary_and_delivered_when_enabled():
+    from novrsoc_ti.feeder import validate_source
+    base = {"name": "feodo", "kind": "feodo", "token_file": os.path.abspath("/etc/novrsoc-ti/org.token"), "enabled": True}
+    assert validate_source(base, {}) == []
+    assert validate_source({**base, "auth_key_file": os.path.abspath("/etc/novrsoc-ti/abusech.key")}, {})   # a key is refused
+    assert validate_source({**base, "api_root": "https://elsewhere.example/"}, {})                           # no URL from config
+    with tempfile.TemporaryDirectory() as d:
+        token = os.path.join(d, "token")
+        with open(token, "w") as f:
+            f.write("nsk_test")
+        cfg = {"api_url": "https://api.example.test", "state_file": os.path.join(d, "state.json"),
+               "sources": [{**base, "token_file": token}, {**base, "name": "feodo-off", "token_file": token, "enabled": False}]}
+        sink = FakeSink()
+        res = run_once(cfg, lambda e, f: None, sink=sink, abusech_opener=Opener(FEODO))
+    assert res["feodo"]["sent"] == 2 and "feodo-off" not in res
+    assert sink.calls[0][:3] == ("nsk_test", "feodo", "feodo")
+
+
+class FeodoSource(unittest.TestCase):
+    """The module-level Feodo tests above, also collected by `unittest discover`."""
+
+    def test_adapter_is_keyless_and_valid(self):
+        test_feodo_is_keyless_a_get_and_yields_valid_stix_with_status_confidence()
+
+    def test_non_list_answer_is_refused(self):
+        test_feodo_rejects_an_answer_that_is_not_a_list()
+
+    def test_boundary_and_delivery(self):
+        test_feodo_source_is_keyless_in_the_boundary_and_delivered_when_enabled()

@@ -26,10 +26,11 @@ function ActorDrawer({ actor, onClose, onChanged }: { actor: Actor; onClose: () 
     const { orgId, can } = useSession();
     const [l, setL] = useState({ type: 'alert' as Schemas['ActorLinkCreate']['link_type'], ref: '', assoc: 'suspected' as 'verified' | 'suspected', why: '' });
     const act = useAction();
+    const detail = useResource(useCallback(() => intelApi.actor(orgId, actor.id), [orgId, actor.id]));
     async function link(e: FormEvent) {
         e.preventDefault();
         const r = await act.run(() => intelApi.link(orgId, actor.id, { link_type: l.type, ref_id: l.ref.trim(), association: l.assoc, rationale: l.why.trim() }), 'Association recorded.');
-        if (r) { onChanged(r); setL({ ...l, ref: '', why: '' }); }
+        if (r) { onChanged(r); detail.reload(); setL({ ...l, ref: '', why: '' }); }
     }
     return (
         <Drawer open onClose={onClose} title={actor.name} subtitle={actor.aliases.length ? `Also known as ${actor.aliases.join(', ')}` : undefined}>
@@ -52,6 +53,15 @@ function ActorDrawer({ actor, onClose, onChanged }: { actor: Actor; onClose: () 
                         <li key={x.id}><StateTag state={x.association === 'verified' ? 'verified' : 'suspected'} label={x.association} /> {x.link_type}{' '}
                             {x.exists ? <Link className="underline font-mono" href={LINK_HREF[x.link_type](x.ref_id)}>{x.ref_id.slice(0, 18)}</Link> : <span className="font-mono">{x.ref_id.slice(0, 18)} (no longer visible)</span>}
                             <span className="block text-foreground-muted">{x.rationale} · {x.created_label} · {fmt(x.created_at)}</span></li>))}</ul></div>
+                <div><p className="text-xs font-semibold">Indicators</p>
+                    <ul className="text-xs font-mono">{(detail.data?.indicators ?? []).length === 0 ? <li className="text-foreground-muted font-sans">None associated.</li>
+                        : detail.data!.indicators.map((i) => <li key={i.id}>{i.type} {i.value} <span className="text-foreground-muted font-sans">({i.provenance.source}, TLP {i.tlp})</span></li>)}</ul></div>
+                <div><p className="text-xs font-semibold">Advisories</p>
+                    <ul className="text-xs">{(detail.data?.advisories ?? []).length === 0 ? <li className="text-foreground-muted">None associated.</li>
+                        : detail.data!.advisories.map((a) => <li key={a.id}><Link className="underline" href="/app/insights/advisories">{a.title}</Link> <span className="text-foreground-muted">{a.publisher} · {a.reference}</span></li>)}</ul></div>
+                <div><p className="text-xs font-semibold">History</p>
+                    <ul className="text-xs space-y-0.5">{(detail.data?.revisions ?? []).length === 0 ? <li className="text-foreground-muted">{actor.central ? 'History is kept by NovrSOC.' : 'No history recorded.'}</li>
+                        : detail.data!.revisions.map((r) => <li key={r.id}><Tag>{r.action}</Tag> {r.changed_label} · {fmt(r.changed_at)} <span className="font-mono text-foreground-muted">{r.sha256.slice(0, 12)}</span></li>)}</ul></div>
                 {can('intel:manage') && (
                     <form onSubmit={link} className="grid gap-2 text-xs border-t border-border pt-3">
                         <SectionTitle level={3} title="Add an association" />
@@ -81,6 +91,12 @@ export default function ActorsPage() {
     const [f, setF] = useState({ name: '', aliases: '', attribution: 'unknown' as Attribution, confidence: 0, description: '', sectors: '', regions: '',
         techniques: '', motivations: '', srcName: '', srcUrl: '' });
     const act = useAction();
+    const [preview, setPreview] = useState<Schemas['StixDerivedResult'] | null>(null);
+    async function stix(previewOnly: boolean) {
+        const r = await act.run(() => intelApi.importActorsStix(orgId, { preview: previewOnly, source: null }),
+            (x) => (x.preview ? `${x.items.length} STIX actor object(s) found.` : `${x.created} profile(s) created, ${x.skipped} skipped.`));
+        if (r) { setPreview(r.preview ? r : null); if (!r.preview) list.reload(); }
+    }
 
     async function create(e: FormEvent) {
         e.preventDefault();
@@ -127,6 +143,14 @@ export default function ActorsPage() {
                         <Field label="Description"><TextInput value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
                         <button className={`${btn('primary', 'md')} w-fit`} disabled={act.busy}>Record profile</button>
                     </form>
+                </Card>
+            )}
+            {can('intel:manage') && (
+                <Card>
+                    <SectionTitle title="From STIX intrusion sets and threat actors" hint="Preview first; an existing profile with the same name or alias is never overwritten" />
+                    <div className="mt-2 flex gap-2"><button className={btn('secondary')} disabled={act.busy} onClick={() => stix(true)}>Preview</button>
+                        <button className={btn('primary')} disabled={act.busy || !preview} onClick={() => stix(false)}>Import</button></div>
+                    {preview && <ul className="mt-2 text-xs space-y-0.5">{preview.items.map((i) => <li key={i.stix_id}><Tag>{i.action}</Tag> {i.name || i.stix_id} <span className="text-foreground-muted">{i.reason}</span></li>)}</ul>}
                 </Card>
             )}
             {open && <ActorDrawer actor={open} onClose={() => setOpen(null)} onChanged={(a) => { setOpen(a); list.reload(); }} />}

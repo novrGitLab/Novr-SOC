@@ -17,6 +17,10 @@
 
     {"_comment": "abuse.ch URLhaus (recent malware URLs). Fixed provider address; Auth-Key required in auth_key_file; limit 1-1000, ttl_days 1-90. Poll no more often than the provider permits (the global poll_seconds applies to every source). Same provenance, TLP and error handling as ThreatFox. Check abuse.ch terms and licence before enabling (DEC-10).",
      "name": "urlhaus", "kind": "urlhaus", "auth_key_file": "/etc/novrsoc-ti/abusech.key", "ca_file": null,
-     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "limit": 1000, "ttl_days": 14}
+     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "limit": 1000, "ttl_days": 14},
+
+    {"_comment": "abuse.ch Feodo Tracker (botnet command-and-control IP blocklist, a short list of currently known C2 servers). KEYLESS: a static file at a fixed provider address, so auth_key_file and api_root are refused. ttl_days 1-90. An online C2 is imported at confidence 90, an offline one at 40. Same provenance, TLP and error handling as ThreatFox. Check abuse.ch terms and licence before enabling (DEC-10).",
+     "name": "feodo", "kind": "feodo", "ca_file": null,
+     "token_file": "/etc/novrsoc-ti/<organization>.token", "enabled": false, "ttl_days": 14}
   ]
 }

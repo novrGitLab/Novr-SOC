@@ -109,3 +109,44 @@ def test_upgrade_one_step_at_a_time_matches_head(db, fresh):
     command.downgrade(cfg, MID)                                        # 0028 alone downgrades without touching 0027
     tables, funcs, cols = _facts(owner_url)
     assert "retention_dry_runs" not in tables and "ai_usage_events" in tables and MFA_COLS <= cols and MFA_FUNCS <= funcs
+
+
+def test_0029_is_additive_keeps_existing_rows_and_its_downgrade_refuses_to_drop_google_alerts(db, fresh):
+    """0028 -> 0029 (CTI catalogue, advisories, revisions, email linkage): existing feed runs become successes, existing
+    email events and alerts are untouched; the downgrade fails (deleting nothing) while Google Workspace alerts exist."""
+    name, owner_url, app_url = fresh
+    cfg = alembic_config(owner_url)
+    command.upgrade(cfg, HEAD)
+    owner = create_engine(owner_url)
+    with owner.begin() as c:
+        org = devseed.create_org(c, "mig29-org", "Migration 29 Org", "client")
+        c.execute(text("""INSERT INTO novrsoc.ti_feed_runs (org_id, source, objects_received, objects_stored, indicators_imported, rejected)
+                          VALUES (:o, 'legacy-feed', 3, 3, 1, 0)"""), {"o": org})
+        c.execute(text("""INSERT INTO novrsoc.email_events (org_id, provider, provider_event_id, received_at, action, risk)
+                          VALUES (:o, 'microsoft_graph', 'pre-29', now(), 'allow', 'high')"""), {"o": org})
+    command.upgrade(cfg, "0029_cti_sources_email")
+    tables = _facts(owner_url)[0]
+    assert {"ti_sources", "ti_advisories", "ti_advisory_links", "ti_revisions"} <= tables
+    with owner.begin() as c:
+        assert c.execute(text("SELECT outcome FROM novrsoc.ti_feed_runs WHERE source = 'legacy-feed'")).scalar() == "succeeded"
+        e = c.execute(text("SELECT status, alert_id, promotion_attempts FROM novrsoc.email_events WHERE provider_event_id = 'pre-29'")).one()
+        assert (e.status, e.alert_id, e.promotion_attempts) == ("new", None, 0)
+        rls = {r[0]: r[1] for r in c.execute(text("""SELECT relname, relrowsecurity FROM pg_class WHERE relname IN
+                                                     ('ti_sources', 'ti_advisories', 'ti_advisory_links', 'ti_revisions')"""))}
+        assert rls and all(rls.values()), rls
+        c.execute(text("""INSERT INTO novrsoc.alerts (org_id, source, external_id, rule_id, rule_level, severity, observed_at)
+                          VALUES (:o, 'google_workspace', 'email-event:x', 'email-high', 12, 'high', now())"""), {"o": org})
+    app = create_engine(app_url)
+    with app.connect() as c:
+        assert {r[0] for r in c.execute(text("""SELECT privilege_type FROM information_schema.role_table_grants WHERE grantee = 'novrsoc_app'
+                                                AND table_schema = 'novrsoc' AND table_name = 'ti_revisions'"""))} == {"SELECT", "INSERT"}
+    app.dispose()
+    with pytest.raises(Exception):                                     # the source check cannot be restored over a Google alert
+        command.downgrade(cfg, HEAD)
+    with owner.begin() as c:
+        c.execute(text("DELETE FROM novrsoc.alerts WHERE source = 'google_workspace'"))
+    command.downgrade(cfg, HEAD)
+    assert "ti_sources" not in _facts(owner_url)[0]
+    with owner.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM novrsoc.email_events WHERE provider_event_id = 'pre-29'")).scalar() == 1
+    owner.dispose()

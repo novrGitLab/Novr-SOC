@@ -23,7 +23,7 @@ def sess(app, key):
 
 @pytest.fixture(scope="module")
 def status_app(settings):
-    return create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_backend": "ollama", "ai_org_token_budget_daily": 1000}))
+    return create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_backend": "ollama"}))
 
 
 @pytest.fixture(scope="module")
@@ -105,7 +105,7 @@ def test_unconfigured_backend_is_reported_as_such(plain_app, owner, world, no_he
 
 def test_external_gate_is_closed_by_default_and_no_provider_is_implemented(plain_app, world):
     gate = sess(plain_app, "admin").get(STATUS, org=world.alpha).json()["external_gate"]
-    assert gate["state"] == "closed" and gate["provider_implemented"] is False and gate["approved_ref_types"] == []
+    assert gate["state"] == "closed" and gate["provider_implemented"] is True and gate["approved_ref_types"] == []
     assert gate["never_external_ref_types"]                                             # the permanent exclusions are listed
 
 
@@ -119,16 +119,19 @@ def test_external_gate_open_without_types_and_never_lists_excluded_types(setting
     assert not set(gate["approved_ref_types"]) & set(gate["never_external_ref_types"])  # a never-external type cannot be approved
 
 
-def test_budget_and_usage_are_per_organization(status_app, owner, world, clean_usage):
-    add_usage(owner, world.alpha, 500, 350)                                             # 850 of 1000: near
-    add_usage(owner, world.beta, 900, 900)                                              # another organization's usage must not count
+def test_usage_is_metered_per_organization_and_never_capped(status_app, owner, world, clean_usage):
+    """Owner decision 2026-12-08: no daily or per-organization token cap. Usage is metered, per organization, and nothing
+    else: however much an organization used, the status reports `unlimited` and nothing is remaining-limited."""
+    add_usage(owner, world.alpha, 500, 350)
+    add_usage(owner, world.beta, 900_000, 900_000)                                      # another organization's usage must not count
     a = sess(status_app, "admin").get(STATUS, org=world.alpha).json()
-    assert a["budget"] == {"state": "near", "daily_budget": 1000, "used_today": 850, "remaining": 150}
+    assert a["budget"] == {"state": "unlimited", "daily_budget": 0, "used_today": 850, "remaining": None}
     b = sess(status_app, "admin").get(STATUS, org=world.beta).json()
-    assert b["budget"]["state"] == "exhausted" and b["budget"]["used_today"] == 1800 and b["budget"]["remaining"] == 0
+    assert b["budget"]["state"] == "unlimited" and b["budget"]["used_today"] == 1_800_000
     add_usage(owner, world.alpha, 100, 100, outcome="timeout")
     a = sess(status_app, "admin").get(STATUS, org=world.alpha).json()
-    assert a["budget"]["state"] == "exhausted" and a["budget"]["used_today"] == 1050
+    assert a["budget"]["state"] == "unlimited" and a["budget"]["used_today"] == 1050
+    assert next(c for c in a["checks"] if c["key"] == "token_budget")["state"] == "disabled"
     assert {"outcome": "timeout", "count": 1} in [{"outcome": o["outcome"], "count": o["count"]} for o in a["outcomes_24h"]]
 
 
@@ -144,9 +147,16 @@ def test_usage_yesterday_does_not_count_today(owner, app_engine, world, clean_us
     with app_engine.begin() as c:
         c.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(world.alpha)})
         assert usage.tokens_used_today(c) == 10
-        usage.check_budget(c, 100)                                                      # under budget: no error
-        with pytest.raises(usage.BudgetExhausted):
-            usage.check_budget(c, 10)
+
+
+def test_no_token_cap_exists_anywhere(settings):
+    """Regression guard for the no-cap decision: no setting, no check, no refusal path in the worker."""
+    import inspect
+    from app.nhai import worker
+    assert not hasattr(settings, "ai_org_token_budget_daily")
+    assert not hasattr(usage, "check_budget") and not hasattr(usage, "BudgetExhausted")
+    src = inspect.getsource(worker)
+    assert "budget_exhausted" not in src and "_over_budget" not in src
 
 
 def _keys(node):

@@ -210,6 +210,8 @@ class FeedRun(Contract):
     indicators_imported: int
     rejected: int
     received_at: datetime
+    outcome: Literal["succeeded", "failed", "refused"] = "succeeded"
+    error_code: str | None = None
 
 
 class FeedRunList(Contract):
@@ -410,3 +412,198 @@ class SnapshotView(Contract):
 
 class SnapshotList(Contract):
     items: list[SnapshotView]
+
+
+# ---------------------------------------------------------------- CTI platform (0029): source catalogue
+SourceName = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_.-]{1,59}$")]
+ErrorCode = Annotated[str, Field(pattern=r"^[a-z0-9_]{2,40}$")]
+SourceProvider = Literal["cisa_kev", "first_epss", "cisa_kev_epss", "abusech_feodo", "abusech_threatfox", "abusech_urlhaus", "nvd",
+                         "taxii", "misp", "stix_upload", "manual", "other"]
+
+
+class SourceUpsert(Contract):
+    """An intelligence source of the organization. Credentials are NEVER held here: `auth_ref` names where the runner finds
+    them (a credential file name or a vault entry id), and the API refuses a value that looks like a secret.
+    `config` holds non-secret settings only (collection id, API root, page size); secret-like keys are refused."""
+    name: SourceName
+    title: Annotated[str, Field(max_length=200)] = ""
+    provider: SourceProvider
+    kind: Literal["indicators", "cves", "advisories", "stix", "mixed"]
+    runner: Literal["edge_feeder", "jobs_worker", "manual"]
+    enabled: bool = False
+    auth_mode: Literal["none", "api_key_file", "basic_file", "vault"] = "none"
+    auth_ref: Annotated[str, Field(max_length=200)] = ""
+    licence_note: Annotated[str, Field(max_length=1000)] = ""
+    poll_interval_minutes: Annotated[int, Field(ge=0, le=10080)] = 0
+    config: dict[str, Any] = {}
+
+    @model_validator(mode="after")
+    def _auth(self):
+        if (self.auth_mode == "none") != (self.auth_ref == ""):
+            raise ValueError("auth_ref is required with an authentication mode, and empty without one")
+        return self
+
+
+class SourceView(SourceUpsert):
+    id: uuid.UUID
+    state: Literal["disabled", "configuration_required", "never_run", "healthy", "stale", "failing"]
+    state_reason: str
+    credential_present: bool | None = Field(default=None, description="Never known to the API: the runner holds credentials")
+    cursor: dict[str, Any] = {}
+    retry_requested_at: datetime | None = None
+    last_attempt_at: datetime | None = None
+    last_success_at: datetime | None = None
+    last_error_code: str | None = None
+    last_error: str = ""
+    consecutive_failures: int = 0
+    indicators_total: int = 0
+    indicators_active: int = 0
+    advisories_total: int = 0
+    registered_by: str = ""
+    created_at: datetime
+    updated_at: datetime
+
+
+class SourceList(Contract):
+    generated_at: datetime
+    items: list[SourceView]
+
+
+class SourceRunsView(Contract):
+    source: SourceView
+    runs: list[FeedRun]
+
+
+class FeederRunReport(Contract):
+    """The edge feeder's report of an attempt that did not deliver (the API cannot observe it otherwise)."""
+    source: SourceName
+    collection: Annotated[str, Field(max_length=200)] = ""
+    outcome: Literal["failed"] = "failed"
+    error_code: ErrorCode
+    error: Annotated[str, Field(max_length=500)] = ""
+
+
+class FeederSourceState(Contract):
+    name: str
+    enabled: bool
+    poll_interval_minutes: int
+    retry_requested: bool
+
+
+class FeederSourceList(Contract):
+    items: list[FeederSourceState]
+
+
+# ---------------------------------------------------------------- CTI platform (0029): advisories and history
+class ExternalReference(Contract):
+    source_name: Annotated[str, Field(min_length=1, max_length=200)]
+    url: Annotated[str, Field(max_length=1000)] = ""
+    external_id: Annotated[str, Field(max_length=200)] = ""
+
+
+class AdvisoryUpsert(Contract):
+    """A threat advisory. Recorded from a cited publication or a STIX 2.1 report; NovrSOC never writes one on its own."""
+    reference: Annotated[str, Field(min_length=1, max_length=200)]
+    title: Annotated[str, Field(min_length=3, max_length=300)]
+    publisher: Annotated[str, Field(min_length=2, max_length=200)]
+    source: Annotated[str, Field(min_length=2, max_length=80)] = "manual"
+    published_at: datetime | None = None
+    modified_at: datetime | None = None
+    severity: Literal["low", "medium", "high", "critical"] | None = None
+    confidence: Annotated[int, Field(ge=0, le=100)] | None = None
+    cves: Annotated[list[Annotated[str, Field(pattern=r"^CVE-\d{4}-\d{4,7}$")]], Field(max_length=500)] = []
+    affected_products: Annotated[list[Annotated[str, Field(min_length=1, max_length=200)]], Field(max_length=200)] = []
+    description: Annotated[str, Field(max_length=20000)] = ""
+    analyst_notes: Annotated[str, Field(max_length=8000)] = ""
+    external_references: Annotated[list[ExternalReference], Field(max_length=50)] = []
+    tlp: Tlp = Tlp.AMBER
+    status: Literal["active", "withdrawn"] = "active"
+    shared: bool = Field(default=False, description="Platform organization only: readable by every client organization; "
+                                                    "TLP clear or green only")
+
+    @model_validator(mode="after")
+    def _shared_tlp(self):
+        if self.shared and self.tlp not in (Tlp.CLEAR, Tlp.GREEN):
+            raise ValueError("a shared advisory must be TLP clear or green")
+        return self
+
+
+class AdvisoryLinkCreate(Contract):
+    link_type: Literal["indicator", "actor"]
+    ref_id: uuid.UUID
+    rationale: Annotated[str, Field(min_length=3, max_length=2000)]
+
+
+class AdvisoryLinkView(AdvisoryLinkCreate):
+    id: uuid.UUID
+    label: str = Field(description="The indicator value or the actor name, when visible here")
+    exists: bool
+    created_label: str
+    created_at: datetime
+
+
+class AdvisoryCveContext(Contract):
+    cve_id: str
+    kev: bool = False
+    epss: float | None = None
+    cvss_v3: float | None = None
+    open_findings: int = 0
+
+
+class AdvisoryView(AdvisoryUpsert):
+    id: uuid.UUID
+    stix_id: str | None = None
+    source_ref: str = ""
+    revision: int
+    central: bool = False
+    created_label: str
+    created_at: datetime
+    updated_at: datetime
+    links: list[AdvisoryLinkView] = []
+    cve_context: list[AdvisoryCveContext] = []
+
+
+class AdvisoryList(Contract):
+    items: list[AdvisoryView]
+
+
+class RevisionView(Contract):
+    id: uuid.UUID
+    action: Literal["created", "updated", "linked", "unlinked", "imported"]
+    sha256: str
+    changed_label: str
+    changed_at: datetime
+    content: dict[str, Any]
+
+
+class RevisionList(Contract):
+    items: list[RevisionView]
+
+
+class StixDerivedImport(Contract):
+    """Derive advisories (STIX `report`) or actor profiles (`intrusion-set`, `threat-actor`) from STIX objects already
+    stored for the organization. `preview` changes nothing and returns what would happen."""
+    preview: bool = True
+    source: Annotated[str, Field(min_length=2, max_length=80)] | None = None
+
+
+class StixDerivedItem(Contract):
+    stix_id: str
+    name: str
+    action: Literal["create", "update", "unchanged", "skip"]
+    reason: str = ""
+
+
+class StixDerivedResult(Contract):
+    preview: bool
+    items: list[StixDerivedItem]
+    created: int = 0
+    updated: int = 0
+    skipped: int = 0
+
+
+class ActorDetail(Contract):
+    actor: ThreatActorView
+    indicators: list[IndicatorRecord] = []
+    advisories: list[AdvisoryView] = []
+    revisions: list[RevisionView] = []

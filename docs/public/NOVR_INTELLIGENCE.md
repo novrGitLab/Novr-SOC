@@ -17,16 +17,26 @@ limits, and the timeout. The gateway calls an inference backend that implements 
 |---|---|---|
 | Ollama (self-hosted, behind mTLS on Server 3) | `NOVRSOC_NHAI_BACKEND=ollama` | Fallback. Kept as the rollback path. |
 | Test adapter | `NOVRSOC_NHAI_BACKEND=test_adapter` | Development and test only (validated). |
-| External provider | none | **BLOCKED: DEC-1.** No provider is selected or implemented. The setting `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` stays `false`. |
+| NVIDIA NIM (hosted, OpenAI-compatible) | `NOVRSOC_NHAI_BACKEND=nim` | **Implemented (`apps/api/app/connectors/nim.py`); selected by the owner under DEC-1; not enabled.** Evidence reaches it only through the egress filter, and the filter refuses while DEC-2 has approved nothing. `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` stays `false`. Local Ollama remains the fallback. |
 
 **Provider-neutral policy** (`apps/api/app/connectors/provider_policy.py`, no network, no secrets). A registry lists the
-backends that exist and are approved: `ollama` (local) and `test_adapter` (development only). The worker refuses any
+backends that exist: `ollama` (local), `nim` (external, DEC-1) and `test_adapter` (development only). The worker refuses any
 other name, and the test adapter outside development and test. One retry policy (bounded attempts, exponential delay)
 and one fallback rule apply to every provider: a request may fall back from an external provider to a local one, never
 from a local one to an external one, and never after `refused` or `bad_response` (the same evidence is not offered to
 a second provider because the first declined it). Costs are estimated as zero for local inference and as *unknown* for
-an external provider until its price is recorded with its adapter. The policy is exercised by unit tests only: no
-external adapter exists, so nothing calls it in production yet.
+an external provider until its price is recorded with its adapter (no NIM price is recorded, so cost stays *unknown*;
+token counts are metered, never capped). The worker applies the policy when `NOVRSOC_NHAI_BACKEND=nim`; it is
+exercised by unit tests with a fake transport. No call to NVIDIA has been made from this repository.
+
+**NVIDIA NIM adapter.** One OpenAI-compatible chat request per call, no redirects, TLS verified. The base URL is
+`NP_LLM_BASE_URL` (else `NIM_BASE_URL`, else the NVIDIA default) and must be https, carry no credentials, query or
+fragment, and end in `.nvidia.com` unless its host is listed in `NOVRSOC_NHAI_NIM_ALLOWED_HOSTS`. The model is
+`NP_BULK_MODEL`. The key is a file named by `NOVRSOC_NHAI_NIM_API_KEY_FILE` (mode 0400): read when the worker starts, held in
+memory, sent only in the Authorization header, and never logged, returned or placed in an error. JSON schema output is
+requested, and `validate.py` still decides. Each failure becomes a fixed code; provider text is dropped. Token counts come
+from the provider's usage, estimated when it reports none, so a request is never recorded as free. When the gate is closed
+(DEC-2) the worker sends nothing to NIM: the job runs on the local fallback, or fails with `external_disabled`.
 
 Provider failures map to the codes in `apps/api/app/connectors/inference_errors.py`: `rate_limited`, `timeout`,
 `auth_failed`, `unavailable`, `refused`, `bad_response`, `other`. Users see the fixed message for the code only. Provider
@@ -54,31 +64,23 @@ Local Ollama receives the same evidence as before. An external provider would re
 - **Limits.** Excerpts are truncated to 1000 characters and the item count is capped at 40.
 - **Citations.** Evidence identifiers are unchanged. The report records counts and reference types only, never content.
 
-## Usage accounting and budgets
+## Usage accounting (no token cap)
 
 Every inference request writes one row to `novrsoc.ai_usage_events` (migration `0027_ai_usage_mfa`, row-level security
 keyed on the organization). A row holds the provider, model, prompt and completion tokens, latency and outcome. It never
 holds prompts, completions or evidence.
 
-`NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY` caps an organization's tokens per UTC day. `0` means unlimited, which is the default
-until plan limits are approved (DEC-4). A job fails with `budget_exhausted` before any request is sent when the tokens
-already used plus the request's own estimate (the prompt at 3 characters per token plus the longest answer allowed)
-would pass the budget; the one repair attempt is a second request and is checked the same way. The sum is taken under
-the organization's row-level security, so one organization cannot spend or see another's budget.
+**There is no daily or per-organization token cap** (owner decision, 2026-12-08). The optional cap of the earlier
+release (`NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY`, refusal code `budget_exhausted`) was removed from the worker and the
+settings; a leftover variable in an env file is ignored. Usage is metered and shown to administrators. Operational
+safety stays with the queue (one job at a time per worker), the per-job deadline and inference timeout, the single
+bounded repair attempt, the retry policy, and the provider's own rate limits (`rate_limited` is recorded and retried).
+A regression test (`test_no_token_cap_exists_anywhere`) fails if a cap path comes back.
 
 Outcomes in the ledger use one vocabulary shared with the provider error codes (`success`, `rate_limited`, `timeout`,
-`auth_failed`, `unavailable`, `refused`, `bad_response`, `budget_exhausted`, `other`). The gateway's own words
-(`ok`, `rejected`, `backend_error`) are mapped on the way in, so a successful request is recorded as `success`.
-
-**Budget design and its limit.** Enforcement is check, then call, then record, by one worker thread. The overshoot is
-therefore bounded by the gap between a request's estimate and what the model really used; it does not grow with
-concurrency. Two things are not implemented because they need a schema change, and DEC-4 has not set any number:
-(1) atomic reservation across several workers (the worker role may insert ledger rows but not update them, so a
-reservation cannot be settled), and (2) one global cap across all organizations (row-level security hides other
-tenants' rows from the worker, so a global sum needs a `SECURITY DEFINER` function). The intended design, for a later
-migration after DEC-4: a function `novrsoc.ai_budget_reserve(org, estimate, org_limit, global_limit)` that takes
-`pg_advisory_xact_lock(hashtext(org::text))`, sums that organization's day and the platform's day, and inserts a
-reservation row in the same transaction, returning false when either cap would be passed. Until then run one worker.
+`auth_failed`, `unavailable`, `refused`, `bad_response`, `other`; `budget_exhausted` remains readable for rows written by
+the earlier release). The gateway's own words (`ok`, `rejected`, `backend_error`) are mapped on the way in, so a
+successful request is recorded as `success`.
 
 ## Provider configuration (when approved)
 
@@ -88,11 +90,12 @@ reservation row in the same transaction, returning false when either cap would b
 | `NOVRSOC_NHAI_MODEL` | Model identifier, pinned by version. Must also be in the gateway allow-list. |
 | `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` | Gate for any external provider. Default `false`. |
 | `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` | Outbound allow-list (DEC-2). Default empty. |
-| `NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY` | Daily token budget per organization (DEC-4). Default `0`. |
 
-No provider key is defined yet. When DEC-1 is approved, the provider key will be a file that holds only the key, owned by
-the worker user with mode 0400, named in an environment variable such as `NOVRSOC_NHAI_PROVIDER_KEY_FILE`. The key
-is never stored in the database, never logged, and never placed in a template with a real value.
+The NIM key is a file that holds only the key, owned by the worker user with mode 0400, named by
+`NOVRSOC_NHAI_NIM_API_KEY_FILE` (for example `/run/novrsoc-nhaai/nim.key`). The owner has already saved the key; the
+repository neither holds nor prints it. The endpoint and model come from `NP_LLM_BASE_URL` (or `NIM_BASE_URL`) and
+`NP_BULK_MODEL`; `NOVRSOC_NHAI_NIM_ALLOWED_HOSTS` and `NOVRSOC_NHAI_NIM_TIMEOUT_SECONDS` are optional. The key is never
+stored in the database, never logged, and never placed in a template with a real value.
 
 **Rotation (provider key):** write the new key to a new file, point the variable at it, restart the NHAAI worker
 (one job at a time, so the restart is safe), confirm a request succeeds, then delete the old file. Revoke the old key at
@@ -187,7 +190,7 @@ not implemented: it will be added only after DEC-12 approves the retention perio
 
 Holders of `ai_gateway:manage` (the `super_admin` and `soc_manager` roles) see `/app/nhai/status`, backed by `GET /api/v1/nhai/admin/status`.
 It reports, for the active organization: worker state, backend state, model, queue and 24-hour outcomes, last success and
-last failure code, the daily token budget and use, seven days of usage, outcomes by code, the external gate, and a
+last failure code, today's token use (metered, no cap), seven days of usage, outcomes by code, the external gate, and a
 configuration checklist. It never shows keys, prompts, completions, evidence or hostnames.
 
 State words are exact. `healthy` appears only when the worker's own heartbeat is recent and reports ok. The API does not
@@ -195,11 +198,13 @@ call the model, so a configured backend with no heartbeat is `unknown`, a stale 
 backend is `not configured`, the test adapter is `degraded` (not a real model), and a switched-off item is `disabled`. A
 provider that is not selected is never shown as operational.
 
-## Provider onboarding (when DEC-1 is approved)
+## Provider onboarding (NVIDIA NIM: DEC-1 decided; external inference NOT authorized)
 
-No provider is selected and no adapter exists. This is the intended order. Nothing below has been done.
+NVIDIA NIM is selected and its adapter exists. This is the order to enable it. Steps 1 to 3 are done in the repository;
+nothing from step 4 on has been done.
 
-1. **Decide** (DEC-1 provider, DEC-2 evidence categories, DEC-4 budgets, DEC-10 licence/terms). Record the decision, the
+1. **Decide** (DEC-1 provider, DEC-2 evidence categories, DEC-10 licence/terms) and **separately authorize external
+   inference** (owner, 2026-12-08: prepared, but disabled until separately authorized). Record the decision, the
    data-processing terms and who approved it.
 2. **Build the adapter** behind `InferenceBackend`. It must call `prepare_for_external()` before building any request,
    map every failure through `inference_errors.py`, report token counts to the gateway, and keep output validation in
@@ -207,53 +212,55 @@ No provider is selected and no adapter exists. This is the intended order. Nothi
 3. **Store the credential.** Either a mode-0400 file read by the worker (see above) or, for per-organization keys, a
    `credential_vault` entry (purpose `connector`), encrypted by the vault, never returned by any API.
 4. **Test on non-production** with synthetic evidence only. Confirm denied reference types never leave, over-limit
-   evidence is dropped, secret markers are removed, and a budget stop happens before a request.
-5. **Approve outbound types** in `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` (DEC-2) and set the budget (DEC-4). Only then set
+   evidence is dropped, secret markers are removed, and `auth_failed` is reported for a wrong key.
+5. **Approve outbound types** in `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` (DEC-2). Only then set
    `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED=true`, on the worker, as a separate, recorded change.
 6. **Monitor** (below) for a week with Ollama still configured as the fallback.
 
 **External approval.** Switching the gate on is a management decision, not an engineering one. The gate has three states
 on the status page: `closed` (default), `open without approved types` (nothing can be sent), and `open` (only the approved
-types, filtered). Even `open` sends nothing until a provider adapter exists.
+types, filtered). With the gate `closed` or `open without approved types`, nothing is sent to NVIDIA.
 
 **Rollback.** Set `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED=false` and `NOVRSOC_NHAI_BACKEND=ollama` on the worker, restart it
 (one job at a time, so this is safe), and confirm the status page shows the gate `closed`. Queued jobs complete on Ollama.
 Revoke the provider key at the provider, then remove the file or vault entry. Usage rows are kept.
 
 **Monitoring.** Watch the status page: worker heartbeat age, queue age, failure codes (`rate_limited`, `timeout`,
-`auth_failed`, `unavailable`, `bad_response`), budget state and the 24-hour outcome counts. A run of `auth_failed` means the
-credential is wrong or revoked. `budget_exhausted` means jobs stop until the next UTC day.
+`auth_failed`, `unavailable`, `bad_response`), token use and the 24-hour outcome counts. A run of `auth_failed` means the
+credential is wrong or revoked; a run of `rate_limited` means the provider is throttling (jobs are retried, then fall back
+to Ollama).
 
 ## Provider decision register (DEC-1, DEC-2)
 
 | Item | State |
 |---|---|
-| Confirmed decisions | None. No provider is approved; no evidence category is approved to leave the platform. |
+| Confirmed decisions | DEC-1: NVIDIA NIM is the selected hosted provider (owner decision). No evidence category is approved to leave the platform (DEC-2 open), so nothing is sent. |
 | Existing local inference | Ollama on Server 3 (mutual TLS and a bearer token), model `qwen2.5:1.5b`, used by the NHAAI worker on Server 2. Verified end to end on 2026-11-27 (owner record). It is the only working backend. |
-| Proposed candidate | The previous repository's hosted, OpenAI-compatible adapter (`services/ai.ts`, `services/nvidia.ts`). It is a reference for request and response handling, not an approval, and nothing in this repository calls it. |
-| Unimplemented | Any external adapter, its credential file, its price record, and the call of `call_with_policy` from the worker. |
+| Implemented | The NIM adapter (`connectors/nim.py`), the policy wrapper that retries and falls back external to local only, the worker routing, per-provider usage rows, and fake-transport tests. |
+| Not done | A call to NVIDIA from this repository; a price record (none supplied); the data-processing terms on file; a production cutover. |
 
-**Recommendation (one):** keep Ollama as the only production backend, and ask management to select **one** external provider
-only on these terms: a written data-processing agreement with no training on submitted data and a stated retention
-period, an OpenAI-compatible chat API (a thin adapter), and a published per-token price. Start DEC-2 with the two
-categories the analyst has already reviewed, `alert` and `finding`, redacted, and nothing else.
+**Recommendation (one):** keep Ollama as the production backend until DEC-2 is decided. Then start DEC-2 with the two
+categories the analyst has already reviewed, `alert` and `finding`, redacted, and nothing else, and attach NVIDIA's
+data-processing terms (no training on submitted data, a stated retention period) to the DEC-1 record.
 
-**Decision needed from management (DEC-1 and DEC-2):** name the provider, attach its data-processing terms, and confirm the
-evidence categories allowed to leave. DEC-4 (daily token budget per plan) can follow but must be set before the gate opens.
+**Decision needed from management (DEC-2 and the separate authorization of external inference):** confirm the evidence
+categories allowed to leave. No token budget is needed (owner decision: no cap).
 
 ## NHAAI cutover (not started; Ollama stays)
 
 Nothing below has been done. The worker heartbeat has **not** been verified in this pass; until the worker reports, the
 status page shows the backend as `unknown`, which is the honest state.
 
-Prerequisites: DEC-1, DEC-2 and DEC-4 recorded; migrations `0027` and `0028` applied and rehearsed (see DEPLOYMENT.md,
-"V2 closeout release"); the external adapter written and unit-tested with a fake transport; the provider key in a
+Prerequisites: DEC-1 (done), DEC-2 recorded and external inference separately authorized; migrations `0027` and `0028` applied and rehearsed (see DEPLOYMENT.md,
+"V2 closeout release"); the external adapter unit-tested with a fake transport (done); the provider key in a
 mode-0400 file on the worker host and the vault key backed up apart from the database (DEC-14); an egress rehearsal with
-synthetic evidence; a rollback rehearsal.
+synthetic evidence; a rollback rehearsal; and an approved network change that lets **only the NHAAI worker** open outbound
+HTTPS (443) to the NIM host (`*.nvidia.com`). No firewall or routing change was made in this pass, and whether the
+worker can already reach that host was not checked.
 
 Sequence: (1) deploy the release with the gate closed and confirm the status page: Ollama healthy by heartbeat, gate
-`closed`. (2) Set the budget. (3) On a staging copy, enable the provider and run synthetic jobs: denied types never leave,
-a budget stop happens before a request, `auth_failed` is reported when the key is wrong. (4) In production, set the
+`closed`. (2) Confirm the key file is in place (mode 0400) without reading it. (3) On a staging copy, enable the provider
+and run synthetic jobs: denied types never leave, `auth_failed` is reported when the key is wrong. (4) In production, set the
 allow-list to the approved types, then the gate to `true` on the worker, as a separate recorded change, with
 `NOVRSOC_NHAI_BACKEND=ollama` still the fallback. (5) Watch the status page for a week. Rollback is the two settings
 under "Provider onboarding". Server 3 is not changed at any step.
@@ -262,9 +269,9 @@ under "Provider onboarding". Server 3 is not changed at any step.
 
 | ID | Decision | Effect until decided |
 |---|---|---|
-| DEC-1 | External AI provider | None selected. Ollama only. |
+| DEC-1 | External AI provider | **Decided: NVIDIA NIM.** Adapter implemented; sends nothing while DEC-2 is open. |
 | DEC-2 | Evidence categories that may leave the platform | Empty allow-list: nothing leaves. |
-| DEC-4 | Daily token budgets and plan limits | `0`: unlimited. |
+| DEC-4 | Daily token budgets and plan limits | **Decided 2026-12-08: no token cap.** Usage is metered only. |
 | DEC-7 | MFA enforcement for roles and the recovery policy | Enforcement off. MFA optional. |
 | DEC-10 | Feed licences and credentials (abuse.ch, TAXII sources) | Every feed disabled. |
 | DEC-12 | Retention periods and destructive purge | Dry run only, disabled at 0. |
@@ -276,4 +283,5 @@ under "Provider onboarding". Server 3 is not changed at any step.
 - Consequential recommendations require a human (`requires_human_approval`).
 - Live SOAR containment stays disabled.
 - Wazuh detection rules stay disabled until approved.
-- KEV-to-alert correlation stays deferred (owner decision).
+- KEV-to-alert correlation is implemented as evidence only (it opens no alert, case or action) and ships **off**:
+  `NOVRSOC_TI_KEV_CORRELATION_MINUTES=0`. Switching it on is a configuration change.

@@ -21,6 +21,9 @@ the organization's cursor (never before automation_since), at most `limit`, and:
   6. On case created / reopened / escalated (never on a plain join): starts the built-in standard playbook ONCE for
      that lifecycle event (idempotency key per case, lifecycle and severity), and any approved custom playbook marked
      automatic whose triggers match the case's alerts, under the same run gate as a person.
+  Email Security: an alert promoted from a qualifying email event (app.protection.email_cases) uses the built-in email
+     policy (class A, incident group email-threat, entity = recipient mailbox) through steps 3-6 above; the case is
+     written back to the email event.
   7. Records each decision in soar_automation_events (UNIQUE per alert and playbook) and advances the cursor.
 Each alert runs in a SAVEPOINT: a failure is recorded as `failed` for that alert and never blocks the next one.
 Runs are dry run unless both the playbook and the organization's policy allow live mode; the standard playbook is dry
@@ -145,6 +148,8 @@ def _link(conn: Connection, org_id, case_id, alert_id, label: str) -> None:
 
 
 def _title(pol, a) -> str:
+    if getattr(pol, "email", False):
+        return f"{pol.title} to {a.user_name or 'a mailbox'}"[:200]
     where = (a.agent_name or a.agent_id) if (a.agent_id or "") not in MANAGER_AGENTS else (a.src_ip or "a registered log source")
     t = f"{pol.title} ({where})" if where else pol.title
     return t[:200] if len(t) >= 3 else f"Rule {a.rule_id}"
@@ -282,6 +287,7 @@ def _verified_rules(conn: Connection) -> dict:
 def process(conn: Connection, settings: Settings, org_id: uuid.UUID, *, limit: int = 200) -> dict:
     from app.insights.engine import match_alerts
     from app.modules.soar import approved_playbooks
+    from app.protection import email_cases
     out = {"alerts": 0, "cases": 0, "runs": 0, "skipped": 0, "failed": 0, "suppressed": 0, "matched": 0}
     row = conn.execute(text("""SELECT automation_enabled, managed_cases, automation_since, automation_cursor_at, automation_cursor_id
                                FROM novrsoc.soar_policies FOR UPDATE""")).first()
@@ -297,7 +303,7 @@ def process(conn: Connection, settings: Settings, org_id: uuid.UUID, *, limit: i
     if not (row.managed_cases or row.automation_enabled):
         return out
     alerts = conn.execute(text("""
-        SELECT id, rule_id, rule_level, rule_description, severity, agent_id, agent_name, agent_groups, mitre_techniques, observed_at,
+        SELECT id, source, rule_id, rule_level, rule_description, severity, agent_id, agent_name, agent_groups, mitre_techniques, observed_at,
                received_at, host(src_ip) AS src_ip, user_name, log_source_id, raw
         FROM novrsoc.alerts
         WHERE received_at >= :since AND (received_at, id) > (:cat, :cid)
@@ -320,6 +326,8 @@ def process(conn: Connection, settings: Settings, org_id: uuid.UUID, *, limit: i
     for a in alerts:
         out["alerts"] += 1
         pol = rules.get(a.rule_id)
+        if pol is None and row.managed_cases:
+            pol = email_cases.policy_for(a)
         if pol is not None and pol.classification in ("A", "B"):
             conf, factors = confidence(conn, a)
             try:
@@ -357,6 +365,9 @@ def _decide(conn: Connection, settings: Settings, org_id, a, pol, groups, conf, 
                 return
             extra = []
     case_id, decision = correlate(conn, org_id, a, pol, key, extra)
+    if getattr(pol, "email", False):
+        from app.protection import email_cases
+        email_cases.link_case(conn, a.id, case_id)
     _event(conn, org_id, a.id, "", decision, conf, factors, case_id=case_id, detail=f"rule {a.rule_id} ({pol.classification}); {key}")
     out["cases"] += int(decision == "case_created")
     if decision in ("case_created", "case_reopened", "case_escalated"):

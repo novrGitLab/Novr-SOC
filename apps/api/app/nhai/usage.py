@@ -1,17 +1,12 @@
-"""Organisation-level NHAAI / NOVR INTELLIGENCE usage accounting and token budgets.
+"""Organisation-level NHAAI / NOVR INTELLIGENCE usage accounting (metering only, no token cap).
 
 Every inference request (provider or Ollama) writes one row to novrsoc.ai_usage_events under the job's organisation
 context (row-level security applies). Rows hold counts, model, latency and outcome only, never prompts or completions.
 
-Budgets: `ai_org_token_budget_daily` caps the organisation's total tokens per UTC day. 0 means unlimited, which is the
-default until management sets plan limits (DEC-4). A job is refused, before any request is sent, with the code
-`budget_exhausted` when the tokens already used plus the request's own estimate (prompt size plus the longest answer
-allowed) would pass the budget. The budget is per organisation: row-level security limits every sum to the job's
-organisation, so one tenant cannot spend, or see, another's.
-
-Enforcement is check-then-record by a single worker thread, so the overshoot is bounded by the difference between a
-request's estimate and what the model really used (never by concurrency). Running more than one worker would widen
-that bound; true atomic reservation needs a schema change (see docs/public/NOVR_INTELLIGENCE.md, "Budget design").
+No token cap: the owner's decision (2026-12-08) is that AI usage has no daily or per-organisation token budget. Usage is
+metered here and shown to administrators; operational safety stays with the queue, the per-job timeouts, the bounded
+repair attempt and the provider's own rate limits. The outcome `budget_exhausted` stays readable for rows written by an
+earlier release that had an optional cap; nothing writes it now.
 
 Retention: `retention_ai_usage_days` (0 = keep). This module never deletes rows itself; see retention_plan().
 """
@@ -41,24 +36,11 @@ def estimate_tokens(prompt_chars: int, max_output_tokens: int, chars_per_token: 
     return int(-(-max(0, prompt_chars) // chars_per_token)) + max(0, max_output_tokens)
 
 
-class BudgetExhausted(Exception):
-    """The organisation has used its daily token budget. Raised before a request is sent."""
-
-
 def tokens_used_today(conn: Connection) -> int:
     """Tokens used by the current organisation today (UTC). RLS limits the sum to that organisation."""
     return int(conn.execute(text("""SELECT COALESCE(SUM(prompt_tokens + completion_tokens), 0)::bigint
                                     FROM novrsoc.ai_usage_events
                                     WHERE created_at >= (date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')""")).scalar() or 0)
-
-
-def check_budget(conn: Connection, daily_budget: int, reserve: int = 0) -> None:
-    """Refuse when `used + reserve` would pass the daily budget. `reserve` is the estimate of the request about to be sent."""
-    if daily_budget <= 0:
-        return
-    used = tokens_used_today(conn)
-    if used >= daily_budget or used + max(0, reserve) > daily_budget:      # spent already, or this request would pass it
-        raise BudgetExhausted("budget_exhausted")
 
 
 def record(conn: Connection, *, org_id: uuid.UUID, job_id: uuid.UUID | None, provider: str, model: str,

@@ -79,7 +79,8 @@ class AlertClassifyResult(Contract):
 # ---------------------------------------------------------------- stored alerts
 class StoredAlert(Contract):
     id: uuid.UUID
-    source: Literal["wazuh", "local_fixture"]
+    source: Literal["wazuh", "local_fixture", "microsoft_graph", "google_workspace"] = Field(
+        description="wazuh and local_fixture: detections; microsoft_graph and google_workspace: promoted Email Security events")
     external_id: str
     rule_id: str
     rule_level: int

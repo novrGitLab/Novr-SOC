@@ -186,11 +186,24 @@ Wazuh ─▶ forwarder ─▶ alerts ─▶ cases (SLA, assignment, notes) ─�
   join the open findings of the assets its alerts came from; findings are shown only to callers with `vms:read`.
 - **Policy-driven orchestration.** When an organization switches it on, the jobs worker considers each NEW alert:
   it computes a deterministic detection confidence, opens or joins an automation case, and starts approved playbook
-  versions marked automatic. A consequential step proceeds without a person only when the organization
-  pre-authorizes the action, the confidence reaches its threshold, the target (from the triggering alert) is
+  versions marked automatic. A consequential step waits for a second person. The software can let it proceed without
+  one only when the organization pre-authorizes the action (not used; see `SOAR_POLICY.md` section 0), the confidence reaches its threshold, the target (from the triggering alert) is
   authorized and not protected, and the hourly automatic dispatch cap allows it. Otherwise a person approves it. Each
   step stores the exact signed request it sent; a retry re-sends the same bytes. Every decision is recorded once per
   alert and playbook.
+- **Email Security events (migration 0029, not applied).** Each jobs-worker cycle, before the SOAR engine runs, an
+  organization's email events with risk `high` or `critical` and status `new` become one canonical alert each
+  (`app/protection/email_cases.py`): source = the provider (`microsoft_graph` or `google_workspace`), rule
+  `email-high` / `email-critical`, the recipient as the user, `external_id = email-event:<id>`, and metadata only (no
+  message body). Where the organization has managed cases on, the engine then applies its usual qualification with the email policy: class A, incident group
+  `email-threat`, one case per recipient within 24 hours (a further threat joins and may escalate it; a recurrence within
+  three days reopens it). The standard playbook runs as a dry run, as it does for every case; there is no email-specific
+  SOAR engine. The case is written back to the event, which moves to `investigating`. Low, medium and informational
+  events are kept and never promoted. Re-runs and duplicate deliveries create nothing twice. A failure is recorded on the
+  event (attempt count and error class) and retried for up to 5 cycles. An event an analyst already opened a case for
+  by hand is not promoted again.
+- **KEV is evidence only.** KEV correlation creates indicators and matches; it never creates an alert, a case, a SOAR
+  run or a response action. See [`CTI_PLATFORM.md`](CTI_PLATFORM.md).
 
 SOAR rules are in [`SOAR_POLICY.md`](SOAR_POLICY.md).
 
@@ -219,12 +232,13 @@ own row), the queue and recent outcomes. A model under 7B parameters is labelled
 retried with evidence assembled afresh.
 
 Administrators who hold `ai_gateway:manage` also get a read-only status page (`GET /api/v1/nhai/admin/status`, page
-`/app/nhai/status`): worker and backend state, queue, usage, the daily token budget and the external-inference gate. It is
+`/app/nhai/status`): worker and backend state, queue, metered usage (no token cap) and the external-inference gate. It is
 built from records and settings. A component is shown healthy only when the worker's own recent heartbeat says so, and the
-page never shows keys, prompts, completions or evidence. Inference is provider-neutral: local Ollama is the only
-implemented backend (`app/connectors/provider_policy.py` holds the registry and the retry and fallback rules; a request may
-fall back from an external provider to a local one, never the reverse). An external provider is not selected, and any
-future one must receive evidence only through `app/nhai/egress.py` (default deny, with identifier masking). Usage is recorded per organization in `ai_usage_events` (counts only). See
+page never shows keys, prompts, completions or evidence. Inference is provider-neutral: local Ollama and NVIDIA NIM
+(selected under DEC-1; adapter `app/connectors/nim.py`) are implemented, and Ollama stays the fallback
+(`app/connectors/provider_policy.py` holds the registry and the retry and fallback rules; a request may fall back from an
+external provider to a local one, never the reverse). NIM receives evidence only through `app/nhai/egress.py` (default
+deny, with identifier masking), and nothing is approved to leave yet (DEC-2). Usage is recorded per organization in `ai_usage_events` (counts only). See
 [NOVR_INTELLIGENCE.md](NOVR_INTELLIGENCE.md).
 
 Sign-in supports TOTP two-factor authentication (secrets encrypted by the credential vault; one session-creating helper

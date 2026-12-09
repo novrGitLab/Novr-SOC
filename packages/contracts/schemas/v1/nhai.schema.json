@@ -724,7 +724,7 @@
     },
     "NhaiBudgetStatus": {
       "additionalProperties": false,
-      "description": "`unlimited` while the daily budget is 0 (DEC-4 not decided). Tokens are counted for the active organization.",
+      "description": "Always `unlimited`: there is no token cap (owner decision 2026-12-08); tokens are metered for the active\norganization. The other states are kept so the contract stays compatible with earlier clients.",
       "properties": {
         "daily_budget": {
           "minimum": 0,
@@ -769,7 +769,7 @@
     },
     "NhaiExternalGate": {
       "additionalProperties": false,
-      "description": "The outbound gate. `closed` is the default. Even when `open`, `provider_implemented` is false: no external\nprovider exists in this release, so nothing can be sent.",
+      "description": "The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true\nwhen the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for\nthe approved reference types.",
       "properties": {
         "approved_ref_types": {
           "default": [],

@@ -287,7 +287,7 @@ def _event(r) -> EmailEventView:
     return EmailEventView(id=r.id, provider=r.provider, received_at=r.received_at, sender=r.sender, sender_domain=r.sender_domain,
                           recipient=r.recipient, subject=r.subject, source_ip=str(r.source_ip) if r.source_ip else None, urls=r.urls,
                           categories=list(r.categories), action=r.action, action_by=r.action_by, risk=r.risk, risk_signals=r.risk_signals,
-                          status=r.status, case_id=r.case_id)
+                          status=r.status, case_id=r.case_id, alert_id=getattr(r, "alert_id", None))
 
 
 @router.get("/email/events", response_model=EmailEventList, summary="Email threats reported by the connected providers (metadata only)")

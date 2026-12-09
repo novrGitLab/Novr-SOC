@@ -33,6 +33,7 @@ apps/api/app/connectors/fixtures/local_wazuh.json
 apps/api/app/connectors/inference.py
 apps/api/app/connectors/inference_errors.py
 apps/api/app/connectors/insights_telemetry.py
+apps/api/app/connectors/nim.py
 apps/api/app/connectors/provider_policy.py
 apps/api/app/connectors/registry.py
 apps/api/app/connectors/wazuh.py
@@ -52,9 +53,11 @@ apps/api/app/db/__init__.py
 apps/api/app/db/session.py
 apps/api/app/devseed.py
 apps/api/app/insights/__init__.py
+apps/api/app/insights/cti.py
 apps/api/app/insights/cve.py
 apps/api/app/insights/engine.py
 apps/api/app/insights/feeds.py
+apps/api/app/insights/kev.py
 apps/api/app/insights/retention.py
 apps/api/app/insights/stix_store.py
 apps/api/app/jobs.py
@@ -98,6 +101,7 @@ apps/api/app/notify/__init__.py
 apps/api/app/notify/email.py
 apps/api/app/portal/__init__.py
 apps/api/app/protection/__init__.py
+apps/api/app/protection/email_cases.py
 apps/api/app/protection/engine.py
 apps/api/app/protection/fixtures/registered_lookalikes.json
 apps/api/app/protection/live.py
@@ -139,8 +143,10 @@ apps/api/tests/modules/continuity/test_continuity.py
 apps/api/tests/modules/endpoints/test_endpoints_api.py
 apps/api/tests/modules/endpoints/test_wazuh_live.py
 apps/api/tests/modules/insights/test_actors_cves.py
+apps/api/tests/modules/insights/test_cti_platform.py
 apps/api/tests/modules/insights/test_cve_feeds.py
 apps/api/tests/modules/insights/test_insights.py
+apps/api/tests/modules/insights/test_kev_correlation.py
 apps/api/tests/modules/insights/test_stix_taxii.py
 apps/api/tests/modules/log_sources/test_log_sources.py
 apps/api/tests/modules/mssp/__init__.py
@@ -154,10 +160,12 @@ apps/api/tests/modules/nhai/test_ollama_backend.py
 apps/api/tests/modules/portal/test_hardening.py
 apps/api/tests/modules/portal/test_portals.py
 apps/api/tests/modules/posture/test_posture.py
+apps/api/tests/modules/protection/test_email_cases.py
 apps/api/tests/modules/protection/test_protection.py
 apps/api/tests/modules/reports/test_reports_api.py
 apps/api/tests/modules/secops/test_secops.py
 apps/api/tests/modules/soar/test_playbook_lifecycle.py
+apps/api/tests/modules/soar/test_rule_catalogue_fixtures.py
 apps/api/tests/modules/soar/test_soar_automation.py
 apps/api/tests/modules/soar/test_soar_engine.py
 apps/api/tests/modules/soc/test_backfill_contract.py
@@ -180,6 +188,7 @@ apps/api/tests/test_database_isolation.py
 apps/api/tests/test_mfa.py
 apps/api/tests/test_migrations.py
 apps/api/tests/test_migrations_v2.py
+apps/api/tests/test_nim.py
 apps/api/tests/test_org_resolution.py
 apps/api/tests/test_platform_contracts.py
 apps/api/tests/test_platform_guards.py
@@ -256,10 +265,12 @@ apps/web/src/app/(app)/app/insights/AlertIntelPanel.tsx
 apps/web/src/app/(app)/app/insights/NhaiSubjectPanel.tsx
 apps/web/src/app/(app)/app/insights/ThreatWorkspace.tsx
 apps/web/src/app/(app)/app/insights/actors/page.tsx
+apps/web/src/app/(app)/app/insights/advisories/page.tsx
 apps/web/src/app/(app)/app/insights/api.ts
 apps/web/src/app/(app)/app/insights/cves/page.tsx
 apps/web/src/app/(app)/app/insights/layout.tsx
 apps/web/src/app/(app)/app/insights/page.tsx
+apps/web/src/app/(app)/app/insights/sources/page.tsx
 apps/web/src/app/(app)/app/integrations/page.tsx
 apps/web/src/app/(app)/app/nhai/page.tsx
 apps/web/src/app/(app)/app/nhai/status/page.tsx
@@ -342,6 +353,7 @@ apps/web/src/lib/vmsFormat.ts
 apps/web/src/proxy.ts
 apps/web/tsconfig.json
 deploy/README.md
+deploy/catalogue/approved-rule-catalogue-stage1.json
 deploy/catalogue/approved-rule-catalogue.json
 deploy/catalogue/proposed-rule-catalogue.json
 deploy/catalogue/ruleset-evidence.sh
@@ -376,10 +388,12 @@ deploy/server2/vms-greenbone.env.example
 deploy/server3/nginx-nhaai.conf
 deploy/server3/setup-nhaai.sh
 docs/public/ARCHITECTURE.md
+docs/public/CTI_PLATFORM.md
 docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
 docs/public/MFA_RECOVERY.md
 docs/public/NOVR_INTELLIGENCE.md
+docs/public/RULE_APPROVAL_REGISTER.md
 docs/public/SECURITY_HARDENING.md
 docs/public/SOAR_POLICY.md
 packages/contracts/README.md
@@ -476,6 +490,7 @@ packages/db/migrations/versions/0025_mssp_operations.py
 packages/db/migrations/versions/0026_client_admin_role.py
 packages/db/migrations/versions/0027_ai_usage_mfa.py
 packages/db/migrations/versions/0028_retention_dry_runs.py
+packages/db/migrations/versions/0029_cti_sources_email.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

@@ -301,6 +301,7 @@ class EmailEventView(Contract):
     risk_signals: list[dict]
     status: Literal["new", "investigating", "confirmed", "dismissed"]
     case_id: uuid.UUID | None = None
+    alert_id: uuid.UUID | None = Field(default=None, description="The canonical alert of a promoted high/critical event")
 
 
 class EmailEventList(Contract):

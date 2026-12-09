@@ -17,7 +17,7 @@ from app.auth.deps import Principal, ServicePrincipal, client_ip, current_servic
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
-from app.insights import engine, stix_store
+from app.insights import cti, engine, stix_store
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.insights import (CorrelationGroup, CorrelationList, FeedRun, FeedRunList, FeedSourceStatus, FeedStatus,
@@ -135,7 +135,9 @@ def stix_export(kind: Literal["indicators", "all"] = "all", p: Principal = Depen
 @router.post("/stix/bundles", response_model=StixIngestResult, summary="Upload a STIX 2.1 bundle (validated, stored, related)")
 def upload_bundle(body: StixIngest, request: Request, p: Principal = Depends(require("intel:manage")),
                   conn: Connection = Depends(request_connection)) -> StixIngestResult:
+    _catalogue_gate(conn, p.org_id, body.source, provider="stix_upload", runner="manual", registered_by=p.email)
     out = stix_store.ingest_bundle(conn, p.org_id, body.bundle, source=body.source, collection=body.collection, user_id=p.user_id, label=p.email)
+    cti.record_success(conn, body.source)
     audit.record("TI_STIX_INGESTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_feed",
                  resource_id=body.source, request_id=request.state.request_id, ip=client_ip(request),
                  details={k: v for k, v in out.items() if k != "rejected"})
@@ -150,7 +152,15 @@ def feeder_ingest(body: StixIngest, request: Request, s: ServicePrincipal = Depe
                      resource_type="service_identity", resource_id=str(s.identity_id), request_id=request.state.request_id, ip=client_ip(request))
         raise ApiError(403, "forbidden", "Only a ti_feeder identity with the intel:ingest scope may deliver feeds")
     conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(s.org_id)})
+    row = conn.execute(text("SELECT enabled FROM novrsoc.ti_sources WHERE name = :n"), {"n": body.source}).first()
+    if row is not None and not row.enabled:
+        audit.record("TI_FEED_REFUSED", "denied", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="ti_source",
+                     resource_id=body.source, request_id=request.state.request_id, ip=client_ip(request), details={"reason": "source_disabled"})
+        raise ApiError(409, "source_disabled", "This source is disabled in the organization's intelligence source catalogue")
+    _catalogue_gate(conn, s.org_id, body.source, provider=cti.guess_provider(body.source, body.collection), runner="edge_feeder",
+                    registered_by=f"feeder:{s.identity_id}")
     out = stix_store.ingest_bundle(conn, s.org_id, body.bundle, source=body.source, collection=body.collection, label=f"feeder:{s.identity_id}")
+    cti.record_success(conn, body.source)
     audit.record("TI_STIX_INGESTED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="ti_feed",
                  resource_id=body.source, request_id=request.state.request_id, ip=client_ip(request),
                  details={k: v for k, v in out.items() if k != "rejected"})
@@ -160,9 +170,22 @@ def feeder_ingest(body: StixIngest, request: Request, s: ServicePrincipal = Depe
 @router.get("/feed-runs", response_model=FeedRunList, summary="Recent STIX/TAXII ingest runs")
 def feed_runs(p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> FeedRunList:
     rows = conn.execute(text("SELECT * FROM novrsoc.ti_feed_runs ORDER BY received_at DESC LIMIT 50")).all()
-    return FeedRunList(items=[FeedRun(id=r.id, source=r.source, collection=r.collection, objects_received=r.objects_received,
-                                      objects_stored=r.objects_stored, indicators_imported=r.indicators_imported, rejected=r.rejected,
-                                      received_at=r.received_at) for r in rows])
+    return FeedRunList(items=[_run(r) for r in rows])
+
+
+def _run(r) -> FeedRun:
+    return FeedRun(id=r.id, source=r.source, collection=r.collection, objects_received=r.objects_received, objects_stored=r.objects_stored,
+                   indicators_imported=r.indicators_imported, rejected=r.rejected, received_at=r.received_at,
+                   outcome=getattr(r, "outcome", "succeeded") or "succeeded", error_code=getattr(r, "error_code", None))
+
+
+def _catalogue_gate(conn: Connection, org_id, source: str, *, provider: str, runner: str, registered_by: str) -> None:
+    """Register a delivering source on first use; refuse a source the catalogue holds as disabled."""
+    if not cti.CATALOGUE_NAME.match(source):        # a legacy name the catalogue cannot hold: delivered, not catalogued
+        return
+    row = cti.ensure_source(conn, org_id, source, provider=provider, kind="stix", runner=runner, registered_by=registered_by)
+    if not row.enabled:
+        raise ApiError(409, "source_disabled", "This source is disabled in the organization's intelligence source catalogue")
 
 
 @router.get("/feed-status", response_model=FeedStatus,
@@ -312,6 +335,7 @@ def create_actor(body: ThreatActorCreate, request: Request, p: Principal = Depen
                                 target_sectors, target_regions, techniques, first_seen, last_seen, sources, created_by, created_label, shared)
                              VALUES (:o, :n, :al, :at, :c, :d, :m, :ts, :tr, :te, :fs, :ls, CAST(:src AS jsonb), :u, :l, :sh) RETURNING *"""),
                      {**_actor_params(body), "o": p.org_id, "u": p.user_id, "l": p.email}).one()
+    cti.revision(conn, p.org_id, "actor", r.id, "created", _actor_params(body), user_id=p.user_id, label=p.email)
     audit.record("TI_ACTOR_CREATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_actor",
                  resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request),
                  details={"attribution": body.attribution, "sources": len(body.sources)})
@@ -328,6 +352,7 @@ def update_actor(actor_id: uuid.UUID, body: ThreatActorCreate, request: Request,
                      {**_actor_params(body), "id": actor_id}).first()
     if r is None:
         raise not_found("Actor not found")
+    cti.revision(conn, p.org_id, "actor", actor_id, "updated", _actor_params(body), user_id=p.user_id, label=p.email)
     audit.record("TI_ACTOR_UPDATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_actor",
                  resource_id=str(actor_id), request_id=request.state.request_id, ip=client_ip(request), details={"attribution": body.attribution})
     return _actor(conn, r)
@@ -353,6 +378,8 @@ def link_actor(actor_id: uuid.UUID, body: ActorLinkCreate, request: Request, p: 
                          ON CONFLICT (actor_id, link_type, ref_id) DO UPDATE SET association = EXCLUDED.association, rationale = EXCLUDED.rationale"""),
                  {"o": p.org_id, "a": actor_id, "t": body.link_type, "r": ref, "asn": body.association, "ra": body.rationale, "u": p.user_id,
                   "l": p.email})
+    cti.revision(conn, p.org_id, "actor", actor_id, "linked", {"link_type": body.link_type, "ref": ref, "association": body.association,
+                 "rationale": body.rationale}, user_id=p.user_id, label=p.email)
     audit.record("TI_ACTOR_LINKED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_actor",
                  resource_id=str(actor_id), request_id=request.state.request_id, ip=client_ip(request),
                  details={"link_type": body.link_type, "ref": ref, "association": body.association})
@@ -366,6 +393,7 @@ def unlink_actor(actor_id: uuid.UUID, link_id: uuid.UUID, request: Request, p: P
     if r is None or conn.execute(text("DELETE FROM novrsoc.ti_actor_links WHERE id = :l AND actor_id = :a RETURNING id"),
                                  {"l": link_id, "a": actor_id}).first() is None:
         raise not_found("Association not found")
+    cti.revision(conn, p.org_id, "actor", actor_id, "unlinked", {"link": str(link_id)}, user_id=p.user_id, label=p.email)
     audit.record("TI_ACTOR_UNLINKED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_actor",
                  resource_id=str(actor_id), request_id=request.state.request_id, ip=client_ip(request), details={"link": str(link_id)})
     return _actor(conn, r)
@@ -447,7 +475,7 @@ _CVE_LIST_TAIL = """
 @router.get("/cves", response_model=CveIntelList, summary="CVE intelligence, correlated with the organization's open findings")
 def list_cves(kev_only: bool = False, q: str | None = Query(None, max_length=40), p: Principal = Depends(require("intel:read")),
               conn: Connection = Depends(request_connection)) -> CveIntelList:
-    rows = conn.execute(text("WITH latest AS (" + _cve_merged() + ")" + _CVE_LIST_TAIL),  # nosec B608  # both parts are fixed constants; q is bound
+    rows = conn.execute(text("WITH latest AS (" + _cve_merged() + ")" + _CVE_LIST_TAIL),
                         {"kev": kev_only, "q": q, "ql": f"%{q}%" if q else None}).all()
     missing = [r[0] for r in conn.execute(text("""SELECT DISTINCT c FROM novrsoc.vms_findings f, unnest(f.cves) c
                                                   WHERE f.status NOT IN ('verified', 'risk_accepted')
@@ -589,3 +617,318 @@ def threat_overview(days: int = Query(7, ge=1, le=90), p: Principal = Depends(re
                           by_day=by_day, by_severity=sev, top_rules=rules, top_endpoints=endpoints, top_mitre=mitre, recurring=recurring,
                           correlated_sources=corr, ti_matches=ti.n, ti_matches_confirmed=ti.confirmed, suspicious_indicators=indicators,
                           cases_opened=cases, alerts_in_cases=in_cases, quarantined=0, limitations=limitations)
+
+
+# ---------------------------------------------------------------- CTI platform: intelligence source catalogue
+from novrsoc_contracts.v1.insights import (ActorDetail, AdvisoryCveContext, AdvisoryLinkCreate, AdvisoryLinkView,  # noqa: E402
+                                           AdvisoryList, AdvisoryUpsert, AdvisoryView, FeederRunReport, FeederSourceList,
+                                           FeederSourceState, RevisionList, RevisionView, SourceList, SourceRunsView, SourceUpsert,
+                                           SourceView, StixDerivedImport, StixDerivedResult)
+
+
+def _operators_only(conn: Connection, p: Principal, what: str) -> None:
+    if conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = :o"), {"o": p.home.org_id}).scalar() != "platform":
+        raise ApiError(403, "forbidden", f"{what} are managed by NovrSOC operators")
+
+
+def _source_view(conn: Connection, r) -> SourceView:
+    state, reason = cti.source_state(r)
+    ind = conn.execute(text("""SELECT count(*) AS n, count(*) FILTER (WHERE valid_until IS NULL OR valid_until > now()) AS a
+                               FROM novrsoc.ti_indicators WHERE source = :s"""), {"s": r.name}).one()
+    adv = conn.execute(text("SELECT count(*) FROM novrsoc.ti_advisories WHERE source = :s AND org_id = novrsoc.app_org()"), {"s": r.name}).scalar()
+    return SourceView(id=r.id, name=r.name, title=r.title, provider=r.provider, kind=r.kind, runner=r.runner, enabled=r.enabled,
+                      auth_mode=r.auth_mode, auth_ref=r.auth_ref, licence_note=r.licence_note, poll_interval_minutes=r.poll_interval_minutes,
+                      config=r.config or {}, state=state, state_reason=reason, cursor=r.cursor or {}, retry_requested_at=r.retry_requested_at,
+                      last_attempt_at=r.last_attempt_at, last_success_at=r.last_success_at, last_error_code=r.last_error_code,
+                      last_error=r.last_error, consecutive_failures=r.consecutive_failures, indicators_total=ind.n, indicators_active=ind.a,
+                      advisories_total=adv, registered_by=r.registered_by, created_at=r.created_at, updated_at=r.updated_at)
+
+
+@router.get("/sources", response_model=SourceList, summary="Intelligence source catalogue of the organization (no credential values)")
+def list_sources(p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> SourceList:
+    rows = conn.execute(text("SELECT * FROM novrsoc.ti_sources ORDER BY enabled DESC, name")).all()
+    return SourceList(generated_at=datetime.now(timezone.utc), items=[_source_view(conn, r) for r in rows])
+
+
+def _source_params(body: SourceUpsert) -> dict:
+    return {"n": body.name, "t": body.title, "pr": body.provider, "k": body.kind, "ru": body.runner, "en": body.enabled, "am": body.auth_mode,
+            "ar": body.auth_ref, "ln": body.licence_note, "pi": body.poll_interval_minutes, "cf": _json.dumps(body.config)}
+
+
+@router.post("/sources", response_model=SourceView, status_code=201, summary="Register an intelligence source (disabled unless enabled here)")
+def create_source(body: SourceUpsert, request: Request, p: Principal = Depends(require("intel:manage")),
+                  conn: Connection = Depends(request_connection)) -> SourceView:
+    _operators_only(conn, p, "Intelligence sources")
+    cti.check_auth_ref(body.auth_ref)
+    cti.check_config(body.config)
+    if conn.execute(text("SELECT 1 FROM novrsoc.ti_sources WHERE name = :n"), {"n": body.name}).first():
+        raise ApiError(409, "conflict", "A source with this name is already catalogued")
+    r = conn.execute(text("""INSERT INTO novrsoc.ti_sources (org_id, name, title, provider, kind, runner, enabled, auth_mode, auth_ref, licence_note,
+                                                            poll_interval_minutes, config, registered_by)
+                             VALUES (:o, :n, :t, :pr, :k, :ru, :en, :am, :ar, :ln, :pi, CAST(:cf AS jsonb), :by) RETURNING *"""),
+                     {**_source_params(body), "o": p.org_id, "by": p.email}).one()
+    audit.record("TI_SOURCE_REGISTERED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_source",
+                 resource_id=body.name, request_id=request.state.request_id, ip=client_ip(request),
+                 details={"provider": body.provider, "enabled": body.enabled, "auth_mode": body.auth_mode})
+    return _source_view(conn, r)
+
+
+@router.put("/sources/{source_id}", response_model=SourceView, summary="Update a source: enable/disable, credential reference, polling, configuration")
+def update_source(source_id: uuid.UUID, body: SourceUpsert, request: Request, p: Principal = Depends(require("intel:manage")),
+                  conn: Connection = Depends(request_connection)) -> SourceView:
+    _operators_only(conn, p, "Intelligence sources")
+    cti.check_auth_ref(body.auth_ref)
+    cti.check_config(body.config)
+    r = conn.execute(text("""UPDATE novrsoc.ti_sources SET name = :n, title = :t, provider = :pr, kind = :k, runner = :ru, enabled = :en,
+                               auth_mode = :am, auth_ref = :ar, licence_note = :ln, poll_interval_minutes = :pi, config = CAST(:cf AS jsonb),
+                               updated_at = now() WHERE id = :id RETURNING *"""), {**_source_params(body), "id": source_id}).first()
+    if r is None:
+        raise not_found("Source not found")
+    audit.record("TI_SOURCE_UPDATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_source",
+                 resource_id=body.name, request_id=request.state.request_id, ip=client_ip(request),
+                 details={"enabled": body.enabled, "auth_mode": body.auth_mode, "poll_interval_minutes": body.poll_interval_minutes})
+    return _source_view(conn, r)
+
+
+@router.post("/sources/{source_id}/retry", response_model=SourceView, summary="Ask the source's runner to try again at its next cycle")
+def retry_source(source_id: uuid.UUID, request: Request, p: Principal = Depends(require("intel:manage")),
+                 conn: Connection = Depends(request_connection)) -> SourceView:
+    _operators_only(conn, p, "Intelligence sources")
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_sources WHERE id = :i"), {"i": source_id}).first()
+    if r is None:
+        raise not_found("Source not found")
+    if not r.enabled or r.runner == "manual":
+        raise ApiError(409, "conflict", "Only an enabled source with a runner (edge feeder or jobs worker) can be retried")
+    r = conn.execute(text("UPDATE novrsoc.ti_sources SET retry_requested_at = now(), updated_at = now() WHERE id = :i RETURNING *"),
+                     {"i": source_id}).one()
+    audit.record("TI_SOURCE_RETRY_REQUESTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_source",
+                 resource_id=r.name, request_id=request.state.request_id, ip=client_ip(request))
+    return _source_view(conn, r)
+
+
+@router.get("/sources/{source_id}/runs", response_model=SourceRunsView, summary="A source and its ingestion history (successes and failures)")
+def source_runs(source_id: uuid.UUID, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> SourceRunsView:
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_sources WHERE id = :i"), {"i": source_id}).first()
+    if r is None:
+        raise not_found("Source not found")
+    runs = conn.execute(text("SELECT * FROM novrsoc.ti_feed_runs WHERE source = :s ORDER BY received_at DESC LIMIT 100"), {"s": r.name}).all()
+    return SourceRunsView(source=_source_view(conn, r), runs=[_run(x) for x in runs])
+
+
+def _feeder(request: Request, s: ServicePrincipal, conn: Connection) -> None:
+    if s.kind != "ti_feeder" or "intel:ingest" not in s.scopes:
+        audit.record("TI_FEED_REFUSED", "denied", org_id=s.org_id, actor_type="service", actor_id=s.identity_id,
+                     resource_type="service_identity", resource_id=str(s.identity_id), request_id=request.state.request_id, ip=client_ip(request))
+        raise ApiError(403, "forbidden", "Only a ti_feeder identity with the intel:ingest scope may use the feeder interface")
+    conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(s.org_id)})
+
+
+@router.get("/ingest/sources", response_model=FeederSourceList, summary="TAXII feeder (machine identity): catalogue state of edge-feeder sources")
+def feeder_sources(request: Request, s: ServicePrincipal = Depends(current_service),
+                   conn: Connection = Depends(request_connection)) -> FeederSourceList:
+    _feeder(request, s, conn)
+    rows = conn.execute(text("SELECT * FROM novrsoc.ti_sources WHERE runner = 'edge_feeder' ORDER BY name")).all()
+    return FeederSourceList(items=[FeederSourceState(name=r.name, enabled=r.enabled, poll_interval_minutes=r.poll_interval_minutes,
+                                                     retry_requested=r.retry_requested_at is not None) for r in rows])
+
+
+@router.post("/ingest/run-report", response_model=FeedRun, summary="TAXII feeder (machine identity): report an attempt that failed")
+def feeder_run_report(body: FeederRunReport, request: Request, s: ServicePrincipal = Depends(current_service),
+                      conn: Connection = Depends(request_connection)) -> FeedRun:
+    _feeder(request, s, conn)
+    if cti.CATALOGUE_NAME.match(body.source):
+        cti.ensure_source(conn, s.org_id, body.source, provider=cti.guess_provider(body.source, body.collection), kind="stix",
+                          runner="edge_feeder", registered_by=f"feeder:{s.identity_id}")
+    cti.record_failure(conn, s.org_id, body.source, collection=body.collection, error_code=body.error_code, error=body.error)
+    audit.record("TI_FEED_FAILED", "failure", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="ti_source",
+                 resource_id=body.source, request_id=request.state.request_id, ip=client_ip(request), details={"error_code": body.error_code})
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_feed_runs WHERE source = :s ORDER BY received_at DESC LIMIT 1"), {"s": body.source}).one()
+    return _run(r)
+
+
+# ---------------------------------------------------------------- CTI platform: threat advisories
+def _advisory(conn: Connection, r, *, full: bool = True) -> AdvisoryView:
+    me = conn.execute(text("SELECT novrsoc.app_org()")).scalar()
+    links: list[AdvisoryLinkView] = []
+    ctx: list[AdvisoryCveContext] = []
+    if full:
+        for l in conn.execute(text("SELECT * FROM novrsoc.ti_advisory_links WHERE advisory_id = :a ORDER BY created_at"), {"a": r.id}).all():
+            q = ("SELECT value FROM novrsoc.ti_indicators WHERE id = :i" if l.link_type == "indicator"
+                 else "SELECT name FROM novrsoc.ti_threat_actors WHERE id = :i")
+            label = conn.execute(text(q), {"i": l.ref_id}).scalar()
+            links.append(AdvisoryLinkView(id=l.id, link_type=l.link_type, ref_id=l.ref_id, rationale=l.rationale, label=label or "",
+                                          exists=label is not None, created_label=l.created_label, created_at=l.created_at))
+        if r.cves:
+            for c in conn.execute(text("""
+                    SELECT x.cve, bool_or(coalesce(t.kev, false)) AS kev, max(t.epss) AS epss, max(t.cvss_v3) AS cvss,
+                           (SELECT count(*) FROM novrsoc.vms_findings f WHERE x.cve = ANY(f.cves) AND f.status NOT IN ('verified', 'risk_accepted')) AS open
+                    FROM unnest(CAST(:c AS text[])) x(cve) LEFT JOIN novrsoc.ti_cve_records t ON t.cve_id = x.cve
+                    GROUP BY x.cve ORDER BY x.cve"""), {"c": list(r.cves)}):
+                ctx.append(AdvisoryCveContext(cve_id=c.cve, kev=bool(c.kev), epss=float(c.epss) if c.epss is not None else None,
+                                              cvss_v3=float(c.cvss) if c.cvss is not None else None, open_findings=c.open))
+    return AdvisoryView(id=r.id, reference=r.reference, title=r.title, publisher=r.publisher, source=r.source, published_at=r.published_at,
+                        modified_at=r.modified_at, severity=r.severity, confidence=r.confidence, cves=list(r.cves),
+                        affected_products=list(r.affected_products), description=r.description, analyst_notes=r.analyst_notes,
+                        external_references=r.external_references or [], tlp=r.tlp, status=r.status, shared=r.shared, stix_id=r.stix_id,
+                        source_ref=r.source_ref, revision=r.revision, central=r.org_id != me, created_label=r.created_label,
+                        created_at=r.created_at, updated_at=r.updated_at, links=links, cve_context=ctx)
+
+
+@router.get("/advisories", response_model=AdvisoryList, summary="Threat advisories: the organization's own and NovrSOC's shared ones")
+def list_advisories(q: str | None = Query(None, max_length=120), severity: Literal["low", "medium", "high", "critical"] | None = None,
+                    cve: str | None = Query(None, pattern=r"^CVE-\d{4}-\d{4,7}$"), status: Literal["active", "withdrawn"] | None = None,
+                    p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> AdvisoryList:
+    rows = conn.execute(text("""SELECT * FROM novrsoc.ti_advisories
+                                WHERE (CAST(:q AS text) IS NULL OR title ILIKE :ql OR reference ILIKE :ql OR publisher ILIKE :ql)
+                                  AND (CAST(:s AS text) IS NULL OR severity = :s) AND (CAST(:c AS text) IS NULL OR :c = ANY(cves))
+                                  AND (CAST(:st AS text) IS NULL OR status = :st)
+                                ORDER BY coalesce(modified_at, published_at, created_at) DESC LIMIT 500"""),
+                        {"q": q, "ql": f"%{q}%" if q else None, "s": severity, "c": cve, "st": status}).all()
+    return AdvisoryList(items=[_advisory(conn, r, full=False) for r in rows])
+
+
+@router.get("/advisories/{advisory_id}", response_model=AdvisoryView, summary="One advisory with its links and CVE context")
+def get_advisory(advisory_id: uuid.UUID, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> AdvisoryView:
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_advisories WHERE id = :i"), {"i": advisory_id}).first()
+    if r is None:
+        raise not_found("Advisory not found")
+    return _advisory(conn, r)
+
+
+def _advisory_params(body: AdvisoryUpsert) -> dict:
+    return {"ref": body.reference, "t": body.title, "pub": body.publisher, "src": body.source, "pa": body.published_at, "ma": body.modified_at,
+            "sev": body.severity, "c": body.confidence, "cv": sorted(set(body.cves)), "ap": body.affected_products, "d": body.description,
+            "n": body.analyst_notes, "er": _json.dumps([x.model_dump(mode="json") for x in body.external_references]), "tlp": body.tlp.value,
+            "st": body.status, "sh": body.shared}
+
+
+def _shared_check(conn: Connection, body: AdvisoryUpsert) -> None:
+    if body.shared and conn.execute(text("SELECT kind FROM novrsoc.organizations WHERE id = novrsoc.app_org()")).scalar() != "platform":
+        raise ApiError(422, "validation_error", "Only the NovrSOC platform organization can share an advisory with every organization")
+
+
+@router.post("/advisories", response_model=AdvisoryView, status_code=201, summary="Record a threat advisory (from a cited publication)")
+def create_advisory(body: AdvisoryUpsert, request: Request, p: Principal = Depends(require("intel:manage")),
+                    conn: Connection = Depends(request_connection)) -> AdvisoryView:
+    _shared_check(conn, body)
+    if conn.execute(text("SELECT 1 FROM novrsoc.ti_advisories WHERE org_id = novrsoc.app_org() AND publisher = :p AND reference = :r"),
+                    {"p": body.publisher, "r": body.reference}).first():
+        raise ApiError(409, "conflict", "This publisher's advisory reference is already recorded")
+    r = conn.execute(text("""INSERT INTO novrsoc.ti_advisories (org_id, reference, title, publisher, source, published_at, modified_at, severity,
+                               confidence, cves, affected_products, description, analyst_notes, external_references, tlp, status, shared,
+                               created_by, created_label)
+                             VALUES (:o, :ref, :t, :pub, :src, :pa, :ma, :sev, :c, :cv, :ap, :d, :n, CAST(:er AS jsonb), :tlp, :st, :sh, :u, :l)
+                             RETURNING *"""), {**_advisory_params(body), "o": p.org_id, "u": p.user_id, "l": p.email}).one()
+    cti.revision(conn, p.org_id, "advisory", r.id, "created", body.model_dump(mode="json"), user_id=p.user_id, label=p.email)
+    audit.record("TI_ADVISORY_CREATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_advisory",
+                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"reference": body.reference, "tlp": body.tlp.value, "shared": body.shared})
+    return _advisory(conn, r)
+
+
+@router.put("/advisories/{advisory_id}", response_model=AdvisoryView, summary="Update an advisory (a new revision is recorded)")
+def update_advisory(advisory_id: uuid.UUID, body: AdvisoryUpsert, request: Request, p: Principal = Depends(require("intel:manage")),
+                    conn: Connection = Depends(request_connection)) -> AdvisoryView:
+    _shared_check(conn, body)
+    r = conn.execute(text("""UPDATE novrsoc.ti_advisories SET reference = :ref, title = :t, publisher = :pub, source = :src, published_at = :pa,
+                               modified_at = :ma, severity = :sev, confidence = :c, cves = :cv, affected_products = :ap, description = :d,
+                               analyst_notes = :n, external_references = CAST(:er AS jsonb), tlp = :tlp, status = :st, shared = :sh,
+                               revision = revision + 1, updated_at = now()
+                             WHERE id = :id AND org_id = novrsoc.app_org() RETURNING *"""), {**_advisory_params(body), "id": advisory_id}).first()
+    if r is None:
+        raise not_found("Advisory not found (a NovrSOC shared advisory is read-only here)")
+    cti.revision(conn, p.org_id, "advisory", r.id, "updated", body.model_dump(mode="json"), user_id=p.user_id, label=p.email)
+    audit.record("TI_ADVISORY_UPDATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_advisory",
+                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request), details={"revision": r.revision})
+    return _advisory(conn, r)
+
+
+@router.post("/advisories/{advisory_id}/links", response_model=AdvisoryView, status_code=201,
+             summary="Associate an advisory with an indicator or a threat actor visible here, with a rationale")
+def link_advisory(advisory_id: uuid.UUID, body: AdvisoryLinkCreate, request: Request, p: Principal = Depends(require("intel:manage")),
+                  conn: Connection = Depends(request_connection)) -> AdvisoryView:
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_advisories WHERE id = :i AND org_id = novrsoc.app_org()"), {"i": advisory_id}).first()
+    if r is None:
+        raise not_found("Advisory not found (a NovrSOC shared advisory is read-only here)")
+    q = ("SELECT 1 FROM novrsoc.ti_indicators WHERE id = :i" if body.link_type == "indicator"
+         else "SELECT 1 FROM novrsoc.ti_threat_actors WHERE id = :i")
+    if conn.execute(text(q), {"i": body.ref_id}).first() is None:
+        raise not_found(f"The {body.link_type} does not exist in this organization")
+    conn.execute(text("""INSERT INTO novrsoc.ti_advisory_links (org_id, advisory_id, link_type, ref_id, rationale, created_by, created_label)
+                         VALUES (:o, :a, :t, :r, :ra, :u, :l)
+                         ON CONFLICT (advisory_id, link_type, ref_id) DO UPDATE SET rationale = EXCLUDED.rationale"""),
+                 {"o": p.org_id, "a": advisory_id, "t": body.link_type, "r": body.ref_id, "ra": body.rationale, "u": p.user_id, "l": p.email})
+    cti.revision(conn, p.org_id, "advisory", advisory_id, "linked", body.model_dump(mode="json"), user_id=p.user_id, label=p.email)
+    audit.record("TI_ADVISORY_LINKED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_advisory",
+                 resource_id=str(advisory_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"link_type": body.link_type, "ref": str(body.ref_id)})
+    return _advisory(conn, r)
+
+
+@router.delete("/advisories/{advisory_id}/links/{link_id}", response_model=AdvisoryView, summary="Remove an advisory association")
+def unlink_advisory(advisory_id: uuid.UUID, link_id: uuid.UUID, request: Request, p: Principal = Depends(require("intel:manage")),
+                    conn: Connection = Depends(request_connection)) -> AdvisoryView:
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_advisories WHERE id = :i AND org_id = novrsoc.app_org()"), {"i": advisory_id}).first()
+    if r is None or conn.execute(text("DELETE FROM novrsoc.ti_advisory_links WHERE id = :l AND advisory_id = :a RETURNING id"),
+                                 {"l": link_id, "a": advisory_id}).first() is None:
+        raise not_found("Association not found")
+    cti.revision(conn, p.org_id, "advisory", advisory_id, "unlinked", {"link": str(link_id)}, user_id=p.user_id, label=p.email)
+    audit.record("TI_ADVISORY_UNLINKED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_advisory",
+                 resource_id=str(advisory_id), request_id=request.state.request_id, ip=client_ip(request), details={"link": str(link_id)})
+    return _advisory(conn, r)
+
+
+def _revisions(conn: Connection, kind: str, object_id) -> list[RevisionView]:
+    return [RevisionView(id=x.id, action=x.action, sha256=x.sha256, changed_label=x.changed_label, changed_at=x.changed_at, content=x.content)
+            for x in cti.revisions(conn, kind, object_id)]
+
+
+@router.get("/advisories/{advisory_id}/revisions", response_model=RevisionList, summary="Ingestion and update history of an advisory")
+def advisory_revisions(advisory_id: uuid.UUID, p: Principal = Depends(require("intel:read")),
+                       conn: Connection = Depends(request_connection)) -> RevisionList:
+    if conn.execute(text("SELECT 1 FROM novrsoc.ti_advisories WHERE id = :i"), {"i": advisory_id}).first() is None:
+        raise not_found("Advisory not found")
+    return RevisionList(items=_revisions(conn, "advisory", advisory_id))
+
+
+@router.post("/advisories/import-stix", response_model=StixDerivedResult,
+             summary="Derive advisories from stored STIX 2.1 reports (preview by default; idempotent)")
+def import_advisories_stix(body: StixDerivedImport, request: Request, p: Principal = Depends(require("intel:manage")),
+                           conn: Connection = Depends(request_connection)) -> StixDerivedResult:
+    out = cti.derive_advisories(conn, p.org_id, preview=body.preview, source=body.source, user_id=p.user_id, label=p.email)
+    if not body.preview:
+        audit.record("TI_ADVISORIES_IMPORTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_advisory",
+                     resource_id="stix", request_id=request.state.request_id, ip=client_ip(request),
+                     details={"created": out["created"], "updated": out["updated"], "skipped": out["skipped"]})
+    return StixDerivedResult(**out)
+
+
+# ---------------------------------------------------------------- CTI platform: actor detail and STIX import
+@router.get("/actors/{actor_id}", response_model=ActorDetail, summary="A threat actor with its indicators, advisories and history")
+def actor_detail(actor_id: uuid.UUID, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> ActorDetail:
+    r = conn.execute(text("SELECT * FROM novrsoc.ti_threat_actors WHERE id = :i"), {"i": actor_id}).first()
+    if r is None:
+        raise not_found("Actor not found")
+    ind_ids = [l.ref_id for l in conn.execute(text("SELECT ref_id FROM novrsoc.ti_actor_links WHERE actor_id = :a AND link_type = 'indicator'"),
+                                              {"a": actor_id}) if _UUID.match(l.ref_id)]
+    inds = conn.execute(text(f"SELECT {_IND_COLS} FROM novrsoc.ti_indicators WHERE id = ANY(CAST(:i AS uuid[])) ORDER BY imported_at DESC LIMIT 500"),  # nosec B608  # module constant only
+                        {"i": ind_ids}).all() if ind_ids else []
+    advs = conn.execute(text("""SELECT a.* FROM novrsoc.ti_advisories a JOIN novrsoc.ti_advisory_links l ON l.advisory_id = a.id
+                                WHERE l.link_type = 'actor' AND l.ref_id = :i ORDER BY coalesce(a.modified_at, a.published_at, a.created_at) DESC
+                                LIMIT 200"""), {"i": actor_id}).all()
+    own = r.org_id == conn.execute(text("SELECT novrsoc.app_org()")).scalar()
+    return ActorDetail(actor=_actor(conn, r), indicators=[_record(x) for x in inds], advisories=[_advisory(conn, a, full=False) for a in advs],
+                       revisions=_revisions(conn, "actor", actor_id) if own else [])
+
+
+@router.post("/actors/import-stix", response_model=StixDerivedResult,
+             summary="Derive actor profiles from stored STIX intrusion-set / threat-actor objects (preview by default; never overwrites)")
+def import_actors_stix(body: StixDerivedImport, request: Request, p: Principal = Depends(require("intel:manage")),
+                       conn: Connection = Depends(request_connection)) -> StixDerivedResult:
+    _central_only(conn, p)
+    out = cti.derive_actors(conn, p.org_id, preview=body.preview, source=body.source, user_id=p.user_id, label=p.email)
+    if not body.preview:
+        audit.record("TI_ACTORS_IMPORTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="ti_actor",
+                     resource_id="stix", request_id=request.state.request_id, ip=client_ip(request),
+                     details={"created": out["created"], "skipped": out["skipped"]})
+    return StixDerivedResult(**out)

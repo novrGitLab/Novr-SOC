@@ -58,7 +58,7 @@ export default function ReportDetailPage() {
                 meta={r && <><span>{new Date(r.period_start).toLocaleDateString('en-GB')} – {new Date(r.period_end).toLocaleDateString('en-GB')}</span><span>Requested {fmtDateTime(r.created_at)}</span></>}
                 actions={<>
                     {r?.status === 'ready' && <button className={btn('primary')} onClick={() => void download()} data-testid="report-download"><Download className="w-3.5 h-3.5" aria-hidden /> Download {r.format.toUpperCase()}</button>}
-                    {r?.status === 'ready' && <button className={btn('secondary')} onClick={() => window.print()} data-testid="report-print">Print / save as PDF</button>}
+                    {r?.status === 'ready' && <button className={btn('secondary')} onClick={() => window.print()} data-testid="report-print">Print</button>}
                     <Link href="/app/reports" className={btn('secondary')}><ArrowLeft className="w-3.5 h-3.5" aria-hidden /> All reports</Link>
                 </>} />
             <Notice msg={msg} />

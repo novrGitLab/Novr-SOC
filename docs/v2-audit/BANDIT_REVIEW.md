@@ -3,7 +3,7 @@
 Scope: the 86 findings of the Bandit 1.7.10 run (Python 3.12) recorded in the verification phase: 81 × B608, 3 × B310, 1 × B314, 1 × B324.
 Rule: no blanket suppression. CI still runs `python -m bandit -r apps/api/app services/edge -ll -q` unchanged; `-s B608` was **not** added.
 
-**Status: edited, not re-scanned.** This pass allowed no scan, test or build. Each change was checked by parsing the file and, for comment-only
+**Status: re-scanned on 2026-12-06 under Python 3.12.10 with Bandit 1.7.10: exit 0, 0 findings, 0 errors.** Re-run with `--ignore-nosec` it reports 81 (77 B608, 3 B310, 1 B314), so every suppression covers a real finding and none is decorative (checked by script: no `nosec` line lies outside a finding's line range). Original text: This pass allowed no scan, test or build. Each change was checked by parsing the file and, for comment-only
 changes, by comparing the AST before and after (identical). The expected result of the CI step is zero reported findings; that is **unverified** until it is run:
 
 ```powershell
@@ -35,8 +35,8 @@ string (a comment inside a SQL string would be part of the SQL). Line numbers be
 | 15 | `apps/api/app/modules/insights/__init__.py:84` | Justified suppression | Interpolates module-level constants only (); values are bound. |
 | 16 | `apps/api/app/modules/insights/__init__.py:120` | Justified suppression | Interpolates module-level constants only (`_IND_COLS`); values are bound. |
 | 17 | `apps/api/app/modules/insights/__init__.py:233` | Justified suppression | Interpolates module-level constants only (`_IND_COLS`); values are bound. |
-| 18 | `apps/api/app/modules/insights/__init__.py:438` | Restructured, then justified suppression | The 60-line query is now a constant (`_CVE_LIST_TAIL`) joined to the fixed `_cve_merged()` text on one line; `q` is a bound parameter. |
-| 19 | `apps/api/app/modules/insights/__init__.py:439` | Restructured, then justified suppression | The 60-line query is now a constant (`_CVE_LIST_TAIL`) joined to the fixed `_cve_merged()` text on one line; `q` is a bound parameter. |
+| 18 | `apps/api/app/modules/insights/__init__.py:438` | Restructured, no suppression needed | The 60-line query is now a constant (`_CVE_LIST_TAIL`) joined to the fixed `_cve_merged()` text on one line; `q` is a bound parameter. Bandit no longer reports it. |
+| 19 | `apps/api/app/modules/insights/__init__.py:439` | Restructured, no suppression needed | The 60-line query is now a constant (`_CVE_LIST_TAIL`) joined to the fixed `_cve_merged()` text on one line; `q` is a bound parameter. Bandit no longer reports it. |
 | 20 | `apps/api/app/modules/insights/__init__.py:483` | Justified suppression | Interpolates module-level constants only (`_IND_COLS`); values are bound. |
 | 21 | `apps/api/app/modules/install/__init__.py:52` | Justified suppression | The only interpolated text is the fixed suffix ` FOR UPDATE`, chosen by a boolean; the token hash is bound. |
 | 22 | `apps/api/app/modules/log_sources/__init__.py:58` | Justified suppression | Interpolates module-level constants only (`_COLS`); values are bound. |

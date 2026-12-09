@@ -46,9 +46,17 @@ Existing values were kept. New or changed by this release:
 | `NOVRSOC_MAIL_FROM` | Sender address verified at Brevo (owner's choice) | Required when `brevo` | **You** | `soc@cybernovr.com` |
 | `NOVRSOC_MAIL_FROM_NAME` | Sender display name | Optional (default `NovrSOC`) | You | default |
 | `NOVRSOC_SOC_NOTIFY_EMAIL` | Operations mailbox copied on SOC notifications | Optional | You | empty |
-| `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` | Gate for any external AI provider (also set in `nhai-worker.env`) | Optional | Fixed | `false` — **do not change**: no provider is selected (DEC-1) |
+| `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` | Gate for any external AI provider (also set in `nhai-worker.env`) | Optional | Fixed | `false` — **do not change** until DEC-2 approves evidence categories (NVIDIA NIM is selected under DEC-1) |
+| `NOVRSOC_NHAI_BACKEND` | `ollama` (default) / `nim` (NVIDIA NIM primary, Ollama fallback) — `nhai-worker.env` only | Optional | Owner | `ollama` until the cutover |
+| `NOVRSOC_NHAI_NIM_API_KEY_FILE` | Path of the file holding only the NVIDIA API key (mode 0400) — `nhai-worker.env` only | Required for `nim` | **Owner (already saved)** | `/run/novrsoc-nhaai/nim.key` |
+| `NP_LLM_BASE_URL` (or `NIM_BASE_URL`) | NIM base URL; https, host ends in `.nvidia.com` | Optional | Fixed | `https://integrate.api.nvidia.com/v1` |
+| `NP_BULK_MODEL` | NIM model identifier | Optional | Developer-supplied; confirm against the catalogue | `nvidia/nemotron-3.5-bolt-e4b` |
+| `NOVRSOC_NHAI_NIM_ALLOWED_HOSTS` | Extra permitted NIM hosts (a self-hosted NIM) | Optional | Owner | empty |
+| `NOVRSOC_NHAI_NIM_TIMEOUT_SECONDS` | Per-request NIM timeout (10 to 300) | Optional | Fixed | `60` |
+| `NOVRSOC_TI_KEV_CORRELATION_MINUTES` | Interval of KEV-to-alert correlation in the jobs worker (0 = off; evidence only) | Optional | Owner | `0` |
+| `NOVRSOC_TI_KEV_LOOKBACK_DAYS` | How far back each correlation run looks at alerts (1 to 90) | Optional | Fixed | `7` |
 | `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` | Outbound evidence allow-list (comma-separated) | Optional | Management (DEC-2) | empty = nothing may leave |
-| `NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY` | Daily AI token budget per organization (also in `nhai-worker.env`) | Optional | Management (DEC-4) | `0` = unlimited |
+| `NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY` | **Removed** (owner decision 2026-12-08: no token cap). Ignored if still set. | — | — | — |
 | `NOVRSOC_MFA_ISSUER` | Name shown in authenticator apps | Optional | Fixed | `NovrSOC` |
 | `NOVRSOC_MFA_REQUIRED_ROLES` | Roles that must have MFA to sign in | Optional | Management (DEC-7) | **empty** — enforcement off until policy and recovery are approved (`docs/public/MFA_RECOVERY.md`) |
 | `NOVRSOC_RETENTION_INDICATORS_DAYS` / `NOVRSOC_RETENTION_AI_USAGE_DAYS` | Retention periods used by the dry run only | Optional | Management (DEC-12) | `0` = disabled |

@@ -40,12 +40,17 @@ export function EmailThreats() {
                             { key: 'r', header: 'Risk', render: (x) => <span title={x.risk_signals.map((s) => `${String(s.label)} (+${String(s.points)})`).join('\n')}>
                                 <StatusPill tone={RISK_TONE[x.risk] ?? 'neutral'} label={x.risk} /></span> },
                             { key: 'u', header: 'Links', className: 'hidden lg:table-cell', render: (x) => <span className="text-[11px] break-all">{x.urls.slice(0, 3).map((u) => String(u.domain)).join(', ')}</span> },
-                            { key: 'st', header: 'Status', render: (x) => x.status },
+                            { key: 'st', header: 'Status', render: (x) => <span className="text-xs">{x.status}
+                                {x.alert_id && <Link className="block underline" href={`/app/alerts/${x.alert_id}`}>Alert</Link>}
+                                {x.case_id && <Link className="block underline" href={`/app/cases/${x.case_id}`}>Case</Link>}
+                                {!x.alert_id && !x.case_id && (x.risk === 'high' || x.risk === 'critical') && x.status === 'new'
+                                    && <span className="block text-foreground-muted">queued for case qualification</span>}</span> },
                             { key: 'x', header: '', render: (x) => <div className="flex gap-1 flex-wrap">
                                 {can('protection:manage') && x.status === 'new' && <button className={btn('ghost')} onClick={() => void act.run(() =>
                                     msspApi.triageEmail(orgId, x.id, { status: 'dismissed', note: 'Reviewed: benign' }), 'Dismissed.').then(() => ev.reload())}>Dismiss</button>}
-                                {can('cases:write') && <button className={btn('ghost')} onClick={() => void act.run(() => msspApi.emailCase(orgId, x.id), 'Case opened.')
-                                    .then((r) => r && router.push(`/app/cases/${r.case_id}`))}>{x.case_id ? 'Open case' : 'Investigate'}</button>}
+                                {x.case_id ? <Link className={btn('ghost')} href={`/app/cases/${x.case_id}`}>Open case</Link>
+                                    : can('cases:write') && <button className={btn('ghost')} onClick={() => void act.run(() => msspApi.emailCase(orgId, x.id), 'Case opened.')
+                                        .then((r) => r && router.push(`/app/cases/${r.case_id}`))}>Investigate</button>}
                             </div> },
                         ]} />
                     </div>

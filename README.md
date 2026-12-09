@@ -12,8 +12,9 @@ organizations. It brings the following together in one interface:
 - an evidence-grounded AI assistant (NHAAI and NovrChat).
 
 Tenant isolation is enforced by PostgreSQL row-level security. Permissions are enforced by the API on every route.
-Response actions need a second person's approval, unless the organization's automation policy pre-authorises a
-specific playbook step (see the SOAR policy; live containment is disabled). AI output is a draft: it never authorizes
+Response actions need a second person's approval. The software can also pre-authorise a specific playbook step by
+organization policy, but no organization uses that and it needs the owner's approval first; live containment is
+disabled (see the SOAR policy, section 0). AI output is a draft: it never authorizes
 or executes anything.
 
 ## Modules

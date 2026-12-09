@@ -389,5 +389,9 @@ def test_login_rate_limit_applies_per_address(settings, owner, world):
     app = create_app(settings.model_copy(update={"rate_limits_enabled": True}))
     c = TestClient(app, client=("198.51.100.88", 50001))
     email = make_user(owner, world)
-    seen = [c.post("/api/v1/auth/login", json={"email": email, "password": "wrong-password-xyz"}).status_code for _ in range(32)]
+    # The limit is a fixed 5-minute window (30 hits). If a window boundary falls inside this test the count restarts, so keep
+    # going (at most two windows' worth) until the first refusal; it must never come before the 31st attempt.
+    seen = []
+    while len(seen) < 64 and (not seen or seen[-1] != 429):
+        seen.append(c.post("/api/v1/auth/login", json={"email": email, "password": "wrong-password-xyz"}).status_code)
     assert seen[0] == 401 and seen[-1] == 429 and 429 not in seen[:30]
