@@ -378,9 +378,10 @@ To serve organization portals:
      - `NOVRSOC_AGENT_MANAGER_ADDRESS`, the address endpoints use to reach the manager.
    - Check compatibility: the onboarding page shows the manager version the API read. Agents install that exact
      version by default. `NOVRSOC_AGENT_VERSION` may only pin an older version of the same major.
-   - Switch off password enrollment on the manager (`<auth><disabled>yes</disabled></auth>` in `ossec.conf`, then
-     restart the manager), once every existing agent is registered. Existing agents keep their keys. From then on,
-     only NovrSOC can register an agent.
+   - Disable direct agent enrollment in the manager's `ossec.conf`. Keep `<disabled>no</disabled>` and add
+     `<remote_enrollment>no</remote_enrollment>` inside the existing `<auth>` section, then restart the manager.
+     The manager API still uses the local enrollment daemon. Existing agents keep their keys and reconnect over their
+     existing transport. Verify that the agent transport is listening and that the remote enrollment port is closed.
    - Provision each organization's agent group from its organization page. NovrSOC creates the group on the manager.
      Administrators then issue installer commands: each has an expiry and an endpoint limit, and can be revoked.
 6. **Scheduled asset sync.** The `jobs` service now reaches the manager's read-only API over the `app` network.
