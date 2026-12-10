@@ -7796,6 +7796,27 @@
         "title": "CountPoint",
         "type": "object"
       },
+      "CountryEstimate": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[A-Z]{2}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "edition": {
+            "pattern": "^[0-9]{4}-[0-9]{2}$",
+            "title": "Edition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "edition"
+        ],
+        "title": "CountryEstimate",
+        "type": "object"
+      },
       "CredentialCreate": {
         "additionalProperties": false,
         "properties": {
@@ -10774,8 +10795,25 @@
       "IndicatorContext": {
         "additionalProperties": false,
         "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountryEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "indicator": {
             "$ref": "#/components/schemas/IndicatorRecord"
+          },
+          "ip_observations": {
+            "items": {
+              "$ref": "#/components/schemas/IpObservation"
+            },
+            "title": "Ip Observations",
+            "type": "array"
           },
           "related": {
             "items": {
@@ -11628,6 +11666,39 @@
           "expires_at"
         ],
         "title": "InvitationView",
+        "type": "object"
+      },
+      "IpObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "provider": {
+            "enum": [
+              "ipregistry",
+              "afrinic",
+              "ripestat"
+            ],
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "fields",
+          "captured_at"
+        ],
+        "title": "IpObservation",
         "type": "object"
       },
       "LogSourceCreate": {

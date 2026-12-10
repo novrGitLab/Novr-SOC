@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh NVD intelligence for NovrSOC organization %i
+
+[Timer]
+OnCalendar=*-*-* 06:10:00 UTC
+Persistent=true
+RandomizedDelaySec=240
+
+[Install]
+WantedBy=timers.target

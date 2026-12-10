@@ -258,7 +258,18 @@ def indicator_context(indicator_id: uuid.UUID, p: Principal = Depends(require("i
         raise not_found("Indicator not found")
     ids = {r.stix_id, *stix_store.indicator_stix_ids(conn, r.type, r.value)}
     related = [x for sid in sorted(ids) for x in stix_store.related(conn, sid)]
-    return IndicatorContext(indicator=_record(r), related=[RelatedObject(**x) for x in related])
+    from app.insights.country import estimate
+    country = None
+    observations = []
+    if r.type in ("ipv4", "ipv6"):
+        country = estimate(r.value)
+        observations = conn.execute(text("""SELECT DISTINCT ON (content->>'provider') content->>'provider' AS provider,
+            content->'fields' AS fields, captured_at FROM novrsoc.ti_snapshots
+            WHERE kind='ioc' AND subject=:id AND captured_by IS NULL AND content->>'format'='ip-context.v1'
+            AND content->>'provider' IN ('ipregistry','afrinic','ripestat')
+            ORDER BY content->>'provider', captured_at DESC"""), {"id": str(indicator_id)}).mappings().all()
+    return IndicatorContext(indicator=_record(r), related=[RelatedObject(**x) for x in related], country=country,
+                            ip_observations=observations)
 
 
 # ---------------------------------------------------------------- consolidation: threat actors

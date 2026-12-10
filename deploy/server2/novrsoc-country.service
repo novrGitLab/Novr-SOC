@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh NovrSOC offline country data from DB-IP Lite
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/novrsoc-cti/deploy_country_index.py /etc/novrsoc-v2/files/geo/country.sqlite
+ProtectSystem=strict
+ReadWritePaths=/etc/novrsoc-v2/files/geo
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=5min

@@ -196,9 +196,22 @@ class RelatedObject(Contract):
     edge: Literal["outgoing", "incoming"]
 
 
+class CountryEstimate(Contract):
+    code: Annotated[str, Field(pattern=r"^[A-Z]{2}$")]
+    edition: Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}$")]
+
+
+class IpObservation(Contract):
+    provider: Literal["ipregistry", "afrinic", "ripestat"]
+    fields: dict[str, str]
+    captured_at: datetime
+
+
 class IndicatorContext(Contract):
     indicator: IndicatorRecord
     related: list[RelatedObject]
+    country: CountryEstimate | None = None
+    ip_observations: list[IpObservation] = Field(default_factory=list)
 
 
 class FeedRun(Contract):

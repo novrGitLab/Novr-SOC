@@ -7650,6 +7650,13 @@ export interface components {
             /** Previous */
             previous?: number | null;
         };
+        /** CountryEstimate */
+        CountryEstimate: {
+            /** Code */
+            code: string;
+            /** Edition */
+            edition: string;
+        };
         /** CredentialCreate */
         CredentialCreate: {
             /**
@@ -8936,7 +8943,10 @@ export interface components {
         };
         /** IndicatorContext */
         IndicatorContext: {
+            country?: components["schemas"]["CountryEstimate"] | null;
             indicator: components["schemas"]["IndicatorRecord"];
+            /** Ip Observations */
+            ip_observations?: components["schemas"]["IpObservation"][];
             /** Related */
             related: components["schemas"]["RelatedObject"][];
         };
@@ -9315,6 +9325,23 @@ export interface components {
              * @enum {string}
              */
             state: "open" | "accepted" | "revoked" | "expired";
+        };
+        /** IpObservation */
+        IpObservation: {
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "ipregistry" | "afrinic" | "ripestat";
         };
         /** LogSourceCreate */
         LogSourceCreate: {

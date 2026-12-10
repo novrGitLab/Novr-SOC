@@ -1,5 +1,11 @@
 # Deployment
 
+### Public marketing and sign-in
+
+The apex and `www` TLS server includes `deploy/server2/nginx-marketing.inc`. It serves the public site from `/var/www/novrsoc-marketing/current`. Visiting `/login` checks the application session. A valid session redirects to `/app`, and visitors without a valid session see the sign-in page. Existing application, API and tenant routes retain their authorization checks.
+
+The `novrsoc-marketing` systemd service runs `/opt/novrsoc-cti/publish-marketing.sh`. Its timer checks the public `novrGitLab/novrsocwebsite` main branch every five minutes. It publishes versioned HTML and assets after validating the entry page. To roll back, stop the timer, point `current` atomically at the previous release, and correct the marketing branch before re-enabling the timer.
+
 NovrSOC runs on two hosts:
 
 - **Server 2 (application host):** PostgreSQL, the API, the background jobs worker, the web app and the VMS worker,

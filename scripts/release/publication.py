@@ -79,6 +79,17 @@ REVIEWED = {("services/vms-worker/test_worker.py", "public IPv4 address 8.8.8.8"
             ("apps/api/tests/test_redact.py", "private key material")}
 
 
+# Public provider examples and synthetic fixtures used by the CTI adapters.
+for filename, addresses in {
+    "apps/api/app/insights/ip_context.py": ("196.1.0.1", "1.1.1.1", "8.8.8.8"),
+    "apps/api/tests/modules/insights/test_country.py": ("196.1.0.255", "196.1.1.0", "196.0.0.255", "8.8.8.8"),
+    "apps/api/tests/modules/insights/test_ip_context.py": ("196.1.0.1", "196.1.0.0", "196.1.0.255", "1.1.1.1", "1.2.3.4"),
+}.items():
+    REVIEWED.update((filename, f"public IPv4 address {address}") for address in addresses)
+for filename in ("apps/api/app/insights/nvd.py", "apps/api/tests/modules/insights/test_nvd_provider.py"):
+    REVIEWED.add((filename, "e-mail address nvd@nist.gov"))  # NVD's published CVSS source identifier.
+
+
 def _excluded(rel: str) -> bool:
     parts = rel.split("/")
     if any(p in EXCLUDE_SEGMENTS or p.endswith(".egg-info") for p in parts):
