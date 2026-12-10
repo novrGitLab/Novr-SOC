@@ -68,7 +68,7 @@ ALLOWED_EMAILS = {"noreply@anthropic.com", "git@github.com", "noreply@github.com
 DOC_NETS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "0.0.0.0/8", "255.255.255.255/32",
                                                 "224.0.0.0/4", "100.64.0.0/10")]
 TEXT_SUFFIXES = {".py", ".ts", ".tsx", ".mjs", ".js", ".json", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".service", ".timer",
-                 ".conf", ".sh", ".ps1", ".css", ".ini", ".xml", ".cfg", ".tsv", ".html", ".mako", ""}
+                 ".conf", ".inc", ".sh", ".ps1", ".css", ".ini", ".xml", ".cfg", ".tsv", ".html", ".mako", ""}
 # Reviewed false positives: version strings and OIDs that look like addresses, fixture data that is documentation-only.
 IP_LIKE_OK = re.compile(r"^(1\.3\.6\.1|2\.5\.4|1\.2\.840)")
 # Reviewed exceptions (file, finding): unit-test inputs that must be globally routable (the worker's routing checks use
