@@ -68,7 +68,7 @@ ALLOWED_EMAILS = {"noreply@anthropic.com", "git@github.com", "noreply@github.com
 DOC_NETS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "0.0.0.0/8", "255.255.255.255/32",
                                                 "224.0.0.0/4", "100.64.0.0/10")]
 TEXT_SUFFIXES = {".py", ".ts", ".tsx", ".mjs", ".js", ".json", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".service", ".timer",
-                 ".conf", ".sh", ".ps1", ".css", ".ini", ".xml", ".cfg", ".tsv", ".html", ".mako", ""}
+                 ".conf", ".inc", ".lock", ".sh", ".ps1", ".css", ".ini", ".xml", ".cfg", ".tsv", ".html", ".mako", ""}
 # Reviewed false positives: version strings and OIDs that look like addresses, fixture data that is documentation-only.
 IP_LIKE_OK = re.compile(r"^(1\.3\.6\.1|2\.5\.4|1\.2\.840)")
 # Reviewed exceptions (file, finding): unit-test inputs that must be globally routable (the worker's routing checks use
@@ -77,6 +77,17 @@ REVIEWED = {("services/vms-worker/test_worker.py", "public IPv4 address 8.8.8.8"
             ("services/vms-worker/test_worker.py", "public IPv4 address 196.1.2.3"),
             ("services/vms-worker/test_worker.py", "public IPv4 address 196.1.2.4"),
             ("apps/api/tests/test_redact.py", "private key material")}
+
+
+# Public provider examples and synthetic fixtures used by the CTI adapters.
+for filename, addresses in {
+    "apps/api/app/insights/ip_context.py": ("196.1.0.1", "1.1.1.1", "8.8.8.8"),
+    "apps/api/tests/modules/insights/test_country.py": ("196.1.0.255", "196.1.1.0", "196.0.0.255", "8.8.8.8"),
+    "apps/api/tests/modules/insights/test_ip_context.py": ("196.1.0.1", "196.1.0.0", "196.1.0.255", "1.1.1.1", "1.2.3.4"),
+}.items():
+    REVIEWED.update((filename, f"public IPv4 address {address}") for address in addresses)
+for filename in ("apps/api/app/insights/nvd.py", "apps/api/tests/modules/insights/test_nvd_provider.py"):
+    REVIEWED.add((filename, "e-mail address nvd@nist.gov"))  # NVD's published CVSS source identifier.
 
 
 def _excluded(rel: str) -> bool:

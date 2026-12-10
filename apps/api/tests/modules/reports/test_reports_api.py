@@ -5,6 +5,7 @@ import io
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from app.connectors.wazuh_fixture import load_fixture
 from tests.helpers.rls import assert_tenant_isolation
 
 NOW = datetime.now(timezone.utc)
@@ -16,7 +17,10 @@ def _req(fmt="json", key=None, rtype="organization_summary"):
 
 
 def test_report_states_are_honest_with_unconfigured_wazuh(app, world, mapped, fixture_alerts, as_user):
-    r = as_user("analyst_a", app).post("/api/v1/reports", _req())
+    timestamps = [datetime.fromisoformat(alert["timestamp"]) for alert in load_fixture()["alerts"]]
+    request = {**_req(), "period_start": (min(timestamps) - timedelta(seconds=1)).isoformat(),
+               "period_end": (max(timestamps) + timedelta(seconds=1)).isoformat()}
+    r = as_user("analyst_a", app).post("/api/v1/reports", request)
     assert r.status_code == 201
     rep = r.json()
     states = {s["key"]: s["state"] for s in rep["sections"]}

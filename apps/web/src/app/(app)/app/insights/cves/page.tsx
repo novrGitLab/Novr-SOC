@@ -36,7 +36,8 @@ export default function CvesPage() {
     return (
         <>
             <PageHeader title="CVE intelligence" icon={Database}
-                description="Severity and exploitation context for the CVEs your findings name. NovrSOC does not fetch feeds here; it uses the files you import and the STIX vulnerabilities the TAXII feeder delivers." />
+                description="Review CVSS severity, exploitation evidence and open findings for each CVE. Sources include NVD, CISA KEV, FIRST EPSS and analyst imports." />
+            <p className="text-xs text-foreground-muted">This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>
             {act.notice}
             <div className="flex flex-wrap items-center gap-3">
                 <SearchBox label="Search CVEs" placeholder="CVE-2024-…" value={q} onSubmit={setQ} />
@@ -53,7 +54,7 @@ export default function CvesPage() {
                             { key: 'f', header: 'Your exposure', render: (c) => <span className="text-xs">{c.open_findings} open finding(s) · {c.affected_assets} asset(s)</span> },
                             { key: 'a', header: 'Actors', render: (c) => <span className="text-xs">{c.actors.join(', ') || '—'}</span> },
                             { key: 'd', header: 'Description', render: (c) => <span className="text-xs">{c.description.slice(0, 160)}</span> },
-                            { key: 'src', header: 'Source', render: (c) => <span className="text-xs">{c.source} · {c.snapshots} snapshot(s) · {fmt(c.captured_at)}</span> },
+                            { key: 'src', header: 'Source', render: (c) => <span className="text-xs">{c.source === 'nvd' ? 'NVD' : c.source} · {c.snapshots} snapshot(s) · {fmt(c.captured_at)}</span> },
                             { key: 'x', header: '', render: (c) => (can('intel:manage') ? <button className={btn('ghost')} disabled={act.busy}
                                 onClick={() => void act.run(() => intelApi.snapshot(orgId, { kind: 'cvss', subject: c.cve_id, reason: reason || 'evidence' }), (s) => `Snapshot ${s.sha256.slice(0, 12)}… captured.`).then(() => snaps.reload())}>Snapshot</button> : null) },
                         ]} />

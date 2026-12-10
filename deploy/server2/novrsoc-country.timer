@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh DB-IP Lite monthly and retry during release week
+
+[Timer]
+OnCalendar=*-*-02..07 05:15:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -257,8 +257,10 @@ case "$(uname -s)" in
     BIN=/var/ossec/bin
     if command -v apt-get >/dev/null 2>&1; then
       curl -fsSL https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --dearmor > /usr/share/keyrings/novragent.gpg
+      chmod 0644 /usr/share/keyrings/novragent.gpg
       echo 'deb [signed-by=/usr/share/keyrings/novragent.gpg] https://packages.wazuh.com/{major}/apt/ stable main' > /etc/apt/sources.list.d/novragent.list
-      apt-get update -q && apt-get install -y "wazuh-agent=$VERSION-1"
+      apt-get -o APT::Update::Error-Mode=any update -q
+      apt-get install -y "wazuh-agent=$VERSION-1"
     elif command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
       rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH
       printf '[novragent]\\nname=NovrAgent\\nbaseurl=https://packages.wazuh.com/{major}/yum/\\ngpgcheck=1\\nenabled=1\\ngpgkey=https://packages.wazuh.com/key/GPG-KEY-WAZUH\\n' > /etc/yum.repos.d/novragent.repo

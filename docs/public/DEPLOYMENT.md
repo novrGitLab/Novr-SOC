@@ -1,5 +1,11 @@
 # Deployment
 
+### Public marketing and sign-in
+
+The apex and `www` TLS server includes `deploy/server2/nginx-marketing.inc`. It serves the public site from `/var/www/novrsoc-marketing/current`. Visiting `/login` checks the application session. A valid session redirects to `/app`, and visitors without a valid session see the sign-in page. Existing application, API and tenant routes retain their authorization checks.
+
+The `novrsoc-marketing` systemd service runs `/opt/novrsoc-cti/publish-marketing.sh`. Its timer checks the public `novrGitLab/novrsocwebsite` main branch every five minutes. It publishes versioned HTML and assets after validating the entry page. To roll back, stop the timer, point `current` atomically at the previous release, and correct the marketing branch before re-enabling the timer.
+
 NovrSOC runs on two hosts:
 
 - **Server 2 (application host):** PostgreSQL, the API, the background jobs worker, the web app and the VMS worker,
@@ -372,9 +378,10 @@ To serve organization portals:
      - `NOVRSOC_AGENT_MANAGER_ADDRESS`, the address endpoints use to reach the manager.
    - Check compatibility: the onboarding page shows the manager version the API read. Agents install that exact
      version by default. `NOVRSOC_AGENT_VERSION` may only pin an older version of the same major.
-   - Switch off password enrollment on the manager (`<auth><disabled>yes</disabled></auth>` in `ossec.conf`, then
-     restart the manager), once every existing agent is registered. Existing agents keep their keys. From then on,
-     only NovrSOC can register an agent.
+   - Disable direct agent enrollment in the manager's `ossec.conf`. Keep `<disabled>no</disabled>` and add
+     `<remote_enrollment>no</remote_enrollment>` inside the existing `<auth>` section, then restart the manager.
+     The manager API still uses the local enrollment daemon. Existing agents keep their keys and reconnect over their
+     existing transport. Verify that the agent transport is listening and that the remote enrollment port is closed.
    - Provision each organization's agent group from its organization page. NovrSOC creates the group on the manager.
      Administrators then issue installer commands: each has an expiry and an endpoint limit, and can be revoked.
 6. **Scheduled asset sync.** The `jobs` service now reaches the manager's read-only API over the `app` network.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish the NovrSOC marketing main branch
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/novrsoc-cti/publish-marketing.sh
+ProtectSystem=strict
+ReadWritePaths=/var/www/novrsoc-marketing
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=3min
