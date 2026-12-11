@@ -258,7 +258,27 @@ def indicator_context(indicator_id: uuid.UUID, p: Principal = Depends(require("i
         raise not_found("Indicator not found")
     ids = {r.stix_id, *stix_store.indicator_stix_ids(conn, r.type, r.value)}
     related = [x for sid in sorted(ids) for x in stix_store.related(conn, sid)]
-    return IndicatorContext(indicator=_record(r), related=[RelatedObject(**x) for x in related])
+    country, observations = _ip_context(conn, r)
+    return IndicatorContext(indicator=_record(r), related=[RelatedObject(**x) for x in related], country=country, ip_observations=observations)
+
+
+_IP_PROVIDERS = ("ipregistry", "afrinic", "ripestat")
+
+
+def _ip_context(conn: Connection, r) -> tuple[dict | None, list[dict]]:
+    """For an IP indicator only: the offline country estimate and the newest stored observation per provider.
+    Read-only. Nothing is looked up here, so nothing leaves the platform when an analyst opens an indicator."""
+    if r.type not in ("ipv4", "ipv6"):
+        return None, []
+    from app.insights.country import estimate
+    rows = conn.execute(text("""SELECT DISTINCT ON (content->>'provider') content->>'provider' AS provider, content->'fields' AS fields, captured_at
+                                FROM novrsoc.ti_snapshots
+                                WHERE kind = 'ioc' AND subject = :id AND captured_by IS NULL AND content->>'format' = 'ip-context.v1'
+                                  AND content->>'provider' = ANY(:providers)
+                                ORDER BY content->>'provider', captured_at DESC"""),
+                        {"id": str(r.id), "providers": list(_IP_PROVIDERS)}).mappings().all()
+    return estimate(r.value), [{"provider": x["provider"], "captured_at": x["captured_at"],
+                                "fields": {str(k)[:60]: str(v)[:300] for k, v in (x["fields"] or {}).items()}} for x in rows]
 
 
 # ---------------------------------------------------------------- consolidation: threat actors

@@ -53,6 +53,7 @@ apps/api/app/db/__init__.py
 apps/api/app/db/session.py
 apps/api/app/devseed.py
 apps/api/app/insights/__init__.py
+apps/api/app/insights/country.py
 apps/api/app/insights/cti.py
 apps/api/app/insights/cve.py
 apps/api/app/insights/engine.py
@@ -145,6 +146,7 @@ apps/api/tests/modules/endpoints/test_wazuh_live.py
 apps/api/tests/modules/insights/test_actors_cves.py
 apps/api/tests/modules/insights/test_cti_platform.py
 apps/api/tests/modules/insights/test_cve_feeds.py
+apps/api/tests/modules/insights/test_indicator_ip_context.py
 apps/api/tests/modules/insights/test_insights.py
 apps/api/tests/modules/insights/test_kev_correlation.py
 apps/api/tests/modules/insights/test_stix_taxii.py
@@ -173,6 +175,7 @@ apps/api/tests/modules/soc/test_case_correlation.py
 apps/api/tests/modules/soc/test_forwarder_contract.py
 apps/api/tests/modules/soc/test_ingest_phase5.py
 apps/api/tests/modules/soc/test_soc_api.py
+apps/api/tests/modules/test_fixture_clock.py
 apps/api/tests/modules/vms/test_vms_consolidation.py
 apps/api/tests/modules/vms/test_vms_flow.py
 apps/api/tests/modules/vms/test_vms_integration.py
@@ -375,6 +378,7 @@ deploy/server2/backup.env.example
 deploy/server2/compose.env.example
 deploy/server2/compose.yaml
 deploy/server2/connector.env.example
+deploy/server2/country/deploy_country_index.py
 deploy/server2/greenbone/compose.yaml
 deploy/server2/greenbone/greenbone.env.example
 deploy/server2/migrate.env.example
@@ -382,6 +386,8 @@ deploy/server2/nginx-novrsoc.conf
 deploy/server2/nhai-worker.env.example
 deploy/server2/novrsoc-backup.service
 deploy/server2/novrsoc-backup.timer
+deploy/server2/novrsoc-country.service
+deploy/server2/novrsoc-country.timer
 deploy/server2/postgres-init/01-roles.sh
 deploy/server2/postgres-init/02-nhai-role.sh
 deploy/server2/vms-greenbone.env.example

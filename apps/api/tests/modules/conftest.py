@@ -1,5 +1,6 @@
 """Shared fixtures for the Phase 4 module tests (endpoints, SOC, reports)."""
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,10 +26,24 @@ def mapped(owner, world):
     return True
 
 
+def rebased_fixture_alerts(newest_age: timedelta = timedelta(hours=2), clock: datetime | None = None) -> list[dict]:
+    """The fixture's alerts with their timestamps moved so the NEWEST one is `newest_age` before `clock` (default: now, UTC).
+
+    The fixture file carries fixed dates (2026-11-10), so every test that reads a relative window ("the last 30 days", "the last
+    744 hours") would start failing once the calendar passed them. Spacing and order between the alerts are preserved; ids,
+    rules, agents and everything else are untouched; the production fixture file and every window stay as they are."""
+    alerts = [dict(a) for a in load_fixture()["alerts"]]
+    parse = lambda a: datetime.fromisoformat(a["timestamp"].replace("Z", "+00:00"))  # noqa: E731
+    shift = (clock or datetime.now(timezone.utc)) - newest_age - max(parse(a) for a in alerts)
+    for a in alerts:
+        a["timestamp"] = (parse(a) + shift).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return alerts
+
+
 @pytest.fixture(scope="session")
 def fixture_alerts(owner, mapped):
-    """The fixture's alerts, ingested through the real ingest service (organization from the group map)."""
-    alerts = [WazuhAlertIn.model_validate(a) for a in load_fixture()["alerts"]]
+    """The fixture's alerts, ingested through the real ingest service (organization from the group map), on the test clock."""
+    alerts = [WazuhAlertIn.model_validate(a) for a in rebased_fixture_alerts()]
     with owner.begin() as c:
         counts = ingest_alerts(c, alerts, source="local_fixture")
     return counts

@@ -7650,6 +7650,22 @@ export interface components {
             /** Previous */
             previous?: number | null;
         };
+        /**
+         * CountryEstimate
+         * @description A country estimate for a public IP from a LOCAL DB-IP Lite index. No indicator leaves the API to produce it.
+         */
+        CountryEstimate: {
+            /**
+             * Code
+             * @description ISO 3166-1 alpha-2 code
+             */
+            code: string;
+            /**
+             * Edition
+             * @description Month of the DB-IP Lite edition used
+             */
+            edition: string;
+        };
         /** CredentialCreate */
         CredentialCreate: {
             /**
@@ -8936,7 +8952,10 @@ export interface components {
         };
         /** IndicatorContext */
         IndicatorContext: {
+            country?: components["schemas"]["CountryEstimate"] | null;
             indicator: components["schemas"]["IndicatorRecord"];
+            /** Ip Observations */
+            ip_observations?: components["schemas"]["IpObservation"][];
             /** Related */
             related: components["schemas"]["RelatedObject"][];
         };
@@ -9315,6 +9334,27 @@ export interface components {
              * @enum {string}
              */
             state: "open" | "accepted" | "revoked" | "expired";
+        };
+        /**
+         * IpObservation
+         * @description One stored public-registry or geolocation record for an IP indicator (the newest per provider).
+         *     The API only READS these; they are written by an analyst-run, per-organization-approved lookup (see CTI_PLATFORM.md).
+         */
+        IpObservation: {
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "ipregistry" | "afrinic" | "ripestat";
         };
         /** LogSourceCreate */
         LogSourceCreate: {
