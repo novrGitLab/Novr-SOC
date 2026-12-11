@@ -53,6 +53,7 @@ Existing values were kept. New or changed by this release:
 | `NP_BULK_MODEL` | NIM model identifier | Optional | Developer-supplied; confirm against the catalogue | `nvidia/nemotron-3.5-bolt-e4b` |
 | `NOVRSOC_NHAI_NIM_ALLOWED_HOSTS` | Extra permitted NIM hosts (a self-hosted NIM) | Optional | Owner | empty |
 | `NOVRSOC_NHAI_NIM_TIMEOUT_SECONDS` | Per-request NIM timeout (10 to 300) | Optional | Fixed | `60` |
+| `NOVRSOC_TI_COUNTRY_DB` | Path of the local DB-IP Country Lite SQLite index the API reads for the indicator country estimate (read-only; missing file = "Unavailable") | Optional | Owner | `/run/novrsoc/geo/country.sqlite` |
 | `NOVRSOC_TI_KEV_CORRELATION_MINUTES` | Interval of KEV-to-alert correlation in the jobs worker (0 = off; evidence only) | Optional | Owner | `0` |
 | `NOVRSOC_TI_KEV_LOOKBACK_DAYS` | How far back each correlation run looks at alerts (1 to 90) | Optional | Fixed | `7` |
 | `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` | Outbound evidence allow-list (comma-separated) | Optional | Management (DEC-2) | empty = nothing may leave |

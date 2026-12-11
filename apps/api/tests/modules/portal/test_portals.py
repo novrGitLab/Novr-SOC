@@ -263,6 +263,11 @@ def test_enrollment_is_server_controlled_organization_bound_and_password_free(pa
     for absent in ("REGISTRATION_PASSWORD", "AGENT_GROUP", g["group_name"], "Enrollment password"):
         assert absent not in r.text, absent                                           # no password, and the group is assigned by NovrSOC
     assert "gpgcheck=1" in r.text and "check-signature" in r.text                 # vendor signatures are verified
+    # apt can only verify the repository if its keyring is readable by the unprivileged apt user (the installer runs with umask 077),
+    # and a failed index update must stop the install instead of being masked by the next command
+    assert "chmod 0644 /usr/share/keyrings/novragent.gpg" in r.text
+    assert r.text.index("gpg --dearmor") < r.text.index("chmod 0644 /usr/share/keyrings/novragent.gpg") < r.text.index("apt-get install")
+    assert "apt-get -o APT::Update::Error-Mode=any update -q\n" in r.text and "apt-get update -q &&" not in r.text
     win = client(papp, t.sub).get(path("windows"))
     assert win.status_code == 200 and "Get-AuthenticodeSignature" in win.text and "manage_agents.exe" in win.text and "Read-Host" not in win.text
     # refused downloads: another host, a tampered ticket, the wrong script, a suspended organization

@@ -485,6 +485,12 @@ the first cycles (at most 200 events per organization per cycle, oldest first). 
 opens only where the organization has managed cases switched on. If that
 backlog should not open cases, triage those events (dismiss or mark them processed) before the upgrade.
 
+Country estimate on the indicator page: the API reads a local DB-IP index from `${NOVRSOC_CONFIG_DIR}/files/geo/country.sqlite`
+(inside the container `/run/novrsoc/geo/country.sqlite`, the existing read-only `files` mount; override with
+`NOVRSOC_TI_COUNTRY_DB`). Build it once with `deploy/server2/country/deploy_country_index.py` and keep it fresh with
+`novrsoc-country.{service,timer}` (install like the backup units, after adjusting `ExecStart` to the checkout path). The only
+outbound call is the public monthly download from `download.db-ip.com`. Without the file the page shows "Unavailable".
+
 Order: `migrate`, then the API and jobs-worker images. The edge feeder can be upgraded at any time after the API: it asks
 the catalogue and falls back to its local configuration if the API is older.
 

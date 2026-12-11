@@ -45,7 +45,15 @@ export default function InsightsPage() {
         <>
             {open && <RecordOverlay testid="indicator-overlay" fetch={insightsApi.context} id={open} onClose={() => setOpen(null)}
                 title={(d) => <span className="font-mono wrap-any">{d.indicator.value}</span>} subtitle={(d) => <>{d.indicator.type} · source {d.indicator.provenance.source} · TLP:{d.indicator.tlp.toUpperCase()}</>}
-                sections={[{ title: 'Indicator', render: (d) => <Facts data={d.indicator as unknown as Record<string, unknown>} /> },
+                sections={[{ title: 'Indicator', render: (d) => <><Facts data={d.indicator as unknown as Record<string, unknown>} />
+                               {['ipv4', 'ipv6'].includes(d.indicator.type) && <p className="mt-2 text-sm" data-testid="indicator-country">
+                                   Estimated country · {d.country ? <>{new Intl.DisplayNames(['en'], { type: 'region' }).of(d.country.code)} ({d.country.code})
+                                       {' · '}<a className="underline" href="https://db-ip.com/" target="_blank" rel="noreferrer">DB-IP Country Lite</a> · {d.country.edition}</> : 'Unavailable'}
+                               </p>}
+                               {d.ip_observations?.map((o) => <div className="mt-2 text-sm" key={o.provider} data-testid="ip-observation">
+                                   <strong>{{ ipregistry: 'Ipregistry', afrinic: 'AFRINIC RDAP', ripestat: 'RIPEstat' }[o.provider]}</strong> · {fmt(o.captured_at)}
+                                   {Object.keys(o.fields).length ? <Facts data={o.fields} /> : <p>No provider record.</p>}</div>)}
+                           </> },
                            { title: 'STIX relationships', render: (d) => d.related.length ? <Value v={d.related.map((r) => ({ relationship: r.relationship_type, type: r.type, name: r.name }))} /> : <p className="text-sm text-foreground-muted">No STIX relationships.</p> }]} />}
             <PageHeader title="Threat Insights" icon={Radar} description="The organization's security-intelligence workspace: every attributed alert aggregated deterministically (no AI call per event), matched against Threat Insights indicators (STIX 2.1, TAXII, ThreatFox and URLhaus feeds). Nothing is shared between organizations."
                 actions={can('intel:manage') ? <button className={btn('primary')} onClick={() => void match()} data-testid="ti-match">Match last 31 days</button> : undefined} />

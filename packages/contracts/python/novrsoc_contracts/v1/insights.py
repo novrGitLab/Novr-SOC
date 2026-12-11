@@ -196,9 +196,25 @@ class RelatedObject(Contract):
     edge: Literal["outgoing", "incoming"]
 
 
+class CountryEstimate(Contract):
+    """A country estimate for a public IP from a LOCAL DB-IP Lite index. No indicator leaves the API to produce it."""
+    code: Annotated[str, Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 alpha-2 code")]
+    edition: Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}$", description="Month of the DB-IP Lite edition used")]
+
+
+class IpObservation(Contract):
+    """One stored public-registry or geolocation record for an IP indicator (the newest per provider).
+    The API only READS these; they are written by an analyst-run, per-organization-approved lookup (see CTI_PLATFORM.md)."""
+    provider: Literal["ipregistry", "afrinic", "ripestat"]
+    fields: dict[str, str]
+    captured_at: datetime
+
+
 class IndicatorContext(Contract):
     indicator: IndicatorRecord
     related: list[RelatedObject]
+    country: CountryEstimate | None = None
+    ip_observations: list[IpObservation] = Field(default_factory=list)
 
 
 class FeedRun(Contract):

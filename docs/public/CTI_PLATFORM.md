@@ -119,6 +119,32 @@ catalogue.
 
 No provider was called while this was built: tests use fixtures and fake transports.
 
+## IP indicator context: country estimate and stored provider observations
+
+Opening an `ipv4` or `ipv6` indicator (`GET /indicators/{id}/context`) adds two read-only items to the STIX relationship
+context. Both are optional fields, so existing consumers are unaffected; other indicator types return neither.
+
+| Item | Source | Leaves the platform? |
+|---|---|---|
+| `country` (ISO code and edition month) | A **local** DB-IP Country Lite index, `NOVRSOC_TI_COUNTRY_DB` (default `/run/novrsoc/geo/country.sqlite`, the `files` mount of the API). Opened read-only. Private, reserved, documentation and unknown-country (`ZZ`) addresses show "Unavailable". | No. Nothing is sent when the page is opened. |
+| `ip_observations` (newest per provider) | Rows already stored in `ti_snapshots` (`kind = ioc`, format `ip-context.v1`, system-captured) for providers `ipregistry`, `afrinic` and `ripestat`. | No. The API only reads them. |
+
+The page links to DB-IP (the data is licensed CC BY 4.0, which requires attribution).
+
+**Keeping the country index current.** `deploy/server2/country/deploy_country_index.py` builds the index atomically and
+refuses overlapping, incomplete or invalid data. `novrsoc-country.service` / `.timer` run it during release week each month.
+Its only outbound call is the download of the public monthly file from `download.db-ip.com`; no indicator or customer data is
+sent. Without the file the API still works and the page shows "Unavailable". The units are provided, not installed.
+
+**Who writes the observations.** The API never does. In the release there is **no writer**, and none is installed on any
+server by the repository. Server 2 holds one host-side lookup script (`/opt/novrsoc-cti/ip_context.py`, outside the
+repository and not published here). By its own code it can only run for one TLP:CLEAR, globally routable IP indicator that an
+analyst names, in an organization listed in an approvals file (`ip-context-approvals.json` in the connector credentials mount),
+with a one-day cache. It sends only that public address to the provider: RIPEstat (`stat.ripe.net`), AFRINIC RDAP, or
+Ipregistry (which needs a key file). As of 2026-12-11 that table holds **no** snapshot at all, no systemd timer, `/etc/cron.*` entry or deploy file references the
+script, and no approvals file is in the mount, so the section above shows country only. Adding a writer to the product, or
+turning any of these providers on for an organization, needs the owner's approval (the same rule as any enrichment).
+
 ## KEV policy (non-negotiable)
 
 KEV intelligence is evidence. KEV correlation (`app/insights/kev.py`, jobs worker, off unless

@@ -1,0 +1,16 @@
+# Monthly refresh of the offline country index (DB-IP Country Lite, CC BY 4.0), started by novrsoc-country.timer. NOT INSTALLED by
+# the repository: this mirrors the unit that has run on Server 2 since 2026-12-10. The ONLY outbound call is the download of the
+# public monthly file from download.db-ip.com; no indicator, organization or customer data is sent. The API reads the resulting
+# file read-only (NOVRSOC_TI_COUNTRY_DB, default /run/novrsoc/geo/country.sqlite). Without the file the page says 'Unavailable'.
+[Unit]
+Description=Refresh NovrSOC offline country data from DB-IP Lite
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/novrsoc-v2/deploy/server2/country/deploy_country_index.py /etc/novrsoc-v2/files/geo/country.sqlite
+ProtectSystem=strict
+ReadWritePaths=/etc/novrsoc-v2/files/geo
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=5min
