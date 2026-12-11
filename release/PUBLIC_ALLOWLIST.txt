@@ -175,6 +175,7 @@ apps/api/tests/modules/soc/test_case_correlation.py
 apps/api/tests/modules/soc/test_forwarder_contract.py
 apps/api/tests/modules/soc/test_ingest_phase5.py
 apps/api/tests/modules/soc/test_soc_api.py
+apps/api/tests/modules/test_fixture_clock.py
 apps/api/tests/modules/vms/test_vms_consolidation.py
 apps/api/tests/modules/vms/test_vms_flow.py
 apps/api/tests/modules/vms/test_vms_integration.py
