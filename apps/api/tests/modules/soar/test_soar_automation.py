@@ -429,3 +429,49 @@ def test_0020_upgrades_in_place_keeps_manual_runs_and_rolls_back_cleanly(db):
     finally:
         eng.dispose()
         drop_database(db.admin_url, name)
+
+
+def test_threshold_burst_links_in_bulk_exactly_once_and_keeps_the_cursor_consistent(as_user, world, owner, app_engine, fixture_settings,
+                                                                                    fixture_app, auto_off):
+    """Regression (production throughput): every alert of a class B burst recomputed its whole threshold set and linked each
+    member with its own INSERT, hours per 200-alert batch. Linking is now bulk. The outcome must be identical: one case, every
+    alert linked once, ONE 'alert_linked' event per alert (never repeated by later alerts of the same burst), in-progress
+    status, and the cursor on the last processed alert."""
+    from sqlalchemy import event
+    _policy(as_user("manager"), world, enabled=False, pre=())
+    rule = _rid()
+    _rule(owner, rule, cls="B", group=f"burst-{rule}", threshold=3, window=10)     # its own incident group: no leftovers join
+    n = 30
+    ids = [_alert(owner, world.alpha, "203.0.113.90", rule=rule) for _ in range(n)]
+    inserts: list[str] = []
+
+    def count(conn, cursor, statement, parameters, context, executemany):
+        if "INSERT INTO novrsoc.case_alerts" in statement:
+            inserts.append(statement)
+    event.listen(app_engine, "before_cursor_execute", count)
+    try:
+        _cycle(app_engine, fixture_settings, world.alpha)
+    finally:
+        event.remove(app_engine, "before_cursor_execute", count)
+    # the per-alert loop needed about n*n/2 INSERTs here; bulk linking needs a constant number per processed alert
+    assert len(inserts) <= 3 * n, len(inserts)
+    with owner.connect() as c:
+        cases = c.execute(text("SELECT DISTINCT case_id FROM novrsoc.case_alerts WHERE alert_id = ANY(:ids)"), {"ids": ids}).all()
+        assert len(cases) == 1
+        case = cases[0][0]
+        linked = c.execute(text("SELECT count(*) FROM novrsoc.case_alerts WHERE case_id = :c"), {"c": case}).scalar()
+        evs = c.execute(text("SELECT count(*), count(DISTINCT body) FROM novrsoc.case_events WHERE case_id = :c AND kind = 'alert_linked'"),
+                        {"c": case}).one()
+        in_progress = c.execute(text("SELECT count(*) FROM novrsoc.alerts WHERE id = ANY(:ids) AND status = 'in_progress'"), {"ids": ids}).scalar()
+        cursor = c.execute(text("SELECT automation_cursor_id FROM novrsoc.soar_policies WHERE org_id = :o"), {"o": world.alpha}).scalar()
+    assert linked == n and tuple(evs) == (n, n) and in_progress == n
+    assert cursor == ids[-1]
+    # a later alert of the same burst joins the case; it links itself only, and no earlier alert is linked or evented again
+    extra = _alert(owner, world.alpha, "203.0.113.90", rule=rule)
+    _cycle(app_engine, fixture_settings, world.alpha)
+    with owner.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM novrsoc.case_alerts WHERE case_id = :c"), {"c": case}).scalar() == n + 1
+        assert tuple(c.execute(text("SELECT count(*), count(DISTINCT body) FROM novrsoc.case_events WHERE case_id = :c AND kind = 'alert_linked'"),
+                               {"c": case}).one()) == (n + 1, n + 1)
+        assert c.execute(text("SELECT count(*) FROM novrsoc.soar_automation_events WHERE alert_id = ANY(:ids) AND decision = 'case_joined'"),
+                         {"ids": ids + [extra]}).scalar() >= 1
