@@ -110,3 +110,29 @@ def test_permissions_isolation_and_collectors(as_user, world, owner, app_engine)
     assert m.post(f"/api/v1/assets/collectors/{w['id']}/run", {}, org=world.alpha).json()["outcome"] in ("completed", "source_unconfigured")
     assert b.post(f"/api/v1/assets/collectors/{c['id']}/run", {}).status_code == 404
     assert m.delete(f"/api/v1/assets/collectors/{c['id']}", org=world.alpha).status_code == 204
+
+
+def test_agent_finding_links_to_asset_and_one_remediation_task(app_engine, as_user, owner, world):
+    from app.db.session import set_context
+    from app.modules.assets import ingest_agent_vulnerabilities
+
+    agent_id = "94736"
+    result = _obs(owner, world.alpha, reconcile.Observation(source="wazuh", kind="host", display_name="inventory-device",
+                  identifiers=[("wazuh_agent", agent_id)]))
+    class Inventory:
+        @staticmethod
+        def agent_vulnerabilities(scope, allowed):
+            assert agent_id in allowed
+            return [{"agent": {"id": agent_id}, "vulnerability": {"id": "CVE-2021-44228", "severity": "high"},
+                     "package": {"name": "fixture-package", "version": "1.0"}}]
+
+    with app_engine.begin() as c:
+        set_context(c, org_id=world.alpha)
+        for _ in range(2):
+            assert ingest_agent_vulnerabilities(c, Inventory(), None) == 1
+        joined = c.execute(text("""SELECT f.asset_id, f.id, f.source, t.finding_id FROM novrsoc.vms_findings f
+            JOIN novrsoc.vms_remediation_tasks t ON t.finding_id = f.id WHERE f.asset_id = :a"""), {"a": result.asset_id}).one()
+        assert joined.source == "wazuh_agent" and joined.id == joined.finding_id
+    detail = as_user("manager").get(f"/api/v1/vms/findings/{joined.id}", org=world.alpha).json()
+    assert detail["remediation"]["status"] == "open"
+    assert as_user("analyst_b").get(f"/api/v1/vms/findings/{joined.id}").status_code == 404

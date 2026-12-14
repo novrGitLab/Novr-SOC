@@ -73,6 +73,8 @@ apps/api/app/modules/continuity/__init__.py
 apps/api/app/modules/endpoints/__init__.py
 apps/api/app/modules/insights/__init__.py
 apps/api/app/modules/install/__init__.py
+apps/api/app/modules/install/device.html
+apps/api/app/modules/install/device.js
 apps/api/app/modules/integrations/__init__.py
 apps/api/app/modules/invitations/__init__.py
 apps/api/app/modules/log_sources/__init__.py
@@ -497,6 +499,7 @@ packages/db/migrations/versions/0026_client_admin_role.py
 packages/db/migrations/versions/0027_ai_usage_mfa.py
 packages/db/migrations/versions/0028_retention_dry_runs.py
 packages/db/migrations/versions/0029_cti_sources_email.py
+packages/db/migrations/versions/0030_device_links.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

@@ -64,8 +64,9 @@ def measures(conn: Connection, p: Principal) -> list[Measure]:
             FROM novrsoc.assets a WHERE a.status = 'active' AND a.kind = 'host'""")).one()
     scannable = conn.execute(text("""SELECT count(*) AS n, count(*) FILTER (WHERE EXISTS (
             SELECT 1 FROM novrsoc.vms_scan_jobs j WHERE j.state = 'completed' AND j.finished_at > now() - interval '30 days'
-              AND j.targets && ARRAY(SELECT i.value FROM novrsoc.asset_identifiers i WHERE i.asset_id = a.id
-                                     AND i.kind IN ('ip', 'fqdn', 'domain', 'hostname')))) AS scanned
+              AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers i
+                      WHERE i.asset_id = a.id AND i.kind IN ('ip', 'fqdn', 'domain', 'hostname')
+                        AND i.value = ANY(j.targets) AND j.progress->'outcomes'->>i.value = 'completed'))) AS scanned
             FROM novrsoc.assets a WHERE a.status = 'active'""")).one()
     exposed = conn.execute(text(f"""SELECT count(DISTINCT a.id) AS with_findings,
             count(DISTINCT a.id) FILTER (WHERE f.severity IN ('critical', 'high')) AS crit

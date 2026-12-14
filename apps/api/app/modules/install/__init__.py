@@ -13,6 +13,8 @@ and are rate limited per client address. Every download and enrollment is audite
 """
 from __future__ import annotations
 
+from pathlib import Path as FilePath
+
 from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
@@ -31,7 +33,7 @@ from app.core.security import sha256
 from app.db.session import request_connection, set_context
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.portal import AgentEnrollmentRequest, AgentEnrollmentResult
+from novrsoc_contracts.v1.portal import AgentEnrollmentRequest, AgentEnrollmentResult, DeviceInstallerRequest
 
 MODULE = ModuleInfo(name="install", workstream="C", prefix="/api/v1/install",
                     summary="NovrAgent installer downloads and server-controlled enrollment (organization-bound tickets)")
@@ -53,6 +55,8 @@ def _ticket(conn: Connection, request: Request, settings: Settings, token: str, 
                      {"h": sha256(token)}).one()
     org = conn.execute(text("SELECT id, slug::text AS slug, name, brand_display_name, portal_subdomain::text AS sub, portal_enabled, "
                             "status, kind FROM novrsoc.organizations WHERE id = :o"), {"o": org_id}).one()
+    if t.revoked_at is not None or conn.execute(text("SELECT clock_timestamp() >= :expires"), {"expires": t.expires_at}).scalar():
+        raise gone
     if org.status != "active" or org.kind != "client" or t.uses >= t.max_uses:
         raise gone
     here = portals.resolve(conn, request, settings)
@@ -68,24 +72,52 @@ def _group(conn: Connection) -> str | None:
     return conn.execute(text("SELECT group_name FROM novrsoc.wazuh_group_mappings WHERE provisioned")).scalar()
 
 
+@router.get("/device", response_class=Response, summary="Device enrollment download page")
+def device_page() -> Response:
+    return Response(FilePath(__file__).with_name("device.html").read_bytes(), media_type="text/html",
+                    headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                             "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; "
+                                                        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"})
+
+
+@router.get("/device.js", response_class=Response, include_in_schema=False)
+def device_page_script() -> Response:
+    return Response(FilePath(__file__).with_name("device.js").read_bytes(), media_type="text/javascript",
+                    headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"})
+
+
+@router.post("/device/download", response_class=Response, dependencies=[Depends(limited("installer"))])
+def device_download(body: DeviceInstallerRequest, request: Request, conn: Connection = Depends(request_connection),
+                    settings: Settings = Depends(get_settings)) -> Response:
+    ticket, org = _ticket(conn, request, settings, body.ticket)
+    if ticket.os != "any":
+        raise ApiError(404, "not_found", _GONE)
+    return _installer_response(conn, request, settings, ticket, org, body.ticket, body.os)
+
+
 @router.get("/{script}", summary="Download the organization's NovrAgent installer (link from the portal's onboarding page)",
             response_class=Response, responses={200: {"content": {"text/plain": {}}}}, dependencies=[Depends(limited("installer"))])
 def download(request: Request, script: str = Path(..., pattern=r"^novragent\.(sh|ps1)$"),
              t: str = Query(..., min_length=30, max_length=80), conn: Connection = Depends(request_connection),
              settings: Settings = Depends(get_settings)) -> Response:
     ticket, org = _ticket(conn, request, settings, t)
-    if script.rsplit(".", 1)[1] != portals.OS_SCRIPT[ticket.os]:
+    if ticket.os == "any" or script.rsplit(".", 1)[1] != portals.OS_SCRIPT[ticket.os]:
         raise ApiError(404, "not_found", _GONE)
+    return _installer_response(conn, request, settings, ticket, org, t, ticket.os)
+
+
+def _installer_response(conn, request, settings, ticket, org, token, os_name) -> Response:
+    script = f"novragent.{portals.OS_SCRIPT[os_name]}"
     version, why = portals.agent_compatibility(*_versions(settings))
     if _group(conn) is None or not settings.agent_manager_address or version is None or registry.enrollment(settings) is None:
         raise ApiError(409, "installer_unavailable", why or "The NovrAgent installer is not available for this organization now.")
     enroll_url = f"{portals.base_url(settings, org.sub, org.portal_enabled)}/api/v1/install/enroll"
-    body = portals.install_script(ticket.os, org_name=org.brand_display_name or org.name, manager=settings.agent_manager_address,
-                                  port=settings.agent_manager_port, version=version, enroll_url=enroll_url, ticket=t,
+    body = portals.install_script(os_name, org_name=org.brand_display_name or org.name, manager=settings.agent_manager_address,
+                                  port=settings.agent_manager_port, version=version, enroll_url=enroll_url, ticket=token,
                                   expires=ticket.expires_at.isoformat(timespec="minutes"))
     audit.record("AGENT_INSTALLER_DOWNLOADED", "success", org_id=org.id, actor_type="system", actor_label="enrollment ticket",
                  resource_type="enrollment_ticket", resource_id=str(ticket.id), request_id=request.state.request_id, ip=client_ip(request),
-                 details={"os": ticket.os, "agent_version": version})
+                 details={"os": os_name, "agent_version": version})
     return Response(body, media_type="text/plain; charset=utf-8",
                     headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{script}"',
                              "X-Content-Type-Options": "nosniff"})
@@ -100,7 +132,7 @@ def _versions(settings: Settings) -> tuple[str | None, str]:
 def enroll(body: AgentEnrollmentRequest, request: Request, conn: Connection = Depends(request_connection),
            settings: Settings = Depends(get_settings)):
     ticket, org = _ticket(conn, request, settings, body.ticket, lock=True)
-    if body.os != ticket.os:
+    if ticket.os not in ("any", body.os):
         raise ApiError(404, "not_found", _GONE)
     group, client = _group(conn), registry.enrollment(settings)
     if group is None or client is None:

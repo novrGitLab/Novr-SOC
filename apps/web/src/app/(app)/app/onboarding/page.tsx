@@ -36,7 +36,7 @@ export default function OnboardingPage() {
                     <>
                         <Progress d={d} />
                         <div className="grid gap-4 xl:grid-cols-2">
-                            <Agents d={d} canManage={can('endpoints:manage')} onIssued={tickets.reload} />
+                            <Agents key={orgId ?? 'none'} d={d} canManage={can('endpoints:manage')} onIssued={tickets.reload} />
                             <Telemetry d={d} />
                         </div>
                         <div className="grid gap-4 xl:grid-cols-2">
@@ -73,9 +73,11 @@ function Progress({ d }: { d: Schemas['TenantOnboarding'] }) {
 }
 
 function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; canManage: boolean; onIssued: () => void }) {
-    const { orgId } = useSession();
+    const { orgId, can } = useSession();
+    const [link, setLink] = useState<Schemas['DeviceLink'] | null>(null);
+    const [network, setNetwork] = useState(false);
     const [os, setOs] = useState<Os>('windows');
-    const [count, setCount] = useState(10);
+    const [count, setCount] = useState(1);
     const [cmd, setCmd] = useState<Schemas['InstallerCommand'] | null>(null);
     const [copied, setCopied] = useState(false);
     const act = useAction();
@@ -94,6 +96,22 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
             )}
             {!d.installer_available ? <p className="text-sm" data-testid="installer-unavailable">{d.installer_reason}</p> : (
                 <>
+                    {canManage && <div className="mb-5 space-y-2">
+                        <Field label="Device assessment"><select className={selectCls} value={network ? 'network' : 'agent'}
+                            onChange={(e) => { setNetwork(e.target.value === 'network'); setLink(null); }}>
+                            <option value="agent">Agent assessment</option>
+                            {can('vms:scan') && <option value="network">Agent assessment + request network scan</option>}
+                        </select></Field>
+                        {network && <p className="text-xs">The scan team needs a route to this device and an approved scan scope.</p>}
+                        <button className={btn('primary')} disabled={act.busy}
+                            onClick={() => void act.run(() => onboardingApi.deviceLink(orgId, network), 'Device link ready.').then((r) => {
+                                if (r) { setLink(r); setCopied(false); onIssued(); }
+                            })}>Generate single-device link</button>
+                        {link && <div className="space-y-1"><label className="block text-xs">Private link · expires {fmt(link.expires_at)}
+                            <TextInput readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} /></label>
+                            <button className={btn('secondary')} onClick={() => void navigator.clipboard?.writeText(link.url)
+                                .then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</button></div>}
+                    </div>}
                     <div role="tablist" aria-label="Operating system" className="flex gap-1 mb-3">
                         {OS.map(([k, label]) => <button key={k} role="tab" aria-selected={os === k} className={btn(os === k ? 'primary' : 'secondary')}
                             onClick={() => { setOs(k); setCmd(null); }}>{label}</button>)}
@@ -139,8 +157,12 @@ function Tickets({ list, canManage }: { list: { data: TicketList | undefined; er
                 <>
                     {act.notice}
                     <DataTable rows={d.items} rowKey={(t) => t.id} empty="No installer command generated yet." columns={[
-                        { key: 'o', header: 'System', render: (t) => <Tag>{OS.find(([k]) => k === t.os)?.[1] ?? t.os}</Tag> },
+                        { key: 'o', header: 'System', render: (t) => <Tag>{t.os === 'any' ? 'Single-device link' : OS.find(([k]) => k === t.os)?.[1] ?? t.os}</Tag> },
                         { key: 'u', header: 'Endpoints', render: (t) => <span className="text-xs">{t.uses} of {t.max_uses}</span> },
+                        { key: 'device', header: 'Device', render: (t) => <span>{t.agent_id
+                            ? <Link className="underline" href={`/app/endpoints/${t.agent_id}`}>{t.hostname}</Link> : 'Awaiting enrollment'}
+                            {t.asset_id && <Link className="block underline" href={`/app/assets/${t.asset_id}`}>Asset and findings</Link>}
+                            {t.network_requested && <Link className="block underline" href="/app/vms/scans">Network scan requested</Link>}</span> },
                         { key: 's', header: 'State', render: (t) => <StatusPill tone={t.state === 'open' ? 'good' : 'neutral'} label={t.state.replace('_', ' ')} /> },
                         { key: 'e', header: 'Expires', render: (t) => <span className="text-xs">{fmt(t.expires_at)}<span className="block text-foreground-muted">{t.created_label}</span></span> },
                         { key: 'x', header: '', render: (t) => (canManage && t.state === 'open' ? <button className={btn('ghost')} disabled={act.busy}

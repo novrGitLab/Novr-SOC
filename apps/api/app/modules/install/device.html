@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enroll this device | NovrSOC</title>
+<style>
+:root{color-scheme:light dark;font:1rem/1.6 system-ui,sans-serif}body{max-width:34rem;margin:8vh auto;padding:1.5rem}
+h1{font-size:2rem;line-height:1.2}select,button{font:inherit;padding:.5rem .8rem}label{display:block}
+button{cursor:pointer}button:disabled{cursor:default}output{display:block;margin-top:1rem}code{overflow-wrap:anywhere}
+</style><script defer src="./device.js"></script></head>
+<body><main><p>NovrSOC</p><h1>Enroll this device</h1>
+<p>This installer connects this computer to your organization's security monitoring and software vulnerability inventory.</p>
+<label for="os">Operating system</label><select id="os"><option value="windows">Windows</option>
+<option value="macos">macOS</option><option value="linux">Linux</option></select>
+<button id="download" type="button" disabled>Download installer</button>
+<output id="status" role="status"></output><p id="how"></p>
+<noscript>Enable JavaScript to use your private enrollment link.</noscript></main></body></html>

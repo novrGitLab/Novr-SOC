@@ -32,7 +32,7 @@ from app.modules import ModuleInfo
 from app.modules.endpoints import org_scope
 from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.portal import (AgentGroupView, AssetSyncStatus, AgentEnrollmentStatus, AgentEnrollmentTicketList, AgentEnrollmentTicket,
-                                         InstallerCommand, InstallerRequest, OnboardingAgents, OnboardingSources, OnboardingStep,
+                                         DeviceLink, DeviceLinkRequest, InstallerCommand, InstallerRequest, OnboardingAgents, OnboardingSources, OnboardingStep,
                                          OnboardingTelemetry, PortalOrg, SyslogTarget, TenantOnboarding)
 
 MODULE = ModuleInfo(name="onboarding", workstream="C", prefix="/api/v1/onboarding",
@@ -181,15 +181,44 @@ def installer(body: InstallerRequest, request: Request, p: Principal = Depends(r
                                    "You can download the file first and read it before running it."])
 
 
+@router.post("/device-links", response_model=DeviceLink, status_code=201,
+             summary="Issue a single-use device enrollment link for this organization")
+def device_link(body: DeviceLinkRequest, request: Request, p: Principal = Depends(require("endpoints:manage")),
+                conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)):
+    if body.network_requested and not p.has("vms:scan"):
+        raise ApiError(403, "forbidden", "Vulnerability scan permission is required")
+    org = _org(conn, p)
+    version, reason, _ = enrollment_readiness(settings, org, _group(conn))
+    if version is None:
+        raise ApiError(409, "installer_unavailable", reason)
+    token = new_token()
+    expires = _now() + timedelta(minutes=settings.enrollment_ticket_ttl_minutes)
+    ticket_id = conn.execute(text("""INSERT INTO novrsoc.agent_enrollment_tickets
+        (org_id, os, token_hash, max_uses, created_by, created_label, expires_at, network_requested)
+        VALUES (:org, 'any', :hash, 1, :user, :label, :expires, :network) RETURNING id"""),
+        {"org": p.org_id, "hash": sha256(token), "user": p.user_id, "label": p.email,
+         "expires": expires, "network": body.network_requested}).scalar_one()
+    audit.record("AGENT_ENROLLMENT_TICKET_ISSUED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email,
+                 resource_type="enrollment_ticket", resource_id=str(ticket_id), request_id=request.state.request_id,
+                 ip=client_ip(request), details={"os": "any", "max_endpoints": 1, "network_requested": body.network_requested})
+    base = portals.base_url(settings, org.sub, org.portal_enabled)
+    return DeviceLink(ticket_id=ticket_id, url=f"{base}/api/v1/install/device#{token}", expires_at=expires)
+
+
 def _ticket_view(r) -> AgentEnrollmentTicket:
     state = "revoked" if r.revoked_at else "used_up" if r.uses >= r.max_uses else "expired" if r.expires_at <= _now() else "open"
     return AgentEnrollmentTicket(id=r.id, os=r.os, max_uses=r.max_uses, uses=r.uses, state=state, created_label=r.created_label,
-                                created_at=r.created_at, expires_at=r.expires_at)
+                                created_at=r.created_at, expires_at=r.expires_at, network_requested=r.network_requested,
+                                **{k: r._mapping[k] for k in ("hostname", "agent_id", "asset_id") if k in r._mapping})
 
 
 @router.get("/tickets", response_model=AgentEnrollmentTicketList, summary="Enrollment tickets of the active organization")
 def tickets(p: Principal = Depends(require("endpoints:read")), conn: Connection = Depends(request_connection)) -> AgentEnrollmentTicketList:
-    rows = conn.execute(text("SELECT * FROM novrsoc.agent_enrollment_tickets ORDER BY created_at DESC LIMIT 50")).all()
+    rows = conn.execute(text("""SELECT t.*, e.hostname, e.agent_id, i.asset_id
+        FROM novrsoc.agent_enrollment_tickets t LEFT JOIN novrsoc.agent_enrollments e
+          ON t.os = 'any' AND e.org_id = t.org_id AND e.ticket_id = t.id
+        LEFT JOIN novrsoc.asset_identifiers i ON i.org_id = e.org_id AND i.kind = 'wazuh_agent' AND i.value = e.agent_id
+        ORDER BY t.created_at DESC LIMIT 50""")).all()
     return AgentEnrollmentTicketList(items=[_ticket_view(r) for r in rows])
 
 

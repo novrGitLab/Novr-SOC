@@ -43,9 +43,8 @@ MODULE = ModuleInfo(name="assets", workstream="C", prefix="/api/v1/assets",
 router = APIRouter(prefix="/api/v1/assets", tags=["assets"], responses=ERRORS)
 
 OPEN_FINDING = "('verified', 'risk_accepted')"
-DETECTION_NOTE = ("NovrSIEM vulnerability detection reads installed packages through the agent; VMS findings come from "
-                  "authorized network scans. They are listed separately and never merged: the same CVE seen by both is two "
-                  "observations with different evidence.")
+DETECTION_NOTE = ("NovrAgent reports software vulnerabilities from endpoint inventory. VMS records the asset, finding source "
+                  "and remediation task. Network scans provide separate evidence for the same asset.")
 EXECUTION = {
     "wazuh_sync": "Reads agents from the configured NovrSIEM connector (read-only) and reconciles them. Runs on demand.",
     "network_discovery": "Configuration only. Active network discovery is not authorized in this release; nothing scans.",
@@ -63,8 +62,9 @@ _LIST_SQL = f"""
 SELECT a.*, host(a.primary_ip) AS ip_text, s.name AS site_name,
        (SELECT i.value FROM novrsoc.asset_identifiers i WHERE i.asset_id = a.id AND i.kind = 'wazuh_agent' LIMIT 1) AS wazuh_agent,
        (SELECT max(j.finished_at) FROM novrsoc.vms_scan_jobs j WHERE j.state = 'completed'
-          AND j.targets && ARRAY(SELECT i.value FROM novrsoc.asset_identifiers i WHERE i.asset_id = a.id
-                                 AND i.kind IN ('ip', 'fqdn', 'domain', 'hostname'))) AS last_scan,
+          AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers i
+                      WHERE i.asset_id = a.id AND i.kind IN ('ip', 'fqdn', 'domain', 'hostname')
+                        AND i.value = ANY(j.targets) AND j.progress->'outcomes'->>i.value = 'completed')) AS last_scan,
        (SELECT array_agg(DISTINCT src ORDER BY src) FROM novrsoc.asset_identifiers i, unnest(i.sources) src WHERE i.asset_id = a.id) AS srcs,
        (SELECT count(*) FROM novrsoc.vms_findings f WHERE f.asset_id = a.id AND f.status NOT IN {OPEN_FINDING}) AS open_findings,
        (SELECT count(*) FROM novrsoc.vms_findings f WHERE f.asset_id = a.id AND f.status NOT IN {OPEN_FINDING} AND f.severity = 'critical') AS crit_findings,
@@ -236,8 +236,8 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
 def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
     """Agent-assisted VMS assessment: Wazuh's own vulnerability inventory of the organization's agents becomes VMS findings
     (source wazuh_agent, one per agent + CVE + package). Nothing is scanned; only what the agent's inventory reports."""
-    from app.modules.vms import risk as vms_risk
-    agents = {r[0]: r[1] for r in conn.execute(text("""SELECT i.value, coalesce(host(a.primary_ip), a.display_name)
+    from app.modules.vms import DUE_DAYS, risk as vms_risk
+    agents = {r.value: r for r in conn.execute(text("""SELECT i.value, a.id, coalesce(host(a.primary_ip), a.display_name) AS host
                                                        FROM novrsoc.asset_identifiers i JOIN novrsoc.assets a ON a.id = i.asset_id
                                                        WHERE i.kind = 'wazuh_agent' AND a.status <> 'retired'"""))}
     docs = source.agent_vulnerabilities(scope, list(agents))
@@ -247,7 +247,8 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
     for d in docs:
         v, pkg, agent = d.get("vulnerability") or {}, d.get("package") or {}, d.get("agent") or {}
         cve = str(v.get("id") or "")
-        if not cve:
+        asset = agents.get(str(agent.get("id")))
+        if not cve or asset is None:
             continue
         sev = str(v.get("severity") or "").lower()
         sev = sev if sev in ("critical", "high", "medium", "low") else "info"
@@ -256,16 +257,23 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
         except (TypeError, ValueError):
             cvss = None
         score, priority = vms_risk(sev, cvss)
-        host = agents.get(str(agent.get("id"))) or str(agent.get("name") or agent.get("id"))
         title = f"{cve} in {pkg.get('name', 'a package')} {pkg.get('version', '')}".strip()[:300]
-        conn.execute(text("""
-            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source)
-            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent')
+        finding_id = conn.execute(text("""
+            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source, asset_id)
+            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent', :asset)
             ON CONFLICT (org_id, dedupe_key) DO UPDATE SET last_seen_at = now(), severity = EXCLUDED.severity, cvss = EXCLUDED.cvss,
-              risk_score = EXCLUDED.risk_score, priority = EXCLUDED.priority,
-              status = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN 'reopened' ELSE vms_findings.status END"""),
-            {"k": f"wazuh_agent:{agent.get('id')}:{cve}:{pkg.get('name', '')}", "h": host[:253], "c": cve, "t": title, "sev": sev,
-             "cvss": cvss, "cves": [cve] if cve.startswith("CVE-") else [], "pri": priority, "score": score.score})
+              risk_score = EXCLUDED.risk_score, priority = EXCLUDED.priority, asset_id = EXCLUDED.asset_id,
+              title = EXCLUDED.title, host = EXCLUDED.host,
+              status = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN 'reopened' ELSE vms_findings.status END RETURNING id"""),
+            {"k": f"wazuh_agent:{agent.get('id')}:{cve}:{pkg.get('name', '')}", "h": asset.host[:253], "asset": asset.id, "c": cve, "t": title, "sev": sev,
+             "cvss": cvss, "cves": [cve] if cve.startswith("CVE-") else [], "pri": priority, "score": score.score}).scalar_one()
+        conn.execute(text("""INSERT INTO novrsoc.vms_remediation_tasks (org_id, finding_id, priority, due_at)
+            VALUES (novrsoc.app_org(), :id, :priority, :due)
+            ON CONFLICT (org_id, finding_id) DO UPDATE SET priority = EXCLUDED.priority,
+              status = CASE WHEN vms_remediation_tasks.status = 'done' THEN 'open' ELSE vms_remediation_tasks.status END,
+              due_at = CASE WHEN vms_remediation_tasks.status = 'done' THEN EXCLUDED.due_at ELSE vms_remediation_tasks.due_at END
+            WHERE vms_remediation_tasks.priority <> EXCLUDED.priority OR vms_remediation_tasks.status = 'done'"""),
+            {"id": finding_id, "priority": priority, "due": datetime.now(timezone.utc) + timedelta(days=DUE_DAYS[priority])})
         n += 1
     return n
 
