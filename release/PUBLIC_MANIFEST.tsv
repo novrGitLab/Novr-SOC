@@ -308,8 +308,8 @@ apps/web/src/app/(app)/app/soar/rules/page.tsx	f17aa7069107321cf4e8c57be16aeb47c
 apps/web/src/app/(app)/app/soar/runs/[id]/page.tsx	069d0eae2f3c4a45e0f6f9a45f5d8f0de7da04dff860c953c79818fbd466e093	5058
 apps/web/src/app/(app)/app/soar/runs/page.tsx	8bb5bbac72f357f270893d1d6cf0448cc6bbe26e7ad473139ba1a1d1d3258550	3518
 apps/web/src/app/(app)/app/vms/api.ts	c862d664e8c0eddc9ffc20bbabc002a4007c62c53f1e5f51ba1129aa2ea462ce	1620
-apps/web/src/app/(app)/app/vms/findings/page.tsx	8a5b9c1146cbfe8b094c0fa9e4b716004bb01a640feeec50240c5ceed3205562	10667
-apps/web/src/app/(app)/app/vms/page.tsx	653001367486444e4dbb2d06fac5255e75e05444fd322488949b13817e103210	5523
+apps/web/src/app/(app)/app/vms/findings/page.tsx	545898319197db876f553eff6569b4379f60e4b6787d10735cd7b4408db0855c	10608
+apps/web/src/app/(app)/app/vms/page.tsx	ed5428cfbed96c7cb2c0483704622e845be4b47f103ff327275fe7a988a81e70	5561
 apps/web/src/app/(app)/app/vms/policy/page.tsx	1de7da9d6e02c297861829d7392f6fa55d588bc5a2562afeac488a7cf9ff6576	14063
 apps/web/src/app/(app)/app/vms/remediation/page.tsx	9e5fac7fd43c9c2d3d732b43b441f91caa0b3082bb83692f0c1643a232c9f1ca	4734
 apps/web/src/app/(app)/app/vms/reports/page.tsx	eea8a1df61838f42513504531538ecb6b9f5ec62f11a99d47a46d231f7b78c25	3242
