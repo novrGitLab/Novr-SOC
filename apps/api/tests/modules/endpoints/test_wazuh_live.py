@@ -48,6 +48,42 @@ def test_sca_vulnerabilities_and_alert_evidence_are_scoped():
     assert w.alert_document(BETA, "101", "1731229200.101") is None
 
 
+def test_vulnerability_inventory_reads_past_5000_and_releases_latest_cursor(monkeypatch):
+    indexer = live(FakeWazuh()).indexer
+    requests = []
+    def query(path, body, params=None):
+        requests.append((path, body, params))
+        numbers = range(5000) if len(requests) == 1 else [5000]
+        hits = [{"_source": {"agent": {"id": "101"}, "vulnerability": {"id": str(n)}}} for n in numbers]
+        return {"_scroll_id": f"cursor-{len(requests)}", "hits": {"total": {"value": 5001, "relation": "eq"}, "hits": hits}}
+    cleanup = []
+    monkeypatch.setattr(indexer, "_query", query)
+    monkeypatch.setattr(indexer.http, "request", lambda method, path, **kwargs: cleanup.append((method, path, kwargs["json"])))
+    docs = indexer.agent_vulnerabilities(["101"], size=5000)
+    assert len(docs) == 5001 and docs[-1]["vulnerability"]["id"] == "5000"
+    assert requests[0][1]["query"] == {"terms": {"agent.id": ["101"]}}
+    assert requests[1][1]["scroll_id"] == "cursor-1"
+    assert cleanup == [("DELETE", "/_search/scroll", {"scroll_id": ["cursor-2"]})]
+
+
+@pytest.mark.parametrize(("last_page", "error"), [
+    (None, ConnectorUnavailable),
+    ({"_shards": {"failed": 1}, "hits": {"hits": []}}, ConnectorUnavailable),
+    ({"hits": {"hits": []}}, ConnectorUnavailable),
+    ({"hits": {"hits": [{"_source": {"agent": {"id": "201"}}}]}}, ScopeViolation),
+])
+def test_vulnerability_inventory_rejects_incomplete_or_cross_tenant_pages(monkeypatch, last_page, error):
+    indexer = live(FakeWazuh()).indexer
+    pages = iter([{"_scroll_id": "first", "hits": {"total": {"value": 2, "relation": "eq"},
+                                                   "hits": [{"_source": {"agent": {"id": "101"}}}]}}, last_page])
+    monkeypatch.setattr(indexer, "_query", lambda *args: next(pages))
+    def read_only_role(*args, **kwargs):
+        raise ConnectorRejected("Cannot release cursor explicitly")
+    monkeypatch.setattr(indexer.http, "request", read_only_role)
+    with pytest.raises(error):
+        indexer.agent_vulnerabilities(["101"], size=1)
+
+
 def test_token_is_reused_and_refreshed_once_when_rejected():
     fake = FakeWazuh()
     w = live(fake)

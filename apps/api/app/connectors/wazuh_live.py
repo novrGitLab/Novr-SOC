@@ -22,6 +22,7 @@ import ssl
 import threading
 import time
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from datetime import datetime
 from typing import Any
 
@@ -259,7 +260,10 @@ class LiveWazuhIndexer:
         self.http, self._basic = http, _basic(user, password)
 
     def _search(self, index: str, body: dict) -> dict | None:
-        r = self.http.request("POST", f"/{index}/_search", headers={"Authorization": self._basic}, json=body)
+        return self._query(f"/{index}/_search", body)
+
+    def _query(self, path: str, body: dict, params: dict | None = None) -> dict | None:
+        r = self.http.request("POST", path, headers={"Authorization": self._basic}, params=params, json=body)
         if r.status_code == 404:
             return None  # index not present (e.g. vulnerability detection disabled)
         if r.status_code != 200:
@@ -284,23 +288,43 @@ class LiveWazuhIndexer:
                 counts[key] += int(b.get("doc_count") or 0)
         return counts
 
-    def agent_vulnerabilities(self, agent_ids: list[str], size: int = 5000) -> list[dict] | None:
-        """Wazuh's own vulnerability inventory (states index) for these agents only. None = index not present."""
+    def agent_vulnerabilities(self, agent_ids: list[str], size: int = 1000) -> list[dict] | None:
+        """Read one complete states-index snapshot for these agents. None means the index is absent."""
         if not agent_ids:
             return []
-        body = self._search(VULN_INDEX, {"size": size, "query": {"terms": {"agent.id": sorted(agent_ids)}},
-                                         "_source": ["agent.id", "agent.name", "vulnerability.id", "vulnerability.severity",
-                                                     "vulnerability.score.base", "vulnerability.description", "package.name",
-                                                     "package.version", "vulnerability.detected_at"]})
-        if body is None:
+        allowed = set(agent_ids)
+        query = {"size": size, "sort": ["_doc"], "track_total_hits": True, "query": {"terms": {"agent.id": sorted(allowed)}},
+                 "_source": ["agent.id", "agent.name", "vulnerability.id", "vulnerability.severity", "vulnerability.score.base",
+                             "vulnerability.description", "package.name", "package.version", "vulnerability.detected_at"]}
+        page = self._query(f"/{VULN_INDEX}/_search", query, {"scroll": "1m"})
+        if page is None:
             return None
-        out = []
-        for h in ((body.get("hits") or {}).get("hits") or []):
-            doc = h.get("_source") or {}
-            if str((doc.get("agent") or {}).get("id")) not in agent_ids:
-                raise ScopeViolation("the NovrSIEM event store returned a vulnerability outside the organization scope")
-            out.append(doc)
-        return out
+        cursor = page.get("_scroll_id")
+        total = (page.get("hits") or {}).get("total") or {}
+        expected = total.get("value") if isinstance(total, dict) and total.get("relation") == "eq" else None
+        out: list[dict] = []
+        try:
+            while page is not None:
+                cursor = page.get("_scroll_id") or cursor
+                hits = (page.get("hits") or {}).get("hits")
+                if expected is None or not isinstance(hits, list) or page.get("timed_out") or (page.get("_shards") or {}).get("failed"):
+                    break
+                for hit in hits:
+                    doc = hit.get("_source") or {}
+                    if str((doc.get("agent") or {}).get("id")) not in allowed:
+                        raise ScopeViolation("the NovrSIEM event store returned a vulnerability outside the organization scope")
+                    out.append(doc)
+                if len(out) == expected:
+                    return out
+                if not hits or not cursor or len(out) > expected:
+                    break
+                page = self._query("/_search/scroll", {"scroll": "1m", "scroll_id": cursor})
+            raise ConnectorUnavailable("NovrSIEM returned an incomplete vulnerability inventory")
+        finally:
+            if cursor:
+                # Read-only deployments can deny explicit cleanup. This cursor expires after one minute of inactivity.
+                with suppress(ConnectorError):
+                    self.http.request("DELETE", "/_search/scroll", headers={"Authorization": self._basic}, json={"scroll_id": [cursor]})
 
     def alert_document(self, agent_ids: list[str], external_id: str) -> dict | None:
         if not agent_ids:
