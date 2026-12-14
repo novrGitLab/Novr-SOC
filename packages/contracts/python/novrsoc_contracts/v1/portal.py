@@ -155,9 +155,42 @@ class InstallerCommand(Contract):
     notes: list[str] = []
 
 
+class DeviceLinkRequest(Contract):
+    network_requested: bool = False
+
+
+class DeviceLink(Contract):
+    ticket_id: uuid.UUID
+    url: str
+    expires_at: datetime
+
+
+class DeviceAssessment(Contract):
+    ticket_id: uuid.UUID
+    hostname: str | None = None
+    agent_id: str | None = None
+    asset_id: uuid.UUID | None = None
+    inventory_at: datetime | None = None
+    scan_id: uuid.UUID | None = None
+    completed_at: datetime | None = None
+
+
+class DeviceAssessmentList(Contract):
+    items: list[DeviceAssessment]
+
+
+class DeviceInstallerRequest(Contract):
+    ticket: Annotated[str, Field(min_length=30, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
+    os: AgentOs
+
+
 class AgentEnrollmentTicket(Contract):
     id: uuid.UUID
-    os: AgentOs
+    os: Literal["windows", "linux", "macos", "any"]
+    network_requested: bool = False
+    hostname: str | None = None
+    agent_id: str | None = None
+    asset_id: uuid.UUID | None = None
     max_uses: int
     uses: int
     state: Literal["open", "used_up", "expired", "revoked"]

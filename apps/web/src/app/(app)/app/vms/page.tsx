@@ -32,7 +32,7 @@ export default function VmsOverviewPage() {
                 <KpiCard label="Known exploited (KEV)" value={risk.data?.kev_findings} loading={!risk.data && !risk.error} reason="Unavailable" href="/app/vms/risk" tone={risk.data?.kev_findings ? 'critical' : 'neutral'} />
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <ChartCard title="Open findings by severity" loading={!r && !report.error} empty={r && Object.keys(r.by_severity).length === 0 ? { title: 'No open findings', body: 'Findings appear when an authorized scan delivers results.' } : null}>
+                <ChartCard title="Open findings by severity" loading={!r && !report.error} empty={r && Object.keys(r.by_severity).length === 0 ? { title: 'No open findings', body: 'Findings appear when NovrAgent inventory or an authorized network scan reports a vulnerability.' } : null}>
                     {r && <Donut label="Open findings by severity" centerLabel="open" slices={['critical', 'high', 'medium', 'low', 'info'].map((k) => ({ key: k, label: k, value: r.by_severity[k] ?? 0, token: SEV_TOKEN[k], href: `/app/vms/findings?severity=${k}` }))} />}
                 </ChartCard>
                 <ChartCard title="Findings by status" loading={!r && !report.error} empty={r && Object.keys(r.by_status).length === 0 ? { title: 'No findings' } : null}>

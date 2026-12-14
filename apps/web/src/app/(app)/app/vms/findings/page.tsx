@@ -80,7 +80,7 @@ export default function FindingsPage() {
     return (
         <>
             <PageHeader title="Vulnerability findings" icon={Bug}
-                description="Deduplicated per host, port and check; risk-scored and prioritized; verified or reopened only by scan evidence. NovrAgent package-based detection is shown on each asset, separately." />
+                description="Review vulnerabilities reported by NovrAgent software inventory and authorized network scans. Open a finding to see the affected asset, priority and remediation task." />
             <div className="flex flex-wrap items-center gap-2">
                 <Select label="Status" options={STATUS} value={status} onChange={setStatus} />
                 <Select label="Severity" options={SEV} value={sev} onChange={setSev} />
@@ -88,7 +88,7 @@ export default function FindingsPage() {
                 <SearchBox label="Search findings" placeholder="Title, host or CVE id" value={q} onSubmit={setQ} />
             </div>
             <Loaded title="Findings" hint={list.data ? `${list.data.total} finding(s)` : undefined} data={list.data} error={list.error} reload={list.reload}>
-                {(d) => <DataTable testid="vms-findings" rows={d.items} rowKey={(f) => f.id} empty="No findings match. Findings appear when an authorized scan delivers results." columns={[
+                {(d) => <DataTable testid="vms-findings" rows={d.items} rowKey={(f) => f.id} empty="No findings match these filters." columns={[
                     { key: 'p', header: 'Priority', render: (f: Schemas['VmsFindingView']) => <span className="flex items-center gap-1"><PriorityBadge priority={f.priority} /><span className="text-xs">{f.risk.score}</span></span> },
                     { key: 't', header: 'Finding', render: (f) => <button className="text-left" onClick={() => setOpen(f.id)}><span className="font-semibold text-purple">{f.title}</span><span className="block text-[11px] text-foreground-muted">{f.host}{f.port ? `:${f.port}` : ''} · {f.cves.slice(0, 3).join(', ') || 'no CVE'}</span></button> },
                     { key: 's', header: 'Severity', render: (f) => <span className="flex items-center gap-1"><SeverityBadge severity={f.severity} />{f.kev && <Tag strong>KEV</Tag>}</span> },
