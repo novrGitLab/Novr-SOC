@@ -64,10 +64,10 @@ PROVIDER = re.compile(r"contabo", re.I)
 PATH_RULE_FILES = {".gitignore", ".dockerignore", ".gitleaks.toml", "scripts/release/preflight.py"}
 PRIVKEY = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----")
 ALLOWED_EMAIL_DOMAINS = re.compile(r"(\.invalid|\.test|\.example|\.localhost|example\.(com|org|net))$", re.I)
-ALLOWED_EMAILS = {"noreply@anthropic.com", "git@github.com", "noreply@github.com"}
+ALLOWED_EMAILS = {"soc@cybernovr.com", "noreply@anthropic.com", "git@github.com", "noreply@github.com"}
 DOC_NETS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "0.0.0.0/8", "255.255.255.255/32",
                                                 "224.0.0.0/4", "100.64.0.0/10")]
-TEXT_SUFFIXES = {".py", ".ts", ".tsx", ".mjs", ".js", ".json", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".service", ".timer",
+TEXT_SUFFIXES = {".lock", ".inc", ".webmanifest", ".py", ".ts", ".tsx", ".mjs", ".js", ".json", ".md", ".yaml", ".yml", ".toml", ".txt", ".example", ".service", ".timer",
                  ".conf", ".sh", ".ps1", ".css", ".ini", ".xml", ".cfg", ".tsv", ".html", ".mako", ""}
 # Reviewed false positives: version strings and OIDs that look like addresses, fixture data that is documentation-only.
 IP_LIKE_OK = re.compile(r"^(1\.3\.6\.1|2\.5\.4|1\.2\.840)")
@@ -143,7 +143,7 @@ def web_closure() -> set[str]:
 # legacy UI (vms-*, cnii-intake, severity, playbook-logic), the legacy sidebar (check-nav-routes), legacy pages
 # (browser-check) or carry an allowlist of legacy files (design-tokens), so they would not run in the public tree.
 WEB_SCRIPTS = """
-    foundation.test.mjs  contrast-tokens.test.mjs  check-v2-nav.mjs  check-api-types.mjs  e2e-foundation.mjs
+    foundation.test.mjs  contrast-tokens.test.mjs  public-reputation.test.mjs  check-v2-nav.mjs  check-api-types.mjs  e2e-foundation.mjs
     browser/cdp.mjs  browser/audit.mjs  lib/ts-graph.mjs
 """.split()
 
