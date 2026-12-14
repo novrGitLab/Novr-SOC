@@ -343,6 +343,8 @@ def test_device_link_selects_os_on_the_device_and_is_consumed_once(papp, tenants
     assert link.status_code == 201, link.text
     token = link.json()["url"].split("#")[1]
     download = "/api/v1/install/device/download"
+    assert recipient.post(download, json={"os": "windows"}).status_code == 422
+    assert recipient.post(download, json={"os": "windows", "ticket": "Z" * 43}).status_code == 404
     for os_name in ("windows", "macos", "linux"):
         response = recipient.post(download, json={"ticket": token, "os": os_name})
         assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
