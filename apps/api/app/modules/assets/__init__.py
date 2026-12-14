@@ -256,6 +256,9 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
             cvss = float((v.get("score") or {}).get("base")) if (v.get("score") or {}).get("base") is not None else None
         except (TypeError, ValueError):
             cvss = None
+        # The SIEM can use -1 for an unavailable base score. Preserve severity and leave CVSS unknown.
+        if cvss is not None and not 0 <= cvss <= 10:
+            cvss = None
         score, priority = vms_risk(sev, cvss)
         title = f"{cve} in {pkg.get('name', 'a package')} {pkg.get('version', '')}".strip()[:300]
         finding_id = conn.execute(text("""
