@@ -66,6 +66,8 @@ const P = {
     orgInviteRevoke: '/api/v1/admin/organizations/{org_id}/invitations/{invitation_id}/revoke',
     orgAgentGroup: '/api/v1/admin/organizations/{org_id}/agent-group', sourceVerify: '/api/v1/log-sources/{source_id}/verify',
     onboardingStatus: '/api/v1/onboarding/status', onboardingInstaller: '/api/v1/onboarding/installer',
+    deviceRequests: '/api/v1/vms/device-requests',
+    deviceLinks: '/api/v1/onboarding/device-links',
     onboardingTickets: '/api/v1/onboarding/tickets', onboardingTicketRevoke: '/api/v1/onboarding/tickets/{ticket_id}/revoke',
 } as const satisfies Record<string, ApiPath>;
 
@@ -288,6 +290,9 @@ export const onboardingApi = {
     installer: (o: O, os: Schemas['InstallerRequest']['os'], endpoints: number) =>
         post<Schemas['InstallerCommand']>(P.onboardingInstaller, o, { os, endpoints } satisfies Schemas['InstallerRequest']),
     tickets: (o: O) => get<Schemas['AgentEnrollmentTicketList']>(P.onboardingTickets, o),
+    deviceRequests: (o: O) => get<Schemas['DeviceAssessmentList']>(P.deviceRequests, o),
+    deviceLink: (o: O, network_requested: boolean) =>
+        post<Schemas['DeviceLink']>(P.deviceLinks, o, { network_requested } satisfies Schemas['DeviceLinkRequest']),
     revokeTicket: (o: O, id: string) => post<Schemas['AgentEnrollmentTicket']>(fillPath(P.onboardingTicketRevoke, { ticket_id: id }), o),
 };
 

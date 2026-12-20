@@ -333,6 +333,40 @@ def test_enrollment_is_server_controlled_organization_bound_and_password_free(pa
             "AGENT_ENROLLMENT_TICKET_REVOKED"} <= acts
 
 
+def test_device_link_selects_os_on_the_device_and_is_consumed_once(papp, tenants, manager):
+    tenant, other = tenants["acme"], tenants["zeta"]
+    enable(papp, tenant)
+    enable(papp, other)
+    admin(papp).post(f"/api/v1/admin/organizations/{tenant.id}/agent-group").raise_for_status()
+    issuer, recipient = client(papp, tenant.sub, tenant.mgr), client(papp, tenant.sub)
+    link = issuer.post("/api/v1/onboarding/device-links", json={"network_requested": True})
+    assert link.status_code == 201, link.text
+    token = link.json()["url"].split("#")[1]
+    download = "/api/v1/install/device/download"
+    assert recipient.post(download, json={"os": "windows"}).status_code == 422
+    assert recipient.post(download, json={"os": "windows", "ticket": "Z" * 43}).status_code == 404
+    for os_name in ("windows", "macos", "linux"):
+        response = recipient.post(download, json={"ticket": token, "os": os_name})
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    assert client(papp, other.sub).post(download, json={"ticket": token, "os": "windows"}).status_code == 404
+    assert recipient.get("/api/v1/install/device").status_code == 200
+    assert recipient.get("/api/v1/install/device.js").status_code == 200
+    body = {"ticket": token, "hostname": "device-link-test", "os": "windows"}
+    result = recipient.post("/api/v1/install/enroll", json=body)
+    assert result.status_code == 201, result.text
+    assert recipient.post("/api/v1/install/enroll", json=body).status_code == 404
+    assert recipient.post(download, json={"ticket": token, "os": "linux"}).status_code == 404
+    ticket = next(t for t in issuer.get("/api/v1/onboarding/tickets").json()["items"] if t["id"] == link.json()["ticket_id"])
+    assert (ticket["network_requested"], ticket["hostname"], ticket["state"]) == (True, "device-link-test", "used_up")
+    assert ticket["agent_id"] == result.json()["agent_id"]
+    requested = issuer.get("/api/v1/vms/device-requests")
+    assert requested.status_code == 200, requested.text
+    row = next(r for r in requested.json()["items"] if r["ticket_id"] == ticket["id"])
+    assert row["hostname"] == "device-link-test" and row["completed_at"] is None
+    other_requests = client(papp, other.sub, other.mgr).get("/api/v1/vms/device-requests")
+    assert other_requests.status_code == 200 and all(r["ticket_id"] != ticket["id"] for r in other_requests.json()["items"])
+
+
 def test_onboarding_status_and_senders_stay_inside_the_organization(papp, tenants, owner):
     t, z = tenants["acme"], tenants["zeta"]
     enable(papp, t)

@@ -27,6 +27,8 @@ from tests.helpers.rls import assert_tenant_isolation
 #   use-limited enrollment ticket is the only key; no password). All are rate limited per client address.
 PUBLIC_ROUTES = {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/mfa/verify"), ("GET", "/api/v1/portal"), ("GET", "/api/v1/portal/logo"),
                  ("POST", "/api/v1/invitations/preview"), ("POST", "/api/v1/invitations/accept"), ("GET", "/api/v1/install/{script}"),
+                 # Static recipient page and JS. The POST authenticates with the tenant-bound enrollment ticket.
+                 ("GET", "/api/v1/install/device"), ("GET", "/api/v1/install/device.js"), ("POST", "/api/v1/install/device/download"),
                  ("POST", "/api/v1/install/enroll")}
 GLOBAL_TABLES_WITHOUT_RLS = {"roles", "permissions", "role_permissions", "alembic_version",
                              # migration 0025 (reviewed): the platform's verified rule catalogue (no tenant data) and the

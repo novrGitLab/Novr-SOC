@@ -1247,6 +1247,31 @@
       "AgentEnrollmentTicket": {
         "additionalProperties": false,
         "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Agent Id"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1261,6 +1286,18 @@
             "title": "Expires At",
             "type": "string"
           },
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hostname"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1270,11 +1307,17 @@
             "title": "Max Uses",
             "type": "integer"
           },
+          "network_requested": {
+            "default": false,
+            "title": "Network Requested",
+            "type": "boolean"
+          },
           "os": {
             "enum": [
               "windows",
               "linux",
-              "macos"
+              "macos",
+              "any"
             ],
             "title": "Os",
             "type": "string"
@@ -10169,6 +10212,189 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "operations"
+      },
+      "DeviceAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Agent Id"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At"
+          },
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hostname"
+          },
+          "inventory_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Inventory At"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scan Id"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "title": "DeviceAssessment",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceAssessmentList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceAssessment"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DeviceAssessmentList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceInstallerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "os": {
+            "enum": [
+              "windows",
+              "linux",
+              "macos"
+            ],
+            "title": "Os",
+            "type": "string"
+          },
+          "ticket": {
+            "maxLength": 80,
+            "minLength": 30,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "os"
+        ],
+        "title": "DeviceInstallerRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceLink": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "url",
+          "expires_at"
+        ],
+        "title": "DeviceLink",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceLinkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "network_requested": {
+            "default": false,
+            "title": "Network Requested",
+            "type": "boolean"
+          }
+        },
+        "title": "DeviceLinkRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
       },
       "DiscoveredHost": {
         "additionalProperties": false,

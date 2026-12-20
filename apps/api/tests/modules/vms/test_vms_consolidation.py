@@ -46,7 +46,7 @@ def test_findings_and_services_reconcile_into_the_shared_inventory(vms_app, owne
     assert len(assets) == 1 and assets[0]["id"] == finding["asset_id"] and "vms" in assets[0]["sources"]
     detail = a.get(f"/api/v1/assets/{finding['asset_id']}").json()
     assert any(s["port"] == 443 and s["product"] == "nginx 1.24" for s in detail["services"])
-    assert [f["id"] for f in detail["findings"]] == [finding["id"]] and "never merged" in detail["detection_note"]
+    assert [f["id"] for f in detail["findings"]] == [finding["id"]] and "separate evidence" in detail["detection_note"]
     assert any(s["asset_name"] == target for s in a.get("/api/v1/vms/services").json()["items"])
     # CVE intelligence (KEV) changes prioritization context, not the scanner's evidence
     assert a.post("/api/v1/insights/cves/import", {"source": "cisa-kev-file",
@@ -73,7 +73,8 @@ def test_retest_is_resolved_by_scan_evidence_and_blocked_where_scanning_is_off(v
     assert rt["status"] == "scan_requested" and rt["scan_job_id"]
     job = W.post("/claim").json()["job"]["job_id"]
     assert job == rt["scan_job_id"]
-    W.post(f"/jobs/{job}/results", {"batch_id": f"res-{uuid.uuid4().hex}", "job_id": job, "observations": []})
+    W.post(f"/jobs/{job}/results", {"batch_id": f"res-{uuid.uuid4().hex}", "job_id": job, "observations": [],
+                                     "per_target_outcome": {target: "completed"}})
     W.post(f"/jobs/{job}/finish", {"outcome": "completed"})
     d = a.get(f"/api/v1/vms/findings/{fid}").json()
     assert d["finding"]["status"] == "verified" and d["verifications"][0]["status"] == "verified"

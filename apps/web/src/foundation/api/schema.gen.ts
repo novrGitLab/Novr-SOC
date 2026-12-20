@@ -2077,6 +2077,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/install/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Device enrollment download page */
+        get: operations["device_page_api_v1_install_device_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/install/device/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Device Download */
+        post: operations["device_download_api_v1_install_device_download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/install/enroll": {
         parameters: {
             query?: never;
@@ -2585,6 +2619,23 @@ export interface paths {
         get: operations["get_readiness_api_v1_nhai_readiness_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onboarding/device-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a single-use device enrollment link for this organization */
+        post: operations["device_link_api_v1_onboarding_device_links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3901,6 +3952,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vms/device-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Network assessments requested through device enrollment */
+        get: operations["device_requests_api_v1_vms_device_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/enrollments": {
         parameters: {
             query?: never;
@@ -4928,6 +4996,10 @@ export interface components {
         };
         /** AgentEnrollmentTicket */
         AgentEnrollmentTicket: {
+            /** Agent Id */
+            agent_id?: string | null;
+            /** Asset Id */
+            asset_id?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -4940,6 +5012,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Hostname */
+            hostname?: string | null;
             /**
              * Id
              * Format: uuid
@@ -4948,10 +5022,15 @@ export interface components {
             /** Max Uses */
             max_uses: number;
             /**
+             * Network Requested
+             * @default false
+             */
+            network_requested: boolean;
+            /**
              * Os
              * @enum {string}
              */
-            os: "windows" | "linux" | "macos";
+            os: "windows" | "linux" | "macos" | "any";
             /**
              * State
              * @enum {string}
@@ -8017,6 +8096,64 @@ export interface components {
             /** Name */
             name: string;
             state: components["schemas"]["HealthState"];
+        };
+        /** DeviceAssessment */
+        DeviceAssessment: {
+            /** Agent Id */
+            agent_id?: string | null;
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Hostname */
+            hostname?: string | null;
+            /** Inventory At */
+            inventory_at?: string | null;
+            /** Scan Id */
+            scan_id?: string | null;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+        };
+        /** DeviceAssessmentList */
+        DeviceAssessmentList: {
+            /** Items */
+            items: components["schemas"]["DeviceAssessment"][];
+        };
+        /** DeviceInstallerRequest */
+        DeviceInstallerRequest: {
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /** Ticket */
+            ticket: string;
+        };
+        /** DeviceLink */
+        DeviceLink: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+            /** Url */
+            url: string;
+        };
+        /** DeviceLinkRequest */
+        DeviceLinkRequest: {
+            /**
+             * Network Requested
+             * @default false
+             */
+            network_requested: boolean;
         };
         /** DmarcRecord */
         DmarcRecord: {
@@ -25336,6 +25473,136 @@ export interface operations {
             };
         };
     };
+    device_page_api_v1_install_device_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    device_download_api_v1_install_device_download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceInstallerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     enroll_api_v1_install_enroll_post: {
         parameters: {
             query?: never;
@@ -27596,6 +27863,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NhaiReadiness"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    device_link_api_v1_onboarding_device_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLink"];
                 };
             };
             /** @description Bad request */
@@ -33593,6 +33929,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEventList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    device_requests_api_v1_vms_device_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAssessmentList"];
                 };
             };
             /** @description Bad request */

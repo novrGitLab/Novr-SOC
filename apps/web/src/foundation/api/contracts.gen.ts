@@ -603,6 +603,16 @@ export interface components {
         /** AgentEnrollmentTicket */
         AgentEnrollmentTicket: {
             /**
+             * Agent Id
+             * @default null
+             */
+            agent_id: string | null;
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -615,6 +625,11 @@ export interface components {
              */
             expires_at: string;
             /**
+             * Hostname
+             * @default null
+             */
+            hostname: string | null;
+            /**
              * Id
              * Format: uuid
              */
@@ -622,10 +637,15 @@ export interface components {
             /** Max Uses */
             max_uses: number;
             /**
+             * Network Requested
+             * @default false
+             */
+            network_requested: boolean;
+            /**
              * Os
              * @enum {string}
              */
-            os: "windows" | "linux" | "macos";
+            os: "windows" | "linux" | "macos" | "any";
             /**
              * State
              * @enum {string}
@@ -4574,6 +4594,82 @@ export interface components {
             /** Name */
             name: string;
             state: components["schemas"]["HealthState"];
+        };
+        /** DeviceAssessment */
+        DeviceAssessment: {
+            /**
+             * Agent Id
+             * @default null
+             */
+            agent_id: string | null;
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /**
+             * Completed At
+             * @default null
+             */
+            completed_at: string | null;
+            /**
+             * Hostname
+             * @default null
+             */
+            hostname: string | null;
+            /**
+             * Inventory At
+             * @default null
+             */
+            inventory_at: string | null;
+            /**
+             * Scan Id
+             * @default null
+             */
+            scan_id: string | null;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+        };
+        /** DeviceAssessmentList */
+        DeviceAssessmentList: {
+            /** Items */
+            items: components["schemas"]["DeviceAssessment"][];
+        };
+        /** DeviceInstallerRequest */
+        DeviceInstallerRequest: {
+            /**
+             * Os
+             * @enum {string}
+             */
+            os: "windows" | "linux" | "macos";
+            /** Ticket */
+            ticket: string;
+        };
+        /** DeviceLink */
+        DeviceLink: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Ticket Id
+             * Format: uuid
+             */
+            ticket_id: string;
+            /** Url */
+            url: string;
+        };
+        /** DeviceLinkRequest */
+        DeviceLinkRequest: {
+            /**
+             * Network Requested
+             * @default false
+             */
+            network_requested: boolean;
         };
         /** DiscoveredHost */
         DiscoveredHost: {
