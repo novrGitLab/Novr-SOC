@@ -1,0 +1,10 @@
+[Unit]
+Description=NVD intelligence for NovrSOC organization %i
+After=docker.service
+
+[Service]
+Type=oneshot
+# The connector worker has provider egress and a read-only credential mount.
+ExecStart=/usr/bin/docker exec -i novrsoc-connector-worker-1 python - --org %i --key-file /run/novrsoc-connectors/nvd.key
+StandardInput=file:/opt/novrsoc-cti/nvd.py
+TimeoutStartSec=10min

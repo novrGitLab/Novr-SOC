@@ -76,7 +76,10 @@ IP_LIKE_OK = re.compile(r"^(1\.3\.6\.1|2\.5\.4|1\.2\.840)")
 REVIEWED = {("services/vms-worker/test_worker.py", "public IPv4 address 8.8.8.8"),
             ("services/vms-worker/test_worker.py", "public IPv4 address 196.1.2.3"),
             ("services/vms-worker/test_worker.py", "public IPv4 address 196.1.2.4"),
-            ("apps/api/tests/test_redact.py", "private key material")}
+            ("apps/api/tests/test_redact.py", "private key material"),
+            # NVD's published CVSS source identifier (ported from the CTI evidence branch).
+            ("apps/api/app/insights/nvd.py", "e-mail address nvd@nist.gov"),
+            ("apps/api/tests/modules/insights/test_nvd_provider.py", "e-mail address nvd@nist.gov")}
 
 
 def _excluded(rel: str) -> bool:
