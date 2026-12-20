@@ -147,6 +147,32 @@ def _link(conn: Connection, org_id, case_id, alert_id, label: str) -> None:
                  {"a": alert_id})
 
 
+def _link_many(conn, org_id, case_id, alert_ids, label: str) -> int:
+    """Link many alerts to one case in a fixed number of statements; returns how many were NEWLY linked.
+
+    Same effect as calling _link for each alert (only alerts that were not yet linked get the link, ONE 'alert_linked'
+    case event and the in-progress status), but without one round trip per alert. A class B threshold set holds up to
+    10,000 alerts and is recomputed for every alert of a burst, almost all of them already linked: the per-alert loop
+    cost an INSERT each time (hours per 200-alert batch), this costs three statements."""
+    from app.modules.soar import AUTOMATION_LABEL
+    ids = [str(i) for i in dict.fromkeys(alert_ids)]
+    if not ids:
+        return 0
+    new = [str(r[0]) for r in conn.execute(text("""
+        INSERT INTO novrsoc.case_alerts (case_id, alert_id, org_id)
+        SELECT :c, x, :o FROM unnest(CAST(:ids AS uuid[])) AS x ON CONFLICT DO NOTHING RETURNING alert_id"""),
+        {"c": case_id, "o": org_id, "ids": ids}).all()]
+    if not new:
+        return 0
+    conn.execute(text("""INSERT INTO novrsoc.case_events (case_id, org_id, actor_label, kind, body)
+                         SELECT :c, :o, :l, 'alert_linked', 'Alert ' || x || ' linked automatically (' || :lab || ').'
+                         FROM unnest(CAST(:new AS text[])) AS x"""),
+                 {"c": case_id, "o": org_id, "l": AUTOMATION_LABEL, "lab": label, "new": new})
+    conn.execute(text("""UPDATE novrsoc.alerts SET status = 'in_progress', updated_at = now()
+                         WHERE id = ANY(CAST(:new AS uuid[])) AND status IN ('new', 'acknowledged')"""), {"new": new})
+    return len(new)
+
+
 def _title(pol, a) -> str:
     if getattr(pol, "email", False):
         return f"{pol.title} to {a.user_name or 'a mailbox'}"[:200]
@@ -207,9 +233,7 @@ def correlate(conn: Connection, org_id: uuid.UUID, a, pol, key: str, extra_alert
         audit.record("SOAR_AUTOMATIC_CASE", "success", org_id=org_id, actor_type="system", actor_label=AUTOMATION_LABEL,
                      resource_type="case", resource_id=str(case_id), details={"alert_id": str(a.id), "reason": label, "correlation_key": key})
         decision = "case_created"
-    for x in extra_alerts:
-        if x.id != a.id:
-            _link(conn, org_id, case_id, x.id, f"{label}, threshold")
+    _link_many(conn, org_id, case_id, [x.id for x in extra_alerts if x.id != a.id], f"{label}, threshold")
     _link(conn, org_id, case_id, a.id, label)
     conn.execute(text("UPDATE novrsoc.cases SET last_alert_at = GREATEST(coalesce(last_alert_at, :t), :t) WHERE id = :c"),
                  {"c": case_id, "t": a.observed_at})
