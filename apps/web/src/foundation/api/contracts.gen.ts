@@ -113,6 +113,31 @@ export interface components {
              */
             url: string;
         };
+        /** AddressView */
+        AddressView: {
+            /** Active */
+            active: boolean;
+            /** Address */
+            address: string;
+            /** Family */
+            family: number;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Interface Name */
+            interface_name: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Mac */
+            mac: string | null;
+            /** Source */
+            source: string;
+        };
         /** AdminOrg */
         AdminOrg: {
             /**
@@ -548,6 +573,8 @@ export interface components {
          * @description Sent by the installer running on the endpoint (public; the ticket is the only key).
          */
         AgentEnrollmentRequest: {
+            /** @default null */
+            device: components["schemas"]["DeviceEvidence"] | null;
             /** Hostname */
             hostname: string;
             /**
@@ -562,6 +589,18 @@ export interface components {
         AgentEnrollmentResult: {
             /** Agent Id */
             agent_id: string;
+            /**
+             * Device Credential
+             * @description The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256
+             * @default null
+             */
+            device_credential: string | null;
+            /**
+             * Device Id
+             * @description The NovrAgent device identity issued by the server (present when device evidence was sent)
+             * @default null
+             */
+            device_id: string | null;
             /**
              * Key
              * @description The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC
@@ -1205,6 +1244,30 @@ export interface components {
             status: string;
             /** Title */
             title: string;
+        };
+        /** AssetCoverageView */
+        AssetCoverageView: {
+            /** Addresses */
+            addresses: components["schemas"]["AddressView"][];
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Components */
+            components: components["schemas"]["ComponentView"][];
+            greenbone_agent: components["schemas"]["DimensionView"];
+            /** Missing */
+            missing: string[];
+            network: components["schemas"]["DimensionView"];
+            /** Open Identity Conflicts */
+            open_identity_conflicts: number;
+            /**
+             * Overall
+             * @enum {string}
+             */
+            overall: "full" | "partial" | "attention" | "none";
+            wazuh: components["schemas"]["DimensionView"];
         };
         /** AssetCreate */
         AssetCreate: {
@@ -3885,6 +3948,32 @@ export interface components {
          */
         ComponentKind: "api" | "vms_worker" | "soar_worker" | "forwarder" | "collector" | "job_runner" | "backup_agent" | "ai_gateway";
         /**
+         * ComponentReport
+         * @description What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager.
+         */
+        ComponentReport: {
+            /**
+             * Component
+             * @enum {string}
+             */
+            component: "wazuh" | "greenbone_agent";
+            /**
+             * Error Code
+             * @default
+             */
+            error_code: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_installed" | "installed" | "running" | "stopped" | "failed" | "unsupported" | "removed";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /**
          * ComponentStatus
          * @description Read model for Platform Health. `stale` when no heartbeat arrived within 3 intervals.
          */
@@ -3912,6 +4001,37 @@ export interface components {
              * @default null
              */
             version: string | null;
+        };
+        /** ComponentView */
+        ComponentView: {
+            /** Architecture */
+            architecture: string;
+            /**
+             * Component
+             * @enum {string}
+             */
+            component: "novragent" | "wazuh" | "greenbone_agent";
+            /** External Id */
+            external_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error Code */
+            last_error_code: string;
+            /** Last Report At */
+            last_report_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Manager Ref */
+            manager_ref: string;
+            /** Platform */
+            platform: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: string;
         };
         /** ConflictList */
         ConflictList: {
@@ -4078,6 +4198,111 @@ export interface components {
             measures: components["schemas"]["Measure"][];
             /** Title */
             title: string;
+        };
+        /**
+         * ControllerAgentRecord
+         * @description One agent as the Greenbone Agent Controller reports it (GMP get_agents). The worker forwards it; NovrSOC links it to an asset.
+         */
+        ControllerAgentRecord: {
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Agent Version
+             * @default
+             */
+            agent_version: string;
+            /**
+             * Architecture
+             * @default
+             */
+            architecture: string;
+            /** Authorized */
+            authorized: boolean;
+            /** Connected */
+            connected: boolean;
+            /**
+             * Connection Status
+             * @default
+             */
+            connection_status: string;
+            /** Controller Agent Uuid */
+            controller_agent_uuid: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Ips
+             * @default []
+             */
+            ips: string[];
+            /**
+             * Last Heartbeat
+             * @default null
+             */
+            last_heartbeat: string | null;
+            /**
+             * Operating System
+             * @default
+             */
+            operating_system: string;
+            /**
+             * Update Available
+             * @default false
+             */
+            update_available: boolean;
+        };
+        /** ControllerCreate */
+        ControllerCreate: {
+            /**
+             * Cert Sha256
+             * @default null
+             */
+            cert_sha256: string | null;
+            /** Endpoint Url */
+            endpoint_url: string;
+            /**
+             * Gmp Credential Ref
+             * @default
+             */
+            gmp_credential_ref: string;
+            /** Name */
+            name: string;
+            /**
+             * Product Version
+             * @default
+             */
+            product_version: string;
+        };
+        /** ControllerEnable */
+        ControllerEnable: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** ControllerView */
+        ControllerView: {
+            /** Cert Sha256 */
+            cert_sha256: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Endpoint Url */
+            endpoint_url: string;
+            /** Gmp Credential Ref */
+            gmp_credential_ref: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Last State */
+            last_state: string;
+            /** Name */
+            name: string;
+            /** Product Version */
+            product_version: string;
         };
         /** CorrelatedSource */
         CorrelatedSource: {
@@ -4638,6 +4863,42 @@ export interface components {
             /** Items */
             items: components["schemas"]["DeviceAssessment"][];
         };
+        /**
+         * DeviceEvidence
+         * @description What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.
+         */
+        DeviceEvidence: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /**
+             * Architecture
+             * @default
+             */
+            architecture: string;
+            /**
+             * Hardware Uuid
+             * @default null
+             */
+            hardware_uuid: string | null;
+            /**
+             * Macs
+             * @default []
+             */
+            macs: string[];
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
+            /**
+             * Serial
+             * @default null
+             */
+            serial: string | null;
+        };
         /** DeviceInstallerRequest */
         DeviceInstallerRequest: {
             /**
@@ -4670,6 +4931,17 @@ export interface components {
              * @default false
              */
             network_requested: boolean;
+        };
+        /** DimensionView */
+        DimensionView: {
+            /** Last Evidence At */
+            last_evidence_at: string | null;
+            /** Reason */
+            reason: string;
+            /** State */
+            state: string;
+            /** Vendor Maturity */
+            vendor_maturity: string | null;
         };
         /** DiscoveredHost */
         DiscoveredHost: {
@@ -5796,6 +6068,37 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** GreenboneSnapshot */
+        GreenboneSnapshot: {
+            /**
+             * Agents
+             * @default []
+             */
+            agents: components["schemas"]["ControllerAgentRecord"][];
+            /**
+             * Controller Id
+             * Format: uuid
+             */
+            controller_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "reachable" | "unreachable" | "auth_failed" | "error";
+        };
+        /** GreenboneSnapshotAck */
+        GreenboneSnapshotAck: {
+            /** Awaiting Authorization */
+            awaiting_authorization: number;
+            /** Conflicts Opened */
+            conflicts_opened: number;
+            /** Linked */
+            linked: number;
+            /** Unlinked */
+            unlinked: number;
+            /** Updated */
+            updated: number;
+        };
         /** GroupMapping */
         GroupMapping: {
             /**
@@ -6103,6 +6406,49 @@ export interface components {
              */
             reviewed_at: string;
             reviewer: components["schemas"]["ActorRef"];
+        };
+        /** IdentityConflictList */
+        IdentityConflictList: {
+            /** Items */
+            items: components["schemas"]["IdentityConflictView"][];
+        };
+        /** IdentityConflictResolve */
+        IdentityConflictResolve: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "resolved" | "dismissed";
+        };
+        /** IdentityConflictView */
+        IdentityConflictView: {
+            /** Candidate Asset Ids */
+            candidate_asset_ids: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Resolution Note */
+            resolution_note: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "dismissed";
         };
         /** Indicator */
         Indicator: {
@@ -6431,6 +6777,24 @@ export interface components {
              * @enum {string}
              */
             type: "agent" | "syslog" | "api";
+        };
+        /** InterfaceReport */
+        InterfaceReport: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /**
+             * Mac
+             * @default null
+             */
+            mac: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
         };
         /** InvestigationAssistRequest */
         InvestigationAssistRequest: {
@@ -7746,6 +8110,37 @@ export interface components {
             read_at: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * NovragentHeartbeat
+         * @description Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer).
+         */
+        NovragentHeartbeat: {
+            /**
+             * Components
+             * @default []
+             */
+            components: components["schemas"]["ComponentReport"][];
+            /**
+             * Interfaces
+             * @default []
+             */
+            interfaces: components["schemas"]["InterfaceReport"][];
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /** NovragentHeartbeatAck */
+        NovragentHeartbeatAck: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
         };
         /**
          * Observable
@@ -13720,6 +14115,20 @@ export interface components {
              * @default []
              */
             mitre_ids: string[];
+        };
+        /** WorkerController */
+        WorkerController: {
+            /** Enabled */
+            enabled: boolean;
+            /** Endpoint Url */
+            endpoint_url: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * WorkerCredential

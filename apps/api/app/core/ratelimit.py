@@ -37,6 +37,8 @@ LIMITS: dict[str, Limit] = {
     "invitation": Limit(20, 600),
     "installer": Limit(30, 600),
     "enroll": Limit(120, 600),
+    # NovrAgent supervisors report once a minute; a site behind one NAT address may run hundreds of devices.
+    "device": Limit(3000, 600),
     # Sign-in: per client address across ALL accounts (defeats password spraying that per-account lockout cannot see).
     # Counted before the password is checked, so successful sign-ins count too; 30 per 5 minutes is far above a person.
     "login": Limit(30, 300),

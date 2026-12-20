@@ -4,6 +4,17 @@
       "additionalProperties": false,
       "description": "Sent by the installer running on the endpoint (public; the ticket is the only key).",
       "properties": {
+        "device": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeviceEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "hostname": {
           "maxLength": 64,
           "minLength": 1,
@@ -41,6 +52,32 @@
         "agent_id": {
           "title": "Agent Id",
           "type": "string"
+        },
+        "device_credential": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256",
+          "title": "Device Credential"
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The NovrAgent device identity issued by the server (present when device evidence was sent)",
+          "title": "Device Id"
         },
         "key": {
           "description": "The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC",
@@ -458,6 +495,72 @@
         "items"
       ],
       "title": "DeviceAssessmentList",
+      "type": "object"
+    },
+    "DeviceEvidence": {
+      "additionalProperties": false,
+      "description": "What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.",
+      "properties": {
+        "addresses": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Addresses",
+          "type": "array"
+        },
+        "architecture": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Architecture",
+          "type": "string"
+        },
+        "hardware_uuid": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hardware Uuid"
+        },
+        "macs": {
+          "default": [],
+          "items": {
+            "maxLength": 17,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Macs",
+          "type": "array"
+        },
+        "platform": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Platform",
+          "type": "string"
+        },
+        "serial": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serial"
+        }
+      },
+      "title": "DeviceEvidence",
       "type": "object"
     },
     "DeviceInstallerRequest": {

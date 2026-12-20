@@ -167,8 +167,26 @@ def enroll(body: AgentEnrollmentRequest, request: Request, conn: Connection = De
     audit.record("AGENT_ENROLLED", "success", org_id=org.id, actor_type="system", actor_label="enrollment ticket", resource_type="agent",
                  resource_id=agent_id, request_id=request.state.request_id, ip=client_ip(request),
                  details={"name": name, "group": group, "ticket": str(ticket.id), "os": body.os})
-    return JSONResponse(AgentEnrollmentResult(agent_id=agent_id, name=name, key=key).model_dump(), status_code=201,
-                        headers={"Cache-Control": "no-store"})
+    device_id = device_credential = None
+    if body.device is not None:
+        # NovrAgent: the endpoint's evidence is bound to ONE canonical asset (never to an asset the client names) and the Wazuh agent
+        # just registered is recorded as a component of that asset. A failure here must not undo the registration above.
+        from app.assets import components as device_registry
+        d = body.device
+        try:
+            with conn.begin_nested():
+                reg = device_registry.register_device(conn, hostname=body.hostname, os_name=body.os, source_ip=_ip(client_ip(request)), wazuh_agent_id=agent_id,
+                                                      hardware_uuid=d.hardware_uuid, serial=d.serial, macs=d.macs, addresses=d.addresses,
+                                                      platform=d.platform or body.os, architecture=d.architecture)
+            device_id, device_credential = reg.device_id, reg.credential
+            audit.record("NOVRAGENT_DEVICE_REGISTERED", "success", org_id=org.id, actor_type="system", actor_label="enrollment ticket",
+                         resource_type="asset", resource_id=str(reg.asset_id), request_id=request.state.request_id, ip=client_ip(request),
+                         details={"device_id": reg.device_id, "created_asset": reg.created_asset, "conflict": str(reg.conflict_id) if reg.conflict_id else None})
+        except Exception:                                              # noqa: BLE001 - the vendor agent is enrolled; report the gap, never fake a device
+            audit.record("NOVRAGENT_DEVICE_REGISTRATION_FAILED", "failure", org_id=org.id, actor_type="system", actor_label="enrollment ticket",
+                         resource_type="enrollment_ticket", resource_id=str(ticket.id), request_id=request.state.request_id, ip=client_ip(request))
+    return JSONResponse(AgentEnrollmentResult(agent_id=agent_id, name=name, key=key, device_id=device_id,
+                                              device_credential=device_credential).model_dump(), status_code=201, headers={"Cache-Control": "no-store"})
 
 
 def _ip(v: str | None) -> str | None:

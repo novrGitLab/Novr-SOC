@@ -78,6 +78,13 @@ export const postureApi = {
     assessment: (o: O) => get<Schemas['PostureAssessment']>(P.assessment, o),
 };
 
+export const novragentApi = {
+    coverage: (o: O, assetId: string) => get<Schemas['AssetCoverageView']>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/coverage`, o),
+    revoke: (o: O, assetId: string, component: string) => post<void>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/components/${encodeURIComponent(component)}/revoke`, o),
+    controllers: (o: O) => get<Schemas['ControllerView'][]>('/api/v1/novragent/controllers', o),
+    conflicts: (o: O) => get<Schemas['IdentityConflictList']>('/api/v1/novragent/conflicts', o),
+};
+
 export const assetsApi = {
     list: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssetList']>(P.assets + queryString(q), o),
     get: (o: O, id: string) => get<Schemas['AssetDetail']>(fillPath(P.asset, { asset_id: id }), o),

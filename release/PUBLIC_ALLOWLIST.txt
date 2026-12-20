@@ -12,6 +12,7 @@ apps/api/app/__init__.py
 apps/api/app/ai_gateway/__init__.py
 apps/api/app/ai_gateway/core.py
 apps/api/app/assets/__init__.py
+apps/api/app/assets/components.py
 apps/api/app/assets/coverage.py
 apps/api/app/assets/identity.py
 apps/api/app/assets/reconcile.py
@@ -83,6 +84,7 @@ apps/api/app/modules/invitations/__init__.py
 apps/api/app/modules/log_sources/__init__.py
 apps/api/app/modules/mssp/__init__.py
 apps/api/app/modules/nhai/__init__.py
+apps/api/app/modules/novragent/__init__.py
 apps/api/app/modules/onboarding/__init__.py
 apps/api/app/modules/portal/__init__.py
 apps/api/app/modules/posture/__init__.py
@@ -141,6 +143,7 @@ apps/api/tests/modules/admin/test_identity_kinds.py
 apps/api/tests/modules/admin/test_org_management.py
 apps/api/tests/modules/assets/test_assets.py
 apps/api/tests/modules/assets/test_identity_coverage.py
+apps/api/tests/modules/assets/test_novragent_components.py
 apps/api/tests/modules/chat/test_chat.py
 apps/api/tests/modules/chat/test_team_presence.py
 apps/api/tests/modules/cnii/test_cnii_monitoring.py
@@ -248,6 +251,7 @@ apps/web/src/app/(app)/app/alerts/AlertPreview.tsx
 apps/web/src/app/(app)/app/alerts/[id]/page.tsx
 apps/web/src/app/(app)/app/alerts/api.ts
 apps/web/src/app/(app)/app/alerts/page.tsx
+apps/web/src/app/(app)/app/assets/[id]/EndpointCoverage.tsx
 apps/web/src/app/(app)/app/assets/[id]/page.tsx
 apps/web/src/app/(app)/app/assets/collectors/page.tsx
 apps/web/src/app/(app)/app/assets/layout.tsx
@@ -468,6 +472,7 @@ packages/contracts/python/novrsoc_contracts/v1/insights.py
 packages/contracts/python/novrsoc_contracts/v1/inventory.py
 packages/contracts/python/novrsoc_contracts/v1/mssp.py
 packages/contracts/python/novrsoc_contracts/v1/nhai.py
+packages/contracts/python/novrsoc_contracts/v1/novragent.py
 packages/contracts/python/novrsoc_contracts/v1/operations.py
 packages/contracts/python/novrsoc_contracts/v1/platform.py
 packages/contracts/python/novrsoc_contracts/v1/portal.py
@@ -491,6 +496,7 @@ packages/contracts/schemas/v1/insights.schema.json
 packages/contracts/schemas/v1/inventory.schema.json
 packages/contracts/schemas/v1/mssp.schema.json
 packages/contracts/schemas/v1/nhai.schema.json
+packages/contracts/schemas/v1/novragent.schema.json
 packages/contracts/schemas/v1/operations.schema.json
 packages/contracts/schemas/v1/platform.schema.json
 packages/contracts/schemas/v1/portal.schema.json
@@ -540,6 +546,7 @@ packages/db/migrations/versions/0027_ai_usage_mfa.py
 packages/db/migrations/versions/0028_retention_dry_runs.py
 packages/db/migrations/versions/0029_cti_sources_email.py
 packages/db/migrations/versions/0030_device_links.py
+packages/db/migrations/versions/0031_novragent_components.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py
@@ -584,11 +591,14 @@ services/edge/threat_intel/tests/test_abusech.py
 services/edge/threat_intel/tests/test_config_boundary.py
 services/edge/threat_intel/tests/test_taxii.py
 services/vms-worker/README.md
+services/vms-worker/agent_controller.py
+services/vms-worker/agent_sync.py
 services/vms-worker/fixtures/evidence-targets.json
 services/vms-worker/fixtures/greenbone-report.xml
 services/vms-worker/gmp.py
 services/vms-worker/requirements.lock
 services/vms-worker/requirements.txt
+services/vms-worker/test_agent_controller.py
 services/vms-worker/test_greenbone.py
 services/vms-worker/test_greenbone_gmp.py
 services/vms-worker/test_nmap_engine.py

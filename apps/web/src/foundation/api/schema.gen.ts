@@ -2625,6 +2625,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/novragent/assets/{asset_id}/components/{component}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a NovrAgent, Wazuh or Greenbone agent record of an asset */
+        post: operations["revoke_api_v1_novragent_assets__asset_id__components__component__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/assets/{asset_id}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Independent Wazuh, Greenbone-agent and network coverage of an asset */
+        get: operations["asset_coverage_api_v1_novragent_assets__asset_id__coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Identity conflicts of the active organization (open first) */
+        get: operations["conflicts_api_v1_novragent_conflicts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/conflicts/{conflict_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record how an identity conflict was resolved (nothing is merged automatically) */
+        post: operations["resolve_conflict_api_v1_novragent_conflicts__conflict_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/controllers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Greenbone Agent Controllers registered for the active organization */
+        get: operations["controllers_api_v1_novragent_controllers_get"];
+        put?: never;
+        /** Register a Greenbone Agent Controller (disabled until enabled) */
+        post: operations["create_controller_api_v1_novragent_controllers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/controllers/{controller_id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable or disable a registered controller */
+        post: operations["enable_controller_api_v1_novragent_controllers__controller_id__enabled_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** NovrAgent supervisor: report health, managed vendor agents and addresses (device credential) */
+        post: operations["heartbeat_api_v1_novragent_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/worker/greenbone/controllers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** VMS worker: the organization's enabled Greenbone controllers */
+        get: operations["worker_controllers_api_v1_novragent_worker_greenbone_controllers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novragent/worker/greenbone/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** VMS worker: the agents one Greenbone Agent Controller reports (controller state only; never a report or a finding) */
+        post: operations["worker_snapshot_api_v1_novragent_worker_greenbone_snapshot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/onboarding/device-links": {
         parameters: {
             query?: never;
@@ -4555,6 +4709,31 @@ export interface components {
              */
             url: string;
         };
+        /** AddressView */
+        AddressView: {
+            /** Active */
+            active: boolean;
+            /** Address */
+            address: string;
+            /** Family */
+            family: number;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Interface Name */
+            interface_name: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Mac */
+            mac: string | null;
+            /** Source */
+            source: string;
+        };
         /** AdminOrg */
         AdminOrg: {
             /** Archived At */
@@ -4948,6 +5127,7 @@ export interface components {
          * @description Sent by the installer running on the endpoint (public; the ticket is the only key).
          */
         AgentEnrollmentRequest: {
+            device?: components["schemas"]["DeviceEvidence"] | null;
             /** Hostname */
             hostname: string;
             /**
@@ -4962,6 +5142,16 @@ export interface components {
         AgentEnrollmentResult: {
             /** Agent Id */
             agent_id: string;
+            /**
+             * Device Credential
+             * @description The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256
+             */
+            device_credential?: string | null;
+            /**
+             * Device Id
+             * @description The NovrAgent device identity issued by the server (present when device evidence was sent)
+             */
+            device_id?: string | null;
             /**
              * Key
              * @description The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC
@@ -5461,6 +5651,30 @@ export interface components {
             status: string;
             /** Title */
             title: string;
+        };
+        /** AssetCoverageView */
+        AssetCoverageView: {
+            /** Addresses */
+            addresses: components["schemas"]["AddressView"][];
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Components */
+            components: components["schemas"]["ComponentView"][];
+            greenbone_agent: components["schemas"]["DimensionView"];
+            /** Missing */
+            missing: string[];
+            network: components["schemas"]["DimensionView"];
+            /** Open Identity Conflicts */
+            open_identity_conflicts: number;
+            /**
+             * Overall
+             * @enum {string}
+             */
+            overall: "full" | "partial" | "attention" | "none";
+            wazuh: components["schemas"]["DimensionView"];
         };
         /** AssetCreate */
         AssetCreate: {
@@ -7541,6 +7755,63 @@ export interface components {
             sent_at: string;
             state: components["schemas"]["HealthState"];
         };
+        /**
+         * ComponentReport
+         * @description What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager.
+         */
+        ComponentReport: {
+            /**
+             * Component
+             * @enum {string}
+             */
+            component: "wazuh" | "greenbone_agent";
+            /**
+             * Error Code
+             * @default
+             */
+            error_code: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_installed" | "installed" | "running" | "stopped" | "failed" | "unsupported" | "removed";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /** ComponentView */
+        ComponentView: {
+            /** Architecture */
+            architecture: string;
+            /**
+             * Component
+             * @enum {string}
+             */
+            component: "novragent" | "wazuh" | "greenbone_agent";
+            /** External Id */
+            external_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error Code */
+            last_error_code: string;
+            /** Last Report At */
+            last_report_at: string | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Manager Ref */
+            manager_ref: string;
+            /** Platform */
+            platform: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: string;
+        };
         /** ConflictList */
         ConflictList: {
             /** Items */
@@ -7668,6 +7939,105 @@ export interface components {
             measures: components["schemas"]["Measure"][];
             /** Title */
             title: string;
+        };
+        /**
+         * ControllerAgentRecord
+         * @description One agent as the Greenbone Agent Controller reports it (GMP get_agents). The worker forwards it; NovrSOC links it to an asset.
+         */
+        ControllerAgentRecord: {
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Agent Version
+             * @default
+             */
+            agent_version: string;
+            /**
+             * Architecture
+             * @default
+             */
+            architecture: string;
+            /** Authorized */
+            authorized: boolean;
+            /** Connected */
+            connected: boolean;
+            /**
+             * Connection Status
+             * @default
+             */
+            connection_status: string;
+            /** Controller Agent Uuid */
+            controller_agent_uuid: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Ips
+             * @default []
+             */
+            ips: string[];
+            /** Last Heartbeat */
+            last_heartbeat?: string | null;
+            /**
+             * Operating System
+             * @default
+             */
+            operating_system: string;
+            /**
+             * Update Available
+             * @default false
+             */
+            update_available: boolean;
+        };
+        /** ControllerCreate */
+        ControllerCreate: {
+            /** Cert Sha256 */
+            cert_sha256?: string | null;
+            /** Endpoint Url */
+            endpoint_url: string;
+            /**
+             * Gmp Credential Ref
+             * @default
+             */
+            gmp_credential_ref: string;
+            /** Name */
+            name: string;
+            /**
+             * Product Version
+             * @default
+             */
+            product_version: string;
+        };
+        /** ControllerEnable */
+        ControllerEnable: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** ControllerView */
+        ControllerView: {
+            /** Cert Sha256 */
+            cert_sha256: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Endpoint Url */
+            endpoint_url: string;
+            /** Gmp Credential Ref */
+            gmp_credential_ref: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Last State */
+            last_state: string;
+            /** Name */
+            name: string;
+            /** Product Version */
+            product_version: string;
         };
         /** CorrelatedSource */
         CorrelatedSource: {
@@ -8122,6 +8492,36 @@ export interface components {
             /** Items */
             items: components["schemas"]["DeviceAssessment"][];
         };
+        /**
+         * DeviceEvidence
+         * @description What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.
+         */
+        DeviceEvidence: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /**
+             * Architecture
+             * @default
+             */
+            architecture: string;
+            /** Hardware Uuid */
+            hardware_uuid?: string | null;
+            /**
+             * Macs
+             * @default []
+             */
+            macs: string[];
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
+            /** Serial */
+            serial?: string | null;
+        };
         /** DeviceInstallerRequest */
         DeviceInstallerRequest: {
             /**
@@ -8154,6 +8554,17 @@ export interface components {
              * @default false
              */
             network_requested: boolean;
+        };
+        /** DimensionView */
+        DimensionView: {
+            /** Last Evidence At */
+            last_evidence_at: string | null;
+            /** Reason */
+            reason: string;
+            /** State */
+            state: string;
+            /** Vendor Maturity */
+            vendor_maturity: string | null;
         };
         /** DmarcRecord */
         DmarcRecord: {
@@ -8803,6 +9214,37 @@ export interface components {
             reason: string;
             to_status: components["schemas"]["FindingStatus"];
         };
+        /** GreenboneSnapshot */
+        GreenboneSnapshot: {
+            /**
+             * Agents
+             * @default []
+             */
+            agents: components["schemas"]["ControllerAgentRecord"][];
+            /**
+             * Controller Id
+             * Format: uuid
+             */
+            controller_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "reachable" | "unreachable" | "auth_failed" | "error";
+        };
+        /** GreenboneSnapshotAck */
+        GreenboneSnapshotAck: {
+            /** Awaiting Authorization */
+            awaiting_authorization: number;
+            /** Conflicts Opened */
+            conflicts_opened: number;
+            /** Linked */
+            linked: number;
+            /** Unlinked */
+            unlinked: number;
+            /** Updated */
+            updated: number;
+        };
         /** GroupMapping */
         GroupMapping: {
             /**
@@ -9070,6 +9512,49 @@ export interface components {
              */
             reviewed_at: string;
             reviewer: components["schemas"]["ActorRef"];
+        };
+        /** IdentityConflictList */
+        IdentityConflictList: {
+            /** Items */
+            items: components["schemas"]["IdentityConflictView"][];
+        };
+        /** IdentityConflictResolve */
+        IdentityConflictResolve: {
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "resolved" | "dismissed";
+        };
+        /** IdentityConflictView */
+        IdentityConflictView: {
+            /** Candidate Asset Ids */
+            candidate_asset_ids: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Resolution Note */
+            resolution_note: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "dismissed";
         };
         /** Indicator */
         Indicator: {
@@ -9363,6 +9848,21 @@ export interface components {
              * @enum {string}
              */
             type: "agent" | "syslog" | "api";
+        };
+        /** InterfaceReport */
+        InterfaceReport: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /** Mac */
+            mac?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -10394,6 +10894,37 @@ export interface components {
             read_at?: string | null;
             /** Title */
             title: string;
+        };
+        /**
+         * NovragentHeartbeat
+         * @description Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer).
+         */
+        NovragentHeartbeat: {
+            /**
+             * Components
+             * @default []
+             */
+            components: components["schemas"]["ComponentReport"][];
+            /**
+             * Interfaces
+             * @default []
+             */
+            interfaces: components["schemas"]["InterfaceReport"][];
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /** NovragentHeartbeatAck */
+        NovragentHeartbeatAck: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
         };
         /**
          * Observable
@@ -15146,6 +15677,20 @@ export interface components {
              * @default []
              */
             mitre_ids: string[];
+        };
+        /** WorkerController */
+        WorkerController: {
+            /** Enabled */
+            enabled: boolean;
+            /** Endpoint Url */
+            endpoint_url: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * WorkerCredential
@@ -27863,6 +28408,685 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NhaiReadiness"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_api_v1_novragent_assets__asset_id__components__component__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                component: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    asset_coverage_api_v1_novragent_assets__asset_id__coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetCoverageView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    conflicts_api_v1_novragent_conflicts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityConflictList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_conflict_api_v1_novragent_conflicts__conflict_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityConflictResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityConflictView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    controllers_api_v1_novragent_controllers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControllerView"][];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_controller_api_v1_novragent_controllers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControllerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControllerView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enable_controller_api_v1_novragent_controllers__controller_id__enabled_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                controller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControllerEnable"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControllerView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    heartbeat_api_v1_novragent_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovragentHeartbeat"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NovragentHeartbeatAck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    worker_controllers_api_v1_novragent_worker_greenbone_controllers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerController"][];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    worker_snapshot_api_v1_novragent_worker_greenbone_snapshot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GreenboneSnapshot"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GreenboneSnapshotAck"];
                 };
             };
             /** @description Bad request */

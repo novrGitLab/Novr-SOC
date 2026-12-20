@@ -236,6 +236,64 @@
         "title": "ActorSource",
         "type": "object"
       },
+      "AddressView": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "integer"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "interface_name": {
+            "title": "Interface Name",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "mac": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mac"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "family",
+          "interface_name",
+          "mac",
+          "source",
+          "first_seen_at",
+          "last_seen_at",
+          "active"
+        ],
+        "title": "AddressView",
+        "type": "object"
+      },
       "AdminOrg": {
         "additionalProperties": false,
         "properties": {
@@ -1077,6 +1135,16 @@
         "additionalProperties": false,
         "description": "Sent by the installer running on the endpoint (public; the ticket is the only key).",
         "properties": {
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hostname": {
             "maxLength": 64,
             "minLength": 1,
@@ -1114,6 +1182,30 @@
           "agent_id": {
             "title": "Agent Id",
             "type": "string"
+          },
+          "device_credential": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256",
+            "title": "Device Credential"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The NovrAgent device identity issued by the server (present when device evidence was sent)",
+            "title": "Device Id"
           },
           "key": {
             "description": "The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC",
@@ -2290,6 +2382,73 @@
           "created_at"
         ],
         "title": "AssetCaseRef",
+        "type": "object"
+      },
+      "AssetCoverageView": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "items": {
+              "$ref": "#/components/schemas/AddressView"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentView"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "greenbone_agent": {
+            "$ref": "#/components/schemas/DimensionView"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "network": {
+            "$ref": "#/components/schemas/DimensionView"
+          },
+          "open_identity_conflicts": {
+            "title": "Open Identity Conflicts",
+            "type": "integer"
+          },
+          "overall": {
+            "enum": [
+              "full",
+              "partial",
+              "attention",
+              "none"
+            ],
+            "title": "Overall",
+            "type": "string"
+          },
+          "wazuh": {
+            "$ref": "#/components/schemas/DimensionView"
+          }
+        },
+        "required": [
+          "asset_id",
+          "overall",
+          "missing",
+          "wazuh",
+          "greenbone_agent",
+          "network",
+          "components",
+          "addresses",
+          "open_identity_conflicts"
+        ],
+        "title": "AssetCoverageView",
         "type": "object"
       },
       "AssetCreate": {
@@ -7376,6 +7535,145 @@
         "title": "ComponentHeartbeat",
         "type": "object"
       },
+      "ComponentReport": {
+        "additionalProperties": false,
+        "description": "What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager.",
+        "properties": {
+          "component": {
+            "enum": [
+              "wazuh",
+              "greenbone_agent"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "error_code": {
+            "default": "",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9_]*$",
+            "title": "Error Code",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "not_installed",
+              "installed",
+              "running",
+              "stopped",
+              "failed",
+              "unsupported",
+              "removed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "component",
+          "state"
+        ],
+        "title": "ComponentReport",
+        "type": "object"
+      },
+      "ComponentView": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "title": "Architecture",
+            "type": "string"
+          },
+          "component": {
+            "enum": [
+              "novragent",
+              "wazuh",
+              "greenbone_agent"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error_code": {
+            "title": "Last Error Code",
+            "type": "string"
+          },
+          "last_report_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Report At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "manager_ref": {
+            "title": "Manager Ref",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "status",
+          "external_id",
+          "manager_ref",
+          "version",
+          "platform",
+          "architecture",
+          "last_seen_at",
+          "last_report_at",
+          "last_error_code"
+        ],
+        "title": "ComponentView",
+        "type": "object"
+      },
       "ConflictList": {
         "additionalProperties": false,
         "properties": {
@@ -7693,6 +7991,228 @@
           "measures"
         ],
         "title": "ControlArea",
+        "type": "object"
+      },
+      "ControllerAgentRecord": {
+        "additionalProperties": false,
+        "description": "One agent as the Greenbone Agent Controller reports it (GMP get_agents). The worker forwards it; NovrSOC links it to an asset.",
+        "properties": {
+          "agent_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Agent Version",
+            "type": "string"
+          },
+          "architecture": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Architecture",
+            "type": "string"
+          },
+          "authorized": {
+            "title": "Authorized",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "connection_status": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Connection Status",
+            "type": "string"
+          },
+          "controller_agent_uuid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Controller Agent Uuid",
+            "type": "string"
+          },
+          "hostname": {
+            "default": "",
+            "maxLength": 253,
+            "title": "Hostname",
+            "type": "string"
+          },
+          "ips": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Ips",
+            "type": "array"
+          },
+          "last_heartbeat": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heartbeat"
+          },
+          "operating_system": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Operating System",
+            "type": "string"
+          },
+          "update_available": {
+            "default": false,
+            "title": "Update Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "controller_agent_uuid",
+          "agent_id",
+          "authorized",
+          "connected"
+        ],
+        "title": "ControllerAgentRecord",
+        "type": "object"
+      },
+      "ControllerCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "cert_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Sha256"
+          },
+          "endpoint_url": {
+            "maxLength": 300,
+            "pattern": "^https://[^/@?# ]+(:[0-9]{1,5})?(/.*)?$",
+            "title": "Endpoint Url",
+            "type": "string"
+          },
+          "gmp_credential_ref": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Gmp Credential Ref",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "product_version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Product Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "endpoint_url"
+        ],
+        "title": "ControllerCreate",
+        "type": "object"
+      },
+      "ControllerEnable": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ControllerEnable",
+        "type": "object"
+      },
+      "ControllerView": {
+        "additionalProperties": false,
+        "properties": {
+          "cert_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Sha256"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint_url": {
+            "title": "Endpoint Url",
+            "type": "string"
+          },
+          "gmp_credential_ref": {
+            "title": "Gmp Credential Ref",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_state": {
+            "title": "Last State",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product_version": {
+            "title": "Product Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "endpoint_url",
+          "cert_sha256",
+          "gmp_credential_ref",
+          "product_version",
+          "enabled",
+          "last_checked_at",
+          "last_state"
+        ],
+        "title": "ControllerView",
         "type": "object"
       },
       "CorrelatedSource": {
@@ -8792,6 +9312,70 @@
         "title": "DeviceAssessmentList",
         "type": "object"
       },
+      "DeviceEvidence": {
+        "additionalProperties": false,
+        "description": "What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.",
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "architecture": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Architecture",
+            "type": "string"
+          },
+          "hardware_uuid": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hardware Uuid"
+          },
+          "macs": {
+            "default": [],
+            "items": {
+              "maxLength": 17,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Macs",
+            "type": "array"
+          },
+          "platform": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Platform",
+            "type": "string"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          }
+        },
+        "title": "DeviceEvidence",
+        "type": "object"
+      },
       "DeviceInstallerRequest": {
         "additionalProperties": false,
         "properties": {
@@ -8855,6 +9439,50 @@
           }
         },
         "title": "DeviceLinkRequest",
+        "type": "object"
+      },
+      "DimensionView": {
+        "additionalProperties": false,
+        "properties": {
+          "last_evidence_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Evidence At"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "vendor_maturity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Maturity"
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "last_evidence_at",
+          "vendor_maturity"
+        ],
+        "title": "DimensionView",
         "type": "object"
       },
       "DmarcRecord": {
@@ -10392,6 +11020,75 @@
         "title": "FindingTransition",
         "type": "object"
       },
+      "GreenboneSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ControllerAgentRecord"
+            },
+            "maxItems": 5000,
+            "title": "Agents",
+            "type": "array"
+          },
+          "controller_id": {
+            "format": "uuid",
+            "title": "Controller Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "reachable",
+              "unreachable",
+              "auth_failed",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "controller_id",
+          "state"
+        ],
+        "title": "GreenboneSnapshot",
+        "type": "object"
+      },
+      "GreenboneSnapshotAck": {
+        "additionalProperties": false,
+        "properties": {
+          "awaiting_authorization": {
+            "title": "Awaiting Authorization",
+            "type": "integer"
+          },
+          "conflicts_opened": {
+            "title": "Conflicts Opened",
+            "type": "integer"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "integer"
+          },
+          "unlinked": {
+            "title": "Unlinked",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated",
+          "linked",
+          "awaiting_authorization",
+          "unlinked",
+          "conflicts_opened"
+        ],
+        "title": "GreenboneSnapshotAck",
+        "type": "object"
+      },
       "GroupMapping": {
         "additionalProperties": false,
         "properties": {
@@ -10957,6 +11654,116 @@
           "reviewed_at"
         ],
         "title": "HumanReview",
+        "type": "object"
+      },
+      "IdentityConflictList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityConflictView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "IdentityConflictList",
+        "type": "object"
+      },
+      "IdentityConflictResolve": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "resolved",
+              "dismissed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "note"
+        ],
+        "title": "IdentityConflictResolve",
+        "type": "object"
+      },
+      "IdentityConflictView": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_asset_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Candidate Asset Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution_note": {
+            "title": "Resolution Note",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "dismissed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "source",
+          "candidate_asset_ids",
+          "status",
+          "created_at",
+          "resolved_at",
+          "resolution_note"
+        ],
+        "title": "IdentityConflictView",
         "type": "object"
       },
       "Indicator": {
@@ -11590,6 +12397,41 @@
           "detail"
         ],
         "title": "IntegrationProvider",
+        "type": "object"
+      },
+      "InterfaceReport": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "mac": {
+            "anyOf": [
+              {
+                "maxLength": 17,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mac"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "InterfaceReport",
         "type": "object"
       },
       "InvitationAccept": {
@@ -14141,6 +14983,58 @@
           "created_at"
         ],
         "title": "NotificationView",
+        "type": "object"
+      },
+      "NovragentHeartbeat": {
+        "additionalProperties": false,
+        "description": "Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer).",
+        "properties": {
+          "components": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComponentReport"
+            },
+            "maxItems": 4,
+            "title": "Components",
+            "type": "array"
+          },
+          "interfaces": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/InterfaceReport"
+            },
+            "maxItems": 32,
+            "title": "Interfaces",
+            "type": "array"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "title": "NovragentHeartbeat",
+        "type": "object"
+      },
+      "NovragentHeartbeatAck": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "server_time"
+        ],
+        "title": "NovragentHeartbeatAck",
         "type": "object"
       },
       "Observable": {
@@ -24852,6 +25746,36 @@
           "level"
         ],
         "title": "WazuhRule",
+        "type": "object"
+      },
+      "WorkerController": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint_url": {
+            "title": "Endpoint Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "endpoint_url",
+          "enabled"
+        ],
+        "title": "WorkerController",
         "type": "object"
       },
       "WorkerCredential": {
@@ -40852,6 +41776,840 @@
         "summary": "NHAAI readiness from records: backend, worker heartbeat, queue, outcomes",
         "tags": [
           "nhai"
+        ]
+      }
+    },
+    "/api/v1/novragent/assets/{asset_id}/components/{component}/revoke": {
+      "post": {
+        "operationId": "revoke_api_v1_novragent_assets__asset_id__components__component__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "component",
+            "required": true,
+            "schema": {
+              "title": "Component",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Revoke a NovrAgent, Wazuh or Greenbone agent record of an asset",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/assets/{asset_id}/coverage": {
+      "get": {
+        "operationId": "asset_coverage_api_v1_novragent_assets__asset_id__coverage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetCoverageView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Independent Wazuh, Greenbone-agent and network coverage of an asset",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/conflicts": {
+      "get": {
+        "operationId": "conflicts_api_v1_novragent_conflicts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityConflictList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Identity conflicts of the active organization (open first)",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/conflicts/{conflict_id}/resolve": {
+      "post": {
+        "operationId": "resolve_conflict_api_v1_novragent_conflicts__conflict_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conflict Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityConflictResolve"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityConflictView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Record how an identity conflict was resolved (nothing is merged automatically)",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/controllers": {
+      "get": {
+        "operationId": "controllers_api_v1_novragent_controllers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ControllerView"
+                  },
+                  "title": "Response Controllers Api V1 Novragent Controllers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Greenbone Agent Controllers registered for the active organization",
+        "tags": [
+          "novragent"
+        ]
+      },
+      "post": {
+        "operationId": "create_controller_api_v1_novragent_controllers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControllerCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControllerView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Register a Greenbone Agent Controller (disabled until enabled)",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/controllers/{controller_id}/enabled": {
+      "post": {
+        "operationId": "enable_controller_api_v1_novragent_controllers__controller_id__enabled_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "controller_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Controller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControllerEnable"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControllerView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Enable or disable a registered controller",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/heartbeat": {
+      "post": {
+        "operationId": "heartbeat_api_v1_novragent_heartbeat_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovragentHeartbeat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NovragentHeartbeatAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "NovrAgent supervisor: report health, managed vendor agents and addresses (device credential)",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/worker/greenbone/controllers": {
+      "get": {
+        "operationId": "worker_controllers_api_v1_novragent_worker_greenbone_controllers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkerController"
+                  },
+                  "title": "Response Worker Controllers Api V1 Novragent Worker Greenbone Controllers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "VMS worker: the organization's enabled Greenbone controllers",
+        "tags": [
+          "novragent"
+        ]
+      }
+    },
+    "/api/v1/novragent/worker/greenbone/snapshot": {
+      "post": {
+        "operationId": "worker_snapshot_api_v1_novragent_worker_greenbone_snapshot_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GreenboneSnapshot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GreenboneSnapshotAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "VMS worker: the agents one Greenbone Agent Controller reports (controller state only; never a report or a finding)",
+        "tags": [
+          "novragent"
         ]
       }
     },

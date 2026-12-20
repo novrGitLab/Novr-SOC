@@ -367,6 +367,42 @@ def test_device_link_selects_os_on_the_device_and_is_consumed_once(papp, tenants
     assert other_requests.status_code == 200 and all(r["ticket_id"] != ticket["id"] for r in other_requests.json()["items"])
 
 
+def test_novragent_enrollment_issues_one_device_identity_and_heartbeats_are_tenant_bound(papp, tenants):
+    tenant, other = tenants["acme"], tenants["zeta"]
+    enable(papp, tenant)
+    enable(papp, other)
+    admin(papp).post(f"/api/v1/admin/organizations/{tenant.id}/agent-group").raise_for_status()
+    issuer, recipient = client(papp, tenant.sub, tenant.mgr), client(papp, tenant.sub)
+    token = issuer.post("/api/v1/onboarding/device-links", json={}).json()["url"].split("#")[1]
+    hw = "5a1b2c3d-1111-4222-8333-444455556666"
+    body = {"ticket": token, "hostname": "novragent-test", "os": "linux",
+            "device": {"hardware_uuid": hw, "macs": ["aa:bb:cc:dd:ee:01"], "addresses": ["10.9.8.7"], "platform": "linux", "architecture": "amd64"}}
+    done = recipient.post("/api/v1/install/enroll", json=body)
+    assert done.status_code == 201, done.text
+    out = done.json()
+    assert out["device_id"] and len(out["device_credential"]) >= 40 and out["key"]
+    beat = {"version": "1.0.0", "components": [{"component": "wazuh", "state": "running", "version": "5.0.0"}],
+            "interfaces": [{"name": "eth0", "mac": "aa:bb:cc:dd:ee:01", "addresses": ["10.9.8.7"]}]}
+    auth = lambda t: {"Authorization": f"Bearer {t}"}  # noqa: E731
+    assert recipient.post("/api/v1/novragent/heartbeat", json=beat, headers=auth(out["device_credential"])).status_code == 200
+    assert recipient.post("/api/v1/novragent/heartbeat", json=beat, headers=auth("x" * 43)).status_code == 401
+    assert recipient.post("/api/v1/novragent/heartbeat", json=beat).status_code == 401
+    assert client(papp, other.sub).post("/api/v1/novragent/heartbeat", json={**beat, "components": [{"component": "wazuh", "state": "bogus"}]},
+                                        headers=auth(out["device_credential"])).status_code in (401, 422)
+    assets = issuer.get("/api/v1/assets?limit=500").json()["items"]
+    mine = [a for a in assets if a["monitoring"]["wazuh_agent_id"] == out["agent_id"]]
+    assert len(mine) == 1
+    cov = issuer.get(f"/api/v1/novragent/assets/{mine[0]['id']}/coverage")
+    assert cov.status_code == 200, cov.text
+    c = cov.json()
+    assert {x["component"] for x in c["components"]} == {"novragent", "wazuh"} and c["overall"] != "full"
+    assert c["greenbone_agent"]["state"] in ("no_controller", "not_installed")      # nothing about Greenbone is claimed without evidence
+    assert any(a["address"] == "10.9.8.7" and a["active"] for a in c["addresses"])
+    assert client(papp, other.sub, other.mgr).get(f"/api/v1/novragent/assets/{mine[0]['id']}/coverage").status_code == 404
+    assert issuer.post(f"/api/v1/novragent/assets/{mine[0]['id']}/components/novragent/revoke").status_code == 204
+    assert recipient.post("/api/v1/novragent/heartbeat", json=beat, headers=auth(out["device_credential"])).status_code == 401
+
+
 def test_onboarding_status_and_senders_stay_inside_the_organization(papp, tenants, owner):
     t, z = tenants["acme"], tenants["zeta"]
     enable(papp, t)
