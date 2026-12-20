@@ -12,6 +12,8 @@ apps/api/app/__init__.py
 apps/api/app/ai_gateway/__init__.py
 apps/api/app/ai_gateway/core.py
 apps/api/app/assets/__init__.py
+apps/api/app/assets/coverage.py
+apps/api/app/assets/identity.py
 apps/api/app/assets/reconcile.py
 apps/api/app/audit/__init__.py
 apps/api/app/audit/activity.py
@@ -59,6 +61,7 @@ apps/api/app/insights/cve.py
 apps/api/app/insights/engine.py
 apps/api/app/insights/feeds.py
 apps/api/app/insights/kev.py
+apps/api/app/insights/nvd.py
 apps/api/app/insights/retention.py
 apps/api/app/insights/stix_store.py
 apps/api/app/jobs.py
@@ -137,6 +140,7 @@ apps/api/tests/modules/admin/test_admin_consolidation.py
 apps/api/tests/modules/admin/test_identity_kinds.py
 apps/api/tests/modules/admin/test_org_management.py
 apps/api/tests/modules/assets/test_assets.py
+apps/api/tests/modules/assets/test_identity_coverage.py
 apps/api/tests/modules/chat/test_chat.py
 apps/api/tests/modules/chat/test_team_presence.py
 apps/api/tests/modules/cnii/test_cnii_monitoring.py
@@ -151,6 +155,7 @@ apps/api/tests/modules/insights/test_cve_feeds.py
 apps/api/tests/modules/insights/test_indicator_ip_context.py
 apps/api/tests/modules/insights/test_insights.py
 apps/api/tests/modules/insights/test_kev_correlation.py
+apps/api/tests/modules/insights/test_nvd_provider.py
 apps/api/tests/modules/insights/test_stix_taxii.py
 apps/api/tests/modules/log_sources/test_log_sources.py
 apps/api/tests/modules/mssp/__init__.py
@@ -421,6 +426,8 @@ deploy/server2/novrsoc-backup.service
 deploy/server2/novrsoc-backup.timer
 deploy/server2/novrsoc-country.service
 deploy/server2/novrsoc-country.timer
+deploy/server2/novrsoc-nvd@.service
+deploy/server2/novrsoc-nvd@.timer
 deploy/server2/postgres-init/01-roles.sh
 deploy/server2/postgres-init/02-nhai-role.sh
 deploy/server2/vms-greenbone.env.example
@@ -428,9 +435,11 @@ deploy/server3/nginx-nhaai.conf
 deploy/server3/setup-nhaai.sh
 docs/public/ARCHITECTURE.md
 docs/public/CTI_PLATFORM.md
+docs/public/CTI_PROVIDERS.md
 docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
 docs/public/MFA_RECOVERY.md
+docs/public/NOVRAGENT_ARCHITECTURE.md
 docs/public/NOVR_INTELLIGENCE.md
 docs/public/RULE_APPROVAL_REGISTER.md
 docs/public/SECURITY_HARDENING.md
