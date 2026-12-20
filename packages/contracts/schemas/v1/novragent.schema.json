@@ -132,7 +132,8 @@
         "component": {
           "enum": [
             "wazuh",
-            "greenbone_agent"
+            "greenbone_agent",
+            "novrvms"
           ],
           "title": "Component",
           "type": "string"
@@ -182,7 +183,8 @@
           "enum": [
             "novragent",
             "wazuh",
-            "greenbone_agent"
+            "greenbone_agent",
+            "novrvms"
           ],
           "title": "Component",
           "type": "string"
@@ -756,7 +758,7 @@
           "items": {
             "$ref": "#/$defs/ComponentReport"
           },
-          "maxItems": 4,
+          "maxItems": 6,
           "title": "Components",
           "type": "array"
         },

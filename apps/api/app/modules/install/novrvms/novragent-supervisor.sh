@@ -5,6 +5,7 @@
 #   supervisor.sh --print    print the report JSON and exit; nothing is sent (diagnostics, tests)
 #
 # It does NOT install, replace or reconfigure anything, and one vendor agent's failure never changes how the other is read.
+# NovrVMS Agent: /opt/novrvms/novrvms_agent.py and unit novrvms-agent.service (read-only observation; the agent reports its own health).
 # Wazuh agent:    package `wazuh-agent`, unit `wazuh-agent.service`.
 # Greenbone agent: package `openvas-scan-agent` (the package name in Greenbone's removal instructions); its service unit is read from the
 #                  package's own file list, never assumed.
@@ -54,12 +55,31 @@ interfaces() {
         END { n = 0; for (k in a) { gsub(/[^A-Za-z0-9._:-]/, "", k); printf "%s{\"name\":\"%s\",\"addresses\":[%s]}", (n++ ? "," : ""), k, a[k] } }'
 }
 
+novrvms_component() {   # the NovrVMS Agent: its own heartbeat to NovrSOC is authoritative; this is only what this host can see locally
+    if [ ! -f /opt/novrvms/novrvms_agent.py ]; then printf '{"component":"novrvms","state":"not_installed","version":""}'; return; fi
+    ver="$(safe "$(python3 /opt/novrvms/novrvms_agent.py version 2>/dev/null)")"
+    case "$(systemctl is-active novrvms-agent.service 2>/dev/null)" in active) st=running ;; failed) st=failed ;; *) st=stopped ;; esac
+    printf '{"component":"novrvms","state":"%s","version":"%s"}' "$st" "$ver"
+}
+
 report() {
     wz="$(component wazuh wazuh-agent "$(pkg_units wazuh-agent)")"
     gb="$(component greenbone_agent openvas-scan-agent "$(pkg_units openvas-scan-agent)")"
-    printf '{"version":"%s","components":[%s,%s],"interfaces":[%s]}' "$VERSION" "$wz" "$gb" "$(interfaces)"
+    nv="$(novrvms_component)"
+    printf '{"version":"%s","components":[%s,%s,%s],"interfaces":[%s]}' "$VERSION" "$wz" "$gb" "$nv" "$(interfaces)"
 }
 
+evidence() {      # DeviceEvidence JSON for enrollment: observations only, the server decides what they identify
+    hw="$(cat /sys/class/dmi/id/product_uuid 2>/dev/null | tr 'A-F' 'a-f' | tr -cd '0-9a-f-' | cut -c1-64)"
+    sn="$(cat /sys/class/dmi/id/product_serial 2>/dev/null | tr -cd 'A-Za-z0-9._-' | cut -c1-100)"
+    macs="$(for f in /sys/class/net/*/address; do n="${f#/sys/class/net/}"; n="${n%/address}"; [ "$n" = lo ] && continue
+            m="$(tr 'A-F' 'a-f' < "$f" 2>/dev/null)"; [ "${#m}" -eq 17 ] && [ "$m" != "00:00:00:00:00:00" ] && printf '"%s"\n' "$m"; done | paste -sd, -)"
+    addrs="$(ip -o addr show 2>/dev/null | awk '$2 != "lo" {print $4}' | cut -d/ -f1 | tr -cd 'A-Fa-f0-9:.\n' | awk 'NF {printf "%s\"%s\"", (n++ ? "," : ""), $0}')"
+    printf '{"hardware_uuid":%s,"serial":%s,"macs":[%s],"addresses":[%s],"platform":"linux","architecture":"%s"}' \
+        "$([ -n "$hw" ] && printf '"%s"' "$hw" || printf null)" "$([ -n "$sn" ] && printf '"%s"' "$sn" || printf null)" "$macs" "$addrs" "$(uname -m | tr -cd 'A-Za-z0-9_-')"
+}
+
+if [ "${1:-}" = "--evidence" ]; then evidence; echo; exit 0; fi
 if [ "${1:-}" = "--print" ]; then report; echo; exit 0; fi
 
 [ -r "$CONF" ] || { echo "novragent: $CONF is missing; this device is not enrolled" >&2; exit 2; }

@@ -95,6 +95,31 @@ def device_download(body: DeviceInstallerRequest, request: Request, conn: Connec
     return _installer_response(conn, request, settings, ticket, org, body.ticket, body.os)
 
 
+_NOVRVMS_DIR = FilePath(__file__).with_name("novrvms")
+_NOVRVMS_FILES = {"novrvms_agent.py": "text/x-python", "install-linux.sh": "text/x-shellscript", "uninstall-linux.sh": "text/x-shellscript",
+                  "install-windows.ps1": "text/plain", "uninstall-windows.ps1": "text/plain", "novragent-supervisor.sh": "text/x-shellscript"}
+
+
+@router.get("/novrvms/manifest", summary="NovrVMS agent and NovrAgent supervisor package files with their SHA-256 (public, integrity-listed)",
+            dependencies=[Depends(limited("installer"))])
+def novrvms_manifest() -> JSONResponse:
+    import hashlib
+    files = {}
+    for name in sorted(_NOVRVMS_FILES):
+        data = (_NOVRVMS_DIR / name).read_bytes()
+        files[name] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+    return JSONResponse({"files": files}, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/novrvms/{name}", response_class=Response, summary="Download one NovrVMS agent package file (public; verify it against the manifest)",
+            dependencies=[Depends(limited("installer"))])
+def novrvms_file(name: str = Path(..., pattern=r"^[A-Za-z0-9._-]{3,60}$")) -> Response:
+    if name not in _NOVRVMS_FILES:
+        raise ApiError(404, "not_found", "No such agent file")
+    return Response((_NOVRVMS_DIR / name).read_bytes(), media_type=_NOVRVMS_FILES[name],
+                    headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"', "X-Content-Type-Options": "nosniff"})
+
+
 @router.get("/{script}", summary="Download the organization's NovrAgent installer (link from the portal's onboarding page)",
             response_class=Response, responses={200: {"content": {"text/plain": {}}}}, dependencies=[Depends(limited("installer"))])
 def download(request: Request, script: str = Path(..., pattern=r"^novragent\.(sh|ps1)$"),

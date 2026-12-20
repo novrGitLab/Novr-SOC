@@ -10,12 +10,12 @@ from pydantic import Field
 from .common import Contract
 
 LocalState = Literal["not_installed", "installed", "running", "stopped", "failed", "unsupported", "removed"]
-ComponentName = Literal["novragent", "wazuh", "greenbone_agent"]
+ComponentName = Literal["novragent", "wazuh", "greenbone_agent", "novrvms"]
 
 
 class ComponentReport(Contract):
     """What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager."""
-    component: Literal["wazuh", "greenbone_agent"]
+    component: Literal["wazuh", "greenbone_agent", "novrvms"]
     state: LocalState
     version: Annotated[str, Field(max_length=80)] = ""
     error_code: Annotated[str, Field(max_length=60, pattern=r"^[a-z0-9_]*$")] = ""
@@ -30,7 +30,7 @@ class InterfaceReport(Contract):
 class NovragentHeartbeat(Contract):
     """Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer)."""
     version: Annotated[str, Field(max_length=80)] = ""
-    components: Annotated[list[ComponentReport], Field(max_length=4)] = []
+    components: Annotated[list[ComponentReport], Field(max_length=6)] = []
     interfaces: Annotated[list[InterfaceReport], Field(max_length=32)] = []
 
 

@@ -53,6 +53,8 @@ export const FOUNDATION_NAV: NavSection[] = [
             live('vms', 'VMS overview', 'vms', '/app/vms', 'vms:read'),
             live('vms-surface', 'Attack surface', 'surface', '/app/vms/surface', 'vms:read'),
             live('vms-findings', 'Findings', 'findings', '/app/vms/findings', 'vms:read'),
+            live('vms-endpoint', 'Endpoint vulnerabilities', 'findings', '/app/vms/endpoint', 'vms:read'),
+            live('vms-endpoint-remediation', 'Endpoint remediation', 'remediation', '/app/vms/endpoint-remediation', 'vms:read'),
             live('vms-scans', 'Scans and schedules', 'scans', '/app/vms/scans', 'vms:read'),
             live('vms-policy', 'Scan policy and enrollment', 'policy', '/app/vms/policy', 'vms:read'),
             live('vms-risk', 'Risk prioritization', 'risk', '/app/vms/risk', 'vms:read'),

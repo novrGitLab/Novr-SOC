@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+SUPERVISOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "api", "app", "modules", "install", "novrvms", "novragent-supervisor.sh")
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASH = shutil.which("sh") or shutil.which("bash")
 
@@ -32,7 +33,7 @@ class Supervisor(unittest.TestCase):
         stub(d, "systemctl", 'case "$2" in\n  wazuh-agent.service) echo ' + wazuh + ';;\n  gb-agent.service) echo ' + (greenbone or "inactive") + ';;\nesac')
         stub(d, "ip", f"cat <<'X'\n{ip_lines}\nX")
         env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"])
-        out = subprocess.run([BASH, os.path.join(HERE, "supervisor.sh"), "--print"], capture_output=True, text=True, env=env, timeout=30)
+        out = subprocess.run([BASH, SUPERVISOR, "--print"], capture_output=True, text=True, env=env, timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
@@ -59,7 +60,7 @@ class Supervisor(unittest.TestCase):
         self.assertFalse(any(i["name"].startswith("lo") for i in rep["interfaces"]))
 
     def test_an_unenrolled_device_sends_nothing(self):
-        out = subprocess.run([BASH, os.path.join(HERE, "supervisor.sh")], capture_output=True, text=True, timeout=30,
+        out = subprocess.run([BASH, SUPERVISOR], capture_output=True, text=True, timeout=30,
                              env=dict(os.environ, NOVRAGENT_CONF="/nonexistent/device.env"))
         self.assertEqual(out.returncode, 2)
         self.assertIn("not enrolled", out.stderr)

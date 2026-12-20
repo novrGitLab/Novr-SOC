@@ -202,7 +202,7 @@ def apply_heartbeat(conn: Connection, credential_hash: bytes, report: dict, *, n
                          status = 'enrolled', updated_at = now() WHERE id = :i"""), {"v": str(report.get("version", ""))[:80], "i": dev.id})
     for c in report.get("components", []):
         name, state = c.get("component"), c.get("state")
-        if name not in ("wazuh", "greenbone_agent") or state not in LOCAL_STATES:
+        if name not in ("wazuh", "greenbone_agent", "novrvms") or state not in LOCAL_STATES:
             continue
         row = conn.execute(text("""SELECT id, status FROM novrsoc.asset_components WHERE asset_id = :a AND component = :c
                                    AND status NOT IN ('removed', 'revoked') ORDER BY created_at DESC LIMIT 1"""), {"a": asset_id, "c": name}).first()

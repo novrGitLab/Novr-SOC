@@ -117,3 +117,13 @@ A reachable **OPENVAS SCAN appliance with agent scanning enabled** (host, GOS ve
 * Wazuh statements marked "reported" in section 1 need a re-check against the live pages.
 * `reconcile.py` still lets an IP-only or hostname-only observation of a non-NovrAgent source join an existing asset. NovrAgent registration does not use that path. Tightening it changes existing, tested behaviour and needs a decision.
 * The installer scripts do not yet send device evidence or install the supervisor.
+
+## 8. Revision: NovrVMS is the endpoint assessment engine (supersedes the Greenbone-agent dependency)
+
+The architecture was revised: endpoint vulnerability assessment is done by **NovrVMS**, NovrSOC's own agent (`NOVRVMS_AGENT.md`). Greenbone stays
+the **network** scanner (Community Edition, existing GMP integration). The Greenbone Agent Controller registry and worker read side described above
+remain in the code as an optional, inert integration: nothing requires them, and NovrVMS does not depend on them. Coverage is reported
+independently for Wazuh, NovrVMS (component `novrvms`) and Greenbone. The installer scripts now send device evidence, write the device credential,
+install the supervisor and the NovrVMS agent on Linux (device evidence, credential and NovrVMS on Windows; no Windows supervisor yet).
+`supervisor.sh` moved to `apps/api/app/modules/install/novrvms/novragent-supervisor.sh` so the API can serve it with an integrity manifest.
+

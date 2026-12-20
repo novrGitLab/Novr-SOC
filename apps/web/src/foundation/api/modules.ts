@@ -85,6 +85,22 @@ export const novragentApi = {
     conflicts: (o: O) => get<Schemas['IdentityConflictList']>('/api/v1/novragent/conflicts', o),
 };
 
+export const novrvmsApi = {
+    vulnerabilities: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['VulnerabilityList']>('/api/v1/novrvms/vulnerabilities' + queryString(q), o),
+    vulnerability: (o: O, id: string) => get<Schemas['VulnerabilityDetail']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}`, o),
+    setStatus: (o: O, id: string, body: Schemas['FindingStatusChange']) => post<Schemas['VulnerabilityView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/status`, o, body),
+    propose: (o: O, id: string, body: Schemas['RemediationPropose']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/remediation`, o, body),
+    decide: (o: O, id: string, body: Schemas['RemediationDecision']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/decision`, o, body),
+    cancel: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/cancel`, o),
+    retry: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/retry`, o),
+    remediation: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['RemediationActionList']>('/api/v1/novrvms/remediation' + queryString(q), o),
+    assessments: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssessmentList']>('/api/v1/novrvms/assessments' + queryString(q), o),
+    retryAssessment: (o: O, id: string) => post<Schemas['AssessmentAck']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/retry`, o),
+    assetStatus: (o: O, assetId: string) => get<Schemas['NovrvmsAssetStatus']>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/status`, o),
+    assess: (o: O, assetId: string, reason = '') => post<{ command_id: string; state: string }>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/assess`, o, { reason }),
+    caseContext: (o: O, caseId: string) => get<Schemas['CaseVulnerabilityContext']>(`/api/v1/novrvms/cases/${encodeURIComponent(caseId)}/vulnerabilities`, o),
+};
+
 export const assetsApi = {
     list: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssetList']>(P.assets + queryString(q), o),
     get: (o: O, id: string) => get<Schemas['AssetDetail']>(fillPath(P.asset, { asset_id: id }), o),

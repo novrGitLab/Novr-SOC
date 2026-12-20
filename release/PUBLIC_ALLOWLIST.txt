@@ -79,12 +79,19 @@ apps/api/app/modules/insights/__init__.py
 apps/api/app/modules/install/__init__.py
 apps/api/app/modules/install/device.html
 apps/api/app/modules/install/device.js
+apps/api/app/modules/install/novrvms/install-linux.sh
+apps/api/app/modules/install/novrvms/install-windows.ps1
+apps/api/app/modules/install/novrvms/novragent-supervisor.sh
+apps/api/app/modules/install/novrvms/novrvms_agent.py
+apps/api/app/modules/install/novrvms/uninstall-linux.sh
+apps/api/app/modules/install/novrvms/uninstall-windows.ps1
 apps/api/app/modules/integrations/__init__.py
 apps/api/app/modules/invitations/__init__.py
 apps/api/app/modules/log_sources/__init__.py
 apps/api/app/modules/mssp/__init__.py
 apps/api/app/modules/nhai/__init__.py
 apps/api/app/modules/novragent/__init__.py
+apps/api/app/modules/novrvms/__init__.py
 apps/api/app/modules/onboarding/__init__.py
 apps/api/app/modules/portal/__init__.py
 apps/api/app/modules/posture/__init__.py
@@ -107,6 +114,12 @@ apps/api/app/nhai/validate.py
 apps/api/app/nhai/worker.py
 apps/api/app/notify/__init__.py
 apps/api/app/notify/email.py
+apps/api/app/novrvms/__init__.py
+apps/api/app/novrvms/matching.py
+apps/api/app/novrvms/osv.py
+apps/api/app/novrvms/priority.py
+apps/api/app/novrvms/service.py
+apps/api/app/novrvms/versions.py
 apps/api/app/portal/__init__.py
 apps/api/app/protection/__init__.py
 apps/api/app/protection/email_cases.py
@@ -252,6 +265,7 @@ apps/web/src/app/(app)/app/alerts/[id]/page.tsx
 apps/web/src/app/(app)/app/alerts/api.ts
 apps/web/src/app/(app)/app/alerts/page.tsx
 apps/web/src/app/(app)/app/assets/[id]/EndpointCoverage.tsx
+apps/web/src/app/(app)/app/assets/[id]/NovrvmsPanel.tsx
 apps/web/src/app/(app)/app/assets/[id]/page.tsx
 apps/web/src/app/(app)/app/assets/collectors/page.tsx
 apps/web/src/app/(app)/app/assets/layout.tsx
@@ -318,6 +332,8 @@ apps/web/src/app/(app)/app/soar/rules/page.tsx
 apps/web/src/app/(app)/app/soar/runs/[id]/page.tsx
 apps/web/src/app/(app)/app/soar/runs/page.tsx
 apps/web/src/app/(app)/app/vms/api.ts
+apps/web/src/app/(app)/app/vms/endpoint-remediation/page.tsx
+apps/web/src/app/(app)/app/vms/endpoint/page.tsx
 apps/web/src/app/(app)/app/vms/findings/page.tsx
 apps/web/src/app/(app)/app/vms/page.tsx
 apps/web/src/app/(app)/app/vms/policy/page.tsx
@@ -444,6 +460,7 @@ docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
 docs/public/MFA_RECOVERY.md
 docs/public/NOVRAGENT_ARCHITECTURE.md
+docs/public/NOVRVMS_AGENT.md
 docs/public/NOVR_INTELLIGENCE.md
 docs/public/RULE_APPROVAL_REGISTER.md
 docs/public/SECURITY_HARDENING.md
@@ -473,6 +490,7 @@ packages/contracts/python/novrsoc_contracts/v1/inventory.py
 packages/contracts/python/novrsoc_contracts/v1/mssp.py
 packages/contracts/python/novrsoc_contracts/v1/nhai.py
 packages/contracts/python/novrsoc_contracts/v1/novragent.py
+packages/contracts/python/novrsoc_contracts/v1/novrvms.py
 packages/contracts/python/novrsoc_contracts/v1/operations.py
 packages/contracts/python/novrsoc_contracts/v1/platform.py
 packages/contracts/python/novrsoc_contracts/v1/portal.py
@@ -497,6 +515,7 @@ packages/contracts/schemas/v1/inventory.schema.json
 packages/contracts/schemas/v1/mssp.schema.json
 packages/contracts/schemas/v1/nhai.schema.json
 packages/contracts/schemas/v1/novragent.schema.json
+packages/contracts/schemas/v1/novrvms.schema.json
 packages/contracts/schemas/v1/operations.schema.json
 packages/contracts/schemas/v1/platform.schema.json
 packages/contracts/schemas/v1/portal.schema.json
@@ -547,6 +566,7 @@ packages/db/migrations/versions/0028_retention_dry_runs.py
 packages/db/migrations/versions/0029_cti_sources_email.py
 packages/db/migrations/versions/0030_device_links.py
 packages/db/migrations/versions/0031_novragent_components.py
+packages/db/migrations/versions/0032_novrvms.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py
