@@ -100,6 +100,12 @@ _NOVRVMS_FILES = {"novrvms_agent.py": "text/x-python", "install-linux.sh": "text
                   "install-windows.ps1": "text/plain", "uninstall-windows.ps1": "text/plain", "novragent-supervisor.sh": "text/x-shellscript"}
 
 
+def _agent_bytes(name: str) -> bytes:
+    """The served bytes. Line endings are normalised to LF so a checkout made on Windows cannot hand a Linux endpoint a script with CRLF
+    (which `sh` refuses); the manifest hashes exactly these bytes."""
+    return (_NOVRVMS_DIR / name).read_bytes().replace(b"\r\n", b"\n")
+
+
 @router.get("/novrvms/manifest", summary="NovrVMS agent and NovrAgent supervisor package files with their SHA-256 (public, integrity-listed)",
             dependencies=[Depends(limited("installer"))])
 def novrvms_manifest() -> JSONResponse:
@@ -116,7 +122,7 @@ def novrvms_manifest() -> JSONResponse:
 def novrvms_file(name: str = Path(..., pattern=r"^[A-Za-z0-9._-]{3,60}$")) -> Response:
     if name not in _NOVRVMS_FILES:
         raise ApiError(404, "not_found", "No such agent file")
-    return Response((_NOVRVMS_DIR / name).read_bytes(), media_type=_NOVRVMS_FILES[name],
+    return Response(_agent_bytes(name), media_type=_NOVRVMS_FILES[name],
                     headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"', "X-Content-Type-Options": "nosniff"})
 
 

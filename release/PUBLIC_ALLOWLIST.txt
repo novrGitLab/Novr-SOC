@@ -183,6 +183,7 @@ apps/api/tests/modules/nhai/test_nhai_readiness.py
 apps/api/tests/modules/nhai/test_nhai_worker_role.py
 apps/api/tests/modules/nhai/test_ollama_backend.py
 apps/api/tests/modules/portal/test_hardening.py
+apps/api/tests/modules/portal/test_novrvms.py
 apps/api/tests/modules/portal/test_portals.py
 apps/api/tests/modules/posture/test_posture.py
 apps/api/tests/modules/protection/test_email_cases.py
@@ -203,6 +204,7 @@ apps/api/tests/modules/vms/test_vms_consolidation.py
 apps/api/tests/modules/vms/test_vms_flow.py
 apps/api/tests/modules/vms/test_vms_integration.py
 apps/api/tests/modules/vms/test_vms_policy.py
+apps/api/tests/novrvms/test_logic.py
 apps/api/tests/test_account_security.py
 apps/api/tests/test_ai_gateway.py
 apps/api/tests/test_architecture.py
@@ -213,6 +215,7 @@ apps/api/tests/test_connectors.py
 apps/api/tests/test_database_isolation.py
 apps/api/tests/test_mfa.py
 apps/api/tests/test_migrations.py
+apps/api/tests/test_migrations_novrvms.py
 apps/api/tests/test_migrations_v2.py
 apps/api/tests/test_nim.py
 apps/api/tests/test_org_resolution.py

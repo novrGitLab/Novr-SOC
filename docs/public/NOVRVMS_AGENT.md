@@ -78,6 +78,23 @@ an alert never creates a finding, and neither status overwrites the other.
 
 ## Verification status (be explicit)
 
-Compiled/checked: Python syntax of all new modules, contract export and OpenAPI validity, web type generation, TypeScript and ESLint on the new pages,
-shell syntax of the Linux scripts. **Not run:** migration 0032, any unit/DB/integration/end-to-end test, the agents on a real Linux or Windows host,
-the generated installers, remediation, a real OSV import. Treat the migration and the Windows path as unproven until they are exercised.
+**Verified (automated, DB-backed):** migrations 0031/0032 upgrade from 0030, RLS and policies on every new table, tenant isolation, downgrade and
+re-upgrade; version comparison (dpkg/rpm/generic), matching and priority logic, OSV parsing; the full API lifecycle (enrol, inventory, assessment,
+finding, risk acceptance, false positive, remediation proposal, approval, command delivery, result, reassessment, verification, reopen), revocation,
+idempotency, case context read-only, command expiry sweep. Self-approval of a remediation proposal is refused (409 `self_approval`).
+
+**Verified (runtime, disposable Debian/Rocky/Alpine containers against a real API process):** Linux install/uninstall scripts, credential and state
+permissions, dpkg/rpm/apk inventory, full and incremental assessment, offline spool and flush, revocation (daemon stops, no retry storm), remediation
+with a real local apt repository (success, failed execution, never-collected), local package validation (no shell, no downgrades), generated installer
+syntax, manifest SHA-256 verification and tamper rejection. The systemd unit uses `Restart=on-failure` so a revoked agent does not restart-loop; agent
+files are served LF-normalised.
+
+**Verified on a Windows 11 host (not installed):** inventory (registry programs and hotfixes), submission, matching with manual remediation path;
+PowerShell parser checks of the installer scripts.
+
+**Not verified:** real systemd registration (stubbed in the container), elevated Windows install, the Windows scheduled task (it is a scheduled task,
+not a Windows service), Windows credential ACLs, Windows remediation (unsupported by design), supervisor heartbeat over real TLS, live Greenbone scans,
+browser/E2E UI tests.
+
+**Production advisory feed:** OSV import exists as an operator-triggered import. Scheduling it in production still needs a scheduled fetcher,
+a decision on per-organisation versus shared advisory storage, ETag/rate-limit handling, and failure monitoring. It is not scheduled today.

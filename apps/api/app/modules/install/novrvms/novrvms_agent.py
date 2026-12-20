@@ -359,7 +359,10 @@ def submit(api: Api, body: dict, all_packages: list[dict] | None = None) -> dict
         log(f"server unreachable ({e}); the assessment is queued on this endpoint")
         return {"state": "spooled"}
     state = {"state": "submitted"}
-    code, out = api.call("GET", f"/agent/assessments/{body['assessment_id']}")
+    try:
+        code, out = api.call("GET", f"/agent/assessments/{body['assessment_id']}")
+    except ConnectionError:
+        return {"state": "spooled"}
     if code == 200:
         state = out
         remember_baseline(body, all_packages)
@@ -486,6 +489,8 @@ def diagnostics() -> dict:
 
 
 def main(argv: list[str]) -> int:
+    if hasattr(os, "umask"):
+        os.umask(0o077)                                  # state, spool and logs are readable by root only, whatever the caller's umask
     cmd = argv[1] if len(argv) > 1 else "run"
     if cmd == "version":
         print(AGENT_VERSION)
@@ -497,7 +502,10 @@ def main(argv: list[str]) -> int:
     elif cmd == "once":
         cfg = load_config()
         api = Api(cfg)
-        register(api, cfg)
+        try:
+            register(api, cfg)
+        except ConnectionError as e:                    # the assessment is still collected and queued on this endpoint
+            log(f"could not register ({e}); the assessment will be queued")
         print(json.dumps(do_assessment(api, cfg)))
     elif cmd == "run":
         daemon()

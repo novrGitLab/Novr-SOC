@@ -405,6 +405,8 @@ def decide_remediation(conn: Connection, rid: uuid.UUID, *, approve: bool, actor
     if a.state != "awaiting_approval":
         raise ApiError(409, "invalid_state", f"The action is '{a.state}', not awaiting approval.")
     v = conn.execute(text("SELECT * FROM novrsoc.asset_vulnerabilities WHERE id = :i FOR UPDATE"), {"i": a.vulnerability_id}).first()
+    if approve and actor_id is not None and a.requested_by == actor_id:
+        raise ApiError(409, "self_approval", "A remediation cannot be approved by the person who proposed it.")
     if not approve:
         conn.execute(text("""UPDATE novrsoc.remediation_actions SET state = 'rejected', decided_by = :u, decided_label = :l, decided_at = now(),
                              decision_note = :n, updated_at = now() WHERE id = :i"""), {"i": rid, "u": actor_id, "l": actor[:200], "n": note[:1000]})

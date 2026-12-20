@@ -22,7 +22,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 ExecStart=/usr/bin/python3 /opt/novrvms/novrvms_agent.py run
-Restart=always
+Restart=on-failure
 RestartSec=30
 UMask=0077
 StandardOutput=journal

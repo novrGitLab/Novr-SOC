@@ -21,7 +21,7 @@ from app.assets.identity import Binding, Decision, Evidence, clone_suspected, de
 from app.assets.reconcile import _event as asset_event
 from app.core.security import sha256
 
-COMPONENTS = ("novragent", "wazuh", "greenbone_agent")
+COMPONENTS = ("novragent", "wazuh", "greenbone_agent", "novrvms")
 WAZUH_MANAGER = "wazuh-manager"
 # What the supervisor may report about a vendor agent it manages. Anything else is refused, never stored.
 LOCAL_STATES = {"not_installed", "installed", "running", "stopped", "failed", "unsupported", "removed"}
