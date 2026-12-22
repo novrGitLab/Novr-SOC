@@ -155,9 +155,42 @@ class InstallerCommand(Contract):
     notes: list[str] = []
 
 
+class DeviceLinkRequest(Contract):
+    network_requested: bool = False
+
+
+class DeviceLink(Contract):
+    ticket_id: uuid.UUID
+    url: str
+    expires_at: datetime
+
+
+class DeviceAssessment(Contract):
+    ticket_id: uuid.UUID
+    hostname: str | None = None
+    agent_id: str | None = None
+    asset_id: uuid.UUID | None = None
+    inventory_at: datetime | None = None
+    scan_id: uuid.UUID | None = None
+    completed_at: datetime | None = None
+
+
+class DeviceAssessmentList(Contract):
+    items: list[DeviceAssessment]
+
+
+class DeviceInstallerRequest(Contract):
+    ticket: Annotated[str, Field(min_length=30, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
+    os: AgentOs
+
+
 class AgentEnrollmentTicket(Contract):
     id: uuid.UUID
-    os: AgentOs
+    os: Literal["windows", "linux", "macos", "any"]
+    network_requested: bool = False
+    hostname: str | None = None
+    agent_id: str | None = None
+    asset_id: uuid.UUID | None = None
     max_uses: int
     uses: int
     state: Literal["open", "used_up", "expired", "revoked"]
@@ -170,17 +203,30 @@ class AgentEnrollmentTicketList(Contract):
     items: list[AgentEnrollmentTicket]
 
 
+class DeviceEvidence(Contract):
+    """What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to."""
+    hardware_uuid: Annotated[str | None, Field(default=None, max_length=64)] = None
+    serial: Annotated[str | None, Field(default=None, max_length=100)] = None
+    macs: Annotated[list[Annotated[str, Field(max_length=17)]], Field(max_length=32)] = []
+    addresses: Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=32)] = []
+    platform: Annotated[str, Field(max_length=80)] = ""
+    architecture: Annotated[str, Field(max_length=40)] = ""
+
+
 class AgentEnrollmentRequest(Contract):
     """Sent by the installer running on the endpoint (public; the ticket is the only key)."""
     ticket: Annotated[str, Field(min_length=30, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
     hostname: Annotated[str, Field(min_length=1, max_length=64)]
     os: AgentOs
+    device: DeviceEvidence | None = None
 
 
 class AgentEnrollmentResult(Contract):
     agent_id: str
     name: str
     key: str = Field(description="The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC")
+    device_id: str | None = Field(default=None, description="The NovrAgent device identity issued by the server (present when device evidence was sent)")
+    device_credential: str | None = Field(default=None, description="The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256")
 
 
 class AgentEnrollmentStatus(Contract):

@@ -235,12 +235,36 @@ Remove-Item $Msi
 if ($P.ExitCode -ne 0) {{ throw "The agent installation failed (msiexec $($P.ExitCode))." }}
 $Name = ($env:COMPUTERNAME -replace '[^A-Za-z0-9._-]', '')
 if ($Name.Length -gt 64) {{ $Name = $Name.Substring(0, 64) }}
-$Body = @{{ ticket = $Ticket; hostname = $Name; os = 'windows' }} | ConvertTo-Json -Compress
+$Base = $EnrollUrl -replace '/api/v1/install/enroll$', ''
+$Device = @{{ platform = 'windows'; architecture = $env:PROCESSOR_ARCHITECTURE; macs = @(); addresses = @() }}
+try {{
+    $Uuid = (Get-CimInstance Win32_ComputerSystemProduct).UUID; if ($Uuid) {{ $Device.hardware_uuid = $Uuid.ToLower() }}
+    $Ser = (Get-CimInstance Win32_BIOS).SerialNumber; if ($Ser) {{ $Device.serial = $Ser }}
+    $Device.macs = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | ForEach-Object {{ ($_.MacAddress -replace '-', ':').ToLower() }})
+    $Device.addresses = @(Get-NetIPAddress -ErrorAction SilentlyContinue | Where-Object {{ $_.IPAddress -notmatch '^(127\\.|::1|fe80)' }} | ForEach-Object {{ $_.IPAddress }})
+}} catch {{ }}
+$Body = @{{ ticket = $Ticket; hostname = $Name; os = 'windows'; device = $Device }} | ConvertTo-Json -Compress -Depth 4
 $Resp = Invoke-RestMethod -Method Post -Uri $EnrollUrl -ContentType 'application/json' -Body $Body
 if (-not $Resp.key) {{ throw 'NovrSOC did not enroll this endpoint.' }}
 $Bin = Join-Path ${{env:ProgramFiles(x86)}} 'ossec-agent\\manage_agents.exe'
 'y' | & $Bin -i $Resp.key | Out-Null
 Start-Service WazuhSvc
+# NovrAgent device identity and the NovrVMS assessment agent. A failure here never undoes the Wazuh installation above.
+if ($Resp.device_credential) {{
+    try {{
+        $Dir = 'C:\\ProgramData\\NovrAgent'; New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+        & icacls.exe $Dir /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'BUILTIN\\Administrators:(OI)(CI)F' | Out-Null
+        Set-Content -Path "$Dir\\device.env" -Value "NOVRAGENT_URL=$Base`nNOVRAGENT_CREDENTIAL=$($Resp.device_credential)" -Encoding ASCII
+        $Work = Join-Path $env:TEMP ("novrvms-" + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $Work | Out-Null
+        $Manifest = Invoke-RestMethod -Uri "$Base/api/v1/install/novrvms/manifest"
+        foreach ($f in 'novrvms_agent.py', 'install-windows.ps1') {{
+            Invoke-WebRequest -UseBasicParsing -Uri "$Base/api/v1/install/novrvms/$f" -OutFile (Join-Path $Work $f)
+            if ((Get-FileHash (Join-Path $Work $f) -Algorithm SHA256).Hash.ToLower() -ne $Manifest.files.$f.sha256) {{ throw "integrity check failed for $f" }}
+        }}
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Work 'install-windows.ps1')
+        Remove-Item -Recurse -Force $Work
+    }} catch {{ Write-Warning "The NovrVMS Agent was not installed (Wazuh monitoring is unaffected): $($_.Exception.Message)" }}
+}}
 Remove-Item -LiteralPath $PSCommandPath -ErrorAction SilentlyContinue
 Write-Host "NovrAgent installed as $($Resp.name). It appears in your NovrSOC portal within a few minutes."
 """
@@ -279,11 +303,33 @@ case "$(uname -s)" in
   *) echo 'Unsupported operating system.' >&2; exit 1 ;;
 esac
 NAME=$(hostname | tr -cd 'A-Za-z0-9._-' | cut -c1-64)
-RESP=$(curl -fsS -X POST "$ENROLL_URL" -H 'Content-Type: application/json' --data "{{\\"ticket\\":\\"$TICKET\\",\\"hostname\\":\\"$NAME\\",\\"os\\":\\"{os_name}\\"}}")
+BASE="${{ENROLL_URL%/api/v1/install/enroll}}"
+WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+fetch_file() {{ curl -fsS "$BASE/api/v1/install/novrvms/$1" -o "$WORK/$1"; }}
+verify_file() {{ want=$(printf '%s' "$MANIFEST" | grep -o "\\"$1\\":{{\\"sha256\\":\\"[0-9a-f]*\\"" | cut -d'"' -f6); have=$(sha256sum "$WORK/$1" | cut -d' ' -f1); [ -n "$want" ] && [ "$want" = "$have" ]; }}
+DEVICE_JSON=''
+if [ "$(uname -s)" = Linux ] && MANIFEST=$(curl -fsS "$BASE/api/v1/install/novrvms/manifest" 2>/dev/null) && fetch_file novragent-supervisor.sh && verify_file novragent-supervisor.sh; then
+  EVID=$(sh "$WORK/novragent-supervisor.sh" --evidence 2>/dev/null || true)
+  [ -n "$EVID" ] && DEVICE_JSON=$(printf ',"device":%s' "$EVID")
+fi
+RESP=$(curl -fsS -X POST "$ENROLL_URL" -H 'Content-Type: application/json' --data "{{\\"ticket\\":\\"$TICKET\\",\\"hostname\\":\\"$NAME\\",\\"os\\":\\"{os_name}\\"$DEVICE_JSON}}")
 KEY=$(printf '%s' "$RESP" | sed -n 's/.*"key":"\\([A-Za-z0-9+\\/=]*\\)".*/\\1/p')
 [ -n "$KEY" ] || {{ echo 'NovrSOC did not enroll this endpoint.' >&2; exit 1; }}
 printf 'y\\n' | "$BIN/manage_agents" -i "$KEY" >/dev/null
 if [ "$(uname -s)" = Linux ]; then systemctl daemon-reload && systemctl enable --now wazuh-agent; else "$BIN/wazuh-control" start; fi
+# NovrAgent device identity and the NovrVMS assessment agent (Linux). A failure here never undoes the Wazuh installation above.
+DEVCRED=$(printf '%s' "$RESP" | sed -n 's/.*"device_credential":"\\([A-Za-z0-9_-]*\\)".*/\\1/p')
+if [ "$(uname -s)" = Linux ] && [ -n "$DEVCRED" ]; then
+  install -d -m 0700 /etc/novragent
+  ( umask 077; printf 'NOVRAGENT_URL=%s\\nNOVRAGENT_CREDENTIAL=%s\\n' "$BASE" "$DEVCRED" > /etc/novragent/device.env )
+  install -d -m 0755 /opt/novragent
+  install -m 0755 "$WORK/novragent-supervisor.sh" /opt/novragent/supervisor.sh
+  printf '[Unit]\\nDescription=NovrAgent supervisor report\\n\\n[Service]\\nType=oneshot\\nExecStart=/opt/novragent/supervisor.sh\\n' > /etc/systemd/system/novragent-supervisor.service
+  printf '[Unit]\\nDescription=NovrAgent supervisor report timer\\n\\n[Timer]\\nOnBootSec=1min\\nOnUnitActiveSec=1min\\n\\n[Install]\\nWantedBy=timers.target\\n' > /etc/systemd/system/novragent-supervisor.timer
+  systemctl daemon-reload && systemctl enable --now novragent-supervisor.timer || echo 'warning: the NovrAgent supervisor timer could not be enabled' >&2
+  ( for f in novrvms_agent.py install-linux.sh; do fetch_file "$f" && verify_file "$f"; done && sh "$WORK/install-linux.sh" ) \\
+    || echo 'warning: the NovrVMS Agent was not installed (Wazuh monitoring is unaffected). See the NovrAgent documentation.' >&2
+fi
 rm -f -- "$0"
 echo 'NovrAgent installed. It appears in your NovrSOC portal within a few minutes.'
 """

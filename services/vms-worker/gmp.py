@@ -219,6 +219,30 @@ class GmpClient:
                                                      "format_id": report_format_id, "ignore_pagination": "1" if ignore_pagination else None,
                                                      "details": "1" if details else None}))
 
+    # -- Greenbone Agent Controller management (OPENVAS SCAN models, GMP 22.8; Greenbone documents these only for that product).
+    #    Request shapes follow the GMP 22.8 reference (https://docs.greenbone.net/API/GMP/gmp-22.8.html). Anything not listed there
+    #    (authorising an agent, sync_agents) is deliberately NOT implemented: its request shape was not verified.
+    def get_agents(self, agent_id: str | None = None, filter_string: str = "") -> ET.Element:
+        return self.send_command(_el("get_agents", {"agent_id": agent_id, "filter": filter_string or None}))
+
+    def get_agent_groups(self, agent_group_id: str | None = None, filter_string: str = "") -> ET.Element:
+        children = (_text("agent_group_id", agent_group_id) if agent_group_id else "") + (_text("filter", filter_string) if filter_string else "")
+        return self.send_command(_el("get_agent_groups", children=children))
+
+    def create_agent_group(self, name: str, agent_ids: list[str] | None = None, comment: str = "", scheduler_cron_time: str = "") -> ET.Element:
+        body = _text("name", name) + (_text("comment", comment) if comment else "") + (_text("scheduler_cron_time", scheduler_cron_time) if scheduler_cron_time else "")
+        if agent_ids:
+            body += _el("agents", children="".join(_el("agent", {"id": a}) for a in agent_ids))
+        return self.send_command(_el("create_agent_group", children=body))
+
+    def delete_agent(self, agent_ids: list[str]) -> ET.Element:
+        if not agent_ids:
+            raise GvmError("delete_agent needs at least one agent id")
+        return self.send_command(_el("delete_agent", children=_el("agents", children="".join(_el("agent", {"id": a}) for a in agent_ids))))
+
+    def get_agent_installer_instruction(self, scanner_id: str, origin_url: str, language: str = "en") -> ET.Element:
+        return self.send_command(_el("get_agent_installer_instruction", {"scanner_id": scanner_id, "language": language, "origin_url": origin_url}))
+
 
 def session_from_env(env=os.environ):
     """The factory GreenboneScan calls for every step: a fresh session on the configured transport."""

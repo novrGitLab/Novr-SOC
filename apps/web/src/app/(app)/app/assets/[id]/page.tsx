@@ -20,6 +20,8 @@ import { ApiErrorState, LoadingState } from '@/foundation/ui/states';
 import { SourceBanner } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 import { NhaiSubjectPanel } from '../../insights/NhaiSubjectPanel';
+import { EndpointCoverage } from './EndpointCoverage';
+import { NovrvmsPanel } from './NovrvmsPanel';
 
 const TREND: Series[] = [{ key: 'alerts', label: 'Alerts', token: '--vz-prog-3' }, { key: 'new_findings', label: 'New findings', token: '--vz-sev-high' },
     { key: 'resolved_findings', label: 'Verified fixed', token: '--vz-good' }];
@@ -48,6 +50,8 @@ export default function AssetDetailPage() {
             {error ? <ApiErrorState error={error} onRetry={reload} /> : !d || !a ? <LoadingState label="Loading the asset" /> : (
                 <>
                     {a.status === 'retired' && <Card><p className="text-sm">Retired{a.merged_into && <> and merged into <Link className="underline" href={`/app/assets/${a.merged_into}`}>another asset</Link></>}.</p></Card>}
+                    {can('assets:read') && <EndpointCoverage assetId={id} />}
+            {can('vms:read') && <NovrvmsPanel assetId={id} />}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <Card>
                             <SectionTitle title="Identity" action={can('assets:manage') && a.status === 'active' && !edit

@@ -1,0 +1,839 @@
+{
+  "$defs": {
+    "AddressView": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "title": "Active",
+          "type": "boolean"
+        },
+        "address": {
+          "title": "Address",
+          "type": "string"
+        },
+        "family": {
+          "title": "Family",
+          "type": "integer"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "interface_name": {
+          "title": "Interface Name",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "format": "date-time",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "mac": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mac"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "family",
+        "interface_name",
+        "mac",
+        "source",
+        "first_seen_at",
+        "last_seen_at",
+        "active"
+      ],
+      "title": "AddressView",
+      "type": "object"
+    },
+    "AssetCoverageView": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "items": {
+            "$ref": "#/$defs/AddressView"
+          },
+          "title": "Addresses",
+          "type": "array"
+        },
+        "asset_id": {
+          "format": "uuid",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "components": {
+          "items": {
+            "$ref": "#/$defs/ComponentView"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "greenbone_agent": {
+          "$ref": "#/$defs/DimensionView"
+        },
+        "missing": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "network": {
+          "$ref": "#/$defs/DimensionView"
+        },
+        "open_identity_conflicts": {
+          "title": "Open Identity Conflicts",
+          "type": "integer"
+        },
+        "overall": {
+          "enum": [
+            "full",
+            "partial",
+            "attention",
+            "none"
+          ],
+          "title": "Overall",
+          "type": "string"
+        },
+        "wazuh": {
+          "$ref": "#/$defs/DimensionView"
+        }
+      },
+      "required": [
+        "asset_id",
+        "overall",
+        "missing",
+        "wazuh",
+        "greenbone_agent",
+        "network",
+        "components",
+        "addresses",
+        "open_identity_conflicts"
+      ],
+      "title": "AssetCoverageView",
+      "type": "object"
+    },
+    "ComponentReport": {
+      "additionalProperties": false,
+      "description": "What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager.",
+      "properties": {
+        "component": {
+          "enum": [
+            "wazuh",
+            "greenbone_agent",
+            "novrvms"
+          ],
+          "title": "Component",
+          "type": "string"
+        },
+        "error_code": {
+          "default": "",
+          "maxLength": 60,
+          "pattern": "^[a-z0-9_]*$",
+          "title": "Error Code",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "not_installed",
+            "installed",
+            "running",
+            "stopped",
+            "failed",
+            "unsupported",
+            "removed"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "state"
+      ],
+      "title": "ComponentReport",
+      "type": "object"
+    },
+    "ComponentView": {
+      "additionalProperties": false,
+      "properties": {
+        "architecture": {
+          "title": "Architecture",
+          "type": "string"
+        },
+        "component": {
+          "enum": [
+            "novragent",
+            "wazuh",
+            "greenbone_agent",
+            "novrvms"
+          ],
+          "title": "Component",
+          "type": "string"
+        },
+        "external_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "External Id"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_error_code": {
+          "title": "Last Error Code",
+          "type": "string"
+        },
+        "last_report_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Report At"
+        },
+        "last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Seen At"
+        },
+        "manager_ref": {
+          "title": "Manager Ref",
+          "type": "string"
+        },
+        "platform": {
+          "title": "Platform",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "status",
+        "external_id",
+        "manager_ref",
+        "version",
+        "platform",
+        "architecture",
+        "last_seen_at",
+        "last_report_at",
+        "last_error_code"
+      ],
+      "title": "ComponentView",
+      "type": "object"
+    },
+    "ControllerAgentRecord": {
+      "additionalProperties": false,
+      "description": "One agent as the Greenbone Agent Controller reports it (GMP get_agents). The worker forwards it; NovrSOC links it to an asset.",
+      "properties": {
+        "agent_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "architecture": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Architecture",
+          "type": "string"
+        },
+        "authorized": {
+          "title": "Authorized",
+          "type": "boolean"
+        },
+        "connected": {
+          "title": "Connected",
+          "type": "boolean"
+        },
+        "connection_status": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Connection Status",
+          "type": "string"
+        },
+        "controller_agent_uuid": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Controller Agent Uuid",
+          "type": "string"
+        },
+        "hostname": {
+          "default": "",
+          "maxLength": 253,
+          "title": "Hostname",
+          "type": "string"
+        },
+        "ips": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Ips",
+          "type": "array"
+        },
+        "last_heartbeat": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Heartbeat"
+        },
+        "operating_system": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Operating System",
+          "type": "string"
+        },
+        "update_available": {
+          "default": false,
+          "title": "Update Available",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "controller_agent_uuid",
+        "agent_id",
+        "authorized",
+        "connected"
+      ],
+      "title": "ControllerAgentRecord",
+      "type": "object"
+    },
+    "ControllerCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "cert_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cert Sha256"
+        },
+        "endpoint_url": {
+          "maxLength": 300,
+          "pattern": "^https://[^/@?# ]+(:[0-9]{1,5})?(/.*)?$",
+          "title": "Endpoint Url",
+          "type": "string"
+        },
+        "gmp_credential_ref": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Gmp Credential Ref",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "product_version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Product Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "endpoint_url"
+      ],
+      "title": "ControllerCreate",
+      "type": "object"
+    },
+    "ControllerEnable": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "title": "ControllerEnable",
+      "type": "object"
+    },
+    "ControllerView": {
+      "additionalProperties": false,
+      "properties": {
+        "cert_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cert Sha256"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "endpoint_url": {
+          "title": "Endpoint Url",
+          "type": "string"
+        },
+        "gmp_credential_ref": {
+          "title": "Gmp Credential Ref",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "last_state": {
+          "title": "Last State",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "product_version": {
+          "title": "Product Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "endpoint_url",
+        "cert_sha256",
+        "gmp_credential_ref",
+        "product_version",
+        "enabled",
+        "last_checked_at",
+        "last_state"
+      ],
+      "title": "ControllerView",
+      "type": "object"
+    },
+    "DimensionView": {
+      "additionalProperties": false,
+      "properties": {
+        "last_evidence_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Evidence At"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "vendor_maturity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Vendor Maturity"
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "last_evidence_at",
+        "vendor_maturity"
+      ],
+      "title": "DimensionView",
+      "type": "object"
+    },
+    "GreenboneSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "agents": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ControllerAgentRecord"
+          },
+          "maxItems": 5000,
+          "title": "Agents",
+          "type": "array"
+        },
+        "controller_id": {
+          "format": "uuid",
+          "title": "Controller Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "reachable",
+            "unreachable",
+            "auth_failed",
+            "error"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "controller_id",
+        "state"
+      ],
+      "title": "GreenboneSnapshot",
+      "type": "object"
+    },
+    "GreenboneSnapshotAck": {
+      "additionalProperties": false,
+      "properties": {
+        "awaiting_authorization": {
+          "title": "Awaiting Authorization",
+          "type": "integer"
+        },
+        "conflicts_opened": {
+          "title": "Conflicts Opened",
+          "type": "integer"
+        },
+        "linked": {
+          "title": "Linked",
+          "type": "integer"
+        },
+        "unlinked": {
+          "title": "Unlinked",
+          "type": "integer"
+        },
+        "updated": {
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "updated",
+        "linked",
+        "awaiting_authorization",
+        "unlinked",
+        "conflicts_opened"
+      ],
+      "title": "GreenboneSnapshotAck",
+      "type": "object"
+    },
+    "IdentityConflictList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/IdentityConflictView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "IdentityConflictList",
+      "type": "object"
+    },
+    "IdentityConflictResolve": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "resolved",
+            "dismissed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "note"
+      ],
+      "title": "IdentityConflictResolve",
+      "type": "object"
+    },
+    "IdentityConflictView": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate_asset_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Candidate Asset Ids",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "resolution_note": {
+          "title": "Resolution Note",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resolved At"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "resolved",
+            "dismissed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "source",
+        "candidate_asset_ids",
+        "status",
+        "created_at",
+        "resolved_at",
+        "resolution_note"
+      ],
+      "title": "IdentityConflictView",
+      "type": "object"
+    },
+    "InterfaceReport": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Addresses",
+          "type": "array"
+        },
+        "mac": {
+          "anyOf": [
+            {
+              "maxLength": 17,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mac"
+        },
+        "name": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "title": "InterfaceReport",
+      "type": "object"
+    },
+    "NovragentHeartbeat": {
+      "additionalProperties": false,
+      "description": "Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer).",
+      "properties": {
+        "components": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ComponentReport"
+          },
+          "maxItems": 6,
+          "title": "Components",
+          "type": "array"
+        },
+        "interfaces": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/InterfaceReport"
+          },
+          "maxItems": 32,
+          "title": "Interfaces",
+          "type": "array"
+        },
+        "version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "title": "NovragentHeartbeat",
+      "type": "object"
+    },
+    "NovragentHeartbeatAck": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "title": "Accepted",
+          "type": "boolean"
+        },
+        "server_time": {
+          "format": "date-time",
+          "title": "Server Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "accepted",
+        "server_time"
+      ],
+      "title": "NovragentHeartbeatAck",
+      "type": "object"
+    },
+    "WorkerController": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "endpoint_url": {
+          "title": "Endpoint Url",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "endpoint_url",
+        "enabled"
+      ],
+      "title": "WorkerController",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/novragent.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: novragent",
+  "version": "1.0.0"
+}

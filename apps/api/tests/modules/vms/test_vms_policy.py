@@ -298,6 +298,34 @@ def test_claims_match_the_engine_and_a_job_that_scanned_nothing_is_failed(prod_a
     assert done["outcome"]["targets_scanned"] == 0
 
 
+def test_manual_job_records_which_enrolled_device_answered(prod_app, tenant, owner):
+    m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
+    address = "10.43.0.8"
+    asset_id = _asset(owner, tenant["org"], "wazuh", [("wazuh_agent", "87971"), ("ip", address)], ip=address)
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "ip", "value": address},
+                 "allowed_activities": ["vuln_openvas"], "authorization_reference": "TEST-008"}).json()["id"]
+    assert m.put("/api/v1/vms/policy", _policy(protected_networks=[])).status_code == 200
+    job = _scan(a, sid, [address], activity="vuln_openvas").json()["id"]
+    worker = _w(prod_app, tenant["token"])
+    assert worker("/claim", {"activities": ["vuln_openvas"]}).json()["job"]["job_id"] == job
+    worker(f"/jobs/{job}/results", {"job_id": job, "batch_id": f"result-{uuid.uuid4().hex}", "observations": [],
+           "per_target_outcome": {address: "completed"}}).raise_for_status()
+    result = worker(f"/jobs/{job}/finish", {"outcome": "completed"}).json()
+    assert result["progress"]["asset_targets"] == {address: asset_id}
+
+
+def test_finishing_without_target_evidence_does_not_credit_a_scan(prod_app, tenant):
+    m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "ip", "value": "10.43.0.9"},
+                 "allowed_activities": ["vuln_openvas"], "authorization_reference": "TEST-009"}).json()["id"]
+    assert m.put("/api/v1/vms/policy", _policy(protected_networks=[])).status_code == 200
+    job = _scan(a, sid, ["10.43.0.9"], activity="vuln_openvas").json()["id"]
+    worker = _w(prod_app, tenant["token"])
+    assert worker("/claim", {"activities": ["vuln_openvas"]}).json()["job"]["job_id"] == job
+    result = worker(f"/jobs/{job}/finish", {"outcome": "completed"}).json()
+    assert result["state"] == "failed" and result["outcome"]["targets_scanned"] == 0
+
+
 def test_cancel_retry_progress_and_stages(prod_app, tenant, owner, world):
     """Queued: cancelled at once. Running: the worker learns it at its next progress report, stops the real scan and
     finishes `cancelled`; an expired lease on a cancel-requested job ends it, never requeues it. Retry creates one new

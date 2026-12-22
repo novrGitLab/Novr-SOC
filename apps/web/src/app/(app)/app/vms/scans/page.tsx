@@ -9,7 +9,8 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { ScanSearch } from 'lucide-react';
 import { PageHeader, Tag, btn } from '@/components/features/vms/kit';
 import { StatusPill } from '@/components/features/vms/ui';
-import { vmsxApi } from '@/foundation/api/modules';
+import Link from 'next/link';
+import { onboardingApi, vmsxApi } from '@/foundation/api/modules';
 import { newIdempotencyKey } from '@/foundation/api/paths';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
@@ -26,6 +27,7 @@ export default function ScansPage() {
     const [wizard, setWizard] = useState(false);
     const [open, setOpen] = useOpenParam('scan');
     const { orgId, can } = useSession();
+    const requests = useResource(useCallback(() => onboardingApi.deviceRequests(orgId), [orgId]));
     const status = useResource(useCallback(() => vmsxApi.status(orgId), [orgId]));
     const scopes = useResource(useCallback(() => vmsxApi.scopes(orgId), [orgId]));
     const scans = useResource(useCallback(() => vmsxApi.scans(orgId), [orgId]));
@@ -64,6 +66,17 @@ export default function ScansPage() {
             {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {status.data.reason}</p>}
             {act.notice}
             <p className="text-xs text-foreground-muted">Agent-assisted assessment: the vulnerability inventory of each NovrAgent is imported as findings at every endpoint sync (source wazuh_agent), without scanning.</p>
+            <Loaded title="Device assessment requests" data={requests.data} error={requests.error} reload={requests.reload}>
+                {(d) => <DataTable rows={d.items} rowKey={(x) => x.ticket_id} empty="No device assessments requested." columns={[
+                    { key: 'device', header: 'Device', render: x => x.agent_id
+                        ? <Link className="underline" href={`/app/endpoints/${x.agent_id}`}>{x.hostname}</Link> : 'Awaiting enrollment' },
+                    { key: 'asset', header: 'Inventory', render: x => x.asset_id
+                        ? <Link className="underline" href={`/app/assets/${x.asset_id}`}>{fmt(x.inventory_at)}</Link> : 'Awaiting sync' },
+                    { key: 'scan', header: 'First vulnerability scan', render: x => x.scan_id
+                        ? <button className="underline" onClick={() => setOpen(x.scan_id!)}>{fmt(x.completed_at)}</button>
+                        : 'Awaiting scanner evidence' },
+                ]} />}
+            </Loaded>
             <VaultPanel />
             <div className="grid gap-5 lg:grid-cols-2">
                 <Loaded title="Approved scopes" data={scopes.data} error={scopes.error} reload={scopes.reload}>

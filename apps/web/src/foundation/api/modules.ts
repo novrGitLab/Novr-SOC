@@ -66,6 +66,8 @@ const P = {
     orgInviteRevoke: '/api/v1/admin/organizations/{org_id}/invitations/{invitation_id}/revoke',
     orgAgentGroup: '/api/v1/admin/organizations/{org_id}/agent-group', sourceVerify: '/api/v1/log-sources/{source_id}/verify',
     onboardingStatus: '/api/v1/onboarding/status', onboardingInstaller: '/api/v1/onboarding/installer',
+    deviceRequests: '/api/v1/vms/device-requests',
+    deviceLinks: '/api/v1/onboarding/device-links',
     onboardingTickets: '/api/v1/onboarding/tickets', onboardingTicketRevoke: '/api/v1/onboarding/tickets/{ticket_id}/revoke',
 } as const satisfies Record<string, ApiPath>;
 
@@ -74,6 +76,29 @@ export const exportDownloadPath = (id: string) => `/api/v1/admin/exports/${encod
 export const postureApi = {
     overview: (o: O) => get<Schemas['ExecutiveOverview']>(P.posture, o),
     assessment: (o: O) => get<Schemas['PostureAssessment']>(P.assessment, o),
+};
+
+export const novragentApi = {
+    coverage: (o: O, assetId: string) => get<Schemas['AssetCoverageView']>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/coverage`, o),
+    revoke: (o: O, assetId: string, component: string) => post<void>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/components/${encodeURIComponent(component)}/revoke`, o),
+    controllers: (o: O) => get<Schemas['ControllerView'][]>('/api/v1/novragent/controllers', o),
+    conflicts: (o: O) => get<Schemas['IdentityConflictList']>('/api/v1/novragent/conflicts', o),
+};
+
+export const novrvmsApi = {
+    vulnerabilities: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['VulnerabilityList']>('/api/v1/novrvms/vulnerabilities' + queryString(q), o),
+    vulnerability: (o: O, id: string) => get<Schemas['VulnerabilityDetail']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}`, o),
+    setStatus: (o: O, id: string, body: Schemas['FindingStatusChange']) => post<Schemas['VulnerabilityView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/status`, o, body),
+    propose: (o: O, id: string, body: Schemas['RemediationPropose']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/remediation`, o, body),
+    decide: (o: O, id: string, body: Schemas['RemediationDecision']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/decision`, o, body),
+    cancel: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/cancel`, o),
+    retry: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/retry`, o),
+    remediation: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['RemediationActionList']>('/api/v1/novrvms/remediation' + queryString(q), o),
+    assessments: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssessmentList']>('/api/v1/novrvms/assessments' + queryString(q), o),
+    retryAssessment: (o: O, id: string) => post<Schemas['AssessmentAck']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/retry`, o),
+    assetStatus: (o: O, assetId: string) => get<Schemas['NovrvmsAssetStatus']>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/status`, o),
+    assess: (o: O, assetId: string, reason = '') => post<{ command_id: string; state: string }>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/assess`, o, { reason }),
+    caseContext: (o: O, caseId: string) => get<Schemas['CaseVulnerabilityContext']>(`/api/v1/novrvms/cases/${encodeURIComponent(caseId)}/vulnerabilities`, o),
 };
 
 export const assetsApi = {
@@ -288,6 +313,9 @@ export const onboardingApi = {
     installer: (o: O, os: Schemas['InstallerRequest']['os'], endpoints: number) =>
         post<Schemas['InstallerCommand']>(P.onboardingInstaller, o, { os, endpoints } satisfies Schemas['InstallerRequest']),
     tickets: (o: O) => get<Schemas['AgentEnrollmentTicketList']>(P.onboardingTickets, o),
+    deviceRequests: (o: O) => get<Schemas['DeviceAssessmentList']>(P.deviceRequests, o),
+    deviceLink: (o: O, network_requested: boolean) =>
+        post<Schemas['DeviceLink']>(P.deviceLinks, o, { network_requested } satisfies Schemas['DeviceLinkRequest']),
     revokeTicket: (o: O, id: string) => post<Schemas['AgentEnrollmentTicket']>(fillPath(P.onboardingTicketRevoke, { ticket_id: id }), o),
 };
 

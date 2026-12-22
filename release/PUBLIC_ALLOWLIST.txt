@@ -12,6 +12,9 @@ apps/api/app/__init__.py
 apps/api/app/ai_gateway/__init__.py
 apps/api/app/ai_gateway/core.py
 apps/api/app/assets/__init__.py
+apps/api/app/assets/components.py
+apps/api/app/assets/coverage.py
+apps/api/app/assets/identity.py
 apps/api/app/assets/reconcile.py
 apps/api/app/audit/__init__.py
 apps/api/app/audit/activity.py
@@ -59,6 +62,7 @@ apps/api/app/insights/cve.py
 apps/api/app/insights/engine.py
 apps/api/app/insights/feeds.py
 apps/api/app/insights/kev.py
+apps/api/app/insights/nvd.py
 apps/api/app/insights/retention.py
 apps/api/app/insights/stix_store.py
 apps/api/app/jobs.py
@@ -73,11 +77,21 @@ apps/api/app/modules/continuity/__init__.py
 apps/api/app/modules/endpoints/__init__.py
 apps/api/app/modules/insights/__init__.py
 apps/api/app/modules/install/__init__.py
+apps/api/app/modules/install/device.html
+apps/api/app/modules/install/device.js
+apps/api/app/modules/install/novrvms/install-linux.sh
+apps/api/app/modules/install/novrvms/install-windows.ps1
+apps/api/app/modules/install/novrvms/novragent-supervisor.sh
+apps/api/app/modules/install/novrvms/novrvms_agent.py
+apps/api/app/modules/install/novrvms/uninstall-linux.sh
+apps/api/app/modules/install/novrvms/uninstall-windows.ps1
 apps/api/app/modules/integrations/__init__.py
 apps/api/app/modules/invitations/__init__.py
 apps/api/app/modules/log_sources/__init__.py
 apps/api/app/modules/mssp/__init__.py
 apps/api/app/modules/nhai/__init__.py
+apps/api/app/modules/novragent/__init__.py
+apps/api/app/modules/novrvms/__init__.py
 apps/api/app/modules/onboarding/__init__.py
 apps/api/app/modules/portal/__init__.py
 apps/api/app/modules/posture/__init__.py
@@ -100,6 +114,12 @@ apps/api/app/nhai/validate.py
 apps/api/app/nhai/worker.py
 apps/api/app/notify/__init__.py
 apps/api/app/notify/email.py
+apps/api/app/novrvms/__init__.py
+apps/api/app/novrvms/matching.py
+apps/api/app/novrvms/osv.py
+apps/api/app/novrvms/priority.py
+apps/api/app/novrvms/service.py
+apps/api/app/novrvms/versions.py
 apps/api/app/portal/__init__.py
 apps/api/app/protection/__init__.py
 apps/api/app/protection/email_cases.py
@@ -135,6 +155,8 @@ apps/api/tests/modules/admin/test_admin_consolidation.py
 apps/api/tests/modules/admin/test_identity_kinds.py
 apps/api/tests/modules/admin/test_org_management.py
 apps/api/tests/modules/assets/test_assets.py
+apps/api/tests/modules/assets/test_identity_coverage.py
+apps/api/tests/modules/assets/test_novragent_components.py
 apps/api/tests/modules/chat/test_chat.py
 apps/api/tests/modules/chat/test_team_presence.py
 apps/api/tests/modules/cnii/test_cnii_monitoring.py
@@ -149,6 +171,7 @@ apps/api/tests/modules/insights/test_cve_feeds.py
 apps/api/tests/modules/insights/test_indicator_ip_context.py
 apps/api/tests/modules/insights/test_insights.py
 apps/api/tests/modules/insights/test_kev_correlation.py
+apps/api/tests/modules/insights/test_nvd_provider.py
 apps/api/tests/modules/insights/test_stix_taxii.py
 apps/api/tests/modules/log_sources/test_log_sources.py
 apps/api/tests/modules/mssp/__init__.py
@@ -160,6 +183,7 @@ apps/api/tests/modules/nhai/test_nhai_readiness.py
 apps/api/tests/modules/nhai/test_nhai_worker_role.py
 apps/api/tests/modules/nhai/test_ollama_backend.py
 apps/api/tests/modules/portal/test_hardening.py
+apps/api/tests/modules/portal/test_novrvms.py
 apps/api/tests/modules/portal/test_portals.py
 apps/api/tests/modules/posture/test_posture.py
 apps/api/tests/modules/protection/test_email_cases.py
@@ -180,6 +204,7 @@ apps/api/tests/modules/vms/test_vms_consolidation.py
 apps/api/tests/modules/vms/test_vms_flow.py
 apps/api/tests/modules/vms/test_vms_integration.py
 apps/api/tests/modules/vms/test_vms_policy.py
+apps/api/tests/novrvms/test_logic.py
 apps/api/tests/test_account_security.py
 apps/api/tests/test_ai_gateway.py
 apps/api/tests/test_architecture.py
@@ -190,6 +215,7 @@ apps/api/tests/test_connectors.py
 apps/api/tests/test_database_isolation.py
 apps/api/tests/test_mfa.py
 apps/api/tests/test_migrations.py
+apps/api/tests/test_migrations_novrvms.py
 apps/api/tests/test_migrations_v2.py
 apps/api/tests/test_nim.py
 apps/api/tests/test_org_resolution.py
@@ -241,6 +267,8 @@ apps/web/src/app/(app)/app/alerts/AlertPreview.tsx
 apps/web/src/app/(app)/app/alerts/[id]/page.tsx
 apps/web/src/app/(app)/app/alerts/api.ts
 apps/web/src/app/(app)/app/alerts/page.tsx
+apps/web/src/app/(app)/app/assets/[id]/EndpointCoverage.tsx
+apps/web/src/app/(app)/app/assets/[id]/NovrvmsPanel.tsx
 apps/web/src/app/(app)/app/assets/[id]/page.tsx
 apps/web/src/app/(app)/app/assets/collectors/page.tsx
 apps/web/src/app/(app)/app/assets/layout.tsx
@@ -307,6 +335,8 @@ apps/web/src/app/(app)/app/soar/rules/page.tsx
 apps/web/src/app/(app)/app/soar/runs/[id]/page.tsx
 apps/web/src/app/(app)/app/soar/runs/page.tsx
 apps/web/src/app/(app)/app/vms/api.ts
+apps/web/src/app/(app)/app/vms/endpoint-remediation/page.tsx
+apps/web/src/app/(app)/app/vms/endpoint/page.tsx
 apps/web/src/app/(app)/app/vms/findings/page.tsx
 apps/web/src/app/(app)/app/vms/page.tsx
 apps/web/src/app/(app)/app/vms/policy/page.tsx
@@ -419,6 +449,8 @@ deploy/server2/novrsoc-backup.service
 deploy/server2/novrsoc-backup.timer
 deploy/server2/novrsoc-country.service
 deploy/server2/novrsoc-country.timer
+deploy/server2/novrsoc-nvd@.service
+deploy/server2/novrsoc-nvd@.timer
 deploy/server2/postgres-init/01-roles.sh
 deploy/server2/postgres-init/02-nhai-role.sh
 deploy/server2/vms-greenbone.env.example
@@ -426,9 +458,12 @@ deploy/server3/nginx-nhaai.conf
 deploy/server3/setup-nhaai.sh
 docs/public/ARCHITECTURE.md
 docs/public/CTI_PLATFORM.md
+docs/public/CTI_PROVIDERS.md
 docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
 docs/public/MFA_RECOVERY.md
+docs/public/NOVRAGENT_ARCHITECTURE.md
+docs/public/NOVRVMS_AGENT.md
 docs/public/NOVR_INTELLIGENCE.md
 docs/public/RULE_APPROVAL_REGISTER.md
 docs/public/SECURITY_HARDENING.md
@@ -457,6 +492,8 @@ packages/contracts/python/novrsoc_contracts/v1/insights.py
 packages/contracts/python/novrsoc_contracts/v1/inventory.py
 packages/contracts/python/novrsoc_contracts/v1/mssp.py
 packages/contracts/python/novrsoc_contracts/v1/nhai.py
+packages/contracts/python/novrsoc_contracts/v1/novragent.py
+packages/contracts/python/novrsoc_contracts/v1/novrvms.py
 packages/contracts/python/novrsoc_contracts/v1/operations.py
 packages/contracts/python/novrsoc_contracts/v1/platform.py
 packages/contracts/python/novrsoc_contracts/v1/portal.py
@@ -480,6 +517,8 @@ packages/contracts/schemas/v1/insights.schema.json
 packages/contracts/schemas/v1/inventory.schema.json
 packages/contracts/schemas/v1/mssp.schema.json
 packages/contracts/schemas/v1/nhai.schema.json
+packages/contracts/schemas/v1/novragent.schema.json
+packages/contracts/schemas/v1/novrvms.schema.json
 packages/contracts/schemas/v1/operations.schema.json
 packages/contracts/schemas/v1/platform.schema.json
 packages/contracts/schemas/v1/portal.schema.json
@@ -528,6 +567,9 @@ packages/db/migrations/versions/0026_client_admin_role.py
 packages/db/migrations/versions/0027_ai_usage_mfa.py
 packages/db/migrations/versions/0028_retention_dry_runs.py
 packages/db/migrations/versions/0029_cti_sources_email.py
+packages/db/migrations/versions/0030_device_links.py
+packages/db/migrations/versions/0031_novragent_components.py
+packages/db/migrations/versions/0032_novrvms.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py
@@ -572,11 +614,14 @@ services/edge/threat_intel/tests/test_abusech.py
 services/edge/threat_intel/tests/test_config_boundary.py
 services/edge/threat_intel/tests/test_taxii.py
 services/vms-worker/README.md
+services/vms-worker/agent_controller.py
+services/vms-worker/agent_sync.py
 services/vms-worker/fixtures/evidence-targets.json
 services/vms-worker/fixtures/greenbone-report.xml
 services/vms-worker/gmp.py
 services/vms-worker/requirements.lock
 services/vms-worker/requirements.txt
+services/vms-worker/test_agent_controller.py
 services/vms-worker/test_greenbone.py
 services/vms-worker/test_greenbone_gmp.py
 services/vms-worker/test_nmap_engine.py

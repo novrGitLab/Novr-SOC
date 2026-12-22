@@ -7,6 +7,7 @@ Per cycle, for every active organization, in its own transaction and organizatio
   * SLA escalation: open cases at risk or breached are marked once and the policy's role is notified;
   * VMS schedules: due, enabled schedules create scan jobs ONLY where scanning is enabled (disabled by default);
   * CNII schedules: due checks are recorded honestly (no probe is configured: `not_run` with the reason);
+  * NovrVMS: queued large assessments are processed; uncollected or timed-out agent commands expire (own transaction);
   * SOAR approvals: expired approvals expire their step and settle the run;
   * asset links: stored alerts and VMS findings without a canonical asset are reconciled (bounded per cycle);
   * asset sync: when due (Settings.asset_sync_interval_minutes, or the organization's own wazuh_sync collector), the
@@ -75,6 +76,16 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         except Exception:  # one organization's failure never stops the others
             totals["errors"] += 1
             log.exception("jobs cycle failed for an organization")
+        try:                       # NovrVMS has its own transaction: its failure never touches the SOAR or Wazuh paths below
+            with engine.begin() as conn:
+                conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+                from app.novrvms import service as novrvms
+                totals["novrvms_processed"] = totals.get("novrvms_processed", 0) + novrvms.process_queued(conn)
+                swept = novrvms.sweep(conn)
+                totals["novrvms_commands_expired"] = totals.get("novrvms_commands_expired", 0) + swept["expired"] + swept["timed_out"]
+        except Exception:
+            totals["errors"] += 1
+            log.exception("NovrVMS jobs step failed for an organization")
         sync_assets_if_due(engine, settings, org, totals)
         orchestrate(engine, settings, org, totals)
         enrich_cves(engine, settings, org, totals)

@@ -248,6 +248,66 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "AddressView": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "family": {
+            "title": "Family",
+            "type": "integer"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "interface_name": {
+            "title": "Interface Name",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "mac": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mac"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "family",
+          "interface_name",
+          "mac",
+          "source",
+          "first_seen_at",
+          "last_seen_at",
+          "active"
+        ],
+        "title": "AddressView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
       "AdminOrg": {
         "additionalProperties": false,
         "properties": {
@@ -628,6 +688,187 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
+      },
+      "AdvisoryImport": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryItem"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "source": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "items"
+        ],
+        "title": "AdvisoryImport",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AdvisoryImportResult": {
+        "additionalProperties": false,
+        "properties": {
+          "imported": {
+            "title": "Imported",
+            "type": "integer"
+          },
+          "rematched_assets": {
+            "title": "Rematched Assets",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imported",
+          "updated",
+          "rematched_assets"
+        ],
+        "title": "AdvisoryImportResult",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AdvisoryItem": {
+        "additionalProperties": false,
+        "properties": {
+          "cve_id": {
+            "pattern": "^CVE-[0-9]{4}-[0-9]{4,7}$",
+            "title": "Cve Id",
+            "type": "string"
+          },
+          "cvss": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cvss"
+          },
+          "distro": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Distro",
+            "type": "string"
+          },
+          "ecosystem": {
+            "enum": [
+              "dpkg",
+              "rpm",
+              "generic"
+            ],
+            "title": "Ecosystem",
+            "type": "string"
+          },
+          "fixed_version": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fixed Version"
+          },
+          "introduced": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Introduced"
+          },
+          "last_affected": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Affected"
+          },
+          "package_name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Package Name",
+            "type": "string"
+          },
+          "reference": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reference",
+            "type": "string"
+          },
+          "severity": {
+            "default": "medium",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "default": "fixed",
+            "enum": [
+              "fixed",
+              "affected",
+              "not_affected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cve_id",
+          "ecosystem",
+          "package_name"
+        ],
+        "title": "AdvisoryItem",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
       },
       "AdvisoryLinkCreate": {
         "additionalProperties": false,
@@ -1125,10 +1366,221 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "AgentCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "package_managers": {
+            "default": [],
+            "items": {
+              "maxLength": 20,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Package Managers",
+            "type": "array"
+          },
+          "remediation_enabled": {
+            "default": false,
+            "title": "Remediation Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "AgentCapabilities",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "ecosystem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dpkg",
+                  "rpm",
+                  "apk",
+                  "windows",
+                  "generic"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ecosystem"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "assess",
+              "remediate"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "const": "package_upgrade",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Operation"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Package"
+          },
+          "target_version": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Version"
+          },
+          "timeout_seconds": {
+            "default": 900,
+            "title": "Timeout Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "expires_at"
+        ],
+        "title": "AgentCommand",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentCommandAck": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "AgentCommandAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentCommandList": {
+        "additionalProperties": false,
+        "properties": {
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/AgentCommand"
+            },
+            "title": "Commands",
+            "type": "array"
+          }
+        },
+        "required": [
+          "commands"
+        ],
+        "title": "AgentCommandList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentCommandResult": {
+        "additionalProperties": false,
+        "properties": {
+          "error_code": {
+            "default": "",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9_]*$",
+            "title": "Error Code",
+            "type": "string"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Exit Code"
+          },
+          "outcome": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "refused"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "output_tail": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Output Tail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "AgentCommandResult",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "AgentEnrollmentRequest": {
         "additionalProperties": false,
         "description": "Sent by the installer running on the endpoint (public; the ticket is the only key).",
         "properties": {
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "hostname": {
             "maxLength": 64,
             "minLength": 1,
@@ -1168,6 +1620,32 @@
           "agent_id": {
             "title": "Agent Id",
             "type": "string"
+          },
+          "device_credential": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256",
+            "title": "Device Credential"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The NovrAgent device identity issued by the server (present when device evidence was sent)",
+            "title": "Device Id"
           },
           "key": {
             "description": "The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC",
@@ -1247,6 +1725,31 @@
       "AgentEnrollmentTicket": {
         "additionalProperties": false,
         "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Agent Id"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1261,6 +1764,18 @@
             "title": "Expires At",
             "type": "string"
           },
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hostname"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1270,11 +1785,17 @@
             "title": "Max Uses",
             "type": "integer"
           },
+          "network_requested": {
+            "default": false,
+            "title": "Network Requested",
+            "type": "boolean"
+          },
           "os": {
             "enum": [
               "windows",
               "linux",
-              "macos"
+              "macos",
+              "any"
             ],
             "title": "Os",
             "type": "string"
@@ -1387,6 +1908,180 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "portal"
+      },
+      "AgentHeartbeat": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/AgentCapabilities",
+            "default": {
+              "package_managers": [],
+              "remediation_enabled": false
+            }
+          },
+          "diagnostics": {
+            "additionalProperties": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "default": {},
+            "maxProperties": 20,
+            "title": "Diagnostics",
+            "type": "object"
+          },
+          "last_assessment_id": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Assessment Id"
+          },
+          "queued_results": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Queued Results",
+            "type": "integer"
+          },
+          "state": {
+            "default": "idle",
+            "enum": [
+              "idle",
+              "assessing",
+              "remediating",
+              "degraded"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "AgentHeartbeat",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentHeartbeatAck": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "assess_now": {
+            "title": "Assess Now",
+            "type": "boolean"
+          },
+          "assessment_interval_minutes": {
+            "title": "Assessment Interval Minutes",
+            "type": "integer"
+          },
+          "pending_commands": {
+            "title": "Pending Commands",
+            "type": "integer"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "assess_now",
+          "pending_commands",
+          "assessment_interval_minutes",
+          "server_time"
+        ],
+        "title": "AgentHeartbeatAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentRegister": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "maxLength": 40,
+            "title": "Architecture",
+            "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/AgentCapabilities",
+            "default": {
+              "package_managers": [],
+              "remediation_enabled": false
+            }
+          },
+          "platform": {
+            "enum": [
+              "linux",
+              "windows",
+              "macos"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "platform",
+          "architecture"
+        ],
+        "title": "AgentRegister",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AgentRegisterAck": {
+        "additionalProperties": false,
+        "properties": {
+          "assess_now": {
+            "title": "Assess Now",
+            "type": "boolean"
+          },
+          "assessment_interval_minutes": {
+            "title": "Assessment Interval Minutes",
+            "type": "integer"
+          },
+          "component_id": {
+            "format": "uuid",
+            "title": "Component Id",
+            "type": "string"
+          },
+          "heartbeat_interval_seconds": {
+            "title": "Heartbeat Interval Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "component_id",
+          "assessment_interval_minutes",
+          "heartbeat_interval_seconds",
+          "assess_now"
+        ],
+        "title": "AgentRegisterAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
       },
       "AiActivityList": {
         "additionalProperties": false,
@@ -2365,6 +3060,271 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soar"
       },
+      "AssessRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "AssessRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AssessmentAck": {
+        "additionalProperties": false,
+        "description": "`state` is the processing state, not receipt: queued means stored and waiting, processed means findings exist.",
+        "properties": {
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "duplicate": {
+            "default": false,
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "new_findings": {
+            "default": 0,
+            "title": "New Findings",
+            "type": "integer"
+          },
+          "resolved_findings": {
+            "default": 0,
+            "title": "Resolved Findings",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "processing",
+              "processed",
+              "failed",
+              "rejected"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated_findings": {
+            "default": 0,
+            "title": "Updated Findings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "state"
+        ],
+        "title": "AssessmentAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AssessmentList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AssessmentList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AssessmentSubmit": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Agent Version",
+            "type": "string"
+          },
+          "assessment_id": {
+            "pattern": "^[A-Za-z0-9._-]{8,80}$",
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "command_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Command Id"
+          },
+          "kind": {
+            "default": "full",
+            "enum": [
+              "full",
+              "incremental"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "os": {
+            "$ref": "#/components/schemas/OsInfo"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/PackageItem"
+            },
+            "maxItems": 100000,
+            "title": "Packages",
+            "type": "array"
+          },
+          "removed": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 100000,
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "collected_at",
+          "os",
+          "packages"
+        ],
+        "title": "AssessmentSubmit",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "AssessmentView": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_version": {
+            "title": "Agent Version",
+            "type": "string"
+          },
+          "assessment_id": {
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "new_findings": {
+            "title": "New Findings",
+            "type": "integer"
+          },
+          "package_count": {
+            "title": "Package Count",
+            "type": "integer"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "resolved_findings": {
+            "title": "Resolved Findings",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "uncertain_matches": {
+            "title": "Uncertain Matches",
+            "type": "integer"
+          },
+          "unsupported_packages": {
+            "title": "Unsupported Packages",
+            "type": "integer"
+          },
+          "updated_findings": {
+            "title": "Updated Findings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_id",
+          "asset_id",
+          "kind",
+          "state",
+          "agent_version",
+          "package_count",
+          "collected_at",
+          "received_at",
+          "processed_at",
+          "new_findings",
+          "updated_findings",
+          "resolved_findings",
+          "uncertain_matches",
+          "unsupported_packages",
+          "error"
+        ],
+        "title": "AssessmentView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "Asset": {
         "additionalProperties": false,
         "properties": {
@@ -2551,6 +3511,75 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "inventory"
+      },
+      "AssetCoverageView": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "items": {
+              "$ref": "#/components/schemas/AddressView"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentView"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "greenbone_agent": {
+            "$ref": "#/components/schemas/DimensionView"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "network": {
+            "$ref": "#/components/schemas/DimensionView"
+          },
+          "open_identity_conflicts": {
+            "title": "Open Identity Conflicts",
+            "type": "integer"
+          },
+          "overall": {
+            "enum": [
+              "full",
+              "partial",
+              "attention",
+              "none"
+            ],
+            "title": "Overall",
+            "type": "string"
+          },
+          "wazuh": {
+            "$ref": "#/components/schemas/DimensionView"
+          }
+        },
+        "required": [
+          "asset_id",
+          "overall",
+          "missing",
+          "wazuh",
+          "greenbone_agent",
+          "network",
+          "components",
+          "addresses",
+          "open_identity_conflicts"
+        ],
+        "title": "AssetCoverageView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "AssetCreate": {
         "additionalProperties": false,
@@ -5933,6 +6962,35 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soc"
       },
+      "CaseVulnerabilityContext": {
+        "additionalProperties": false,
+        "description": "Read-only investigation context: unresolved package findings on the assets a SOAR case's alerts concern. It changes nothing on either side.",
+        "properties": {
+          "asset_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Asset Ids",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VulnerabilityView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "asset_ids",
+          "items"
+        ],
+        "title": "CaseVulnerabilityContext",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "ChatCitation": {
         "additionalProperties": false,
         "properties": {
@@ -8579,6 +9637,55 @@
         "title": "ComponentKind",
         "type": "string"
       },
+      "ComponentReport": {
+        "additionalProperties": false,
+        "description": "What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager.",
+        "properties": {
+          "component": {
+            "enum": [
+              "wazuh",
+              "greenbone_agent",
+              "novrvms"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "error_code": {
+            "default": "",
+            "maxLength": 60,
+            "pattern": "^[a-z0-9_]*$",
+            "title": "Error Code",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "not_installed",
+              "installed",
+              "running",
+              "stopped",
+              "failed",
+              "unsupported",
+              "removed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "component",
+          "state"
+        ],
+        "title": "ComponentReport",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
       "ComponentStatus": {
         "additionalProperties": false,
         "description": "Read model for Platform Health. `stale` when no heartbeat arrived within 3 intervals.",
@@ -8657,6 +9764,102 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "operations"
+      },
+      "ComponentView": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "title": "Architecture",
+            "type": "string"
+          },
+          "component": {
+            "enum": [
+              "novragent",
+              "wazuh",
+              "greenbone_agent",
+              "novrvms"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error_code": {
+            "title": "Last Error Code",
+            "type": "string"
+          },
+          "last_report_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Report At"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "manager_ref": {
+            "title": "Manager Ref",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "component",
+          "status",
+          "external_id",
+          "manager_ref",
+          "version",
+          "platform",
+          "architecture",
+          "last_seen_at",
+          "last_report_at",
+          "last_error_code"
+        ],
+        "title": "ComponentView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "ConflictList": {
         "additionalProperties": false,
@@ -9048,6 +10251,238 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "posture"
+      },
+      "ControllerAgentRecord": {
+        "additionalProperties": false,
+        "description": "One agent as the Greenbone Agent Controller reports it (GMP get_agents). The worker forwards it; NovrSOC links it to an asset.",
+        "properties": {
+          "agent_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Agent Version",
+            "type": "string"
+          },
+          "architecture": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Architecture",
+            "type": "string"
+          },
+          "authorized": {
+            "title": "Authorized",
+            "type": "boolean"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "connection_status": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Connection Status",
+            "type": "string"
+          },
+          "controller_agent_uuid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Controller Agent Uuid",
+            "type": "string"
+          },
+          "hostname": {
+            "default": "",
+            "maxLength": 253,
+            "title": "Hostname",
+            "type": "string"
+          },
+          "ips": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Ips",
+            "type": "array"
+          },
+          "last_heartbeat": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Heartbeat"
+          },
+          "operating_system": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Operating System",
+            "type": "string"
+          },
+          "update_available": {
+            "default": false,
+            "title": "Update Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "controller_agent_uuid",
+          "agent_id",
+          "authorized",
+          "connected"
+        ],
+        "title": "ControllerAgentRecord",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "ControllerCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "cert_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cert Sha256"
+          },
+          "endpoint_url": {
+            "maxLength": 300,
+            "pattern": "^https://[^/@?# ]+(:[0-9]{1,5})?(/.*)?$",
+            "title": "Endpoint Url",
+            "type": "string"
+          },
+          "gmp_credential_ref": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Gmp Credential Ref",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "product_version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Product Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "endpoint_url"
+        ],
+        "title": "ControllerCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "ControllerEnable": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "ControllerEnable",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "ControllerView": {
+        "additionalProperties": false,
+        "properties": {
+          "cert_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cert Sha256"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint_url": {
+            "title": "Endpoint Url",
+            "type": "string"
+          },
+          "gmp_credential_ref": {
+            "title": "Gmp Credential Ref",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_state": {
+            "title": "Last State",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product_version": {
+            "title": "Product Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "endpoint_url",
+          "cert_sha256",
+          "gmp_credential_ref",
+          "product_version",
+          "enabled",
+          "last_checked_at",
+          "last_state"
+        ],
+        "title": "ControllerView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "CorrelatedSource": {
         "additionalProperties": false,
@@ -10169,6 +11604,303 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "operations"
+      },
+      "DeviceAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Agent Id"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At"
+          },
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hostname"
+          },
+          "inventory_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Inventory At"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scan Id"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "title": "DeviceAssessment",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceAssessmentList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceAssessment"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DeviceAssessmentList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceEvidence": {
+        "additionalProperties": false,
+        "description": "What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.",
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "architecture": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Architecture",
+            "type": "string"
+          },
+          "hardware_uuid": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hardware Uuid"
+          },
+          "macs": {
+            "default": [],
+            "items": {
+              "maxLength": 17,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Macs",
+            "type": "array"
+          },
+          "platform": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Platform",
+            "type": "string"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Serial"
+          }
+        },
+        "title": "DeviceEvidence",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceInstallerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "os": {
+            "enum": [
+              "windows",
+              "linux",
+              "macos"
+            ],
+            "title": "Os",
+            "type": "string"
+          },
+          "ticket": {
+            "maxLength": 80,
+            "minLength": 30,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "os"
+        ],
+        "title": "DeviceInstallerRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceLink": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "ticket_id": {
+            "format": "uuid",
+            "title": "Ticket Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "url",
+          "expires_at"
+        ],
+        "title": "DeviceLink",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DeviceLinkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "network_requested": {
+            "default": false,
+            "title": "Network Requested",
+            "type": "boolean"
+          }
+        },
+        "title": "DeviceLinkRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "portal"
+      },
+      "DimensionView": {
+        "additionalProperties": false,
+        "properties": {
+          "last_evidence_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Evidence At"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "vendor_maturity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Maturity"
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "last_evidence_at",
+          "vendor_maturity"
+        ],
+        "title": "DimensionView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "DiscoveredHost": {
         "additionalProperties": false,
@@ -12260,6 +13992,34 @@
         "title": "FindingStatus",
         "type": "string"
       },
+      "FindingStatusChange": {
+        "additionalProperties": false,
+        "properties": {
+          "justification": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Justification",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "accepted_risk",
+              "false_positive",
+              "reopened"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "FindingStatusChange",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "FindingTransition": {
         "additionalProperties": false,
         "properties": {
@@ -12648,6 +14408,79 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "ai_gateway"
       },
+      "GreenboneSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ControllerAgentRecord"
+            },
+            "maxItems": 5000,
+            "title": "Agents",
+            "type": "array"
+          },
+          "controller_id": {
+            "format": "uuid",
+            "title": "Controller Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "reachable",
+              "unreachable",
+              "auth_failed",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "controller_id",
+          "state"
+        ],
+        "title": "GreenboneSnapshot",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "GreenboneSnapshotAck": {
+        "additionalProperties": false,
+        "properties": {
+          "awaiting_authorization": {
+            "title": "Awaiting Authorization",
+            "type": "integer"
+          },
+          "conflicts_opened": {
+            "title": "Conflicts Opened",
+            "type": "integer"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "integer"
+          },
+          "unlinked": {
+            "title": "Unlinked",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated",
+          "linked",
+          "awaiting_authorization",
+          "unlinked",
+          "conflicts_opened"
+        ],
+        "title": "GreenboneSnapshotAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
       "GroupMapping": {
         "additionalProperties": false,
         "properties": {
@@ -12729,6 +14562,57 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "endpoints"
+      },
+      "GuidanceView": {
+        "additionalProperties": false,
+        "properties": {
+          "automated_supported": {
+            "default": false,
+            "title": "Automated Supported",
+            "type": "boolean"
+          },
+          "automated_unavailable_reason": {
+            "default": "",
+            "title": "Automated Unavailable Reason",
+            "type": "string"
+          },
+          "fixed_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fixed Version"
+          },
+          "manual_path": {
+            "default": "",
+            "title": "Manual Path",
+            "type": "string"
+          },
+          "recommendation": {
+            "default": "",
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "reference": {
+            "default": "",
+            "title": "Reference",
+            "type": "string"
+          },
+          "verification": {
+            "default": "",
+            "title": "Verification",
+            "type": "string"
+          }
+        },
+        "title": "GuidanceView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
       },
       "HandoverAcknowledge": {
         "additionalProperties": false,
@@ -13290,6 +15174,122 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "nhai"
+      },
+      "IdentityConflictList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityConflictView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "IdentityConflictList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "IdentityConflictResolve": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "resolved",
+              "dismissed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "note"
+        ],
+        "title": "IdentityConflictResolve",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "IdentityConflictView": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_asset_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Candidate Asset Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution_note": {
+            "title": "Resolution Note",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved",
+              "dismissed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "source",
+          "candidate_asset_ids",
+          "status",
+          "created_at",
+          "resolved_at",
+          "resolution_note"
+        ],
+        "title": "IdentityConflictView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "Indicator": {
         "additionalProperties": false,
@@ -14004,6 +16004,44 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "mssp"
+      },
+      "InterfaceReport": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "mac": {
+            "anyOf": [
+              {
+                "maxLength": 17,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mac"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "InterfaceReport",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "InvestigationAssistRequest": {
         "additionalProperties": false,
@@ -17018,6 +19056,137 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "secops"
       },
+      "NovragentHeartbeat": {
+        "additionalProperties": false,
+        "description": "Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer).",
+        "properties": {
+          "components": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComponentReport"
+            },
+            "maxItems": 6,
+            "title": "Components",
+            "type": "array"
+          },
+          "interfaces": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/InterfaceReport"
+            },
+            "maxItems": 32,
+            "title": "Interfaces",
+            "type": "array"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "title": "NovragentHeartbeat",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "NovragentHeartbeatAck": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "server_time"
+        ],
+        "title": "NovragentHeartbeatAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
+      },
+      "NovrvmsAssetStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "component_status": {
+            "default": "",
+            "title": "Component Status",
+            "type": "string"
+          },
+          "critical_high": {
+            "default": 0,
+            "title": "Critical High",
+            "type": "integer"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "last_assessment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Seen At"
+          },
+          "open_findings": {
+            "default": 0,
+            "title": "Open Findings",
+            "type": "integer"
+          },
+          "package_count": {
+            "default": 0,
+            "title": "Package Count",
+            "type": "integer"
+          },
+          "pending_assessment": {
+            "default": false,
+            "title": "Pending Assessment",
+            "type": "boolean"
+          },
+          "remediation_enabled": {
+            "default": false,
+            "title": "Remediation Enabled",
+            "type": "boolean"
+          },
+          "version": {
+            "default": "",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "installed"
+        ],
+        "title": "NovrvmsAssetStatus",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "Observable": {
         "additionalProperties": false,
         "description": "A normalized value extracted deterministically from one stored alert.",
@@ -18523,6 +20692,115 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "administration"
       },
+      "OsInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "architecture": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Architecture",
+            "type": "string"
+          },
+          "family": {
+            "maxLength": 40,
+            "title": "Family",
+            "type": "string"
+          },
+          "kernel": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Kernel",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          },
+          "version_id": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family"
+        ],
+        "title": "OsInfo",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "OsvImport": {
+        "additionalProperties": false,
+        "description": "OSV records (ossf.github.io/osv-schema) for Debian, Ubuntu, Rocky Linux or AlmaLinux; other ecosystems are skipped and counted.",
+        "properties": {
+          "records": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Records",
+            "type": "array"
+          },
+          "source": {
+            "default": "osv",
+            "maxLength": 80,
+            "minLength": 2,
+            "pattern": "^[a-z0-9._-]+$",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "title": "OsvImport",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "OsvImportResult": {
+        "additionalProperties": false,
+        "properties": {
+          "imported": {
+            "title": "Imported",
+            "type": "integer"
+          },
+          "rematched_assets": {
+            "title": "Rematched Assets",
+            "type": "integer"
+          },
+          "skipped": {
+            "default": 0,
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imported",
+          "updated",
+          "rematched_assets"
+        ],
+        "title": "OsvImportResult",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "OutcomeStatus": {
         "enum": [
           "succeeded",
@@ -18533,6 +20811,61 @@
         ],
         "title": "OutcomeStatus",
         "type": "string"
+      },
+      "PackageItem": {
+        "additionalProperties": false,
+        "properties": {
+          "arch": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Arch",
+            "type": "string"
+          },
+          "ecosystem": {
+            "enum": [
+              "dpkg",
+              "rpm",
+              "apk",
+              "windows",
+              "generic"
+            ],
+            "title": "Ecosystem",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "publisher": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Publisher",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "ecosystem"
+        ],
+        "title": "PackageItem",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
       },
       "PasswordChangeRequest": {
         "additionalProperties": false,
@@ -20870,6 +23203,270 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
+      },
+      "RemediationActionList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationActionView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RemediationActionList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "RemediationActionView": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "asset_name": {
+            "default": "",
+            "title": "Asset Name",
+            "type": "string"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cve_id": {
+            "default": "",
+            "title": "Cve Id",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_label": {
+            "title": "Decided Label",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "error_code": {
+            "title": "Error Code",
+            "type": "string"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Code"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "output_tail": {
+            "default": "",
+            "title": "Output Tail",
+            "type": "string"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "preview": {
+            "title": "Preview",
+            "type": "string"
+          },
+          "requested_label": {
+            "title": "Requested Label",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "enum": [
+              "awaiting_approval",
+              "approved",
+              "scheduled",
+              "dispatched",
+              "running",
+              "verification_pending",
+              "verified",
+              "failed",
+              "verification_failed",
+              "rejected",
+              "cancelled",
+              "expired"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "target_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Version"
+          },
+          "timeout_seconds": {
+            "title": "Timeout Seconds",
+            "type": "integer"
+          },
+          "vulnerability_id": {
+            "format": "uuid",
+            "title": "Vulnerability Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vulnerability_id",
+          "asset_id",
+          "operation",
+          "package",
+          "target_version",
+          "preview",
+          "state",
+          "requested_label",
+          "decided_label",
+          "decided_at",
+          "decision_note",
+          "scheduled_for",
+          "timeout_seconds",
+          "attempts",
+          "max_attempts",
+          "started_at",
+          "finished_at",
+          "exit_code",
+          "error_code",
+          "created_at"
+        ],
+        "title": "RemediationActionView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "RemediationDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scheduled For"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "title": "RemediationDecision",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "RemediationPropose": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "RemediationPropose",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
       },
       "RemediationTask": {
         "additionalProperties": false,
@@ -29317,6 +31914,124 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "VulnerabilityDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationActionView"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/VulnerabilityEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "finding": {
+            "$ref": "#/components/schemas/VulnerabilityView"
+          },
+          "guidance": {
+            "$ref": "#/components/schemas/GuidanceView"
+          }
+        },
+        "required": [
+          "finding",
+          "guidance",
+          "events",
+          "actions"
+        ],
+        "title": "VulnerabilityDetail",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "VulnerabilityEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_label": {
+            "title": "Actor Label",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "from_status": {
+            "title": "From Status",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "to_status": {
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "kind",
+          "from_status",
+          "to_status",
+          "actor_label",
+          "details"
+        ],
+        "title": "VulnerabilityEvent",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
+      "VulnerabilityList": {
+        "additionalProperties": false,
+        "properties": {
+          "by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Severity",
+            "type": "object"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VulnerabilityView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "by_status",
+          "by_severity"
+        ],
+        "title": "VulnerabilityList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
+      },
       "VulnerabilitySummary": {
         "additionalProperties": false,
         "properties": {
@@ -29392,6 +32107,185 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "endpoints"
+      },
+      "VulnerabilityView": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "asset_name": {
+            "default": "",
+            "title": "Asset Name",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "cve_id": {
+            "title": "Cve Id",
+            "type": "string"
+          },
+          "cvss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cvss"
+          },
+          "detection_sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Detection Sources",
+            "type": "array"
+          },
+          "ecosystem": {
+            "title": "Ecosystem",
+            "type": "string"
+          },
+          "epss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epss"
+          },
+          "first_detected_at": {
+            "format": "date-time",
+            "title": "First Detected At",
+            "type": "string"
+          },
+          "fixed_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Version"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "installed_version": {
+            "title": "Installed Version",
+            "type": "string"
+          },
+          "justification": {
+            "default": "",
+            "title": "Justification",
+            "type": "string"
+          },
+          "kev": {
+            "title": "Kev",
+            "type": "boolean"
+          },
+          "last_observed_at": {
+            "format": "date-time",
+            "title": "Last Observed At",
+            "type": "string"
+          },
+          "match_reason": {
+            "title": "Match Reason",
+            "type": "string"
+          },
+          "package_name": {
+            "title": "Package Name",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "priority_factors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Priority Factors",
+            "type": "array"
+          },
+          "priority_score": {
+            "title": "Priority Score",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "confirmed",
+              "prioritised",
+              "remediation_recommended",
+              "awaiting_approval",
+              "approved",
+              "scheduled",
+              "in_progress",
+              "failed",
+              "verification_pending",
+              "remediated",
+              "accepted_risk",
+              "false_positive",
+              "reopened"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "cve_id",
+          "package_name",
+          "ecosystem",
+          "installed_version",
+          "fixed_version",
+          "severity",
+          "cvss",
+          "epss",
+          "kev",
+          "priority",
+          "priority_score",
+          "priority_factors",
+          "confidence",
+          "match_reason",
+          "status",
+          "detection_sources",
+          "first_detected_at",
+          "last_observed_at"
+        ],
+        "title": "VulnerabilityView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novrvms"
       },
       "WatchSubject": {
         "additionalProperties": false,
@@ -29832,6 +32726,38 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soc"
+      },
+      "WorkerController": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint_url": {
+            "title": "Endpoint Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "endpoint_url",
+          "enabled"
+        ],
+        "title": "WorkerController",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "novragent"
       },
       "WorkerCredential": {
         "additionalProperties": false,

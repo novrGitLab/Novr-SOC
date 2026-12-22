@@ -4,6 +4,17 @@
       "additionalProperties": false,
       "description": "Sent by the installer running on the endpoint (public; the ticket is the only key).",
       "properties": {
+        "device": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeviceEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "hostname": {
           "maxLength": 64,
           "minLength": 1,
@@ -41,6 +52,32 @@
         "agent_id": {
           "title": "Agent Id",
           "type": "string"
+        },
+        "device_credential": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256",
+          "title": "Device Credential"
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The NovrAgent device identity issued by the server (present when device evidence was sent)",
+          "title": "Device Id"
         },
         "key": {
           "description": "The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC",
@@ -116,6 +153,31 @@
     "AgentEnrollmentTicket": {
       "additionalProperties": false,
       "properties": {
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Id"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
         "created_at": {
           "format": "date-time",
           "title": "Created At",
@@ -130,6 +192,18 @@
           "title": "Expires At",
           "type": "string"
         },
+        "hostname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hostname"
+        },
         "id": {
           "format": "uuid",
           "title": "Id",
@@ -139,11 +213,17 @@
           "title": "Max Uses",
           "type": "integer"
         },
+        "network_requested": {
+          "default": false,
+          "title": "Network Requested",
+          "type": "boolean"
+        },
         "os": {
           "enum": [
             "windows",
             "linux",
-            "macos"
+            "macos",
+            "any"
           ],
           "title": "Os",
           "type": "string"
@@ -307,6 +387,245 @@
         "interval_minutes"
       ],
       "title": "AssetSyncStatus",
+      "type": "object"
+    },
+    "DeviceAssessment": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Id"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hostname"
+        },
+        "inventory_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inventory At"
+        },
+        "scan_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scan Id"
+        },
+        "ticket_id": {
+          "format": "uuid",
+          "title": "Ticket Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id"
+      ],
+      "title": "DeviceAssessment",
+      "type": "object"
+    },
+    "DeviceAssessmentList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DeviceAssessment"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "DeviceAssessmentList",
+      "type": "object"
+    },
+    "DeviceEvidence": {
+      "additionalProperties": false,
+      "description": "What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.",
+      "properties": {
+        "addresses": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Addresses",
+          "type": "array"
+        },
+        "architecture": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Architecture",
+          "type": "string"
+        },
+        "hardware_uuid": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hardware Uuid"
+        },
+        "macs": {
+          "default": [],
+          "items": {
+            "maxLength": 17,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Macs",
+          "type": "array"
+        },
+        "platform": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Platform",
+          "type": "string"
+        },
+        "serial": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serial"
+        }
+      },
+      "title": "DeviceEvidence",
+      "type": "object"
+    },
+    "DeviceInstallerRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "enum": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "title": "Os",
+          "type": "string"
+        },
+        "ticket": {
+          "maxLength": 80,
+          "minLength": 30,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket",
+        "os"
+      ],
+      "title": "DeviceInstallerRequest",
+      "type": "object"
+    },
+    "DeviceLink": {
+      "additionalProperties": false,
+      "properties": {
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "ticket_id": {
+          "format": "uuid",
+          "title": "Ticket Id",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket_id",
+        "url",
+        "expires_at"
+      ],
+      "title": "DeviceLink",
+      "type": "object"
+    },
+    "DeviceLinkRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "network_requested": {
+          "default": false,
+          "title": "Network Requested",
+          "type": "boolean"
+        }
+      },
+      "title": "DeviceLinkRequest",
       "type": "object"
     },
     "InstallerCommand": {
