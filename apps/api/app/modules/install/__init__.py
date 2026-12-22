@@ -112,7 +112,7 @@ def novrvms_manifest() -> JSONResponse:
     import hashlib
     files = {}
     for name in sorted(_NOVRVMS_FILES):
-        data = (_NOVRVMS_DIR / name).read_bytes()
+        data = _agent_bytes(name)
         files[name] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
     return JSONResponse({"files": files}, headers={"Cache-Control": "no-store"})
 

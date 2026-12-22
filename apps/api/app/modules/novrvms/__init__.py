@@ -166,9 +166,11 @@ def list_vulnerabilities(status: str | None = Query(None, pattern=r"^[a-z_]{2,40
     where = ["(CAST(:s AS text) IS NULL OR v.status = :s)", "(CAST(:v AS text) IS NULL OR v.severity = :v)", "(CAST(:a AS uuid) IS NULL OR v.asset_id = :a)",
              "(NOT :act OR v.status NOT IN ('remediated', 'accepted_risk', 'false_positive'))"]
     prm = {"s": status, "v": severity, "a": asset_id, "act": active, "l": limit, "o": offset}
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
     rows = conn.execute(text(f"""SELECT {_V} FROM novrsoc.asset_vulnerabilities v JOIN novrsoc.assets a ON a.id = v.asset_id WHERE {' AND '.join(where)}
-                                 ORDER BY v.priority_score DESC, v.last_observed_at DESC LIMIT :l OFFSET :o"""), prm).all()
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.asset_vulnerabilities v WHERE {' AND '.join(where)}"), {k: prm[k] for k in ("s", "v", "a", "act")}).scalar()
+                                 ORDER BY v.priority_score DESC, v.last_observed_at DESC LIMIT :l OFFSET :o"""), prm).all()  # nosec B608
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
+    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.asset_vulnerabilities v WHERE {' AND '.join(where)}"), {k: prm[k] for k in ("s", "v", "a", "act")}).scalar()  # nosec B608
     by_s = {r.status: r.n for r in conn.execute(text("SELECT status, count(*) AS n FROM novrsoc.asset_vulnerabilities GROUP BY status")).all()}
     by_v = {r.severity: r.n for r in conn.execute(text("""SELECT severity, count(*) AS n FROM novrsoc.asset_vulnerabilities
                                                           WHERE status NOT IN ('remediated', 'accepted_risk', 'false_positive') GROUP BY severity""")).all()}
@@ -192,8 +194,9 @@ _AJ = """FROM novrsoc.remediation_actions r JOIN novrsoc.assets a ON a.id = r.as
 
 @router.get("/vulnerabilities/{vid}", response_model=VulnerabilityDetail, summary="One finding: evidence history, guidance and remediation actions")
 def vulnerability(vid: uuid.UUID, p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection)) -> VulnerabilityDetail:
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
     r = conn.execute(text(f"SELECT {_V}, v.guidance, v.ecosystem AS eco, v.confidence AS conf, v.asset_id AS aid FROM novrsoc.asset_vulnerabilities v "
-                          "JOIN novrsoc.assets a ON a.id = v.asset_id WHERE v.id = :i"), {"i": vid}).first()
+                          "JOIN novrsoc.assets a ON a.id = v.asset_id WHERE v.id = :i"), {"i": vid}).first()  # nosec B608
     if r is None:
         raise not_found("Finding not found")
     ok, why = svc.automated_support(conn, r)
@@ -212,7 +215,8 @@ def set_status(vid: uuid.UUID, body: FindingStatusChange, request: Request, p: P
     final = svc.change_status(conn, vid, body.status, body.justification, actor=p.email)
     audit.record("NOVRVMS_FINDING_STATUS", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vulnerability",
                  resource_id=str(vid), request_id=request.state.request_id, ip=client_ip(request), details={"status": final, "justification": body.justification[:500]})
-    r = conn.execute(text(f"SELECT {_V} FROM novrsoc.asset_vulnerabilities v JOIN novrsoc.assets a ON a.id = v.asset_id WHERE v.id = :i"), {"i": vid}).first()
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
+    r = conn.execute(text(f"SELECT {_V} FROM novrsoc.asset_vulnerabilities v JOIN novrsoc.assets a ON a.id = v.asset_id WHERE v.id = :i"), {"i": vid}).first()  # nosec B608
     return _vview(r)
 
 
@@ -274,7 +278,8 @@ _AS = """id, assessment_id, asset_id, kind, state, agent_version, package_count,
 @router.get("/assessments", response_model=AssessmentList, summary="Assessment submissions and their processing state")
 def list_assessments(asset_id: uuid.UUID | None = None, limit: int = Query(50, ge=1, le=200), p: Principal = Depends(require("vms:read")),
                      conn: Connection = Depends(request_connection)) -> AssessmentList:
-    rows = conn.execute(text(f"SELECT {_AS} FROM novrsoc.novrvms_assessments WHERE (CAST(:a AS uuid) IS NULL OR asset_id = :a) ORDER BY received_at DESC LIMIT :l"),
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
+    rows = conn.execute(text(f"SELECT {_AS} FROM novrsoc.novrvms_assessments WHERE (CAST(:a AS uuid) IS NULL OR asset_id = :a) ORDER BY received_at DESC LIMIT :l"),  # nosec B608
                         {"a": asset_id, "l": limit}).all()
     return AssessmentList(items=[_asview(r) for r in rows])
 
@@ -290,7 +295,8 @@ def asset_status(asset_id: uuid.UUID, p: Principal = Depends(require("vms:read")
         raise not_found("Asset not found")
     c = conn.execute(text("""SELECT id, status, version, last_seen_at FROM novrsoc.asset_components WHERE asset_id = :a AND component = 'novrvms'
                              AND status NOT IN ('removed') ORDER BY created_at DESC LIMIT 1"""), {"a": asset_id}).first()
-    last = conn.execute(text(f"SELECT {_AS} FROM novrsoc.novrvms_assessments WHERE asset_id = :a ORDER BY received_at DESC LIMIT 1"), {"a": asset_id}).first()
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
+    last = conn.execute(text(f"SELECT {_AS} FROM novrsoc.novrvms_assessments WHERE asset_id = :a ORDER BY received_at DESC LIMIT 1"), {"a": asset_id}).first()  # nosec B608
     n = conn.execute(text("""SELECT count(*) FILTER (WHERE status NOT IN ('remediated', 'accepted_risk', 'false_positive')) AS open,
                                     count(*) FILTER (WHERE status NOT IN ('remediated', 'accepted_risk', 'false_positive') AND severity IN ('critical', 'high')) AS ch
                              FROM novrsoc.asset_vulnerabilities WHERE asset_id = :a"""), {"a": asset_id}).first()
@@ -340,7 +346,8 @@ def case_context(case_id: uuid.UUID, p: Principal = Depends(require("vms:read"))
         raise not_found("Case not found")
     ids = conn.execute(text("""SELECT DISTINCT a.asset_id FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id
                                WHERE ca.case_id = :c AND a.asset_id IS NOT NULL"""), {"c": case_id}).scalars().all()
+    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
     rows = conn.execute(text(f"""SELECT {_V} FROM novrsoc.asset_vulnerabilities v JOIN novrsoc.assets a ON a.id = v.asset_id
                                  WHERE v.asset_id = ANY(:ids) AND v.status NOT IN ('remediated', 'accepted_risk', 'false_positive')
-                                 ORDER BY v.priority_score DESC LIMIT 100"""), {"ids": ids}).all() if ids else []
+                                 ORDER BY v.priority_score DESC LIMIT 100"""), {"ids": ids}).all() if ids else []  # nosec B608
     return CaseVulnerabilityContext(asset_ids=ids, items=[_vview(r) for r in rows])

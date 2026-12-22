@@ -32,6 +32,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timezone
@@ -287,6 +288,8 @@ class Api:
         self.base, self.cred = load_device()
         if not self.base or not self.cred:
             raise SystemExit(f"No NovrAgent device credential found in {DEVICE_ENV}. Enroll this endpoint with the NovrAgent installer first.")
+        if urllib.parse.urlsplit(self.base).scheme not in ("http", "https"):
+            raise SystemExit("The server URL must be http(s); file: and other schemes are refused.")
         if not self.base.startswith("https://") and not cfg.get("allow_insecure_http"):
             raise SystemExit("Refusing a non-TLS server URL. Set allow_insecure_http only for an isolated laboratory.")
         self.auth_failures = 0
@@ -297,7 +300,8 @@ class Api:
                                      headers={"Authorization": "Bearer " + self.cred, "Content-Type": "application/json", "Accept": "application/json",
                                               "User-Agent": f"novrvms-agent/{AGENT_VERSION}"})
         try:
-            with urllib.request.urlopen(req, timeout=self.cfg["request_timeout_seconds"]) as r:
+            # Safe: __init__ restricts the URL to https (http only with allow_insecure_http for a lab); file: and other schemes are refused.
+            with urllib.request.urlopen(req, timeout=self.cfg["request_timeout_seconds"]) as r:  # nosec B310
                 self.auth_failures = 0
                 raw = r.read()
                 return r.status, json.loads(raw) if raw else {}
