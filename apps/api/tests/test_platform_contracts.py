@@ -31,7 +31,7 @@ PUBLIC_ROUTES = {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/mfa/veri
                  ("GET", "/api/v1/install/device"), ("GET", "/api/v1/install/device.js"), ("POST", "/api/v1/install/device/download"),
                  ("POST", "/api/v1/install/enroll"), ("POST", "/api/v1/novragent/heartbeat"),
                  # NovrVMS agent protocol: the NovrAgent device credential (a bearer secret stored only as a SHA-256) is the only key
-                 ("POST", "/api/v1/novrvms/agent/register"), ("POST", "/api/v1/novrvms/agent/heartbeat"), ("POST", "/api/v1/novrvms/agent/assessments"),
+                 ("POST", "/api/v1/novrvms/agent/register"), ("POST", "/api/v1/novrvms/agent/heartbeat"), ("POST", "/api/v1/novrvms/agent/assessments"), ("POST", "/api/v1/novrvms/agent/assessments/failed"),
                  ("GET", "/api/v1/novrvms/agent/assessments/{assessment_id}"), ("GET", "/api/v1/novrvms/agent/commands"),
                  ("POST", "/api/v1/novrvms/agent/commands/{command_id}/result"),
                  # the agent package files and installers are public, integrity-listed by the manifest
