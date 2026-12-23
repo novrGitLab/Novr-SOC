@@ -85,6 +85,9 @@ export const novragentApi = {
     conflicts: (o: O) => get<Schemas['IdentityConflictList']>('/api/v1/novragent/conflicts', o),
 };
 
+export const novrvmsReportExportPath = (id: string, format: 'json' | 'csv', section: 'findings' | 'inventory') =>
+    `/api/v1/novrvms/assessments/${encodeURIComponent(id)}/export${queryString({ format, section })}`;
+
 export const novrvmsApi = {
     vulnerabilities: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['VulnerabilityList']>('/api/v1/novrvms/vulnerabilities' + queryString(q), o),
     vulnerability: (o: O, id: string) => get<Schemas['VulnerabilityDetail']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}`, o),
@@ -95,6 +98,8 @@ export const novrvmsApi = {
     retry: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/retry`, o),
     remediation: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['RemediationActionList']>('/api/v1/novrvms/remediation' + queryString(q), o),
     assessments: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssessmentList']>('/api/v1/novrvms/assessments' + queryString(q), o),
+    report: (o: O, id: string) => get<Schemas['AssessmentReport']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}`, o),
+    reportPackages: (o: O, id: string, q: Record<string, string | number | undefined>) => get<Schemas['ReportPackageList']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/packages` + queryString(q), o),
     retryAssessment: (o: O, id: string) => post<Schemas['AssessmentAck']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/retry`, o),
     assetStatus: (o: O, assetId: string) => get<Schemas['NovrvmsAssetStatus']>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/status`, o),
     assess: (o: O, assetId: string, reason = '') => post<{ command_id: string; state: string }>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/assess`, o, { reason }),

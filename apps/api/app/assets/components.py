@@ -233,16 +233,33 @@ def apply_heartbeat(conn: Connection, credential_hash: bytes, report: dict, *, n
 
 def apply_wazuh_status(conn: Connection, agent_id: str, *, api_status: str, last_keepalive: datetime | None, version: str = "") -> bool:
     """Called with what the Wazuh manager itself reports. Only the manager's status makes the component `enrolled`."""
-    row = conn.execute(text("""SELECT id, asset_id, status FROM novrsoc.asset_components WHERE component = 'wazuh' AND external_id = :a
+    row = conn.execute(text("""SELECT id, asset_id, status FROM novrsoc.asset_components WHERE org_id = novrsoc.app_org() AND component = 'wazuh' AND external_id = :a
                                AND status NOT IN ('removed', 'revoked')"""), {"a": agent_id}).first()
     if row is None:
         return False
-    status = {"active": "enrolled", "disconnected": "disconnected", "never_connected": "enrollment_pending", "pending": "enrollment_pending"}.get(api_status, "failed")
+    known = {"active": "enrolled", "disconnected": "disconnected", "never_connected": "enrollment_pending", "pending": "enrollment_pending"}
+    status = known.get(api_status, "failed")
+    err = "" if api_status in known else "unknown_manager_status"
     conn.execute(text("""UPDATE novrsoc.asset_components SET status = :s, last_seen_at = coalesce(:k, last_seen_at), version = CASE WHEN :v <> '' THEN :v ELSE version END,
-                         updated_at = now() WHERE id = :i"""), {"s": status, "k": last_keepalive, "v": version[:80], "i": row.id})
+                         last_error_code = :e, updated_at = now() WHERE id = :i"""), {"s": status, "k": last_keepalive, "v": version[:80], "e": err, "i": row.id})
     if status != row.status:
         component_event(conn, row.id, row.asset_id, "health_changed", status=status, actor="wazuh-manager")
     return True
+
+
+def mark_wazuh_missing(conn: Connection, seen_agent_ids: set[str]) -> int:
+    """After a SUCCESSFUL manager listing: a Wazuh component of this organization whose agent the manager no longer lists is failed, never kept healthy."""
+    rows = conn.execute(text("""SELECT id, asset_id, external_id, status FROM novrsoc.asset_components WHERE org_id = novrsoc.app_org() AND component = 'wazuh' AND external_id IS NOT NULL
+                                AND status NOT IN ('removed', 'revoked', 'unsupported', 'install_pending')""")).all()
+    n = 0
+    for r in rows:
+        if r.external_id in seen_agent_ids:
+            continue
+        conn.execute(text("UPDATE novrsoc.asset_components SET status = 'failed', last_error_code = 'manager_record_missing', updated_at = now() WHERE id = :i"), {"i": r.id})
+        if r.status != "failed":
+            component_event(conn, r.id, r.asset_id, "health_changed", status="failed", error_code="manager_record_missing", actor="wazuh-manager")
+        n += 1
+    return n
 
 
 def revoke_component(conn: Connection, asset_id: uuid.UUID, component: str, *, actor: str) -> int:
@@ -271,6 +288,7 @@ def coverage_for_asset(conn: Connection, asset_id: uuid.UUID, *, now: datetime |
              for c in ("wazuh", "greenbone_agent")}
     w = comps["wazuh"]
     wazuh = cov.wazuh_state(enrolled=w is not None and w.status not in ("removed", "revoked"), revoked=w is not None and w.status == "revoked",
+                            manager_error=w.last_error_code if w is not None and w.status == "failed" else "",
                             supported=not (w is not None and w.status == "unsupported"),
                             api_status={"enrolled": "active", "disconnected": "disconnected", "enrollment_pending": "never_connected"}.get(w.status) if w else None,
                             last_keepalive=w.last_seen_at if w else None, now=now)

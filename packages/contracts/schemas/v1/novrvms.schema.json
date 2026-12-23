@@ -596,21 +596,203 @@
       "title": "AssessmentAck",
       "type": "object"
     },
+    "AssessmentFailureReport": {
+      "additionalProperties": false,
+      "description": "The agent could not collect an inventory at all. Recorded as a failed assessment so a failure is visible, not silent.",
+      "properties": {
+        "agent_version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Agent Version",
+          "type": "string"
+        },
+        "assessment_id": {
+          "pattern": "^[A-Za-z0-9._-]{8,80}$",
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "collected_at": {
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CollectionReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "maxLength": 400,
+          "title": "Error",
+          "type": "string"
+        },
+        "hostname": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Hostname",
+          "type": "string"
+        },
+        "os": {
+          "$ref": "#/$defs/OsInfo"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        }
+      },
+      "required": [
+        "assessment_id",
+        "collected_at",
+        "os",
+        "error"
+      ],
+      "title": "AssessmentFailureReport",
+      "type": "object"
+    },
     "AssessmentList": {
       "additionalProperties": false,
       "properties": {
+        "by_outcome": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "By Outcome",
+          "type": "object"
+        },
         "items": {
           "items": {
             "$ref": "#/$defs/AssessmentView"
           },
           "title": "Items",
           "type": "array"
+        },
+        "total": {
+          "default": 0,
+          "title": "Total",
+          "type": "integer"
         }
       },
       "required": [
         "items"
       ],
       "title": "AssessmentList",
+      "type": "object"
+    },
+    "AssessmentReport": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment": {
+          "$ref": "#/$defs/AssessmentView"
+        },
+        "asset": {
+          "$ref": "#/$defs/ReportAsset"
+        },
+        "comparison": {
+          "$ref": "#/$defs/ReportComparison"
+        },
+        "conclusion": {
+          "enum": [
+            "vulnerabilities_found",
+            "no_vulnerabilities_detected",
+            "not_assessed",
+            "incomplete",
+            "failed",
+            "interrupted",
+            "pending"
+          ],
+          "title": "Conclusion",
+          "type": "string"
+        },
+        "conclusion_detail": {
+          "title": "Conclusion Detail",
+          "type": "string"
+        },
+        "coverage": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Coverage",
+          "type": "object"
+        },
+        "errors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReportMessage"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "findings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReportFinding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "findings_total": {
+          "default": 0,
+          "title": "Findings Total",
+          "type": "integer"
+        },
+        "inventory": {
+          "$ref": "#/$defs/ReportInventory"
+        },
+        "processing": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Processing",
+          "type": "object"
+        },
+        "resolved": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReportFinding"
+          },
+          "title": "Resolved",
+          "type": "array"
+        },
+        "severity_counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Severity Counts",
+          "type": "object"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReportMessage"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "assessment",
+        "asset",
+        "conclusion",
+        "conclusion_detail",
+        "inventory",
+        "comparison"
+      ],
+      "title": "AssessmentReport",
       "type": "object"
     },
     "AssessmentSubmit": {
@@ -632,6 +814,17 @@
           "title": "Collected At",
           "type": "string"
         },
+        "collection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CollectionReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "command_id": {
           "anyOf": [
             {
@@ -644,6 +837,12 @@
           ],
           "default": null,
           "title": "Command Id"
+        },
+        "hostname": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Hostname",
+          "type": "string"
         },
         "kind": {
           "default": "full",
@@ -674,6 +873,19 @@
           "maxItems": 100000,
           "title": "Removed",
           "type": "array"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
         }
       },
       "required": [
@@ -701,14 +913,42 @@
           "title": "Asset Id",
           "type": "string"
         },
+        "asset_name": {
+          "default": "",
+          "title": "Asset Name",
+          "type": "string"
+        },
         "collected_at": {
           "format": "date-time",
           "title": "Collected At",
           "type": "string"
         },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
         "error": {
           "title": "Error",
           "type": "string"
+        },
+        "error_count": {
+          "default": 0,
+          "title": "Error Count",
+          "type": "integer"
+        },
+        "findings_summary": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Findings Summary",
+          "type": "object"
         },
         "id": {
           "format": "uuid",
@@ -722,6 +962,25 @@
         "new_findings": {
           "title": "New Findings",
           "type": "integer"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "completed",
+                "completed_with_warnings",
+                "partial",
+                "failed",
+                "interrupted"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome"
         },
         "package_count": {
           "title": "Package Count",
@@ -748,6 +1007,19 @@
           "title": "Resolved Findings",
           "type": "integer"
         },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
         "state": {
           "title": "State",
           "type": "string"
@@ -762,6 +1034,11 @@
         },
         "updated_findings": {
           "title": "Updated Findings",
+          "type": "integer"
+        },
+        "warning_count": {
+          "default": 0,
+          "title": "Warning Count",
           "type": "integer"
         }
       },
@@ -811,6 +1088,110 @@
         "items"
       ],
       "title": "CaseVulnerabilityContext",
+      "type": "object"
+    },
+    "CollectionReport": {
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CollectionStep"
+          },
+          "maxItems": 30,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "title": "CollectionReport",
+      "type": "object"
+    },
+    "CollectionStep": {
+      "additionalProperties": false,
+      "description": "What one collection step on the endpoint did. A failed or skipped step makes the assessment partial; it is never hidden.",
+      "properties": {
+        "count": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "failed",
+            "skipped",
+            "unsupported"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "title": "CollectionStep",
+      "type": "object"
+    },
+    "FindingObservation": {
+      "additionalProperties": false,
+      "description": "One assessment that observed (or resolved) this finding: its history across scans.",
+      "properties": {
+        "assessment_id": {
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "assessment_pk": {
+          "format": "uuid",
+          "title": "Assessment Pk",
+          "type": "string"
+        },
+        "change": {
+          "title": "Change",
+          "type": "string"
+        },
+        "collected_at": {
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        },
+        "installed_version": {
+          "title": "Installed Version",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "status_after": {
+          "title": "Status After",
+          "type": "string"
+        }
+      },
+      "required": [
+        "assessment_pk",
+        "assessment_id",
+        "collected_at",
+        "change",
+        "severity",
+        "installed_version",
+        "status_after"
+      ],
+      "title": "FindingObservation",
       "type": "object"
     },
     "FindingStatusChange": {
@@ -1373,6 +1754,492 @@
       "title": "RemediationPropose",
       "type": "object"
     },
+    "ReportAsset": {
+      "additionalProperties": false,
+      "properties": {
+        "hostname": {
+          "default": "",
+          "title": "Hostname",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "identifiers": {
+          "default": [],
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "title": "Identifiers",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "os": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Os",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "ReportAsset",
+      "type": "object"
+    },
+    "ReportComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "continuing": {
+          "default": 0,
+          "title": "Continuing",
+          "type": "integer"
+        },
+        "new": {
+          "default": 0,
+          "title": "New",
+          "type": "integer"
+        },
+        "packages_added": {
+          "default": 0,
+          "title": "Packages Added",
+          "type": "integer"
+        },
+        "packages_changed": {
+          "default": 0,
+          "title": "Packages Changed",
+          "type": "integer"
+        },
+        "packages_removed": {
+          "default": 0,
+          "title": "Packages Removed",
+          "type": "integer"
+        },
+        "previous_assessment_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Assessment Id"
+        },
+        "previous_collected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Collected At"
+        },
+        "reason_unavailable": {
+          "default": "",
+          "title": "Reason Unavailable",
+          "type": "string"
+        },
+        "reopened": {
+          "default": 0,
+          "title": "Reopened",
+          "type": "integer"
+        },
+        "resolved": {
+          "default": 0,
+          "title": "Resolved",
+          "type": "integer"
+        },
+        "severity_changed": {
+          "default": 0,
+          "title": "Severity Changed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "available"
+      ],
+      "title": "ReportComparison",
+      "type": "object"
+    },
+    "ReportFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "advisory_imported_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advisory Imported At"
+        },
+        "advisory_reference": {
+          "default": "",
+          "title": "Advisory Reference",
+          "type": "string"
+        },
+        "change": {
+          "enum": [
+            "new",
+            "continuing",
+            "resolved",
+            "reopened"
+          ],
+          "title": "Change",
+          "type": "string"
+        },
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        },
+        "cvss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cvss"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "ecosystem": {
+          "title": "Ecosystem",
+          "type": "string"
+        },
+        "evidence": {
+          "default": "",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "finding_id": {
+          "format": "uuid",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "first_detected_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Detected At"
+        },
+        "fixed_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fixed Version"
+        },
+        "installed_version": {
+          "title": "Installed Version",
+          "type": "string"
+        },
+        "last_observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Observed At"
+        },
+        "match_confidence": {
+          "default": "",
+          "title": "Match Confidence",
+          "type": "string"
+        },
+        "match_rationale": {
+          "default": "",
+          "title": "Match Rationale",
+          "type": "string"
+        },
+        "package_name": {
+          "title": "Package Name",
+          "type": "string"
+        },
+        "previous_severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Severity"
+        },
+        "previous_version": {
+          "default": "",
+          "title": "Previous Version",
+          "type": "string"
+        },
+        "remediation_eligible": {
+          "default": false,
+          "title": "Remediation Eligible",
+          "type": "boolean"
+        },
+        "remediation_failure": {
+          "default": "",
+          "title": "Remediation Failure",
+          "type": "string"
+        },
+        "remediation_note": {
+          "default": "",
+          "title": "Remediation Note",
+          "type": "string"
+        },
+        "remediation_recommendation": {
+          "default": "",
+          "title": "Remediation Recommendation",
+          "type": "string"
+        },
+        "remediation_result": {
+          "default": "",
+          "title": "Remediation Result",
+          "type": "string"
+        },
+        "remediation_state": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remediation State"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "status_at_assessment": {
+          "title": "Status At Assessment",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verification_state": {
+          "default": "",
+          "title": "Verification State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "cve_id",
+        "title",
+        "change",
+        "severity",
+        "package_name",
+        "ecosystem",
+        "installed_version",
+        "status",
+        "status_at_assessment"
+      ],
+      "title": "ReportFinding",
+      "type": "object"
+    },
+    "ReportInventory": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "default": 0,
+          "title": "Added",
+          "type": "integer"
+        },
+        "baseline_available": {
+          "default": false,
+          "title": "Baseline Available",
+          "type": "boolean"
+        },
+        "by_ecosystem": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "By Ecosystem",
+          "type": "object"
+        },
+        "changed": {
+          "default": 0,
+          "title": "Changed",
+          "type": "integer"
+        },
+        "package_count": {
+          "title": "Package Count",
+          "type": "integer"
+        },
+        "removed": {
+          "default": 0,
+          "title": "Removed",
+          "type": "integer"
+        },
+        "unchanged": {
+          "default": 0,
+          "title": "Unchanged",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "package_count"
+      ],
+      "title": "ReportInventory",
+      "type": "object"
+    },
+    "ReportMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ReportMessage",
+      "type": "object"
+    },
+    "ReportPackage": {
+      "additionalProperties": false,
+      "properties": {
+        "arch": {
+          "default": "",
+          "title": "Arch",
+          "type": "string"
+        },
+        "change": {
+          "enum": [
+            "added",
+            "changed",
+            "unchanged",
+            "removed"
+          ],
+          "title": "Change",
+          "type": "string"
+        },
+        "ecosystem": {
+          "title": "Ecosystem",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "previous_version": {
+          "default": "",
+          "title": "Previous Version",
+          "type": "string"
+        },
+        "publisher": {
+          "default": "",
+          "title": "Publisher",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "ecosystem",
+        "change"
+      ],
+      "title": "ReportPackage",
+      "type": "object"
+    },
+    "ReportPackageList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ReportPackage"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ],
+      "title": "ReportPackageList",
+      "type": "object"
+    },
     "VulnerabilityDetail": {
       "additionalProperties": false,
       "properties": {
@@ -1395,6 +2262,14 @@
         },
         "guidance": {
           "$ref": "#/$defs/GuidanceView"
+        },
+        "observations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FindingObservation"
+          },
+          "title": "Observations",
+          "type": "array"
         }
       },
       "required": [

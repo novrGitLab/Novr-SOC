@@ -124,12 +124,23 @@ def submit_assessment(conn: Connection, asset_id: uuid.UUID, component_id: uuid.
     clean = [p for p in packages if p["ecosystem"] == "windows" or SAFE_NAME.match(p["name"])]
     if body["kind"] == "full" and not clean:
         raise ApiError(422, "empty_inventory", "A full assessment must contain at least one package.")
+    started = body.get("started_at")
+    duration = None
+    if started:
+        try:
+            t0 = datetime.fromisoformat(str(started).replace("Z", "+00:00"))
+            t1 = datetime.fromisoformat(str(body["collected_at"]).replace("Z", "+00:00"))
+            duration = max(0, int((t1 - t0).total_seconds() * 1000))
+        except ValueError:
+            started = None
     row = conn.execute(text("""INSERT INTO novrsoc.novrvms_assessments (org_id, asset_id, component_id, assessment_id, kind, agent_version, os,
-                               package_count, payload_sha256, inventory, requested_by_command, collected_at)
-                               VALUES (novrsoc.app_org(), :a, :c, :i, :k, :v, CAST(:o AS jsonb), :n, :h, CAST(:inv AS jsonb), :cmd, :t) RETURNING id"""),
+                               package_count, payload_sha256, inventory, requested_by_command, collected_at, started_at, hostname, collection, duration_ms)
+                               VALUES (novrsoc.app_org(), :a, :c, :i, :k, :v, CAST(:o AS jsonb), :n, :h, CAST(:inv AS jsonb), :cmd, :t, :st, :hn,
+                                       CAST(:col AS jsonb), :d) RETURNING id"""),
                        {"a": asset_id, "c": component_id, "i": body["assessment_id"], "k": body["kind"], "v": body.get("agent_version", "")[:80],
                         "o": json.dumps(body["os"]), "n": len(clean), "h": sha, "cmd": body.get("command_id"), "t": body["collected_at"],
-                        "inv": json.dumps({"packages": clean, "removed": body.get("removed", [])})}).scalar()
+                        "inv": json.dumps({"packages": clean, "removed": body.get("removed", [])}), "st": started,
+                        "hn": (body.get("hostname") or "")[:120], "col": json.dumps(body.get("collection") or {}), "d": duration}).scalar()
     conn.execute(text("UPDATE novrsoc.asset_components SET last_report_at = now() WHERE id = :c"), {"c": component_id})
     if body.get("command_id"):
         conn.execute(text("UPDATE novrsoc.agent_commands SET state = 'completed', finished_at = now() WHERE id = :c AND asset_id = :a AND kind = 'assess'"),
@@ -138,6 +149,27 @@ def submit_assessment(conn: Connection, asset_id: uuid.UUID, component_id: uuid.
         return process_assessment(conn, row)
     return {"assessment_id": body["assessment_id"], "state": "queued", "duplicate": False, "new_findings": 0, "updated_findings": 0,
             "resolved_findings": 0, "error": ""}
+
+
+def record_failed_collection(conn: Connection, asset_id: uuid.UUID, component_id: uuid.UUID, body: dict) -> dict:
+    """The agent could not build an inventory at all. Stored as a failed assessment (outcome failed) so the failure is part of the history."""
+    old = conn.execute(text("SELECT state, error FROM novrsoc.novrvms_assessments WHERE assessment_id = :a AND asset_id = :s"),
+                       {"a": body["assessment_id"], "s": asset_id}).first()
+    if old is not None:
+        return {"assessment_id": body["assessment_id"], "state": old.state, "duplicate": True, "new_findings": 0, "updated_findings": 0, "resolved_findings": 0,
+                "error": old.error}
+    err = str(body.get("error", ""))[:400]
+    sha = hashlib.sha256(json.dumps({"failed": body["assessment_id"], "e": err}, sort_keys=True).encode()).hexdigest()
+    started = body.get("started_at")
+    conn.execute(text("""INSERT INTO novrsoc.novrvms_assessments (org_id, asset_id, component_id, assessment_id, kind, state, agent_version, os, package_count,
+                         payload_sha256, collected_at, started_at, hostname, collection, outcome, error, errors, processed_at)
+                         VALUES (novrsoc.app_org(), :a, :c, :i, 'full', 'failed', :v, CAST(:o AS jsonb), 0, :h, :t, :st, :hn, CAST(:col AS jsonb), 'failed', :e,
+                                 CAST(:er AS jsonb), now())"""),
+                 {"a": asset_id, "c": component_id, "i": body["assessment_id"], "v": (body.get("agent_version") or "")[:80], "o": json.dumps(body["os"]), "h": sha,
+                  "t": body["collected_at"], "st": started, "hn": (body.get("hostname") or "")[:120], "col": json.dumps(body.get("collection") or {}), "e": err,
+                  "er": json.dumps([{"code": "collection_failed", "message": err}])})
+    comp.component_event(conn, component_id, asset_id, "report_failed", error_code="collection_failed", actor="novrvms")
+    return {"assessment_id": body["assessment_id"], "state": "failed", "duplicate": False, "new_findings": 0, "updated_findings": 0, "resolved_findings": 0, "error": err}
 
 
 # ---------------------------------------------------------------------------------------------------- processing
@@ -173,15 +205,21 @@ def process_assessment(conn: Connection, assessment_pk: uuid.UUID) -> dict:
     except Exception as exc:                      # the stored payload stays; the failure is visible and can be retried
         sp.rollback()
         msg = f"{type(exc).__name__}: {str(exc)[:300]}"
-        conn.execute(text("UPDATE novrsoc.novrvms_assessments SET state = 'failed', error = :e, processed_at = now() WHERE id = :i"),
-                     {"e": msg[:500], "i": assessment_pk})
+        conn.execute(text("""UPDATE novrsoc.novrvms_assessments SET state = 'failed', error = :e, processed_at = now(), outcome = 'failed',
+                             errors = CAST(:er AS jsonb) WHERE id = :i"""),
+                     {"e": msg[:500], "i": assessment_pk, "er": json.dumps([{"code": "processing_failed", "message": msg[:500]}])})
         if a["component_id"]:
             comp.component_event(conn, a["component_id"], a["asset_id"], "report_failed", error_code="processing_failed", actor="novrvms")
         return {"assessment_id": a["assessment_id"], "state": "failed", "duplicate": False, "new_findings": 0, "updated_findings": 0,
                 "resolved_findings": 0, "error": msg[:500]}
+    rep_ = _finalize(conn, dict(a), out)
     conn.execute(text("""UPDATE novrsoc.novrvms_assessments SET state = 'processed', processed_at = now(), new_findings = :n, updated_findings = :u,
-                         resolved_findings = :r, uncertain_matches = :q, unsupported_packages = :s, inventory = NULL, error = '' WHERE id = :i"""),
-                 {"n": out["new"], "u": out["updated"], "r": out["resolved"], "q": out["uncertain"], "s": out["unsupported"], "i": assessment_pk})
+                         resolved_findings = :r, uncertain_matches = :q, unsupported_packages = :s, inventory = NULL, error = '', outcome = :oc,
+                         coverage = CAST(:cv AS jsonb), warnings = CAST(:w AS jsonb), errors = CAST(:er AS jsonb), inventory_delta = CAST(:dl AS jsonb),
+                         findings_summary = CAST(:fs AS jsonb), previous_assessment = :pv WHERE id = :i"""),
+                 {"n": out["new"], "u": out["updated"], "r": out["resolved"], "q": out["uncertain"], "s": out["unsupported"], "i": assessment_pk,
+                  "oc": rep_["outcome"], "cv": json.dumps(rep_["coverage"]), "w": json.dumps(rep_["warnings"]), "er": json.dumps(rep_["errors"]),
+                  "dl": json.dumps(out.get("delta") or {}), "fs": json.dumps(out.get("summary") or {}), "pv": out.get("previous")})
     if a["component_id"]:
         comp.component_event(conn, a["component_id"], a["asset_id"], "report_received", status="processed", actor="novrvms")
     return {"assessment_id": a["assessment_id"], "state": "processed", "duplicate": False, "new_findings": out["new"],
@@ -202,7 +240,11 @@ def _process(conn: Connection, a: dict) -> dict:
     newest = conn.execute(text("""SELECT max(collected_at) FROM novrsoc.novrvms_assessments WHERE asset_id = :a AND state = 'processed' AND id <> :i"""),
                           {"a": asset_id, "i": aid}).scalar()
     if newest is not None and a["collected_at"] < newest:
-        return {"new": 0, "updated": 0, "resolved": 0, "uncertain": 0, "unsupported": 0}        # an older queued result: the inventory is already newer
+        return {"new": 0, "updated": 0, "resolved": 0, "uncertain": 0, "unsupported": 0, "superseded": True,    # an older queued result: the inventory is already newer
+                "delta": {}, "summary": {}, "previous": None}
+    previous = conn.execute(text("""SELECT id FROM novrsoc.novrvms_assessments WHERE asset_id = :a AND state = 'processed' AND id <> :i
+                                    AND collected_at <= :t ORDER BY collected_at DESC LIMIT 1"""), {"a": asset_id, "i": aid, "t": a["collected_at"]}).scalar()
+    delta = _record_inventory(conn, a, inv, previous)
     for p in inv["packages"]:
         conn.execute(text("""INSERT INTO novrsoc.asset_packages (org_id, asset_id, ecosystem, name, version, arch, source_name, publisher, last_assessment)
                              VALUES (novrsoc.app_org(), :a, :e, :n, :v, :ar, :s, :pub, :i)
@@ -216,7 +258,85 @@ def _process(conn: Connection, a: dict) -> dict:
     else:
         for name in inv.get("removed", []):
             conn.execute(text("UPDATE novrsoc.asset_packages SET present = false WHERE asset_id = :a AND name = :n AND present"), {"a": asset_id, "n": name})
-    return _match_asset(conn, a)
+    out = _match_asset(conn, a)
+    out["delta"], out["previous"] = delta, previous
+    return out
+
+
+def _record_inventory(conn: Connection, a: dict, inv: dict, previous: uuid.UUID | None) -> dict:
+    """Store what THIS assessment submitted and how it differs from the inventory held before it (never overwritten by a later scan)."""
+    asset_id, aid = a["asset_id"], a["id"]
+    held = {(r.ecosystem, r.name, r.arch): r.version for r in
+            conn.execute(text("SELECT ecosystem, name, arch, version FROM novrsoc.asset_packages WHERE asset_id = :a AND present"), {"a": asset_id}).all()}
+    rows, seen = [], set()
+    for p in inv["packages"]:
+        key = (p["ecosystem"], p["name"][:300], (p.get("arch") or "")[:40])
+        seen.add(key)
+        old = held.get(key)
+        change = "added" if old is None else ("changed" if old != p["version"] else "unchanged")
+        rows.append({"k": aid, "e": key[0], "n": key[1], "ar": key[2], "v": p["version"][:200], "pub": (p.get("publisher") or "")[:300], "c": change,
+                     "pv": (old or "") if change == "changed" else ""})
+    removed_names = set(inv.get("removed", []))
+    for key, ver in held.items():
+        if key in seen:
+            continue
+        if a["kind"] == "full" or key[1] in removed_names:
+            rows.append({"k": aid, "e": key[0], "n": key[1], "ar": key[2], "v": ver, "pub": "", "c": "removed", "pv": ""})
+    conn.execute(text("DELETE FROM novrsoc.novrvms_assessment_packages WHERE assessment_pk = :k"), {"k": aid})
+    if rows:
+        conn.execute(text("""INSERT INTO novrsoc.novrvms_assessment_packages (org_id, assessment_pk, ecosystem, name, arch, version, publisher, change, previous_version)
+                             VALUES (novrsoc.app_org(), :k, :e, :n, :ar, :v, :pub, :c, :pv) ON CONFLICT DO NOTHING"""), rows)
+    count = lambda c: sum(1 for r in rows if r["c"] == c)  # noqa: E731
+    by_eco: dict[str, int] = {}
+    for r in rows:
+        if r["c"] != "removed":
+            by_eco[r["e"]] = by_eco.get(r["e"], 0) + 1
+    return {"baseline": bool(held), "added": count("added"), "changed": count("changed"), "removed": count("removed"), "unchanged": count("unchanged"),
+            "by_ecosystem": by_eco, "compared_with": str(previous) if previous else None}
+
+
+_CLOSED = ("remediated", "accepted_risk", "false_positive")
+LIMITATIONS = ["NovrVMS assesses installed packages and updates against vulnerability advisories only. It does not assess configuration weaknesses, "
+               "network exposure, kernel or firmware issues beyond package versions, or software that is not in the package inventory."]
+WINDOWS_LIMITATIONS = ["Windows: installed programs and hotfix identifiers (KB numbers) are inventoried. Programs are matched only against the advisories "
+                       "loaded in NovrSOC; hotfixes are recorded but are not matched against Microsoft advisories in this release.",
+                       "Windows remediation is not supported: findings carry a manual remediation path."]
+
+
+def _finalize(conn: Connection, a: dict, out: dict) -> dict:
+    """Decide the outcome and the coverage of a processed assessment. An incomplete assessment is never reported as a clean scan."""
+    steps = list((a.get("collection") or {}).get("steps") or [])
+    failed = [x for x in steps if x.get("status") in ("failed", "skipped")]
+    errors, warnings = [], []
+    for x in failed:
+        errors.append({"code": "collection_step_failed", "message": f"Collection step '{x.get('name', '?')}' {x.get('status')}"
+                                                                    + (f": {x.get('detail')}" if x.get("detail") else "")})
+    if not steps:
+        warnings.append({"code": "no_collection_detail", "message": "The agent did not report its collection steps (agent older than 1.1.0), "
+                                                                    "so completeness of the inventory cannot be confirmed."})
+    if out.get("superseded"):
+        warnings.append({"code": "superseded", "message": "A newer assessment of this asset was already processed; this older result was recorded but "
+                                                           "did not change the inventory or the findings."})
+    if out["unsupported"]:
+        warnings.append({"code": "unsupported_packages", "message": f"{out['unsupported']} package(s) use a package format that cannot be matched and were not assessed."})
+    if out["uncertain"]:
+        warnings.append({"code": "uncertain_matches", "message": f"{out['uncertain']} match(es) could not be decided (unparseable version or unclear advisory range)."})
+    ecos = sorted({e for e in (_MATCH_ECO.get(k) for k in (out.get("delta") or {}).get("by_ecosystem", {})) if e})
+    advisories = conn.execute(text("SELECT count(*) FROM novrsoc.vuln_advisories WHERE ecosystem = ANY(:e)"), {"e": ecos}).scalar() if ecos else 0
+    matching_state = "assessed" if advisories else "not_assessed"
+    if not advisories:
+        warnings.append({"code": "no_advisory_data", "message": "No vulnerability advisory data is loaded for this operating system's package ecosystem, so packages "
+                                                                 "were not matched. An empty result here is NOT evidence that the endpoint is free of vulnerabilities."})
+    windows = (a.get("os") or {}).get("family") == "windows"
+    outcome = "partial" if failed else ("completed_with_warnings" if warnings else "completed")
+    coverage = {
+        "inventory": {"state": "incomplete" if failed else ("assessed" if steps else "unknown"), "kind": a["kind"], "packages_submitted": a["package_count"],
+                      "by_ecosystem": (out.get("delta") or {}).get("by_ecosystem", {}), "steps": steps},
+        "vulnerability_matching": {"state": matching_state, "advisory_count": advisories, "ecosystems": ecos},
+        "unsupported_packages": out["unsupported"], "uncertain_matches": out["uncertain"],
+        "remediation": {"automated_supported": not windows, "reason": "Windows remediation is not supported." if windows else "Linux package upgrades are approval-gated."},
+        "limitations": LIMITATIONS + (WINDOWS_LIMITATIONS if windows else [])}
+    return {"outcome": outcome, "coverage": coverage, "warnings": warnings, "errors": errors}
 
 
 def _asset_distro(os_info: dict) -> str:
@@ -224,7 +344,7 @@ def _asset_distro(os_info: dict) -> str:
     return f"{fam}:{vid}" if fam and vid else ""
 
 
-def _match_asset(conn: Connection, a: dict) -> dict:
+def _match_asset(conn: Connection, a: dict, *, record: bool = True) -> dict:
     """Match the asset's WHOLE present inventory against all intelligence and reconcile its findings. `a` carries id, asset_id,
     component_id, collected_at and os of the assessment that triggered it."""
     asset_id, aid = a["asset_id"], a["id"]
@@ -254,6 +374,7 @@ def _match_asset(conn: Connection, a: dict) -> dict:
     existing = {(r.cve_id, r.ecosystem, r.package_name): r for r in
                 conn.execute(text("SELECT * FROM novrsoc.asset_vulnerabilities WHERE asset_id = :a"), {"a": asset_id}).all()}
     counts = {"new": 0, "updated": 0, "resolved": 0, "uncertain": len(result.uncertain), "unsupported": unsupported}
+    snap: list[dict] = []                    # per-finding record of THIS assessment (kept with the assessment, never overwritten)
     collected = a["collected_at"]
     for key, m in best.items():
         t = ti.get(m.advisory.cve_id)
@@ -281,6 +402,8 @@ def _match_asset(conn: Connection, a: dict) -> dict:
             _event(conn, vid, "detected", to=status, assessment=aid, details={"installed": m.package.version, "fixed": m.fixed_version, "confidence": m.confidence,
                                                                              "reason": m.reason, "sources": srcs, "priority_missing": pr.missing})
             counts["new"] += 1
+            snap.append({"v": vid, "c": "new", "cve": key[0], "eco": key[1], "pn": key[2], "sev": sev, "psev": None, "iv": m.package.version, "pv": "",
+                         "fv": m.fixed_version, "cf": m.confidence, "st": status, "ev": m.reason})
             continue
         status = old.status
         if old.status == "remediated":
@@ -293,6 +416,9 @@ def _match_asset(conn: Connection, a: dict) -> dict:
                              detection_sources = :src, guidance = CAST(:g AS jsonb), status = :st, last_assessment = :as_, last_observed_at = now(), updated_at = now(),
                              closed_at = CASE WHEN :st = 'reopened' THEN NULL ELSE closed_at END WHERE id = :i"""),
                      {**common, "i": old.id, "src": sorted(set(old.detection_sources) | set(srcs)), "st": status})
+        snap.append({"v": old.id, "c": "reopened" if old.status == "remediated" else "continuing", "cve": key[0], "eco": key[1], "pn": key[2], "sev": sev,
+                     "psev": old.severity if old.severity != sev else None, "iv": m.package.version, "pv": old.installed_version if old.installed_version != m.package.version else "",
+                     "fv": m.fixed_version, "cf": m.confidence, "st": status, "ev": m.reason})
         if changed:
             _event(conn, old.id, "updated", assessment=aid, details={"installed": m.package.version, "fixed": m.fixed_version, "severity": sev, "priority": pr.label})
             counts["updated"] += 1
@@ -317,8 +443,22 @@ def _match_asset(conn: Connection, a: dict) -> dict:
                                  justification = :j, last_assessment = :s, updated_at = now() WHERE id = :i"""),
                          {"i": old.id, "s": aid, "j": ("Closed automatically: " + reason)[:2000]})
         _event(conn, old.id, "not_observed", frm=old.status, to=new_status, assessment=aid, details={"reason": reason, "installed_now": now_v})
+        snap.append({"v": old.id, "c": "resolved", "cve": key[0], "eco": key[1], "pn": key[2], "sev": old.severity, "psev": None, "iv": now_v or old.installed_version,
+                     "pv": old.installed_version, "fv": old.fixed_version, "cf": old.confidence, "st": new_status, "ev": reason})
         _verify_after_match(conn, old, aid, collected, still_vulnerable=False)
         counts["resolved"] += 1
+    if record:
+        conn.execute(text("DELETE FROM novrsoc.novrvms_assessment_findings WHERE assessment_pk = :k"), {"k": aid})
+        if snap:
+            conn.execute(text("""INSERT INTO novrsoc.novrvms_assessment_findings (org_id, assessment_pk, vulnerability_id, change, cve_id, ecosystem, package_name, severity,
+                                 previous_severity, installed_version, previous_version, fixed_version, confidence, status_after, evidence)
+                                 VALUES (novrsoc.app_org(), :k, :v, :c, :cve, :eco, :pn, :sev, :psev, :iv, :pv, :fv, :cf, :st, :ev) ON CONFLICT DO NOTHING"""),
+                         [{**x, "k": aid, "ev": (x["ev"] or "")[:600]} for x in snap])
+    live = [x for x in snap if x["c"] != "resolved"]
+    counts["summary"] = {"total_observed": len(live),
+                         "by_severity": {sv: sum(1 for x in live if x["sev"] == sv) for sv in ("critical", "high", "medium", "low", "info")},
+                         "by_change": {c: sum(1 for x in snap if x["c"] == c) for c in ("new", "continuing", "reopened", "resolved")},
+                         "severity_changed": sum(1 for x in snap if x["psev"])}
     return counts
 
 
@@ -538,7 +678,11 @@ def sweep(conn: Connection) -> dict:
                                  WHERE id = :i RETURNING vulnerability_id"""), {"i": r.remediation_id}).first()
         conn.execute(text("UPDATE novrsoc.asset_vulnerabilities SET status = 'failed', updated_at = now() WHERE id = :i"), {"i": a.vulnerability_id})
         _event(conn, a.vulnerability_id, "remediation", to="failed", details={"remediation_id": str(r.remediation_id), "reason": "timeout"})
-    return {"expired": len(pending), "timed_out": len(timed)}
+    stuck = conn.execute(text("""UPDATE novrsoc.novrvms_assessments SET state = 'failed', outcome = 'interrupted', processed_at = now(),
+                                 error = 'Processing was interrupted and did not finish.',
+                                 errors = '[{"code": "interrupted", "message": "Processing started but never finished (the worker stopped); retry the assessment."}]'::jsonb
+                                 WHERE state = 'processing' AND received_at < now() - interval '1 hour'""")).rowcount
+    return {"expired": len(pending), "timed_out": len(timed), "interrupted": stuck}
 
 
 def change_status(conn: Connection, vid: uuid.UUID, status: str, justification: str, *, actor: str) -> str:
@@ -593,5 +737,5 @@ def import_advisories(conn: Connection, source: str, items: list[dict], *, actor
         last = conn.execute(text("""SELECT id, asset_id, component_id, collected_at, os FROM novrsoc.novrvms_assessments WHERE asset_id = :a AND state = 'processed'
                                     ORDER BY collected_at DESC LIMIT 1"""), {"a": aid}).mappings().first()
         if last is not None:
-            _match_asset(conn, dict(last))
+            _match_asset(conn, dict(last), record=False)         # new intelligence changes the CURRENT findings, never an earlier assessment's report
     return {"imported": imported, "updated": updated, "rematched_assets": len(assets)}

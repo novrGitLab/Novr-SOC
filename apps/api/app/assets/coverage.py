@@ -47,7 +47,7 @@ def _aware(t: datetime | None) -> datetime | None:
     return None if t is None else (t if t.tzinfo else t.replace(tzinfo=timezone.utc))
 
 
-def wazuh_state(*, enrolled: bool, supported: bool = True, revoked: bool = False, api_status: str | None = None,
+def wazuh_state(*, enrolled: bool, supported: bool = True, revoked: bool = False, manager_error: str = "", api_status: str | None = None,
                 last_keepalive: datetime | None = None, now: datetime | None = None, install_requested: bool = False) -> Dimension:
     """api_status: the Wazuh manager's own agent status (active | disconnected | never_connected | pending)."""
     now = now or datetime.now(timezone.utc)
@@ -58,6 +58,10 @@ def wazuh_state(*, enrolled: bool, supported: bool = True, revoked: bool = False
     if not enrolled:
         return Dimension("enrollment_pending" if install_requested else "not_installed", "no Wazuh agent is enrolled for this asset")
     seen = _aware(last_keepalive)
+    if manager_error == "manager_record_missing":
+        return Dimension("failed", "the Wazuh manager has no record of this agent (it was removed or moved out of the organization's group)", seen)
+    if manager_error == "unknown_manager_status":
+        return Dimension("failed", "the Wazuh manager reported a status NovrSOC does not recognise", seen)
     if api_status == "never_connected":
         return Dimension("enrollment_pending", "the agent enrolled but has never connected", seen)
     if api_status == "pending":

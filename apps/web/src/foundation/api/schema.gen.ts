@@ -2864,6 +2864,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/novrvms/agent/assessments/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** NovrVMS agent: report that an inventory could not be collected (recorded as a failed assessment) */
+        post: operations["agent_failed_api_v1_novrvms_agent_assessments_failed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/novrvms/agent/assessments/{assessment_id}": {
         parameters: {
             query?: never;
@@ -2956,7 +2973,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Assessment submissions and their processing state */
+        /** Assessment history with outcome, filterable and paged */
         get: operations["list_assessments_api_v1_novrvms_assessments_get"];
         put?: never;
         post?: never;
@@ -2977,6 +2994,57 @@ export interface paths {
         put?: never;
         /** Retry processing a failed assessment (payload retained) */
         post: operations["retry_assessment_api_v1_novrvms_assessments__aid__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novrvms/assessments/{pk}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The persisted report of one assessment */
+        get: operations["assessment_report_api_v1_novrvms_assessments__pk__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novrvms/assessments/{pk}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export one assessment report (JSON, or CSV of findings or inventory) */
+        get: operations["assessment_export_api_v1_novrvms_assessments__pk__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/novrvms/assessments/{pk}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The package inventory one assessment submitted, with changes */
+        get: operations["assessment_packages_api_v1_novrvms_assessments__pk__packages_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6261,10 +6329,111 @@ export interface components {
              */
             updated_findings: number;
         };
+        /**
+         * AssessmentFailureReport
+         * @description The agent could not collect an inventory at all. Recorded as a failed assessment so a failure is visible, not silent.
+         */
+        AssessmentFailureReport: {
+            /**
+             * Agent Version
+             * @default
+             */
+            agent_version: string;
+            /** Assessment Id */
+            assessment_id: string;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            collection?: components["schemas"]["CollectionReport"] | null;
+            /** Error */
+            error: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            os: components["schemas"]["OsInfo"];
+            /** Started At */
+            started_at?: string | null;
+        };
         /** AssessmentList */
         AssessmentList: {
+            /**
+             * By Outcome
+             * @default {}
+             */
+            by_outcome: {
+                [key: string]: number;
+            };
             /** Items */
             items: components["schemas"]["AssessmentView"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** AssessmentReport */
+        AssessmentReport: {
+            assessment: components["schemas"]["AssessmentView"];
+            asset: components["schemas"]["ReportAsset"];
+            comparison: components["schemas"]["ReportComparison"];
+            /**
+             * Conclusion
+             * @enum {string}
+             */
+            conclusion: "vulnerabilities_found" | "no_vulnerabilities_detected" | "not_assessed" | "incomplete" | "failed" | "interrupted" | "pending";
+            /** Conclusion Detail */
+            conclusion_detail: string;
+            /**
+             * Coverage
+             * @default {}
+             */
+            coverage: {
+                [key: string]: unknown;
+            };
+            /**
+             * Errors
+             * @default []
+             */
+            errors: components["schemas"]["ReportMessage"][];
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["ReportFinding"][];
+            /**
+             * Findings Total
+             * @default 0
+             */
+            findings_total: number;
+            inventory: components["schemas"]["ReportInventory"];
+            /**
+             * Processing
+             * @default {}
+             */
+            processing: {
+                [key: string]: unknown;
+            };
+            /**
+             * Resolved
+             * @default []
+             */
+            resolved: components["schemas"]["ReportFinding"][];
+            /**
+             * Severity Counts
+             * @default {}
+             */
+            severity_counts: {
+                [key: string]: number;
+            };
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["ReportMessage"][];
         };
         /** AssessmentSubmit */
         AssessmentSubmit: {
@@ -6280,8 +6449,14 @@ export interface components {
              * Format: date-time
              */
             collected_at: string;
+            collection?: components["schemas"]["CollectionReport"] | null;
             /** Command Id */
             command_id?: string | null;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
             /**
              * Kind
              * @default full
@@ -6296,6 +6471,8 @@ export interface components {
              * @default []
              */
             removed: string[];
+            /** Started At */
+            started_at?: string | null;
         };
         /** AssessmentView */
         AssessmentView: {
@@ -6309,12 +6486,31 @@ export interface components {
              */
             asset_id: string;
             /**
+             * Asset Name
+             * @default
+             */
+            asset_name: string;
+            /**
              * Collected At
              * Format: date-time
              */
             collected_at: string;
+            /** Duration Ms */
+            duration_ms?: number | null;
             /** Error */
             error: string;
+            /**
+             * Error Count
+             * @default 0
+             */
+            error_count: number;
+            /**
+             * Findings Summary
+             * @default {}
+             */
+            findings_summary: {
+                [key: string]: unknown;
+            };
             /**
              * Id
              * Format: uuid
@@ -6324,6 +6520,8 @@ export interface components {
             kind: string;
             /** New Findings */
             new_findings: number;
+            /** Outcome */
+            outcome?: ("completed" | "completed_with_warnings" | "partial" | "failed" | "interrupted") | null;
             /** Package Count */
             package_count: number;
             /** Processed At */
@@ -6335,6 +6533,8 @@ export interface components {
             received_at: string;
             /** Resolved Findings */
             resolved_findings: number;
+            /** Started At */
+            started_at?: string | null;
             /** State */
             state: string;
             /** Uncertain Matches */
@@ -6343,6 +6543,11 @@ export interface components {
             unsupported_packages: number;
             /** Updated Findings */
             updated_findings: number;
+            /**
+             * Warning Count
+             * @default 0
+             */
+            warning_count: number;
         };
         /** AssetAlertRef */
         AssetAlertRef: {
@@ -8222,6 +8427,37 @@ export interface components {
             /** Org Name */
             org_name: string;
         };
+        /** CollectionReport */
+        CollectionReport: {
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["CollectionStep"][];
+        };
+        /**
+         * CollectionStep
+         * @description What one collection step on the endpoint did. A failed or skipped step makes the assessment partial; it is never hidden.
+         */
+        CollectionStep: {
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "failed" | "skipped" | "unsupported";
+        };
         /** CollectorCreate */
         CollectorCreate: {
             /**
@@ -9945,6 +10181,32 @@ export interface components {
              * Format: uuid
              */
             finding_id: string;
+        };
+        /**
+         * FindingObservation
+         * @description One assessment that observed (or resolved) this finding: its history across scans.
+         */
+        FindingObservation: {
+            /** Assessment Id */
+            assessment_id: string;
+            /**
+             * Assessment Pk
+             * Format: uuid
+             */
+            assessment_pk: string;
+            /** Change */
+            change: string;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Installed Version */
+            installed_version: string;
+            /** Severity */
+            severity: string;
+            /** Status After */
+            status_after: string;
         };
         /**
          * FindingStatus
@@ -13576,6 +13838,89 @@ export interface components {
             status: "queued" | "generating" | "ready" | "failed";
             type: components["schemas"]["ReportType"];
         };
+        /** ReportAsset */
+        ReportAsset: {
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Identifiers
+             * @default []
+             */
+            identifiers: {
+                [key: string]: string;
+            }[];
+            /** Name */
+            name: string;
+            /**
+             * Os
+             * @default {}
+             */
+            os: {
+                [key: string]: unknown;
+            };
+        };
+        /** ReportComparison */
+        ReportComparison: {
+            /** Available */
+            available: boolean;
+            /**
+             * Continuing
+             * @default 0
+             */
+            continuing: number;
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+            /**
+             * Packages Added
+             * @default 0
+             */
+            packages_added: number;
+            /**
+             * Packages Changed
+             * @default 0
+             */
+            packages_changed: number;
+            /**
+             * Packages Removed
+             * @default 0
+             */
+            packages_removed: number;
+            /** Previous Assessment Id */
+            previous_assessment_id?: string | null;
+            /** Previous Collected At */
+            previous_collected_at?: string | null;
+            /**
+             * Reason Unavailable
+             * @default
+             */
+            reason_unavailable: string;
+            /**
+             * Reopened
+             * @default 0
+             */
+            reopened: number;
+            /**
+             * Resolved
+             * @default 0
+             */
+            resolved: number;
+            /**
+             * Severity Changed
+             * @default 0
+             */
+            severity_changed: number;
+        };
         /**
          * ReportDetail
          * @description Phase 4: a generated report with its sections. Unavailable sources are listed as such, never as zero.
@@ -13633,6 +13978,151 @@ export interface components {
             status: "queued" | "generating" | "ready" | "failed";
             type: components["schemas"]["ReportType"];
         };
+        /** ReportFinding */
+        ReportFinding: {
+            /** Advisory Imported At */
+            advisory_imported_at?: string | null;
+            /**
+             * Advisory Reference
+             * @default
+             */
+            advisory_reference: string;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "new" | "continuing" | "resolved" | "reopened";
+            /** Cve Id */
+            cve_id: string;
+            /** Cvss */
+            cvss?: number | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Ecosystem */
+            ecosystem: string;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /** First Detected At */
+            first_detected_at?: string | null;
+            /** Fixed Version */
+            fixed_version?: string | null;
+            /** Installed Version */
+            installed_version: string;
+            /** Last Observed At */
+            last_observed_at?: string | null;
+            /**
+             * Match Confidence
+             * @default
+             */
+            match_confidence: string;
+            /**
+             * Match Rationale
+             * @default
+             */
+            match_rationale: string;
+            /** Package Name */
+            package_name: string;
+            /** Previous Severity */
+            previous_severity?: string | null;
+            /**
+             * Previous Version
+             * @default
+             */
+            previous_version: string;
+            /**
+             * Remediation Eligible
+             * @default false
+             */
+            remediation_eligible: boolean;
+            /**
+             * Remediation Failure
+             * @default
+             */
+            remediation_failure: string;
+            /**
+             * Remediation Note
+             * @default
+             */
+            remediation_note: string;
+            /**
+             * Remediation Recommendation
+             * @default
+             */
+            remediation_recommendation: string;
+            /**
+             * Remediation Result
+             * @default
+             */
+            remediation_result: string;
+            /** Remediation State */
+            remediation_state?: string | null;
+            /** Severity */
+            severity: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /** Status */
+            status: string;
+            /** Status At Assessment */
+            status_at_assessment: string;
+            /** Title */
+            title: string;
+            /**
+             * Verification State
+             * @default
+             */
+            verification_state: string;
+        };
+        /** ReportInventory */
+        ReportInventory: {
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Baseline Available
+             * @default false
+             */
+            baseline_available: boolean;
+            /**
+             * By Ecosystem
+             * @default {}
+             */
+            by_ecosystem: {
+                [key: string]: number;
+            };
+            /**
+             * Changed
+             * @default 0
+             */
+            changed: number;
+            /** Package Count */
+            package_count: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed: number;
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
+        };
         /**
          * ReportList
          * @description Phase 4: the organization's report history (newest first).
@@ -13640,6 +14130,49 @@ export interface components {
         ReportList: {
             /** Items */
             items: components["schemas"]["ReportArtifact"][];
+        };
+        /** ReportMessage */
+        ReportMessage: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ReportPackage */
+        ReportPackage: {
+            /**
+             * Arch
+             * @default
+             */
+            arch: string;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "changed" | "unchanged" | "removed";
+            /** Ecosystem */
+            ecosystem: string;
+            /** Name */
+            name: string;
+            /**
+             * Previous Version
+             * @default
+             */
+            previous_version: string;
+            /**
+             * Publisher
+             * @default
+             */
+            publisher: string;
+            /** Version */
+            version: string;
+        };
+        /** ReportPackageList */
+        ReportPackageList: {
+            /** Items */
+            items: components["schemas"]["ReportPackage"][];
+            /** Total */
+            total: number;
         };
         /** ReportRequest */
         ReportRequest: {
@@ -16570,6 +17103,11 @@ export interface components {
             events: components["schemas"]["VulnerabilityEvent"][];
             finding: components["schemas"]["VulnerabilityView"];
             guidance: components["schemas"]["GuidanceView"];
+            /**
+             * Observations
+             * @default []
+             */
+            observations: components["schemas"]["FindingObservation"][];
         };
         /** VulnerabilityEvent */
         VulnerabilityEvent: {
@@ -30618,6 +31156,77 @@ export interface operations {
             };
         };
     };
+    agent_failed_api_v1_novrvms_agent_assessments_failed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentFailureReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentAck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     agent_assessment_api_v1_novrvms_agent_assessments__assessment_id__get: {
         parameters: {
             query?: never;
@@ -30973,7 +31582,11 @@ export interface operations {
         parameters: {
             query?: {
                 asset_id?: string | null;
+                outcome?: string | null;
+                kind?: string | null;
+                state?: string | null;
                 limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -31055,6 +31668,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssessmentAck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assessment_report_api_v1_novrvms_assessments__pk__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentReport"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assessment_export_api_v1_novrvms_assessments__pk__export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+                section?: string;
+            };
+            header?: never;
+            path: {
+                pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assessment_packages_api_v1_novrvms_assessments__pk__packages_get: {
+        parameters: {
+            query?: {
+                change?: string | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                pk: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPackageList"];
                 };
             };
             /** @description Bad request */
@@ -31591,6 +32414,8 @@ export interface operations {
                 status?: string | null;
                 severity?: string | null;
                 asset_id?: string | null;
+                assessment_id?: string | null;
+                q?: string | null;
                 active?: boolean;
                 limit?: number;
                 offset?: number;

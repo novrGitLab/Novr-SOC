@@ -10,7 +10,7 @@ import { PageHeader, PriorityBadge, Select, SeverityBadge, btn } from '@/compone
 import { novrvmsApi } from '@/foundation/api/modules';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
-import { StateTag, useAction } from '@/foundation/ui/module';
+import { StateTag, initialParam, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
 
 const STATUS = [['', 'All statuses'], ['open', 'Open (unconfirmed)'], ['confirmed', 'Confirmed'], ['prioritised', 'Prioritised'],
@@ -61,6 +61,14 @@ function Detail({ id, reload }: { id: string; reload: () => void }) {
                         { key: 'p', header: 'Preview', render: (a) => <span className="text-xs">{a.preview}</span> },
                         { key: 'w', header: 'Who', render: (a) => <span className="text-xs">{a.requested_label}{a.decided_label && ` → ${a.decided_label}`}</span> },
                     ]} />
+                    <p className="text-xs font-semibold">Seen in scans</p>
+                    <DataTable rows={x.observations} rowKey={(o) => o.assessment_pk} empty="Not recorded in any scan report (found before reporting existed)." columns={[
+                        { key: 't', header: 'Scan', render: (o) => <Link className="text-xs text-purple hover:underline" href={`/app/vms/endpoint/reports/${o.assessment_pk}`}>{fmt(o.collected_at)}</Link> },
+                        { key: 'c', header: 'Change', render: (o) => <span className="text-xs">{label(o.change)}</span> },
+                        { key: 'v', header: 'Installed', render: (o) => <span className="text-xs">{o.installed_version}</span> },
+                        { key: 's', header: 'Severity', render: (o) => <SeverityBadge severity={o.severity} /> },
+                        { key: 'st', header: 'Status then', render: (o) => <span className="text-xs">{label(o.status_after)}</span> },
+                    ]} />
                     <p className="text-xs font-semibold">History and evidence</p>
                     <DataTable rows={x.events} rowKey={(e) => e.occurred_at + e.kind + e.to_status} empty="No history." columns={[
                         { key: 't', header: 'When', render: (e) => <span className="text-xs">{fmt(e.occurred_at)}</span> },
@@ -77,13 +85,25 @@ export default function EndpointVulnerabilitiesPage() {
     const { orgId } = useSession();
     const [status, setStatus] = useState<(typeof STATUS)[number][0]>('');
     const [severity, setSeverity] = useState<(typeof SEVERITY)[number][0]>('');
-    const [open, setOpen] = useState<string | null>(null);
-    const list = useResource(useCallback(() => novrvmsApi.vulnerabilities(orgId, { status, severity, active: status === '' ? 'true' : undefined }), [orgId, status, severity]));
+    const [open, setOpen] = useState<string | null>(initialParam('finding') || null);
+    const [q, setQ] = useState('');
+    // asset and assessment filters arrive as links (?asset_id=…, ?assessment_id=…) from the asset page and the scan report
+    const [assetId, setAssetId] = useState(initialParam('asset_id'));
+    const [assessmentId, setAssessmentId] = useState(initialParam('assessment_id'));
+    const list = useResource(useCallback(() => novrvmsApi.vulnerabilities(orgId, {
+        status, severity, q: q.trim() || undefined, asset_id: assetId || undefined, assessment_id: assessmentId || undefined,
+        active: status === '' && !assessmentId ? 'true' : undefined }), [orgId, status, severity, q, assetId, assessmentId]));
     return (
         <>
             <PageHeader title="Endpoint vulnerabilities" icon={ShieldAlert}
                 description="Package vulnerabilities found by the NovrVMS Agent. Severity describes the vulnerability; priority says what to fix first on that asset. Unconfirmed findings (upstream version range only) never raise priority. Install the agent from Onboarding." />
-            <div className="flex flex-wrap gap-2"><Select label="Status" options={STATUS} value={status} onChange={setStatus} /><Select label="Severity" options={SEVERITY} value={severity} onChange={setSeverity} /></div>
+            <div className="flex flex-wrap items-center gap-2">
+                <Select label="Status" options={STATUS} value={status} onChange={setStatus} /><Select label="Severity" options={SEVERITY} value={severity} onChange={setSeverity} />
+                <TextInput aria-label="Search findings" placeholder="Search CVE, package or asset" value={q} onChange={(e) => setQ(e.target.value)} className="w-64" />
+                {assetId && <button className={btn('ghost')} onClick={() => setAssetId('')}>Asset filter ✕</button>}
+                {assessmentId && <button className={btn('ghost')} onClick={() => setAssessmentId('')}>Scan filter ✕</button>}
+                <Link className={btn('secondary')} href="/app/vms/endpoint/reports">Scan reports</Link>
+            </div>
             <Loaded title="Findings" hint={list.data ? `${list.data.total} shown · ${Object.entries(list.data.by_severity).map(([k, v]) => `${v} ${k}`).join(' · ')}` : undefined}
                 data={list.data} error={list.error} reload={list.reload} testid="endpoint-findings">
                 {(d) => <DataTable rows={d.items} rowKey={(v) => v.id} empty="No endpoint findings. Enroll an endpoint and import vulnerability intelligence to see results." columns={[

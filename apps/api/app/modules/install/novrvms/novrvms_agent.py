@@ -38,7 +38,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-AGENT_VERSION = "1.0.0"
+AGENT_VERSION = "1.1.0"
 IS_WINDOWS = os.name == "nt"
 CONF_DIR = Path(os.environ.get("NOVRVMS_HOME") or (r"C:\ProgramData\NovrVMS" if IS_WINDOWS else "/etc/novrvms"))
 STATE_DIR = Path(os.environ.get("NOVRVMS_STATE") or (r"C:\ProgramData\NovrVMS\state" if IS_WINDOWS else "/var/lib/novrvms"))
@@ -142,6 +142,14 @@ def os_info() -> dict:
             "version_id": d.get("VERSION_ID", "")[:40], "kernel": platform.release()[:80], "architecture": platform.machine()[:40]}
 
 
+COLLECTION: list[dict] = []          # what each collection step did in THIS assessment (sent with it, so a gap is never reported as a clean scan)
+
+
+def step(name: str, status: str, count: int = 0, detail: str = "") -> None:
+    """status: ok | failed | skipped | unsupported. A failed or skipped step makes the assessment partial on the server."""
+    COLLECTION.append({"name": name, "status": status, "count": int(count), "detail": detail[:200]})
+
+
 def collect_dpkg() -> list[dict]:
     rc, out = run(["dpkg-query", "-W", "-f", "${Status}\t${Package}\t${Version}\t${Architecture}\t${source:Package}\n"])
     pk = []
@@ -149,6 +157,7 @@ def collect_dpkg() -> list[dict]:
         f = ln.split("\t")
         if len(f) >= 5 and f[0].endswith("installed") and f[0].startswith("install"):
             pk.append({"name": f[1], "version": f[2], "ecosystem": "dpkg", "arch": f[3], "source": f[4] if f[4] != f[1] else ""})
+    step("dpkg", "ok" if rc == 0 else "failed", len(pk), "" if rc == 0 else out)
     return pk if rc == 0 else []
 
 
@@ -160,6 +169,7 @@ def collect_rpm() -> list[dict]:
         if len(f) >= 3 and f[0] != "gpg-pubkey":
             src = re.sub(r"-[^-]+-[^-]+\.src\.rpm$", "", f[3]) if len(f) > 3 and f[3] != "(none)" else ""
             pk.append({"name": f[0], "version": f[1], "ecosystem": "rpm", "arch": f[2], "source": src if src != f[0] else ""})
+    step("rpm", "ok" if rc == 0 else "failed", len(pk), "" if rc == 0 else out)
     return pk if rc == 0 else []
 
 
@@ -170,6 +180,7 @@ def collect_apk() -> list[dict]:
         m = re.match(r"^(.+)-([0-9][^-]*-r[0-9]+)$", ln.strip())
         if m:
             pk.append({"name": m.group(1), "version": m.group(2), "ecosystem": "apk", "arch": ""})
+    step("apk", "ok" if rc == 0 else "failed", len(pk), "" if rc == 0 else out)
     return pk if rc == 0 else []
 
 
@@ -178,9 +189,12 @@ def collect_windows() -> list[dict]:
     import winreg  # type: ignore[import-not-found]
     pk: dict[tuple[str, str], dict] = {}
     for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+        view_name = "programs_x86" if view == winreg.KEY_WOW64_32KEY else "programs_x64"
+        before = len(pk)
         try:
             root = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", 0, winreg.KEY_READ | view)
-        except OSError:
+        except OSError as e:
+            step(view_name, "failed", 0, str(e))
             continue
         i = 0
         while True:
@@ -203,12 +217,18 @@ def collect_windows() -> list[dict]:
                         "arch": "x86" if view == winreg.KEY_WOW64_32KEY else "x64", "publisher": str(vals["Publisher"] or "")[:300]}
             except OSError:
                 continue
+        step(view_name, "ok", len(pk) - before)
     rc, out = run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                    "Get-HotFix | ForEach-Object { $_.HotFixID }"], timeout=120)
+    hot = 0
     if rc == 0:
         for kb in out.split():
             if re.fullmatch(r"KB\d{6,8}", kb):
                 pk[(kb, "installed")] = {"name": kb, "version": "installed", "ecosystem": "windows", "arch": "", "publisher": "Microsoft"}
+                hot += 1
+        step("hotfixes", "ok", hot)
+    else:
+        step("hotfixes", "failed", 0, out)
     return list(pk.values())
 
 
@@ -225,6 +245,7 @@ def collect() -> list[dict]:
         return collect_rpm()
     if shutil.which("apk"):
         return collect_apk()
+    step("inventory", "unsupported", 0, "no supported package manager (dpkg, rpm, apk) was found")
     return []
 
 
@@ -235,9 +256,12 @@ def capabilities(cfg: dict) -> dict:
 
 def build_assessment(cfg: dict, command_id: str | None = None) -> dict:
     """Full when there is no recent baseline; otherwise only the changes (incremental). The baseline file is local to this endpoint."""
+    started = now_iso()
+    COLLECTION.clear()
     pk = collect()
+    steps = list(COLLECTION)
     if not pk:
-        raise RuntimeError("no package inventory could be collected on this platform")
+        raise RuntimeError("no package inventory could be collected on this platform: " + "; ".join(f"{x['name']} {x['status']}" for x in steps))
     key = lambda p: (p["ecosystem"], p["name"], p.get("arch", ""))  # noqa: E731
     current = {key(p): p for p in pk}
     base = None
@@ -254,7 +278,8 @@ def build_assessment(cfg: dict, command_id: str | None = None) -> dict:
         if len(changed) + len(gone) < len(current) // 2:
             full, packages, removed = False, changed, gone
     body = {"assessment_id": "a-" + uuid.uuid4().hex, "kind": "full" if full else "incremental", "collected_at": now_iso(), "agent_version": AGENT_VERSION,
-            "os": os_info(), "packages": packages, "removed": removed}
+            "os": os_info(), "packages": packages, "removed": removed,
+            "started_at": started, "hostname": platform.node()[:120], "collection": {"steps": steps}}
     if command_id:
         body["command_id"] = command_id
     return body
@@ -405,9 +430,26 @@ def remediate(cfg: dict, cmd: dict) -> dict:
 
 # ------------------------------------------------------------------------------------------------ main loop
 
+def report_failed_collection(api: Api, started: str, error: str) -> None:
+    """Tell NovrSOC the inventory could not be collected, so the failure is part of the history. Best effort: a lost report is only logged."""
+    body = {"assessment_id": "a-" + uuid.uuid4().hex, "collected_at": now_iso(), "started_at": started, "agent_version": AGENT_VERSION, "os": os_info(),
+            "hostname": platform.node()[:120], "error": error[:400], "collection": {"steps": list(COLLECTION)}}
+    try:
+        code, _ = api.call("POST", "/agent/assessments/failed", body)
+        log(f"collection failure reported to NovrSOC (HTTP {code})")
+    except Exception as e:  # noqa: BLE001 - never let reporting hide the original failure
+        log(f"collection failure could not be reported: {type(e).__name__}")
+
+
 def do_assessment(api: Api, cfg: dict, command_id: str | None = None) -> dict:
     write_status(state="assessing")
-    body = build_assessment(cfg, command_id)
+    started = now_iso()
+    try:
+        body = build_assessment(cfg, command_id)
+    except RuntimeError as e:
+        report_failed_collection(api, started, str(e))
+        write_status(state="idle", last_assessment_state="failed", last_assessment_at=now_iso())
+        raise
     res = submit(api, body)
     write_status(state="idle", last_assessment_id=body["assessment_id"], last_assessment_state=res.get("state", ""), last_assessment_at=now_iso())
     log(f"assessment {body['assessment_id']} ({body['kind']}, {len(body['packages'])} packages): {res.get('state')}")
@@ -422,14 +464,67 @@ def register(api: Api, cfg: dict) -> dict:
     return out
 
 
+_LOCK = None
+
+
+def acquire_instance_lock():
+    """One daemon per endpoint: a second `run` (a repeat trigger, a manual start) exits instead of duplicating the agent. The OS drops the lock
+    when the process dies, so a crashed daemon never blocks its replacement."""
+    global _LOCK
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        f = open(STATE_DIR / "agent.lock", "a+")
+        if IS_WINDOWS:
+            import msvcrt  # type: ignore[import-not-found]
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    _LOCK = f
+    return True
+
+
+def recently_revoked() -> bool:
+    """A revoked agent does not retry the server on every restart: it waits an hour before asking again (a reissued credential then works)."""
+    try:
+        st = json.loads(STATUS_FILE.read_text(encoding="utf-8"))
+        if st.get("state") != "revoked":
+            return False
+        t = datetime.fromisoformat(str(st.get("updated_at", "")).replace("Z", "+00:00"))
+        return (datetime.now(timezone.utc) - t).total_seconds() < 3600
+    except (OSError, ValueError):
+        return False
+
+
+def nap(seconds: float) -> None:
+    """Sleep in short slices and keep proving liveness, so a long back-off while offline is never mistaken for a hung agent."""
+    end = time.time() + seconds
+    while True:
+        left = end - time.time()
+        if left <= 0:
+            return
+        time.sleep(min(30, left))
+        write_status(alive_at=now_iso())
+
+
 def daemon() -> None:
+    if not acquire_instance_lock():
+        log("another novrvms-agent instance is already running; this one exits")
+        return
+    if recently_revoked():
+        log("this endpoint was revoked less than an hour ago; not contacting the server again yet")
+        return
     cfg = load_config()
     api = Api(cfg)
     attempt, next_assess, last_hb = 0, 0.0, 0.0
     interval = cfg["assessment_interval_minutes"] * 60
     registered = False
     log(f"novrvms-agent {AGENT_VERSION} starting (remediation {'ENABLED' if capabilities(cfg)['remediation_enabled'] else 'disabled'})")
+    write_status(state="idle", version=AGENT_VERSION, pid=os.getpid(), started_at=now_iso(), alive_at=now_iso())
     while True:
+        write_status(alive_at=now_iso())                  # liveness: the supervisor reads this to tell a running agent from a hung one
         try:
             if not registered:
                 out = register(api, cfg)
@@ -461,7 +556,7 @@ def daemon() -> None:
                 do_assessment(api, cfg)
                 next_assess = time.time() + interval
             attempt = 0
-            time.sleep(30)
+            nap(30)
         except Revoked as e:
             write_status(state="revoked", reason=str(e)[:200])
             log(f"STOPPING: {e}. Reinstall through a new NovrAgent enrollment if this endpoint should be monitored again.")
@@ -471,11 +566,11 @@ def daemon() -> None:
             wait = backoff(attempt)
             write_status(state="degraded", last_error=str(e)[:120])
             log(f"server unreachable or refused ({e}); retrying in {int(wait)}s")
-            time.sleep(wait)
+            nap(wait)
         except Exception as e:          # a collector or processing error must not kill the service
             attempt += 1
             log(f"error: {type(e).__name__}: {str(e)[:200]}")
-            time.sleep(backoff(attempt))
+            nap(backoff(attempt))
 
 
 def diagnostics() -> dict:

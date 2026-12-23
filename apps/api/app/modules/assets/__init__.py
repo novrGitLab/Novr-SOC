@@ -20,7 +20,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from app.assets import reconcile
+from app.assets import components as device_components, reconcile
 from app.audit import service as audit
 from app.auth.deps import Principal, client_ip, require
 from app.connectors import registry
@@ -203,7 +203,9 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
     else:
         try:
             scope = org_scope(conn, org_id, settings.collection_groups)
-            for agent in source.list_agents(scope):
+            seen_agents: set[str] = set()
+            listed = source.list_agents(scope)
+            for agent in listed:
                 raw = source.raw_agent(agent.agent_id) or {}
                 os = os_view(raw.get("os"))
                 ip = raw.get("ip") if raw.get("ip") and raw.get("ip") != "any" else None
@@ -214,10 +216,15 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                                 "os_platform": os.platform, "os_name": os.name, "os_version": os.version}), label)
                 conn.execute(text("UPDATE novrsoc.alerts SET asset_id = :a WHERE agent_id = :g AND asset_id IS NULL"),
                              {"a": out.asset_id, "g": agent.agent_id})   # link earlier alerts of this agent
+                device_components.apply_wazuh_status(conn, agent.agent_id, api_status=agent.status, last_keepalive=agent.last_keepalive_at,
+                                        version=agent.agent_version or "")      # the MANAGER's own status and keep-alive, never the local service state
+                seen_agents.add(agent.agent_id)
                 counts["observed"] += 1
                 counts["created"] += out.created
                 counts["updated"] += not out.created
                 counts["conflicts"] += out.conflicts
+            if manager_state.state == "connected":
+                device_components.mark_wazuh_missing(conn, seen_agents)          # only after a complete, successful listing
             if manager_state.state == "local_fixture":
                 detail = "Local fixture data (development); not live telemetry."
             elif hasattr(source, "agent_vulnerabilities"):

@@ -201,3 +201,92 @@ def test_cross_tenant_controller_agents_never_link(owner, app_engine, world):
     assert out["linked"] == 0 and out["unlinked"] == 1
     assert _run(owner, world.alpha, lambda c: c.execute(text("SELECT external_id FROM novrsoc.asset_components WHERE asset_id = :a AND component = 'greenbone_agent'"),
                                                         {"a": r.asset_id}).scalar()) is None
+
+
+# ------------------------------------------------------------------ Wazuh status reconciliation (the manager's own status reaches the portal)
+
+def _sync_with(monkeypatch, owner, org, settings, agents=None, raises=None, state="connected"):
+    """Run the real sync_wazuh against a stub manager that reports exactly `agents` (or fails)."""
+    from app.connectors import registry
+    from app.connectors.base import ConnectorUnavailable
+    from app.modules.assets import sync_wazuh
+    from novrsoc_contracts.v1.endpoints import ConnectorState
+
+    class Src:
+        def list_agents(self, scope):
+            if raises:
+                raise ConnectorUnavailable("manager unreachable")
+            return agents
+
+        def raw_agent(self, agent_id):
+            return {}
+
+    monkeypatch.setattr(registry, "wazuh", lambda s: Src())
+    monkeypatch.setattr(registry, "wazuh_states", lambda s: [ConnectorState(connector="wazuh_manager", state=state, detail="test"),
+                                                             ConnectorState(connector="wazuh_indexer", state=state, detail="test")])
+    return _run(owner, org, lambda c: sync_wazuh(c, settings, org, "test"))
+
+
+def _wz(agent_id, name, status, keepalive, version="4.14.7"):
+    from app.connectors.wazuh import WazuhAgent
+    return WazuhAgent(agent_id=agent_id, name=name, groups=("g",), status=status, os_platform="windows", os_version="11", agent_version=version,
+                      last_keepalive_at=keepalive)
+
+
+def test_wazuh_sync_applies_the_managers_status_and_keepalive_to_the_portal(owner, world, fixture_settings, monkeypatch):
+    org = world.gamma
+    now = datetime.now(timezone.utc)
+    ids = [str(uuid.uuid4().int % 900000 + 100000) for _ in range(5)]
+    regs = [_reg(owner, org, hardware_uuid=_hw(), wazuh_agent_id=i, hostname=f"sync-{n}") for n, i in enumerate(ids)]
+    cov = lambda r: _run(owner, org, lambda c: comp.coverage_for_asset(c, r.asset_id, now=now, controller_configured=False)).wazuh  # noqa: E731
+
+    assert all(cov(r).state == "enrollment_pending" for r in regs)                  # registered is not connected
+    listing = [_wz(ids[0], "sync-0", "active", now), _wz(ids[1], "sync-1", "never_connected", None), _wz(ids[2], "sync-2", "disconnected", now - timedelta(hours=3)),
+               _wz(ids[3], "sync-3", "something-new", now)]                     # ids[4] is not listed by the manager at all
+    run = _sync_with(monkeypatch, owner, org, fixture_settings, listing)
+    assert run.outcome == "completed"
+    assert cov(regs[0]).state == "current" and cov(regs[0]).last_evidence_at is not None      # the manager says active with a fresh keep-alive
+    assert cov(regs[1]).state == "enrollment_pending"                                  # still never connected, truthfully
+    assert cov(regs[2]).state == "disconnected"
+    assert cov(regs[3]).state == "failed" and "does not recognise" in cov(regs[3]).reason
+    assert cov(regs[4]).state == "failed" and "no record" in cov(regs[4]).reason       # the manager has no record: never kept healthy
+
+    # the component's recorded version and history follow the manager
+    row = _run(owner, org, lambda c: c.execute(text("SELECT version, status, last_error_code FROM novrsoc.asset_components WHERE asset_id = :a AND component = 'wazuh'"),
+                                               {"a": regs[0].asset_id}).first())
+    assert row.version == "4.14.7" and row.status == "enrolled" and row.last_error_code == ""
+    ev = _run(owner, org, lambda c: c.execute(text("SELECT count(*) FROM novrsoc.asset_component_events WHERE asset_id = :a AND kind = 'health_changed'"),
+                                              {"a": regs[0].asset_id}).scalar())
+    assert ev >= 1
+
+    # the agent connects later: the next sync moves it out of never_connected; a stale keep-alive on an "active" agent is reported as stale
+    run = _sync_with(monkeypatch, owner, org, fixture_settings, [_wz(ids[1], "sync-1", "active", now), _wz(ids[0], "sync-0", "active", now - timedelta(hours=5))])
+    assert cov(regs[1]).state == "current"
+    assert cov(regs[0]).state == "stale"
+
+
+def test_a_manager_failure_never_marks_agents_healthy_or_failed(owner, world, fixture_settings, monkeypatch):
+    org = world.gamma
+    now = datetime.now(timezone.utc)
+    i = str(uuid.uuid4().int % 900000 + 100000)
+    r = _reg(owner, org, hardware_uuid=_hw(), wazuh_agent_id=i, hostname="sync-err")
+    cov = lambda: _run(owner, org, lambda c: comp.coverage_for_asset(c, r.asset_id, now=now, controller_configured=False)).wazuh  # noqa: E731
+    _sync_with(monkeypatch, owner, org, fixture_settings, [_wz(i, "sync-err", "active", now)])
+    assert cov().state == "current"
+    run = _sync_with(monkeypatch, owner, org, fixture_settings, raises=True)
+    assert run.outcome == "source_unavailable"
+    assert cov().state == "current"                                                   # unchanged: an outage is not evidence about the agent
+    run = _sync_with(monkeypatch, owner, org, fixture_settings, [], state="unavailable")
+    assert run.outcome == "source_unavailable" and cov().state == "current"          # an unavailable manager never marks agents missing
+
+
+def test_the_sync_updates_only_the_organizations_own_components(owner, world, fixture_settings, monkeypatch):
+    now = datetime.now(timezone.utc)
+    i = str(uuid.uuid4().int % 900000 + 100000)
+    mine = _reg(owner, world.gamma, hardware_uuid=_hw(), wazuh_agent_id=i, hostname="iso-a")
+    other = _reg(owner, world.alpha, hardware_uuid=_hw(), wazuh_agent_id=str(int(i) + 1), hostname="iso-b")
+    _sync_with(monkeypatch, owner, world.gamma, fixture_settings, [_wz(i, "iso-a", "active", now)])
+    st = lambda org, r: _run(owner, org, lambda c: c.execute(text("SELECT status FROM novrsoc.asset_components WHERE asset_id = :a AND component = 'wazuh'"),  # noqa: E731
+                                                              {"a": r.asset_id}).scalar())
+    assert st(world.gamma, mine) == "enrolled"
+    assert st(world.alpha, other) == "enrollment_pending"          # another organization's component is untouched (and invisible to this sync)
