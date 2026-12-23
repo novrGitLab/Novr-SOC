@@ -81,6 +81,7 @@ apps/api/app/modules/install/device.html
 apps/api/app/modules/install/device.js
 apps/api/app/modules/install/novrvms/install-linux.sh
 apps/api/app/modules/install/novrvms/install-windows.ps1
+apps/api/app/modules/install/novrvms/novragent-supervisor.ps1
 apps/api/app/modules/install/novrvms/novragent-supervisor.sh
 apps/api/app/modules/install/novrvms/novrvms_agent.py
 apps/api/app/modules/install/novrvms/uninstall-linux.sh
@@ -118,6 +119,7 @@ apps/api/app/novrvms/__init__.py
 apps/api/app/novrvms/matching.py
 apps/api/app/novrvms/osv.py
 apps/api/app/novrvms/priority.py
+apps/api/app/novrvms/reports.py
 apps/api/app/novrvms/service.py
 apps/api/app/novrvms/versions.py
 apps/api/app/portal/__init__.py
@@ -184,6 +186,7 @@ apps/api/tests/modules/nhai/test_nhai_worker_role.py
 apps/api/tests/modules/nhai/test_ollama_backend.py
 apps/api/tests/modules/portal/test_hardening.py
 apps/api/tests/modules/portal/test_novrvms.py
+apps/api/tests/modules/portal/test_novrvms_reports.py
 apps/api/tests/modules/portal/test_portals.py
 apps/api/tests/modules/posture/test_posture.py
 apps/api/tests/modules/protection/test_email_cases.py
@@ -204,6 +207,7 @@ apps/api/tests/modules/vms/test_vms_consolidation.py
 apps/api/tests/modules/vms/test_vms_flow.py
 apps/api/tests/modules/vms/test_vms_integration.py
 apps/api/tests/modules/vms/test_vms_policy.py
+apps/api/tests/novrvms/test_agent_runtime.py
 apps/api/tests/novrvms/test_logic.py
 apps/api/tests/test_account_security.py
 apps/api/tests/test_ai_gateway.py
@@ -228,6 +232,7 @@ apps/api/tests/test_redact.py
 apps/api/tests/test_service_identity_and_cnii.py
 apps/api/tests/test_sites_workflow.py
 apps/api/tests/test_v2_closeout.py
+apps/api/tests/windows/Test-NovrAgentWindows.ps1
 apps/web/eslint.config.mjs
 apps/web/next.config.ts
 apps/web/package-lock.json
@@ -337,6 +342,8 @@ apps/web/src/app/(app)/app/soar/runs/page.tsx
 apps/web/src/app/(app)/app/vms/api.ts
 apps/web/src/app/(app)/app/vms/endpoint-remediation/page.tsx
 apps/web/src/app/(app)/app/vms/endpoint/page.tsx
+apps/web/src/app/(app)/app/vms/endpoint/reports/[id]/page.tsx
+apps/web/src/app/(app)/app/vms/endpoint/reports/page.tsx
 apps/web/src/app/(app)/app/vms/findings/page.tsx
 apps/web/src/app/(app)/app/vms/page.tsx
 apps/web/src/app/(app)/app/vms/policy/page.tsx
@@ -463,7 +470,9 @@ docs/public/DEPLOYMENT.md
 docs/public/LOCAL_DEVELOPMENT.md
 docs/public/MFA_RECOVERY.md
 docs/public/NOVRAGENT_ARCHITECTURE.md
+docs/public/NOVRAGENT_WINDOWS.md
 docs/public/NOVRVMS_AGENT.md
+docs/public/NOVRVMS_REPORTS.md
 docs/public/NOVR_INTELLIGENCE.md
 docs/public/RULE_APPROVAL_REGISTER.md
 docs/public/SECURITY_HARDENING.md
@@ -570,6 +579,7 @@ packages/db/migrations/versions/0029_cti_sources_email.py
 packages/db/migrations/versions/0030_device_links.py
 packages/db/migrations/versions/0031_novragent_components.py
 packages/db/migrations/versions/0032_novrvms.py
+packages/db/migrations/versions/0033_novrvms_reports.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

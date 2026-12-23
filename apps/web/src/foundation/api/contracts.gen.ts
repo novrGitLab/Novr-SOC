@@ -1446,10 +1446,115 @@ export interface components {
              */
             updated_findings: number;
         };
+        /**
+         * AssessmentFailureReport
+         * @description The agent could not collect an inventory at all. Recorded as a failed assessment so a failure is visible, not silent.
+         */
+        AssessmentFailureReport: {
+            /**
+             * Agent Version
+             * @default
+             */
+            agent_version: string;
+            /** Assessment Id */
+            assessment_id: string;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** @default null */
+            collection: components["schemas"]["CollectionReport"] | null;
+            /** Error */
+            error: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            os: components["schemas"]["OsInfo"];
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
+        };
         /** AssessmentList */
         AssessmentList: {
+            /**
+             * By Outcome
+             * @default {}
+             */
+            by_outcome: {
+                [key: string]: number;
+            };
             /** Items */
             items: components["schemas"]["AssessmentView"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** AssessmentReport */
+        AssessmentReport: {
+            assessment: components["schemas"]["AssessmentView"];
+            asset: components["schemas"]["ReportAsset"];
+            comparison: components["schemas"]["ReportComparison"];
+            /**
+             * Conclusion
+             * @enum {string}
+             */
+            conclusion: "vulnerabilities_found" | "no_vulnerabilities_detected" | "not_assessed" | "incomplete" | "failed" | "interrupted" | "pending";
+            /** Conclusion Detail */
+            conclusion_detail: string;
+            /**
+             * Coverage
+             * @default {}
+             */
+            coverage: {
+                [key: string]: unknown;
+            };
+            /**
+             * Errors
+             * @default []
+             */
+            errors: components["schemas"]["ReportMessage"][];
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["ReportFinding"][];
+            /**
+             * Findings Total
+             * @default 0
+             */
+            findings_total: number;
+            inventory: components["schemas"]["ReportInventory"];
+            /**
+             * Processing
+             * @default {}
+             */
+            processing: {
+                [key: string]: unknown;
+            };
+            /**
+             * Resolved
+             * @default []
+             */
+            resolved: components["schemas"]["ReportFinding"][];
+            /**
+             * Severity Counts
+             * @default {}
+             */
+            severity_counts: {
+                [key: string]: number;
+            };
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["ReportMessage"][];
         };
         /** AssessmentSubmit */
         AssessmentSubmit: {
@@ -1465,11 +1570,18 @@ export interface components {
              * Format: date-time
              */
             collected_at: string;
+            /** @default null */
+            collection: components["schemas"]["CollectionReport"] | null;
             /**
              * Command Id
              * @default null
              */
             command_id: string | null;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
             /**
              * Kind
              * @default full
@@ -1484,6 +1596,11 @@ export interface components {
              * @default []
              */
             removed: string[];
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
         };
         /** AssessmentView */
         AssessmentView: {
@@ -1497,12 +1614,34 @@ export interface components {
              */
             asset_id: string;
             /**
+             * Asset Name
+             * @default
+             */
+            asset_name: string;
+            /**
              * Collected At
              * Format: date-time
              */
             collected_at: string;
+            /**
+             * Duration Ms
+             * @default null
+             */
+            duration_ms: number | null;
             /** Error */
             error: string;
+            /**
+             * Error Count
+             * @default 0
+             */
+            error_count: number;
+            /**
+             * Findings Summary
+             * @default {}
+             */
+            findings_summary: {
+                [key: string]: unknown;
+            };
             /**
              * Id
              * Format: uuid
@@ -1512,6 +1651,11 @@ export interface components {
             kind: string;
             /** New Findings */
             new_findings: number;
+            /**
+             * Outcome
+             * @default null
+             */
+            outcome: ("completed" | "completed_with_warnings" | "partial" | "failed" | "interrupted") | null;
             /** Package Count */
             package_count: number;
             /** Processed At */
@@ -1523,6 +1667,11 @@ export interface components {
             received_at: string;
             /** Resolved Findings */
             resolved_findings: number;
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
             /** State */
             state: string;
             /** Uncertain Matches */
@@ -1531,6 +1680,11 @@ export interface components {
             unsupported_packages: number;
             /** Updated Findings */
             updated_findings: number;
+            /**
+             * Warning Count
+             * @default 0
+             */
+            warning_count: number;
         };
         /** Asset */
         Asset: {
@@ -3917,6 +4071,37 @@ export interface components {
             /** Org Name */
             org_name: string;
         };
+        /** CollectionReport */
+        CollectionReport: {
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["CollectionStep"][];
+        };
+        /**
+         * CollectionStep
+         * @description What one collection step on the endpoint did. A failed or skipped step makes the assessment partial; it is never hidden.
+         */
+        CollectionStep: {
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "failed" | "skipped" | "unsupported";
+        };
         /** CollectorConfig */
         CollectorConfig: {
             /** Config Version */
@@ -6279,6 +6464,32 @@ export interface components {
              * Format: uuid
              */
             finding_id: string;
+        };
+        /**
+         * FindingObservation
+         * @description One assessment that observed (or resolved) this finding: its history across scans.
+         */
+        FindingObservation: {
+            /** Assessment Id */
+            assessment_id: string;
+            /**
+             * Assessment Pk
+             * Format: uuid
+             */
+            assessment_pk: string;
+            /** Change */
+            change: string;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Installed Version */
+            installed_version: string;
+            /** Severity */
+            severity: string;
+            /** Status After */
+            status_after: string;
         };
         /**
          * FindingStatus
@@ -10790,6 +11001,95 @@ export interface components {
             status: "queued" | "generating" | "ready" | "failed";
             type: components["schemas"]["ReportType"];
         };
+        /** ReportAsset */
+        ReportAsset: {
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Identifiers
+             * @default []
+             */
+            identifiers: {
+                [key: string]: string;
+            }[];
+            /** Name */
+            name: string;
+            /**
+             * Os
+             * @default {}
+             */
+            os: {
+                [key: string]: unknown;
+            };
+        };
+        /** ReportComparison */
+        ReportComparison: {
+            /** Available */
+            available: boolean;
+            /**
+             * Continuing
+             * @default 0
+             */
+            continuing: number;
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+            /**
+             * Packages Added
+             * @default 0
+             */
+            packages_added: number;
+            /**
+             * Packages Changed
+             * @default 0
+             */
+            packages_changed: number;
+            /**
+             * Packages Removed
+             * @default 0
+             */
+            packages_removed: number;
+            /**
+             * Previous Assessment Id
+             * @default null
+             */
+            previous_assessment_id: string | null;
+            /**
+             * Previous Collected At
+             * @default null
+             */
+            previous_collected_at: string | null;
+            /**
+             * Reason Unavailable
+             * @default
+             */
+            reason_unavailable: string;
+            /**
+             * Reopened
+             * @default 0
+             */
+            reopened: number;
+            /**
+             * Resolved
+             * @default 0
+             */
+            resolved: number;
+            /**
+             * Severity Changed
+             * @default 0
+             */
+            severity_changed: number;
+        };
         /**
          * ReportDetail
          * @description Phase 4: a generated report with its sections. Unavailable sources are listed as such, never as zero.
@@ -10850,6 +11150,172 @@ export interface components {
             status: "queued" | "generating" | "ready" | "failed";
             type: components["schemas"]["ReportType"];
         };
+        /** ReportFinding */
+        ReportFinding: {
+            /**
+             * Advisory Imported At
+             * @default null
+             */
+            advisory_imported_at: string | null;
+            /**
+             * Advisory Reference
+             * @default
+             */
+            advisory_reference: string;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "new" | "continuing" | "resolved" | "reopened";
+            /** Cve Id */
+            cve_id: string;
+            /**
+             * Cvss
+             * @default null
+             */
+            cvss: number | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Ecosystem */
+            ecosystem: string;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /**
+             * First Detected At
+             * @default null
+             */
+            first_detected_at: string | null;
+            /**
+             * Fixed Version
+             * @default null
+             */
+            fixed_version: string | null;
+            /** Installed Version */
+            installed_version: string;
+            /**
+             * Last Observed At
+             * @default null
+             */
+            last_observed_at: string | null;
+            /**
+             * Match Confidence
+             * @default
+             */
+            match_confidence: string;
+            /**
+             * Match Rationale
+             * @default
+             */
+            match_rationale: string;
+            /** Package Name */
+            package_name: string;
+            /**
+             * Previous Severity
+             * @default null
+             */
+            previous_severity: string | null;
+            /**
+             * Previous Version
+             * @default
+             */
+            previous_version: string;
+            /**
+             * Remediation Eligible
+             * @default false
+             */
+            remediation_eligible: boolean;
+            /**
+             * Remediation Failure
+             * @default
+             */
+            remediation_failure: string;
+            /**
+             * Remediation Note
+             * @default
+             */
+            remediation_note: string;
+            /**
+             * Remediation Recommendation
+             * @default
+             */
+            remediation_recommendation: string;
+            /**
+             * Remediation Result
+             * @default
+             */
+            remediation_result: string;
+            /**
+             * Remediation State
+             * @default null
+             */
+            remediation_state: string | null;
+            /** Severity */
+            severity: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+            /** Status */
+            status: string;
+            /** Status At Assessment */
+            status_at_assessment: string;
+            /** Title */
+            title: string;
+            /**
+             * Verification State
+             * @default
+             */
+            verification_state: string;
+        };
+        /** ReportInventory */
+        ReportInventory: {
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Baseline Available
+             * @default false
+             */
+            baseline_available: boolean;
+            /**
+             * By Ecosystem
+             * @default {}
+             */
+            by_ecosystem: {
+                [key: string]: number;
+            };
+            /**
+             * Changed
+             * @default 0
+             */
+            changed: number;
+            /** Package Count */
+            package_count: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed: number;
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
+        };
         /**
          * ReportList
          * @description Phase 4: the organization's report history (newest first).
@@ -10857,6 +11323,49 @@ export interface components {
         ReportList: {
             /** Items */
             items: components["schemas"]["ReportArtifact"][];
+        };
+        /** ReportMessage */
+        ReportMessage: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ReportPackage */
+        ReportPackage: {
+            /**
+             * Arch
+             * @default
+             */
+            arch: string;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "changed" | "unchanged" | "removed";
+            /** Ecosystem */
+            ecosystem: string;
+            /** Name */
+            name: string;
+            /**
+             * Previous Version
+             * @default
+             */
+            previous_version: string;
+            /**
+             * Publisher
+             * @default
+             */
+            publisher: string;
+            /** Version */
+            version: string;
+        };
+        /** ReportPackageList */
+        ReportPackageList: {
+            /** Items */
+            items: components["schemas"]["ReportPackage"][];
+            /** Total */
+            total: number;
         };
         /** ReportRequest */
         ReportRequest: {
@@ -14579,6 +15088,11 @@ export interface components {
             events: components["schemas"]["VulnerabilityEvent"][];
             finding: components["schemas"]["VulnerabilityView"];
             guidance: components["schemas"]["GuidanceView"];
+            /**
+             * Observations
+             * @default []
+             */
+            observations: components["schemas"]["FindingObservation"][];
         };
         /** VulnerabilityEvent */
         VulnerabilityEvent: {

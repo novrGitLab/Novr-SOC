@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -71,6 +71,18 @@ class PackageItem(Contract):
     publisher: Annotated[str, Field(max_length=300)] = ""
 
 
+class CollectionStep(Contract):
+    """What one collection step on the endpoint did. A failed or skipped step makes the assessment partial; it is never hidden."""
+    name: Annotated[str, Field(min_length=1, max_length=60)]
+    status: Literal["ok", "failed", "skipped", "unsupported"]
+    count: Annotated[int, Field(ge=0, le=1000000)] = 0
+    detail: Annotated[str, Field(max_length=200)] = ""
+
+
+class CollectionReport(Contract):
+    steps: Annotated[list[CollectionStep], Field(max_length=30)] = []
+
+
 class AssessmentSubmit(Contract):
     assessment_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9._-]{8,80}$")]
     kind: Literal["full", "incremental"] = "full"
@@ -80,6 +92,21 @@ class AssessmentSubmit(Contract):
     packages: Annotated[list[PackageItem], Field(max_length=100000)]
     removed: Annotated[list[Annotated[str, Field(max_length=300)]], Field(max_length=100000)] = []
     command_id: uuid.UUID | None = None
+    started_at: datetime | None = None
+    hostname: Annotated[str, Field(max_length=120)] = ""
+    collection: CollectionReport | None = None
+
+
+class AssessmentFailureReport(Contract):
+    """The agent could not collect an inventory at all. Recorded as a failed assessment so a failure is visible, not silent."""
+    assessment_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9._-]{8,80}$")]
+    collected_at: datetime
+    started_at: datetime | None = None
+    agent_version: Annotated[str, Field(max_length=80)] = ""
+    os: OsInfo
+    hostname: Annotated[str, Field(max_length=120)] = ""
+    error: Annotated[str, Field(max_length=400)]
+    collection: CollectionReport | None = None
 
 
 class AssessmentAck(Contract):
@@ -199,11 +226,23 @@ class RemediationActionView(Contract):
     created_at: datetime
 
 
+class FindingObservation(Contract):
+    """One assessment that observed (or resolved) this finding: its history across scans."""
+    assessment_pk: uuid.UUID
+    assessment_id: str
+    collected_at: datetime
+    change: str
+    severity: str
+    installed_version: str
+    status_after: str
+
+
 class VulnerabilityDetail(Contract):
     finding: VulnerabilityView
     guidance: GuidanceView
     events: list[VulnerabilityEvent]
     actions: list[RemediationActionView]
+    observations: list[FindingObservation] = []
 
 
 class FindingStatusChange(Contract):
@@ -225,12 +264,23 @@ class RemediationActionList(Contract):
     items: list[RemediationActionView]
 
 
+AssessmentOutcome = Literal["completed", "completed_with_warnings", "partial", "failed", "interrupted"]
+Conclusion = Literal["vulnerabilities_found", "no_vulnerabilities_detected", "not_assessed", "incomplete", "failed", "interrupted", "pending"]
+
+
 class AssessmentView(Contract):
     id: uuid.UUID
     assessment_id: str
     asset_id: uuid.UUID
+    asset_name: str = ""
     kind: str
     state: str
+    outcome: AssessmentOutcome | None = None
+    started_at: datetime | None = None
+    duration_ms: int | None = None
+    warning_count: int = 0
+    error_count: int = 0
+    findings_summary: dict[str, Any] = {}
     agent_version: str
     package_count: int
     collected_at: datetime
@@ -246,6 +296,111 @@ class AssessmentView(Contract):
 
 class AssessmentList(Contract):
     items: list[AssessmentView]
+    total: int = 0
+    by_outcome: dict[str, int] = {}
+
+
+class ReportMessage(Contract):
+    code: str
+    message: str
+
+
+class ReportAsset(Contract):
+    id: uuid.UUID
+    name: str
+    hostname: str = ""
+    identifiers: list[dict[str, str]] = []
+    os: dict[str, Any] = {}
+
+
+class ReportInventory(Contract):
+    package_count: int
+    by_ecosystem: dict[str, int] = {}
+    added: int = 0
+    changed: int = 0
+    removed: int = 0
+    unchanged: int = 0
+    baseline_available: bool = False
+
+
+class ReportFinding(Contract):
+    finding_id: uuid.UUID
+    cve_id: str
+    title: str
+    description: str = ""
+    change: Literal["new", "continuing", "resolved", "reopened"]
+    severity: str
+    previous_severity: str | None = None
+    cvss: float | None = None
+    package_name: str
+    ecosystem: str
+    installed_version: str
+    previous_version: str = ""
+    fixed_version: str | None = None
+    sources: list[str] = []
+    advisory_reference: str = ""
+    advisory_imported_at: datetime | None = None
+    match_confidence: str = ""
+    match_rationale: str = ""
+    evidence: str = ""
+    first_detected_at: datetime | None = None
+    last_observed_at: datetime | None = None
+    status: str
+    status_at_assessment: str
+    remediation_recommendation: str = ""
+    remediation_eligible: bool = False
+    remediation_note: str = ""
+    remediation_state: str | None = None
+    remediation_result: str = ""
+    remediation_failure: str = ""
+    verification_state: str = ""
+
+
+class ReportComparison(Contract):
+    available: bool
+    reason_unavailable: str = ""
+    previous_assessment_id: uuid.UUID | None = None
+    previous_collected_at: datetime | None = None
+    new: int = 0
+    continuing: int = 0
+    resolved: int = 0
+    reopened: int = 0
+    severity_changed: int = 0
+    packages_added: int = 0
+    packages_changed: int = 0
+    packages_removed: int = 0
+
+
+class AssessmentReport(Contract):
+    assessment: AssessmentView
+    asset: ReportAsset
+    conclusion: Conclusion
+    conclusion_detail: str
+    severity_counts: dict[str, int] = {}
+    inventory: ReportInventory
+    coverage: dict[str, Any] = {}
+    warnings: list[ReportMessage] = []
+    errors: list[ReportMessage] = []
+    comparison: ReportComparison
+    findings: list[ReportFinding] = []
+    findings_total: int = 0
+    resolved: list[ReportFinding] = []
+    processing: dict[str, Any] = {}
+
+
+class ReportPackage(Contract):
+    name: str
+    version: str
+    ecosystem: str
+    arch: str = ""
+    publisher: str = ""
+    change: Literal["added", "changed", "unchanged", "removed"]
+    previous_version: str = ""
+
+
+class ReportPackageList(Contract):
+    items: list[ReportPackage]
+    total: int
 
 
 class NovrvmsAssetStatus(Contract):

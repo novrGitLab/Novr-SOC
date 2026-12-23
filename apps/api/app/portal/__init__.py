@@ -226,13 +226,30 @@ $ErrorActionPreference = 'Stop'
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{
     throw 'Run this installer in an elevated (Administrator) PowerShell.' }}
 $Manager = '{m}'; $Port = '{port}'; $Version = '{v}'; $EnrollUrl = '{enroll_url}'; $Ticket = '{ticket}'
-$Msi = Join-Path $env:TEMP "novragent-$Version.msi"
-Invoke-WebRequest -UseBasicParsing "https://packages.wazuh.com/{major}/windows/wazuh-agent-$Version-1.msi" -OutFile $Msi
-$Sig = Get-AuthenticodeSignature $Msi
-if ($Sig.Status -ne 'Valid' -or $Sig.SignerCertificate.Subject -notmatch 'Wazuh') {{ Remove-Item $Msi; throw 'The agent package signature is not valid: not installed.' }}
-$P = Start-Process msiexec.exe -ArgumentList @('/i', $Msi, '/qn', "WAZUH_MANAGER=$Manager", "WAZUH_MANAGER_PORT=$Port") -Wait -PassThru
-Remove-Item $Msi
-if ($P.ExitCode -ne 0) {{ throw "The agent installation failed (msiexec $($P.ExitCode))." }}
+# An existing Wazuh agent is detected first: same version is kept, an older one is upgraded, a NEWER one is never downgraded.
+$Existing = $null
+foreach ($Key in 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall') {{
+    foreach ($E in (Get-ChildItem $Key -ErrorAction SilentlyContinue)) {{
+        $Item = Get-ItemProperty $E.PSPath -ErrorAction SilentlyContinue
+        if ($Item.DisplayName -eq 'Wazuh Agent' -and $Item.DisplayVersion) {{ $Existing = [string]$Item.DisplayVersion }}
+    }}
+}}
+$Install = $true
+if ($Existing) {{
+    try {{ $Cmp = ([version]($Existing -replace '[^0-9.]', '')).CompareTo([version]($Version -replace '[^0-9.]', '')) }} catch {{ $Cmp = 0 }}
+    if ($Cmp -gt 0) {{ throw "A newer Wazuh agent ($Existing) is already installed than the version NovrSOC deploys ($Version). It is not downgraded: nothing was changed." }}
+    if ($Cmp -eq 0) {{ $Install = $false; Write-Host "Wazuh agent $Existing is already installed: the package is kept." }}
+    else {{ Write-Host "Wazuh agent $Existing will be upgraded to $Version." }}
+}}
+if ($Install) {{
+    $Msi = Join-Path $env:TEMP "novragent-$Version.msi"
+    Invoke-WebRequest -UseBasicParsing "https://packages.wazuh.com/{major}/windows/wazuh-agent-$Version-1.msi" -OutFile $Msi
+    $Sig = Get-AuthenticodeSignature $Msi
+    if ($Sig.Status -ne 'Valid' -or $Sig.SignerCertificate.Subject -notmatch 'Wazuh') {{ Remove-Item $Msi; throw 'The agent package signature is not valid: not installed.' }}
+    $P = Start-Process msiexec.exe -ArgumentList @('/i', $Msi, '/qn', "WAZUH_MANAGER=$Manager", "WAZUH_MANAGER_PORT=$Port") -Wait -PassThru
+    Remove-Item $Msi
+    if ($P.ExitCode -ne 0) {{ throw "The agent installation failed (msiexec $($P.ExitCode))." }}
+}}
 $Name = ($env:COMPUTERNAME -replace '[^A-Za-z0-9._-]', '')
 if ($Name.Length -gt 64) {{ $Name = $Name.Substring(0, 64) }}
 $Base = $EnrollUrl -replace '/api/v1/install/enroll$', ''
@@ -257,11 +274,12 @@ if ($Resp.device_credential) {{
         Set-Content -Path "$Dir\\device.env" -Value "NOVRAGENT_URL=$Base`nNOVRAGENT_CREDENTIAL=$($Resp.device_credential)" -Encoding ASCII
         $Work = Join-Path $env:TEMP ("novrvms-" + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $Work | Out-Null
         $Manifest = Invoke-RestMethod -Uri "$Base/api/v1/install/novrvms/manifest"
-        foreach ($f in 'novrvms_agent.py', 'install-windows.ps1') {{
+        foreach ($f in 'novrvms_agent.py', 'novragent-supervisor.ps1', 'install-windows.ps1', 'uninstall-windows.ps1') {{
             Invoke-WebRequest -UseBasicParsing -Uri "$Base/api/v1/install/novrvms/$f" -OutFile (Join-Path $Work $f)
             if ((Get-FileHash (Join-Path $Work $f) -Algorithm SHA256).Hash.ToLower() -ne $Manifest.files.$f.sha256) {{ throw "integrity check failed for $f" }}
         }}
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Work 'install-windows.ps1')
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Work 'install-windows.ps1') -SourceDir $Work
+        if ($LASTEXITCODE -ne 0) {{ Write-Warning 'The NovrVMS agent / NovrAgent supervisor did not become healthy (Wazuh monitoring is unaffected). See the lines above.' }}
         Remove-Item -Recurse -Force $Work
     }} catch {{ Write-Warning "The NovrVMS Agent was not installed (Wazuh monitoring is unaffected): $($_.Exception.Message)" }}
 }}

@@ -97,7 +97,8 @@ def device_download(body: DeviceInstallerRequest, request: Request, conn: Connec
 
 _NOVRVMS_DIR = FilePath(__file__).with_name("novrvms")
 _NOVRVMS_FILES = {"novrvms_agent.py": "text/x-python", "install-linux.sh": "text/x-shellscript", "uninstall-linux.sh": "text/x-shellscript",
-                  "install-windows.ps1": "text/plain", "uninstall-windows.ps1": "text/plain", "novragent-supervisor.sh": "text/x-shellscript"}
+                  "install-windows.ps1": "text/plain", "uninstall-windows.ps1": "text/plain", "novragent-supervisor.sh": "text/x-shellscript",
+                  "novragent-supervisor.ps1": "text/plain"}
 
 
 def _agent_bytes(name: str) -> bytes:

@@ -13,6 +13,8 @@ Operator side (permissions in brackets):
   POST /remediation/{id}/cancel|retry [vms:manage]; GET /remediation [vms:read]
   GET /assets/{id}/status, GET /assessments [vms:read]; POST /assets/{id}/assess [vms:scan]
   POST /assessments/{id}/retry [vms:manage]; POST /advisories [intel:manage]
+  GET /assessments (filters, paging), GET /assessments/{id} (the full report), GET /assessments/{id}/packages, GET /assessments/{id}/export [vms:read]
+  POST /agent/assessments/failed   the agent could not collect an inventory at all (recorded as a failed assessment)
 Vulnerability findings here are package findings; they never become SOAR cases and never share state with Wazuh alerts.
 """
 from __future__ import annotations
@@ -20,7 +22,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -31,9 +33,9 @@ from app.core.ratelimit import limited
 from app.core.security import sha256
 from app.db.session import request_connection, set_context
 from app.modules import ModuleInfo
-from app.novrvms import osv, service as svc
+from app.novrvms import osv, reports, service as svc
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.novrvms import (AdvisoryImport, AdvisoryImportResult, AgentCommand, AgentCommandAck, AgentCommandList, AgentCommandResult,
+from novrsoc_contracts.v1.novrvms import (AdvisoryImport, AdvisoryImportResult, AssessmentFailureReport, AssessmentReport, ReportPackageList, AgentCommand, AgentCommandAck, AgentCommandList, AgentCommandResult,
                                           AgentHeartbeat, AgentHeartbeatAck, AgentRegister, AgentRegisterAck, AssessmentAck, AssessmentList,
                                           AssessmentSubmit, AssessmentView, CaseVulnerabilityContext, AssessRequest, FindingStatusChange, GuidanceView, NovrvmsAssetStatus, OsvImport, OsvImportResult,
                                           RemediationActionList, RemediationActionView, RemediationDecision, RemediationPropose, VulnerabilityDetail,
@@ -113,6 +115,19 @@ def agent_submit(body: AssessmentSubmit, request: Request, a: _Agent = Depends(a
     return AssessmentAck(**out)
 
 
+@router.post("/agent/assessments/failed", response_model=AssessmentAck, status_code=202, dependencies=[Depends(limited("device")), Depends(_size_guard)],
+             summary="NovrVMS agent: report that an inventory could not be collected (recorded as a failed assessment)")
+def agent_failed(body: AssessmentFailureReport, request: Request, a: _Agent = Depends(agent_ctx), conn: Connection = Depends(request_connection)) -> AssessmentAck:
+    comp = svc.novrvms_component(conn, a.asset_id)
+    if comp is None:
+        raise ApiError(409, "not_registered", "Register the NovrVMS agent before reporting assessments.")
+    out = svc.record_failed_collection(conn, a.asset_id, comp.id, body.model_dump(mode="json"))
+    audit.record("NOVRVMS_ASSESSMENT_FAILED", "failure", org_id=a.org_id, actor_type="service", actor_label="novrvms-agent", resource_type="asset",
+                 resource_id=str(a.asset_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"assessment_id": body.assessment_id, "duplicate": out["duplicate"]})
+    return AssessmentAck(**out)
+
+
 @router.get("/agent/assessments/{assessment_id}", response_model=AssessmentAck, dependencies=[Depends(limited("device"))],
             summary="NovrVMS agent: processing state of one of its submissions")
 def agent_assessment(assessment_id: str, a: _Agent = Depends(agent_ctx), conn: Connection = Depends(request_connection)) -> AssessmentAck:
@@ -161,16 +176,20 @@ def _vview(r) -> VulnerabilityView:
 
 @router.get("/vulnerabilities", response_model=VulnerabilityList, summary="Package vulnerability findings, highest remediation priority first")
 def list_vulnerabilities(status: str | None = Query(None, pattern=r"^[a-z_]{2,40}$"), severity: str | None = Query(None, pattern=r"^[a-z]{3,10}$"),
-                         asset_id: uuid.UUID | None = None, active: bool = False, limit: int = Query(200, ge=1, le=1000), offset: int = Query(0, ge=0),
+                         asset_id: uuid.UUID | None = None, assessment_id: uuid.UUID | None = None, q: str | None = Query(None, max_length=100), active: bool = False, limit: int = Query(200, ge=1, le=1000), offset: int = Query(0, ge=0),
                          p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection)) -> VulnerabilityList:
     where = ["(CAST(:s AS text) IS NULL OR v.status = :s)", "(CAST(:v AS text) IS NULL OR v.severity = :v)", "(CAST(:a AS uuid) IS NULL OR v.asset_id = :a)",
-             "(NOT :act OR v.status NOT IN ('remediated', 'accepted_risk', 'false_positive'))"]
-    prm = {"s": status, "v": severity, "a": asset_id, "act": active, "l": limit, "o": offset}
+             "(NOT :act OR v.status NOT IN ('remediated', 'accepted_risk', 'false_positive'))",
+             "(CAST(:as_ AS uuid) IS NULL OR EXISTS (SELECT 1 FROM novrsoc.novrvms_assessment_findings f WHERE f.vulnerability_id = v.id AND f.assessment_pk = :as_))",
+             "(CAST(:q AS text) IS NULL OR v.cve_id ILIKE :q OR v.package_name ILIKE :q OR a.display_name ILIKE :q)"]
+    like = "%" + q.replace("%", "").replace("_", "").strip() + "%" if q and q.strip() else None
+    prm = {"s": status, "v": severity, "a": asset_id, "as_": assessment_id, "q": like, "act": active, "l": limit, "o": offset}
     # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
     rows = conn.execute(text(f"""SELECT {_V} FROM novrsoc.asset_vulnerabilities v JOIN novrsoc.assets a ON a.id = v.asset_id WHERE {' AND '.join(where)}
                                  ORDER BY v.priority_score DESC, v.last_observed_at DESC LIMIT :l OFFSET :o"""), prm).all()  # nosec B608
     # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
-    total = conn.execute(text(f"SELECT count(*) FROM novrsoc.asset_vulnerabilities v WHERE {' AND '.join(where)}"), {k: prm[k] for k in ("s", "v", "a", "act")}).scalar()  # nosec B608
+    count_sql = f"SELECT count(*) FROM novrsoc.asset_vulnerabilities v JOIN novrsoc.assets a ON a.id = v.asset_id WHERE {' AND '.join(where)}"  # nosec B608
+    total = conn.execute(text(count_sql), {k: prm[k] for k in ("s", "v", "a", "as_", "q", "act")}).scalar()
     by_s = {r.status: r.n for r in conn.execute(text("SELECT status, count(*) AS n FROM novrsoc.asset_vulnerabilities GROUP BY status")).all()}
     by_v = {r.severity: r.n for r in conn.execute(text("""SELECT severity, count(*) AS n FROM novrsoc.asset_vulnerabilities
                                                           WHERE status NOT IN ('remediated', 'accepted_risk', 'false_positive') GROUP BY severity""")).all()}
@@ -206,7 +225,8 @@ def vulnerability(vid: uuid.UUID, p: Principal = Depends(require("vms:read")), c
     ev = conn.execute(text("""SELECT occurred_at, kind, from_status, to_status, actor_label, details FROM novrsoc.asset_vulnerability_events
                               WHERE vulnerability_id = :i ORDER BY occurred_at DESC, id DESC LIMIT 200"""), {"i": vid}).all()
     acts = conn.execute(text(f"SELECT {_A} {_AJ} WHERE r.vulnerability_id = :i ORDER BY r.created_at DESC"), {"i": vid}).all()
-    return VulnerabilityDetail(finding=_vview(r), guidance=guidance, events=[VulnerabilityEvent(**dict(e._mapping)) for e in ev], actions=[_aview(x) for x in acts])
+    return VulnerabilityDetail(finding=_vview(r), guidance=guidance, events=[VulnerabilityEvent(**dict(e._mapping)) for e in ev], actions=[_aview(x) for x in acts],
+                               observations=reports.observations(conn, vid))
 
 
 @router.post("/vulnerabilities/{vid}/status", response_model=VulnerabilityView, summary="Confirm, accept risk, mark false positive or reopen (justification recorded)")
@@ -265,23 +285,50 @@ def list_remediation(state: str | None = Query(None, pattern=r"^[a-z_]{2,30}$"),
 
 
 def _asview(r) -> AssessmentView:
-    return AssessmentView(id=r.id, assessment_id=r.assessment_id, asset_id=r.asset_id, kind=r.kind, state=r.state, agent_version=r.agent_version,
+    return AssessmentView(id=r.id, assessment_id=r.assessment_id, asset_id=r.asset_id, asset_name=getattr(r, "asset_name", "") or "", kind=r.kind, state=r.state,
+                          outcome=r.outcome, started_at=r.started_at, duration_ms=r.duration_ms, warning_count=r.warning_count, error_count=r.error_count,
+                          findings_summary=r.findings_summary or {}, agent_version=r.agent_version,
                           package_count=r.package_count, collected_at=r.collected_at, received_at=r.received_at, processed_at=r.processed_at,
                           new_findings=r.new_findings, updated_findings=r.updated_findings, resolved_findings=r.resolved_findings,
                           uncertain_matches=r.uncertain_matches, unsupported_packages=r.unsupported_packages, error=r.error)
 
 
-_AS = """id, assessment_id, asset_id, kind, state, agent_version, package_count, collected_at, received_at, processed_at, new_findings, updated_findings,
+_AS = """id, assessment_id, asset_id, kind, state, outcome, started_at, duration_ms, findings_summary, jsonb_array_length(warnings) AS warning_count,
+         jsonb_array_length(errors) AS error_count, agent_version, package_count, collected_at, received_at, processed_at, new_findings, updated_findings,
          resolved_findings, uncertain_matches, unsupported_packages, error"""
 
 
-@router.get("/assessments", response_model=AssessmentList, summary="Assessment submissions and their processing state")
-def list_assessments(asset_id: uuid.UUID | None = None, limit: int = Query(50, ge=1, le=200), p: Principal = Depends(require("vms:read")),
+@router.get("/assessments", response_model=AssessmentList, summary="Assessment history with outcome, filterable and paged")
+def list_assessments(asset_id: uuid.UUID | None = None, outcome: str | None = Query(None, pattern=r"^(completed|completed_with_warnings|partial|failed|interrupted)$"),
+                     kind: str | None = Query(None, pattern=r"^(full|incremental)$"), state: str | None = Query(None, pattern=r"^[a-z]{4,12}$"),
+                     limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), p: Principal = Depends(require("vms:read")),
                      conn: Connection = Depends(request_connection)) -> AssessmentList:
-    # Safe: only module constants and fixed literals are interpolated into this SQL; every value is a bound parameter.
-    rows = conn.execute(text(f"SELECT {_AS} FROM novrsoc.novrvms_assessments WHERE (CAST(:a AS uuid) IS NULL OR asset_id = :a) ORDER BY received_at DESC LIMIT :l"),  # nosec B608
-                        {"a": asset_id, "l": limit}).all()
-    return AssessmentList(items=[_asview(r) for r in rows])
+    rows, total, by = reports.list_assessments(conn, asset_id=asset_id, outcome=outcome, kind=kind, state=state, limit=limit, offset=offset)
+    return AssessmentList(items=[_asview(r) for r in rows], total=total, by_outcome=by)
+
+
+@router.get("/assessments/{pk}", response_model=AssessmentReport, summary="The persisted report of one assessment")
+def assessment_report(pk: uuid.UUID, p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection)) -> AssessmentReport:
+    return AssessmentReport(**reports.build_report(conn, pk))
+
+
+@router.get("/assessments/{pk}/packages", response_model=ReportPackageList, summary="The package inventory one assessment submitted, with changes")
+def assessment_packages(pk: uuid.UUID, change: str | None = Query(None, pattern=r"^(added|changed|unchanged|removed)$"), q: str | None = Query(None, max_length=100),
+                        limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), p: Principal = Depends(require("vms:read")),
+                        conn: Connection = Depends(request_connection)) -> ReportPackageList:
+    return ReportPackageList(**reports.packages_page(conn, pk, change=change, q=q, limit=limit, offset=offset))
+
+
+@router.get("/assessments/{pk}/export", summary="Export one assessment report (JSON, or CSV of findings or inventory)",
+            responses={200: {"content": {"application/json": {}, "text/csv": {}}}})
+def assessment_export(pk: uuid.UUID, request: Request, format: str = Query("json", pattern=r"^(json|csv)$"),
+                      section: str = Query("findings", pattern=r"^(findings|inventory)$"), p: Principal = Depends(require("vms:read")),
+                      conn: Connection = Depends(request_connection)) -> Response:
+    body, media, name = reports.export(conn, pk, fmt=format, section=section)
+    audit.record("NOVRVMS_REPORT_EXPORTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="assessment", resource_id=str(pk),
+                 request_id=request.state.request_id, ip=client_ip(request), details={"format": format, "section": section, "bytes": len(body)})
+    return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store",
+                                                     "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/assessments/{aid}/retry", response_model=AssessmentAck, summary="Retry processing a failed assessment (payload retained)")
