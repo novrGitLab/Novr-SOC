@@ -41,10 +41,8 @@ export const FOUNDATION_NAV: NavSection[] = [
         items: [
             live('alerts', 'Alerts', 'alerts', '/app/alerts', 'alerts:read'),
             live('cases', 'Cases', 'cases', '/app/cases', 'cases:read'),
-            live('playbooks', 'Playbooks', 'playbooks', '/app/playbooks', 'cases:read'),
-            live('soar', 'SOAR', 'soar', '/app/soar', 'cases:read'),
-            live('handover', 'Shift handover', 'handover', '/app/handover', 'handover:write'),
-            live('sla', 'SLA management', 'sla', '/app/sla', 'cases:read'),
+            live('soar', 'SOAR workspace', 'soar', '/app/soar', 'cases:read'),
+            live('secops', 'Management', 'sla', '/app/secops', 'cases:read'),
         ],
     },
     {
