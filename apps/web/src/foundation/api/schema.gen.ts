@@ -635,10 +635,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identifier conflicts waiting for an analyst (merge or ignore) */
+        /** Identifier conflicts (open strong conflicts first; one row per pair) */
         get: operations["conflicts_api_v1_assets_conflicts_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/conflicts/{conflict_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve, dismiss or reopen an identifier conflict (an analyst's decision; no identifier is moved) */
+        post: operations["resolve_conflict_api_v1_assets_conflicts__conflict_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8801,7 +8818,23 @@ export interface components {
             /** Items */
             items: components["schemas"]["ConflictView"][];
         };
-        /** ConflictView */
+        /** ConflictResolve */
+        ConflictResolve: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "resolve" | "dismiss" | "reopen";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * ConflictView
+         * @description One identifier already bound to another asset, recorded once (not once per sync).
+         */
         ConflictView: {
             /**
              * Asset Id
@@ -8814,19 +8847,51 @@ export interface components {
             bound_to_asset_id?: string | null;
             /** Bound To Asset Name */
             bound_to_asset_name?: string | null;
-            /** Event Id */
-            event_id: number;
+            /**
+             * Conflict Class
+             * @enum {string}
+             */
+            conflict_class: "strong" | "shared_weak";
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Identifier Kind */
             identifier_kind: string;
             /** Identifier Value */
             identifier_value: string;
             /**
-             * Occurred At
+             * Last Seen At
              * Format: date-time
              */
-            occurred_at: string;
+            last_seen_at: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Resolution Note
+             * @default
+             */
+            resolution_note: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /**
+             * Resolved By
+             * @default
+             */
+            resolved_by: string;
             /** Source */
             source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "dismissed";
         };
         /** ConnectorCreate */
         ConnectorCreate: {
@@ -20837,7 +20902,9 @@ export interface operations {
     };
     conflicts_api_v1_assets_conflicts_get: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -20851,6 +20918,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConflictList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_conflict_api_v1_assets_conflicts__conflict_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConflictResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictView"];
                 };
             };
             /** @description Bad request */

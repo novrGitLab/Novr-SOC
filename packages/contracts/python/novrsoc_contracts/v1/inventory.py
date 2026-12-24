@@ -267,15 +267,28 @@ class SyncRunList(Contract):
 
 
 class ConflictView(Contract):
-    event_id: int
+    """One identifier already bound to another asset, recorded once (not once per sync)."""
+    id: uuid.UUID
     asset_id: uuid.UUID
     asset_name: str
-    occurred_at: datetime
     identifier_kind: str
     identifier_value: str
     bound_to_asset_id: uuid.UUID | None = None
     bound_to_asset_name: str | None = None
+    conflict_class: Literal["strong", "shared_weak"]
+    status: Literal["open", "resolved", "dismissed"]
+    occurrences: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+    resolution_note: str = ""
+    resolved_by: str = ""
+    resolved_at: datetime | None = None
     source: str
+
+
+class ConflictResolve(Contract):
+    action: Literal["resolve", "dismiss", "reopen"]
+    note: str = Field(default="", max_length=500)
 
 
 class ConflictList(Contract):

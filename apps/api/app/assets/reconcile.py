@@ -114,6 +114,25 @@ def _resolve(conn: Connection, asset_id: uuid.UUID) -> uuid.UUID:
     return asset_id
 
 
+def _record_conflict(conn: Connection, asset_id: uuid.UUID, bound_to: uuid.UUID, key: tuple[str, str, str], source: str) -> bool:
+    """Record an identifier already bound to another asset ONCE (then only count and last_seen move). Returns True when the pair is
+    new, i.e. when an analyst-visible event should be appended. A weak identifier (private IP, generic hostname) shared by assets is
+    not an identity: it is kept for context as dismissed and never needs resolving. A resolved or dismissed strong conflict that
+    recurs is left as the analyst decided it."""
+    weak = key[0] in WEAK
+    r = conn.execute(text("""
+        INSERT INTO novrsoc.asset_identifier_conflicts (org_id, asset_id, bound_asset_id, identifier_kind, identifier_value, site_key,
+                                                        conflict_class, source, status, resolution_note)
+        VALUES (novrsoc.app_org(), :a, :b, :k, :v, :s, :cls, :src, :st, :note)
+        ON CONFLICT (org_id, identifier_kind, identifier_value, site_key, asset_id, bound_asset_id)
+        DO UPDATE SET occurrences = asset_identifier_conflicts.occurrences + 1, last_seen_at = now()
+        RETURNING (xmax = 0) AS inserted"""),
+        {"a": asset_id, "b": bound_to, "k": key[0], "v": key[1], "s": key[2], "cls": "shared_weak" if weak else "strong",
+         "src": source[:40], "st": "dismissed" if weak else "open",
+         "note": "Shared address or hostname: not an identity. Recorded for context." if weak else ""}).one()
+    return bool(r.inserted)
+
+
 def upsert(conn: Connection, obs: Observation, actor: str = "") -> Outcome:
     now = datetime.now(timezone.utc)
     ids: list[tuple[str, str, str]] = []
@@ -199,9 +218,10 @@ def upsert(conn: Connection, obs: Observation, actor: str = "") -> Outcome:
                                  WHERE kind = :k AND value = :v AND site_key = :s"""),
                          {"k": key[0], "v": key[1], "s": key[2], "src": obs.source})
         else:
-            out.conflicts += 1
-            _event(conn, target, "identifier_conflict", obs.source, actor,
-                   {"identifier_kind": key[0], "identifier_value": key[1], "site_key": key[2], "bound_to": str(owner)})
+            if _record_conflict(conn, target, owner, key, obs.source):
+                _event(conn, target, "identifier_conflict", obs.source, actor,
+                       {"identifier_kind": key[0], "identifier_value": key[1], "site_key": key[2], "bound_to": str(owner)})
+                out.conflicts += 1                       # only NEW conflicts are counted: a repeat sync no longer inflates the total
     if added:
         _event(conn, target, "identifier_added", obs.source, actor, {"identifiers": added})
 

@@ -35,7 +35,7 @@ from novrsoc_contracts.v1.endpoints import ScaPolicySummaryView, ScaSummary, Vul
 from novrsoc_contracts.v1.inventory import (AssetAlertRef, AssetCaseRef, AssetCreate, AssetDetail, AssetEventView, AssetFindingRef,
                                             AssetIdentifierView, AssetIntelRef, AssetList, AssetMerge, AssetMonitoring, AssetRetire,
                                             AssetServiceView, AssetSoarRef, AssetSummary, AssetTrendPoint, AssetUpdate, CollectorCreate,
-                                            CollectorList, CollectorUpdate, CollectorView, ConflictList, ConflictView, SyncRunList,
+                                            CollectorList, CollectorUpdate, CollectorView, ConflictList, ConflictResolve, ConflictView, SyncRunList,
                                             SyncRunView, WazuhAgentContext)
 
 MODULE = ModuleInfo(name="assets", workstream="C", prefix="/api/v1/assets",
@@ -196,6 +196,7 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
     source = registry.wazuh(settings)
     counts = {"observed": 0, "created": 0, "updated": 0, "conflicts": 0}
     outcome, detail = "completed", ""
+    skipped_foreign = 0
     if source is None:
         outcome, detail = "source_unconfigured", "No NovrSIEM connection is configured; nothing was read."
     elif manager_state.state not in ("connected", "local_fixture"):
@@ -206,6 +207,12 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
             seen_agents: set[str] = set()
             listed = source.list_agents(scope)
             for agent in listed:
+                # One Wazuh manager numbers its agents globally: an agent id already bound by ANOTHER organization is never
+                # imported here (it would read that organization's endpoint). Only a boolean crosses the tenant boundary.
+                if manager_state.state == "connected" and conn.execute(
+                        text("SELECT novrsoc.wazuh_agent_bound_elsewhere(:o, :a)"), {"o": org_id, "a": agent.agent_id}).scalar():
+                    skipped_foreign += 1
+                    continue
                 raw = source.raw_agent(agent.agent_id) or {}
                 os = os_view(raw.get("os"))
                 ip = raw.get("ip") if raw.get("ip") and raw.get("ip") != "any" else None
@@ -233,6 +240,8 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                     "Agent-assisted assessment unavailable: vulnerability detection is not enabled on the NovrSIEM manager."
         except ConnectorError as e:
             outcome, detail = "source_unavailable", failed_state(manager_state, e).detail
+    if skipped_foreign:
+        detail = f"{skipped_foreign} agent(s) bound to another organization were not imported. {detail}".strip()
     return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, observed, created,
                                                                      updated, conflicts, detail, requested_label)
                                 VALUES (:o, 'wazuh', :st, now(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),
@@ -302,17 +311,43 @@ def sync_runs(p: Principal = Depends(require("assets:read")), conn: Connection =
     return SyncRunList(items=[_run(r) for r in conn.execute(text("SELECT * FROM novrsoc.asset_sync_runs ORDER BY started_at DESC LIMIT 50"))])
 
 
-@router.get("/conflicts", response_model=ConflictList, summary="Identifier conflicts waiting for an analyst (merge or ignore)")
-def conflicts(p: Principal = Depends(require("assets:read")), conn: Connection = Depends(request_connection)) -> ConflictList:
-    rows = conn.execute(text("""SELECT e.id, e.asset_id, a.display_name, e.occurred_at, e.source, e.details,
-                                       b.id AS bound_id, b.display_name AS bound_name
-                                FROM novrsoc.asset_events e JOIN novrsoc.assets a ON a.id = e.asset_id
-                                LEFT JOIN novrsoc.assets b ON b.id = CAST(e.details->>'bound_to' AS uuid)
-                                WHERE e.kind = 'identifier_conflict' AND a.status = 'active' AND (b.id IS NULL OR b.status = 'active')
-                                ORDER BY e.id DESC LIMIT 200""")).all()
-    return ConflictList(items=[ConflictView(event_id=r.id, asset_id=r.asset_id, asset_name=r.display_name, occurred_at=r.occurred_at,
-                                            identifier_kind=r.details.get("identifier_kind", ""), identifier_value=r.details.get("identifier_value", ""),
-                                            bound_to_asset_id=r.bound_id, bound_to_asset_name=r.bound_name, source=r.source) for r in rows])
+@router.get("/conflicts", response_model=ConflictList, summary="Identifier conflicts (open strong conflicts first; one row per pair)")
+def conflicts(status: str = "open", p: Principal = Depends(require("assets:read")), conn: Connection = Depends(request_connection)) -> ConflictList:
+    if status not in ("open", "resolved", "dismissed", "all"):
+        raise ApiError(422, "validation_error", "status must be open, resolved, dismissed or all")
+    rows = conn.execute(text("""SELECT c.*, a.display_name AS asset_name, b.display_name AS bound_name
+                                FROM novrsoc.asset_identifier_conflicts c JOIN novrsoc.assets a ON a.id = c.asset_id
+                                JOIN novrsoc.assets b ON b.id = c.bound_asset_id
+                                WHERE (:st = 'all' OR c.status = :st) AND a.status = 'active' AND b.status = 'active'
+                                ORDER BY (c.conflict_class = 'strong') DESC, c.last_seen_at DESC LIMIT 200"""), {"st": status}).all()
+    return ConflictList(items=[_conflict(r) for r in rows])
+
+
+def _conflict(r) -> ConflictView:
+    return ConflictView(id=r.id, asset_id=r.asset_id, asset_name=r.asset_name, identifier_kind=r.identifier_kind,
+                        identifier_value=r.identifier_value, bound_to_asset_id=r.bound_asset_id, bound_to_asset_name=r.bound_name,
+                        conflict_class=r.conflict_class, status=r.status, occurrences=r.occurrences, first_seen_at=r.first_seen_at,
+                        last_seen_at=r.last_seen_at, resolution_note=r.resolution_note, resolved_by=r.resolved_by,
+                        resolved_at=r.resolved_at, source=r.source)
+
+
+@router.post("/conflicts/{conflict_id}/resolve", response_model=ConflictView,
+             summary="Resolve, dismiss or reopen an identifier conflict (an analyst's decision; no identifier is moved)")
+def resolve_conflict(conflict_id: uuid.UUID, body: ConflictResolve, request: Request, p: Principal = Depends(require("assets:manage")),
+                     conn: Connection = Depends(request_connection)) -> ConflictView:
+    status = {"resolve": "resolved", "dismiss": "dismissed", "reopen": "open"}[body.action]
+    row = conn.execute(text("""UPDATE novrsoc.asset_identifier_conflicts SET status = :st, resolution_note = :n,
+                                 resolved_by = CASE WHEN :st = 'open' THEN '' ELSE :by END,
+                                 resolved_at = CASE WHEN :st = 'open' THEN NULL ELSE now() END
+                               WHERE id = :id RETURNING id"""),
+                       {"st": status, "n": body.note[:500], "by": p.email[:200], "id": conflict_id}).first()
+    if row is None:
+        raise not_found("Conflict not found")
+    _audit(p, request, "ASSET_CONFLICT_" + body.action.upper(), str(conflict_id), {})
+    r = conn.execute(text("""SELECT c.*, a.display_name AS asset_name, b.display_name AS bound_name
+                             FROM novrsoc.asset_identifier_conflicts c JOIN novrsoc.assets a ON a.id = c.asset_id
+                             JOIN novrsoc.assets b ON b.id = c.bound_asset_id WHERE c.id = :id"""), {"id": conflict_id}).one()
+    return _conflict(r)
 
 
 # ---------------------------------------------------------------- collectors and discovery settings

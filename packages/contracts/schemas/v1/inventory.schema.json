@@ -1677,8 +1677,34 @@
       "title": "ConflictList",
       "type": "object"
     },
+    "ConflictResolve": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "resolve",
+            "dismiss",
+            "reopen"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "ConflictResolve",
+      "type": "object"
+    },
     "ConflictView": {
       "additionalProperties": false,
+      "description": "One identifier already bound to another asset, recorded once (not once per sync).",
       "properties": {
         "asset_id": {
           "format": "uuid",
@@ -1714,9 +1740,23 @@
           "default": null,
           "title": "Bound To Asset Name"
         },
-        "event_id": {
-          "title": "Event Id",
-          "type": "integer"
+        "conflict_class": {
+          "enum": [
+            "strong",
+            "shared_weak"
+          ],
+          "title": "Conflict Class",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
         },
         "identifier_kind": {
           "title": "Identifier Kind",
@@ -1726,23 +1766,63 @@
           "title": "Identifier Value",
           "type": "string"
         },
-        "occurred_at": {
+        "last_seen_at": {
           "format": "date-time",
-          "title": "Occurred At",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "occurrences": {
+          "title": "Occurrences",
+          "type": "integer"
+        },
+        "resolution_note": {
+          "default": "",
+          "title": "Resolution Note",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved At"
+        },
+        "resolved_by": {
+          "default": "",
+          "title": "Resolved By",
           "type": "string"
         },
         "source": {
           "title": "Source",
           "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "resolved",
+            "dismissed"
+          ],
+          "title": "Status",
+          "type": "string"
         }
       },
       "required": [
-        "event_id",
+        "id",
         "asset_id",
         "asset_name",
-        "occurred_at",
         "identifier_kind",
         "identifier_value",
+        "conflict_class",
+        "status",
+        "occurrences",
+        "first_seen_at",
+        "last_seen_at",
         "source"
       ],
       "title": "ConflictView",

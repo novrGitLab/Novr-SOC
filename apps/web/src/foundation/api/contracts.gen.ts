@@ -4613,7 +4613,23 @@ export interface components {
             /** Items */
             items: components["schemas"]["ConflictView"][];
         };
-        /** ConflictView */
+        /** ConflictResolve */
+        ConflictResolve: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "resolve" | "dismiss" | "reopen";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * ConflictView
+         * @description One identifier already bound to another asset, recorded once (not once per sync).
+         */
         ConflictView: {
             /**
              * Asset Id
@@ -4632,19 +4648,54 @@ export interface components {
              * @default null
              */
             bound_to_asset_name: string | null;
-            /** Event Id */
-            event_id: number;
+            /**
+             * Conflict Class
+             * @enum {string}
+             */
+            conflict_class: "strong" | "shared_weak";
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Identifier Kind */
             identifier_kind: string;
             /** Identifier Value */
             identifier_value: string;
             /**
-             * Occurred At
+             * Last Seen At
              * Format: date-time
              */
-            occurred_at: string;
+            last_seen_at: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Resolution Note
+             * @default
+             */
+            resolution_note: string;
+            /**
+             * Resolved At
+             * @default null
+             */
+            resolved_at: string | null;
+            /**
+             * Resolved By
+             * @default
+             */
+            resolved_by: string;
             /** Source */
             source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "dismissed";
         };
         /** ConnectorCreate */
         ConnectorCreate: {

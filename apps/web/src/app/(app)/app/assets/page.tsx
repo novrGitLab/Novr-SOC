@@ -73,13 +73,18 @@ export default function AssetsPage() {
                         { key: 'l', header: 'Last seen', className: 'hidden lg:table-cell', render: (a) => <span className="text-xs text-foreground-muted">{fmt(a.last_seen_at)}</span> },
                     ]} />}
             </Loaded>
-            <Loaded title="Identifier conflicts" hint="An identifier reported for one asset is already bound to another: review and merge if they are the same"
+            <Loaded title="Identifier conflicts" hint="Durable identity evidence that disagrees. Each pair appears once; shared private IPs and generic hostnames are not identities and are not listed"
                 data={conflicts.data} error={conflicts.error} reload={conflicts.reload}>
-                {(d) => <DataTable rows={d.items} rowKey={(c) => String(c.event_id)} empty="No conflicts." columns={[
+                {(d) => <DataTable rows={d.items} rowKey={(c) => c.id} empty="No open conflicts." columns={[
                     { key: 'a', header: 'Reported for', render: (c) => <Link className="underline" href={`/app/assets/${c.asset_id}`}>{c.asset_name}</Link> },
-                    { key: 'i', header: 'Identifier', render: (c) => <span className="font-mono text-xs">{c.identifier_kind}={c.identifier_value}</span> },
-                    { key: 'b', header: 'Bound to', render: (c) => (c.bound_to_asset_id ? <Link className="underline" href={`/app/assets/${c.bound_to_asset_id}`}>{c.bound_to_asset_name}</Link> : 'â€”') },
-                    { key: 's', header: 'Source', render: (c) => <span className="text-xs">{sourceName(c.source)} Â· {fmt(c.occurred_at)}</span> },
+                    { key: 'i', header: 'Identifier', render: (c) => <span className="font-mono text-xs break-all">{c.identifier_kind}={c.identifier_value}</span> },
+                    { key: 'b', header: 'Bound to', render: (c) => (c.bound_to_asset_id ? <Link className="underline" href={`/app/assets/${c.bound_to_asset_id}`}>{c.bound_to_asset_name}</Link> : '—') },
+                    { key: 's', header: 'Seen', render: (c) => <span className="text-xs">{c.occurrences}× · last {fmt(c.last_seen_at)} · {sourceName(c.source)}</span> },
+                    { key: 'x', header: '', render: (c) => (can('assets:manage') ? (
+                        <span className="flex gap-1">
+                            <button className={btn('secondary')} disabled={act.busy} onClick={() => void act.run(() => assetsApi.resolveConflict(orgId, c.id, { action: 'resolve', note: '' }), () => 'Conflict resolved.').then(() => conflicts.reload())}>Resolve</button>
+                            <button className={btn('secondary')} disabled={act.busy} onClick={() => void act.run(() => assetsApi.resolveConflict(orgId, c.id, { action: 'dismiss', note: '' }), () => 'Conflict dismissed.').then(() => conflicts.reload())}>Dismiss</button>
+                        </span>) : null) },
                 ]} />}
             </Loaded>
             {can('assets:manage') && (
