@@ -44,11 +44,12 @@ export default function CniiMonitoringPage() {
             <CniiGate data={ov.data} error={ov.error} reload={ov.reload}>
                 {(o) => (
                     <>
-                        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="cnii-kpis">
+                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3" data-testid="cnii-kpis">
                             <KpiCard label="Designated assets" value={o.monitored_assets} hint={`${o.suspended_assets} suspended`} />
                             <KpiCard label="Active authorizations" value={o.authorizations_active} hint={`${o.authorizations_expiring_30d} expire within 30 days`} href="/app/cnii/authorizations" />
                             <KpiCard label="Open findings" value={o.open_findings} hint={`${o.critical_findings} critical`} />
-                            <KpiCard label="Checks run (30 days)" value={o.availability_checks_30d} hint="not_run checks excluded" />
+                            <KpiCard label="Fresh evidence (24 h)" value={o.assets_with_fresh_evidence} hint={`${o.assets_without_evidence} designated asset(s) never produced a completed check`} />
+                            <KpiCard label="Completed checks (30 days)" value={o.availability_checks_30d} hint="not_run checks excluded" />
                             <KpiCard label="Sectors in your designation" text={o.designation_sectors.join(', ')} />
                         </div>
                         <p className="text-xs text-foreground-muted">{o.probe}</p>
@@ -61,6 +62,8 @@ export default function CniiMonitoringPage() {
                                 { key: 'st', header: 'Monitoring', render: (m) => <span className="text-xs"><StateTag state={m.status} /> {m.monitoring}</span> },
                                 { key: 'av', header: 'Availability (30 d)', render: (m) => <span className="text-xs">{m.availability_30d === null || m.availability_30d === undefined ? 'unknown (no check recorded)' : `${Math.round(m.availability_30d * 1000) / 10}%`}
                                     {m.last_check && <span className="block text-foreground-muted">last: {m.last_check.outcome.replace('_', ' ')} {fmt(m.last_check.observed_at)}</span>}</span> },
+                                { key: 'ev', header: 'Evidence', render: (m) => <span className="text-xs">{m.evidence_state === 'none' ? 'No completed check yet' : `${m.evidence_state} · ${fmt(m.last_evidence_at)}`}
+                                    {m.schedules.map((sc) => <span key={sc.id} className="block text-foreground-muted" title={sc.state_reason}>{sc.check_kind.replace('_', ' ')}: {sc.state.replace('_', ' ')}</span>)}</span> },
                                 { key: 'f', header: 'Findings', render: (m) => <span className="text-xs">{m.open_findings} ({m.critical_findings} critical)</span> },
                                 { key: 'x', header: '', render: (m) => (can('cnii:manage') ? (
                                     <span className="flex flex-col gap-1">
