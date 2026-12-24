@@ -1207,6 +1207,17 @@
           "title": "Max Runtime Seconds",
           "type": "integer"
         },
+        "profile": {
+          "default": "standard",
+          "description": "Selects the Greenbone scan configuration (discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)",
+          "enum": [
+            "discovery",
+            "standard",
+            "full"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
         "protected_networks": {
           "default": [],
           "description": "Never touched, whatever the targets say (scan policy)",
@@ -1789,6 +1800,131 @@
         "updated_at"
       ],
       "title": "VerificationRequestView",
+      "type": "object"
+    },
+    "VmsAssessmentCreate": {
+      "additionalProperties": false,
+      "description": "Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile.",
+      "properties": {
+        "asset_ids": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Asset Ids",
+          "type": "array"
+        },
+        "idempotency_key": {
+          "description": "Client-chosen key; a repeat with the same key returns the first result",
+          "maxLength": 128,
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "profile": {
+          "default": "standard",
+          "enum": [
+            "discovery",
+            "standard",
+            "full"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "targets": {
+          "default": [],
+          "items": {
+            "maxLength": 253,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "idempotency_key"
+      ],
+      "title": "VmsAssessmentCreate",
+      "type": "object"
+    },
+    "VmsAssessmentRefusal": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "reason"
+      ],
+      "title": "VmsAssessmentRefusal",
+      "type": "object"
+    },
+    "VmsAssessmentResult": {
+      "additionalProperties": false,
+      "properties": {
+        "refused": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VmsAssessmentRefusal"
+          },
+          "title": "Refused",
+          "type": "array"
+        },
+        "scans": {
+          "items": {
+            "$ref": "#/$defs/VmsScanView"
+          },
+          "title": "Scans",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scans"
+      ],
+      "title": "VmsAssessmentResult",
+      "type": "object"
+    },
+    "VmsAuthorizationGrant": {
+      "additionalProperties": false,
+      "description": "The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan\nits private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force.",
+      "properties": {
+        "authorization_reference": {
+          "maxLength": 200,
+          "minLength": 3,
+          "title": "Authorization Reference",
+          "type": "string"
+        },
+        "confirm_ownership": {
+          "const": true,
+          "description": "Explicit attestation of ownership; must be true",
+          "title": "Confirm Ownership",
+          "type": "boolean"
+        },
+        "valid_days": {
+          "default": 365,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Valid Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "authorization_reference",
+        "confirm_ownership"
+      ],
+      "title": "VmsAuthorizationGrant",
       "type": "object"
     },
     "VmsEnrollmentEvaluation": {
@@ -2669,6 +2805,50 @@
           "minimum": 1,
           "title": "Rescan Interval Days",
           "type": "integer"
+        },
+        "standing_active": {
+          "default": false,
+          "description": "The organization's single standing scanning authorization is valid now",
+          "title": "Standing Active",
+          "type": "boolean"
+        },
+        "standing_authorized_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standing Authorized At"
+        },
+        "standing_authorized_by_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standing Authorized By Label"
+        },
+        "standing_valid_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standing Valid Until"
         },
         "timezone": {
           "default": "UTC",

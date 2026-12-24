@@ -4908,8 +4908,13 @@
       "AssetSyncStatus": {
         "additionalProperties": false,
         "properties": {
+          "failures_since_success": {
+            "default": 0,
+            "title": "Failures Since Success",
+            "type": "integer"
+          },
           "interval_minutes": {
-            "description": "0: scheduled sync is off (on demand only)",
+            "description": "The platform's scheduled Wazuh sync interval (15 minutes by default)",
             "title": "Interval Minutes",
             "type": "integer"
           },
@@ -4917,6 +4922,18 @@
             "default": "",
             "title": "Last Detail",
             "type": "string"
+          },
+          "last_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Duration Ms"
           },
           "last_outcome": {
             "anyOf": [
@@ -4943,6 +4960,19 @@
             "default": null,
             "title": "Last Run At"
           },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Success At"
+          },
           "next_due_at": {
             "anyOf": [
               {
@@ -4955,6 +4985,12 @@
             ],
             "default": null,
             "title": "Next Due At"
+          },
+          "stale": {
+            "default": true,
+            "description": "No successful sync within two intervals: endpoint data may be out of date",
+            "title": "Stale",
+            "type": "boolean"
           }
         },
         "required": [
@@ -26581,6 +26617,17 @@
             "title": "Max Runtime Seconds",
             "type": "integer"
           },
+          "profile": {
+            "default": "standard",
+            "description": "Selects the Greenbone scan configuration (discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)",
+            "enum": [
+              "discovery",
+              "standard",
+              "full"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
           "protected_networks": {
             "default": [],
             "description": "Never touched, whatever the targets say (scan policy)",
@@ -29735,6 +29782,18 @@
             "title": "Detail",
             "type": "string"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Duration Ms"
+          },
           "finished_at": {
             "anyOf": [
               {
@@ -31331,6 +31390,139 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "VmsAssessmentCreate": {
+        "additionalProperties": false,
+        "description": "Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile.",
+        "properties": {
+          "asset_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Asset Ids",
+            "type": "array"
+          },
+          "idempotency_key": {
+            "description": "Client-chosen key; a repeat with the same key returns the first result",
+            "maxLength": 128,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "profile": {
+            "default": "standard",
+            "enum": [
+              "discovery",
+              "standard",
+              "full"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "targets": {
+            "default": [],
+            "items": {
+              "maxLength": 253,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "idempotency_key"
+        ],
+        "title": "VmsAssessmentCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
+      "VmsAssessmentRefusal": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "reason"
+        ],
+        "title": "VmsAssessmentRefusal",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
+      "VmsAssessmentResult": {
+        "additionalProperties": false,
+        "properties": {
+          "refused": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/VmsAssessmentRefusal"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "scans": {
+            "items": {
+              "$ref": "#/components/schemas/VmsScanView"
+            },
+            "title": "Scans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scans"
+        ],
+        "title": "VmsAssessmentResult",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
+      "VmsAuthorizationGrant": {
+        "additionalProperties": false,
+        "description": "The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan\nits private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force.",
+        "properties": {
+          "authorization_reference": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Authorization Reference",
+            "type": "string"
+          },
+          "confirm_ownership": {
+            "const": true,
+            "description": "Explicit attestation of ownership; must be true",
+            "title": "Confirm Ownership",
+            "type": "boolean"
+          },
+          "valid_days": {
+            "default": 365,
+            "maximum": 365,
+            "minimum": 1,
+            "title": "Valid Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "authorization_reference",
+          "confirm_ownership"
+        ],
+        "title": "VmsAuthorizationGrant",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
       "VmsEnrollmentEvaluation": {
         "additionalProperties": false,
         "properties": {
@@ -32235,6 +32427,50 @@
             "minimum": 1,
             "title": "Rescan Interval Days",
             "type": "integer"
+          },
+          "standing_active": {
+            "default": false,
+            "description": "The organization's single standing scanning authorization is valid now",
+            "title": "Standing Active",
+            "type": "boolean"
+          },
+          "standing_authorized_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Standing Authorized At"
+          },
+          "standing_authorized_by_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Standing Authorized By Label"
+          },
+          "standing_valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Standing Valid Until"
           },
           "timezone": {
             "default": "UTC",

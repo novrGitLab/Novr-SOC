@@ -110,6 +110,11 @@ GVM_USER = os.environ.get('GVM_USER', '')
 GVM_PASSWORD = os.environ.get('GVM_PASSWORD', '')
 # Greenbone's built-in object ids (same on every installation); override if yours differ.
 GVM_CONFIG_ID = os.environ.get('GVM_CONFIG_ID', 'daba56c8-73ec-11df-a475-002264764cea')        # "Full and fast"
+GVM_CONFIG_IDS = {   # scan profile of a job -> Greenbone scan configuration (built-in ids, overridable)
+    'discovery': os.environ.get('GVM_CONFIG_ID_DISCOVERY', '8715c877-47a0-438d-98a3-27c7a6ab2196'),   # "Discovery": hosts, ports, services, OS
+    'standard': GVM_CONFIG_ID,
+    'full': os.environ.get('GVM_CONFIG_ID_FULL', '708f25c4-7489-11df-8094-002264764cea'),             # "Full and very deep"
+}
 GVM_SCANNER_ID = os.environ.get('GVM_SCANNER_ID', '08b69003-5fc2-4037-a479-93b440211c73')      # "OpenVAS Default"
 GVM_PORT_LIST_ID = os.environ.get('GVM_PORT_LIST_ID', '33d0cd82-57c6-11e1-8ed1-406186ea4fc5')  # "All IANA assigned TCP"
 GVM_XML_FORMAT_ID = 'a994b278-1f62-11e1-96ac-406186ea4fc5'
@@ -724,6 +729,41 @@ def parse_openvas_report(xml_text: str) -> list[dict]:
     return openvas_results(xml_text)[0]
 
 
+# Greenbone's own service identification: Log-level results of the detection NVTs carry the port a service answers on. They are not
+# vulnerabilities, so they never become findings; they become service observations of the asset (this replaces the separate nmap pass).
+_SERVICE_NVTS = ('services', 'open ports', 'service detection', 'ssh protocol versions supported', 'http server type and version',
+                 'ssl/tls: report supported cipher suites', 'ssl/tls: certificate - information')
+_SERVICE_OIDS = ('1.3.6.1.4.1.25623.1.0.10330', '1.3.6.1.4.1.25623.1.0.900239', '1.3.6.1.4.1.25623.1.0.10107')
+
+
+def openvas_services(xml_text: str, attribute=None) -> list[dict]:
+    """Service observations from a GMP report: {host, port, protocol, name, product} for every Log-level detection result bound to a
+    concrete tcp/udp port, one per host+port+protocol. attribute(ip, hostname) names the submitted target or returns None (dropped).
+    Raises ET.ParseError only when the XML cannot be read."""
+    attribute = attribute or (lambda ip, name: ip or name or None)
+    seen: dict[tuple[str, int, str], dict] = {}
+    for r in ET.fromstring(xml_text).iter('result'):
+        nvt = r.find('nvt')
+        if nvt is None or (r.findtext('threat') or '').strip() != 'Log':
+            continue
+        name = (nvt.findtext('name') or '').strip()
+        if not (name.lower() in _SERVICE_NVTS or (nvt.get('oid') or '') in _SERVICE_OIDS):
+            continue
+        m = _GVM_PORT.match((r.findtext('port') or '').strip())
+        if not m:
+            continue
+        ip, hostname = _result_host(r)
+        host = attribute(ip, hostname)
+        if not host:
+            continue
+        desc = ' '.join(((r.findtext('description') or '').strip().splitlines() or [''])[:1])[:200]
+        key = (host, int(m.group(1)), m.group(2))
+        cur = seen.setdefault(key, {'host': host, 'port': key[1], 'protocol': key[2], 'name': name[:120], 'product': desc})
+        if desc and not cur['product']:
+            cur['product'] = desc
+    return sorted(seen.values(), key=lambda s: (s['host'], s['port'], s['protocol']))
+
+
 def openvas_hosts(xml_text: str) -> dict[str, dict]:
     """What the report says OpenVAS actually scanned, keyed by IP: hostnames it reported and the
     ports with results. A host its alive test found dead is absent. Raises ET.ParseError on bad XML."""
@@ -1238,8 +1278,10 @@ class GreenboneScan:
     scan, and a retried step never duplicates one. Only objects with this exact name are touched."""
 
     def __init__(self, job_id: str, submission: OpenvasSubmission, cancel: threading.Event, on_progress=None,
-                 factory=None, clock=time.monotonic, sleep=None, conf_reader=read_openvas_conf, credential: Optional[dict] = None):
+                 factory=None, clock=time.monotonic, sleep=None, conf_reader=read_openvas_conf, credential: Optional[dict] = None,
+                 config_id: Optional[str] = None):
         self.name = f'{GVM_TASK_PREFIX}{job_id}'
+        self.config_id = config_id or GVM_CONFIG_ID
         self.sub, self.cancel = submission, cancel
         # Authenticated scan: {kind, username, secret} from the NovrSOC vault, for THIS job only. Never logged.
         self.credential = credential
@@ -1316,7 +1358,7 @@ class GreenboneScan:
     def prepare(self) -> None:
         """Checks the scan configuration is safe, then reuses or creates this job's task."""
         def go(gmp):
-            ok, why = gvm_config_safety(gmp.get_scan_config(GVM_CONFIG_ID), self.conf_reader())
+            ok, why = gvm_config_safety(gmp.get_scan_config(self.config_id), self.conf_reader())
             if not ok:
                 raise GreenboneError(f'OpenVAS scan refused: {why}')
             self.safety = why
@@ -1349,7 +1391,7 @@ class GreenboneScan:
                     raise GreenboneError('Greenbone did not return the new credential id')
                 kw[CREDENTIAL_SLOT[self.credential['kind']]] = self.credential_id
             self.target_id = gmp.create_target(**kw).get('id')
-            self.task_id = gmp.create_task(name=self.name, config_id=GVM_CONFIG_ID, target_id=self.target_id, scanner_id=GVM_SCANNER_ID).get('id')
+            self.task_id = gmp.create_task(name=self.name, config_id=self.config_id, target_id=self.target_id, scanner_id=GVM_SCANNER_ID).get('id')
             self.report_id = gmp.start_task(self.task_id).findtext('report_id')
             if not (self.target_id and self.task_id and self.report_id):
                 raise GreenboneError('Greenbone did not return the new target, task or report id')

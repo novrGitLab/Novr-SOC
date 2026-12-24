@@ -334,8 +334,13 @@
     "AssetSyncStatus": {
       "additionalProperties": false,
       "properties": {
+        "failures_since_success": {
+          "default": 0,
+          "title": "Failures Since Success",
+          "type": "integer"
+        },
         "interval_minutes": {
-          "description": "0: scheduled sync is off (on demand only)",
+          "description": "The platform's scheduled Wazuh sync interval (15 minutes by default)",
           "title": "Interval Minutes",
           "type": "integer"
         },
@@ -343,6 +348,18 @@
           "default": "",
           "title": "Last Detail",
           "type": "string"
+        },
+        "last_duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Duration Ms"
         },
         "last_outcome": {
           "anyOf": [
@@ -369,6 +386,19 @@
           "default": null,
           "title": "Last Run At"
         },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
         "next_due_at": {
           "anyOf": [
             {
@@ -381,6 +411,12 @@
           ],
           "default": null,
           "title": "Next Due At"
+        },
+        "stale": {
+          "default": true,
+          "description": "No successful sync within two intervals: endpoint data may be out of date",
+          "title": "Stale",
+          "type": "boolean"
         }
       },
       "required": [

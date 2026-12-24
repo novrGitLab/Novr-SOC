@@ -138,8 +138,13 @@ class Settings(BaseSettings):
     # Agent package version. Empty: the manager's own version (read from it). A value must not be newer than the
     # manager and must share its major version; otherwise installers are refused as incompatible.
     agent_version: str = Field(default="", pattern=r"^$|^[0-9]+\.[0-9]+\.[0-9]+$")
-    # Scheduled agent -> asset inventory sync per organization (jobs worker). 0 = only on demand.
-    asset_sync_interval_minutes: int = Field(default=60, ge=0, le=7 * 24 * 60)
+    # Scheduled Wazuh -> asset and vulnerability sync per organization (jobs worker). The schedule is part of the platform: a value
+    # below 5 (including a legacy 0 = "on demand only") means the 15 minute default, so endpoint data can never silently go stale.
+    asset_sync_interval_minutes: int = Field(default=15, ge=0, le=7 * 24 * 60)
+
+    @property
+    def effective_asset_sync_minutes(self) -> int:
+        return self.asset_sync_interval_minutes if self.asset_sync_interval_minutes >= 5 else 15
     # Abuse protection of the public endpoints (portal identity, invitations, installer, enrollment).
     rate_limits_enabled: bool = True
     # Where devices send syslog (shown in the device guides).

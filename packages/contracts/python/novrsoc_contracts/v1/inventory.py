@@ -260,6 +260,7 @@ class SyncRunView(Contract):
     conflicts: int
     detail: str
     requested_label: str
+    duration_ms: int | None = None
 
 
 class SyncRunList(Contract):

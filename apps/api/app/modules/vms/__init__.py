@@ -55,7 +55,8 @@ from novrsoc_contracts.v1.vms import (MANUAL_TRANSITIONS, FindingStatus, Finding
                                       RemediationTaskUpdate, RemediationTaskView, RetestRequest, RiskAssetRow, ServiceList, ServiceRow,
                                       VerificationRequestView, VmsFindingDetail, VmsRiskOverview, VmsScheduleCreate, VmsScheduleList,
                                       VmsScheduleUpdate, VmsScheduleView, VmsEnrollmentEvaluation, VmsEnrollmentExclusion,
-                                      VmsEnrollmentList, VmsEnrollmentView, VmsScanPolicy, VmsScanPolicyUpdate)
+                                      VmsEnrollmentList, VmsEnrollmentView, VmsScanPolicy, VmsScanPolicyUpdate, VmsAssessmentCreate,
+                                      VmsAssessmentRefusal, VmsAssessmentResult, VmsAuthorizationGrant)
 
 MODULE = ModuleInfo(name="vms", workstream="B", prefix="/api/v1/vms",
                     summary="Vulnerability management: scopes, scans, worker protocol, findings, remediation, report")
@@ -543,7 +544,8 @@ def claim(request: Request, body: ScanClaimRequest | None = None, s: ServicePrin
                                                           max_runtime_seconds=int(LEASE.total_seconds()),
                                                           targets=[ScopeEntry(kind=_kind(t), value=t) for t in job.targets],
                                                           max_rate_pps=min(rates) if rates else None, protected_networks=protected_nets,
-                                                          credential_id=job.credential_id))
+                                                          credential_id=job.credential_id,
+                                                          profile=job.profile if job.profile in ("discovery", "standard", "full") else "standard"))
 
 
 def _running_job(conn: Connection, s: ServicePrincipal, job_id: uuid.UUID):
@@ -971,9 +973,14 @@ def _policy_view(conn: Connection, settings: Settings) -> VmsScanPolicy:
     if pol.get("updated_by"):
         label = conn.execute(text("SELECT email::text FROM novrsoc.users WHERE id = :u"), {"u": pol["updated_by"]}).scalar()
     fields = {k: pol[k] for k in VmsScanPolicyUpdate.model_fields}
+    granted_by = None
+    if pol.get("standing_authorized_by"):
+        granted_by = conn.execute(text("SELECT email::text FROM novrsoc.users WHERE id = :u"), {"u": pol["standing_authorized_by"]}).scalar()
     return VmsScanPolicy(**fields, configured=configured, installation_mode=settings.vms_scanning,
                          in_window_now=vpolicy.in_window(pol) if pol["windows"] else False, updated_by_label=label,
-                         updated_at=pol.get("updated_at"))
+                         updated_at=pol.get("updated_at"), standing_active=vpolicy.standing_active(pol),
+                         standing_authorized_at=pol.get("standing_authorized_at"), standing_valid_until=pol.get("standing_valid_until"),
+                         standing_authorized_by_label=granted_by)
 
 
 @router.get("/policy", response_model=VmsScanPolicy, summary="The organization's scan policy (standing scan authorization)")
@@ -1019,6 +1026,100 @@ def put_policy(body: VmsScanPolicyUpdate, request: Request, p: Principal = Depen
                  resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request),
                  details={"changed": changed, "first_save": not configured, "enrollment": counts})
     return _policy_view(conn, settings)
+
+
+@router.post("/authorization", response_model=VmsScanPolicy,
+             summary="Grant the organization's one standing scanning authorization (vms:scope; audited; replaces per-scope approvals)")
+def grant_authorization(body: VmsAuthorizationGrant, request: Request, p: Principal = Depends(require("vms:scope")),
+                        conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> VmsScanPolicy:
+    if not _authorized(settings):
+        raise ApiError(409, "scanning_disabled", "Production scanning is not enabled in this installation")
+    pol, configured = vpolicy.load(conn)
+    windows = pol["windows"] or [{"weekday": d, "start_minute": 0, "end_minute": 1440} for d in range(7)]
+    conn.execute(text("""
+        INSERT INTO novrsoc.vms_scan_policies (org_id, enabled, auto_enroll, enroll_activity, windows, authorization_reference, updated_by, updated_at,
+                                               standing_authorized_at, standing_authorized_by, standing_valid_until, standing_note)
+        VALUES (novrsoc.app_org(), true, true, 'vuln_openvas', CAST(:w AS jsonb), :ref, :u, now(), now(), :u, now() + make_interval(days => :d), :note)
+        ON CONFLICT (org_id) DO UPDATE SET enabled = true, auto_enroll = true, windows = CAST(:w AS jsonb), authorization_reference = :ref,
+          updated_by = :u, updated_at = now(), standing_authorized_at = now(), standing_authorized_by = :u,
+          standing_valid_until = now() + make_interval(days => :d), standing_note = :note"""),
+        {"w": json.dumps(windows), "ref": body.authorization_reference.strip(), "u": p.user_id, "d": body.valid_days,
+         "note": "Ownership attested by " + p.email[:200]})
+    counts = vpolicy.evaluate(conn, local_test_only=False)
+    audit.record("VMS_STANDING_AUTHORIZED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_policy",
+                 resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"reference": body.authorization_reference.strip(), "valid_days": body.valid_days, "first_policy": not configured,
+                          "enrollment": counts})
+    return _policy_view(conn, settings)
+
+
+@router.delete("/authorization", response_model=VmsScanPolicy,
+               summary="Withdraw the standing scanning authorization: every standing scope expires at once (vms:scope; audited)")
+def revoke_authorization(request: Request, p: Principal = Depends(require("vms:scope")), conn: Connection = Depends(request_connection),
+                         settings: Settings = Depends(get_settings)) -> VmsScanPolicy:
+    conn.execute(text("UPDATE novrsoc.vms_scan_policies SET standing_valid_until = now(), auto_enroll = false, updated_at = now() WHERE org_id = novrsoc.app_org()"))
+    expired = vpolicy.revoke_standing(conn)
+    vpolicy.evaluate(conn, local_test_only=False)
+    audit.record("VMS_STANDING_REVOKED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_policy",
+                 resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request), details={"scopes_expired": expired})
+    return _policy_view(conn, settings)
+
+
+@router.post("/assessments", response_model=VmsAssessmentResult, status_code=201,
+             summary="Run a network assessment (Greenbone) on assets or addresses under the standing authorization (vms:scan)")
+def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal = Depends(require("vms:scan")),
+                      conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> VmsAssessmentResult:
+    if not _authorized(settings):
+        raise ApiError(409, "scanning_disabled", "Production scanning is not enabled in this installation")
+    if body.profile == "full" and not p.has("vms:scope"):
+        raise ApiError(403, "forbidden", "The full profile needs the vms:scope permission", {"required": "vms:scope"})
+    pol, _ = vpolicy.load(conn)
+    if not vpolicy.standing_active(pol):
+        raise ApiError(409, "authorization_required", "Grant the organization's standing scanning authorization first (VMS > Scan settings)")
+    wanted: list[tuple[str, uuid.UUID | None]] = [(t.strip().lower(), None) for t in body.targets]
+    refused: list[VmsAssessmentRefusal] = []
+    if body.asset_ids:
+        for a in conn.execute(text("SELECT id, display_name, host(primary_ip) AS ip FROM novrsoc.assets WHERE id = ANY(:i) AND status = 'active'"),
+                              {"i": list(body.asset_ids)}):
+            if a.ip:
+                wanted.append((a.ip, a.id))
+            else:
+                refused.append(VmsAssessmentRefusal(target=a.display_name, reason="the asset has no IP address on record"))
+    if not wanted and not refused:
+        raise ApiError(422, "validation_error", "Choose at least one asset or address")
+    if len(wanted) > pol["max_targets_per_scan"] * 8:
+        raise ApiError(422, "too_many_targets", "Too many targets for one request")
+    vpolicy.ensure_standing_scopes(conn, pol, [t for t, _ in wanted])              # private addresses only; never public ones
+    scopes = vpolicy._scopes(conn, "vuln_openvas")                                   # noqa: SLF001  (valid ip/cidr scopes, most specific first)
+    by_scope: dict[uuid.UUID, list[tuple[str, uuid.UUID | None]]] = {}
+    for target, asset_id in dict.fromkeys(wanted):
+        try:
+            addr = ipaddress.ip_address(target)
+        except ValueError:
+            refused.append(VmsAssessmentRefusal(target=target, reason="name targets need an explicitly approved scope (VMS > Scan settings)"))
+            continue
+        if vpolicy.protected(target, pol["protected_networks"]) or not _target_allowed(settings, target):
+            refused.append(VmsAssessmentRefusal(target=target, reason="inside a protected network or not a scannable address"))
+            continue
+        hit = next((r for net, r in scopes if addr.version == net.version and addr in net), None)
+        if hit is None:
+            refused.append(VmsAssessmentRefusal(target=target, reason="public or unknown network: approve an explicit scope for it first"))
+            continue
+        by_scope.setdefault(hit.id, []).append((target, asset_id))
+    scans: list[VmsScanView] = []
+    size = pol["max_targets_per_scan"]
+    for scope_id, rows in by_scope.items():
+        for i in range(0, len(rows), size):
+            chunk = rows[i:i + size]
+            key = f"{body.idempotency_key}:{scope_id.hex[:8]}:{i // size}"
+            res = create_scan(VmsScanCreate(idempotency_key=key, scope_id=scope_id, activity="vuln_openvas", profile=body.profile,
+                                            targets=[t for t, _ in chunk]), request, p, conn, settings)
+            view = res if isinstance(res, VmsScanView) else VmsScanView(**json.loads(res.body))
+            ids = [a for _, a in chunk if a]
+            if ids:
+                conn.execute(text("UPDATE novrsoc.vms_scan_jobs SET asset_ids = :a WHERE id = :j"), {"a": ids, "j": view.id})
+            scans.append(view)
+    return VmsAssessmentResult(scans=scans, refused=refused)
 
 
 _ENROLL_SQL = """SELECT e.*, host(e.address) AS addr, a.display_name, a.hostname::text AS hostname, sc.value AS scope_value,

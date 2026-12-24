@@ -4451,8 +4451,13 @@
       "AssetSyncStatus": {
         "additionalProperties": false,
         "properties": {
+          "failures_since_success": {
+            "default": 0,
+            "title": "Failures Since Success",
+            "type": "integer"
+          },
           "interval_minutes": {
-            "description": "0: scheduled sync is off (on demand only)",
+            "description": "The platform's scheduled Wazuh sync interval (15 minutes by default)",
             "title": "Interval Minutes",
             "type": "integer"
           },
@@ -4460,6 +4465,17 @@
             "default": "",
             "title": "Last Detail",
             "type": "string"
+          },
+          "last_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Duration Ms"
           },
           "last_outcome": {
             "anyOf": [
@@ -4484,6 +4500,18 @@
             ],
             "title": "Last Run At"
           },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
           "next_due_at": {
             "anyOf": [
               {
@@ -4495,6 +4523,12 @@
               }
             ],
             "title": "Next Due At"
+          },
+          "stale": {
+            "default": true,
+            "description": "No successful sync within two intervals: endpoint data may be out of date",
+            "title": "Stale",
+            "type": "boolean"
           }
         },
         "required": [
@@ -22366,6 +22400,17 @@
             "title": "Max Runtime Seconds",
             "type": "integer"
           },
+          "profile": {
+            "default": "standard",
+            "description": "Selects the Greenbone scan configuration (discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)",
+            "enum": [
+              "discovery",
+              "standard",
+              "full"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
           "protected_networks": {
             "default": [],
             "description": "Never touched, whatever the targets say (scan policy)",
@@ -25042,6 +25087,17 @@
             "title": "Detail",
             "type": "string"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "finished_at": {
             "anyOf": [
               {
@@ -26181,6 +26237,131 @@
         "title": "VerificationRequestView",
         "type": "object"
       },
+      "VmsAssessmentCreate": {
+        "additionalProperties": false,
+        "description": "Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile.",
+        "properties": {
+          "asset_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Asset Ids",
+            "type": "array"
+          },
+          "idempotency_key": {
+            "description": "Client-chosen key; a repeat with the same key returns the first result",
+            "maxLength": 128,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "profile": {
+            "default": "standard",
+            "enum": [
+              "discovery",
+              "standard",
+              "full"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "targets": {
+            "default": [],
+            "items": {
+              "maxLength": 253,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 256,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "idempotency_key"
+        ],
+        "title": "VmsAssessmentCreate",
+        "type": "object"
+      },
+      "VmsAssessmentRefusal": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "reason"
+        ],
+        "title": "VmsAssessmentRefusal",
+        "type": "object"
+      },
+      "VmsAssessmentResult": {
+        "additionalProperties": false,
+        "properties": {
+          "refused": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/VmsAssessmentRefusal"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "scans": {
+            "items": {
+              "$ref": "#/components/schemas/VmsScanView"
+            },
+            "title": "Scans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scans"
+        ],
+        "title": "VmsAssessmentResult",
+        "type": "object"
+      },
+      "VmsAuthorizationGrant": {
+        "additionalProperties": false,
+        "description": "The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan\nits private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force.",
+        "properties": {
+          "authorization_reference": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Authorization Reference",
+            "type": "string"
+          },
+          "confirm_ownership": {
+            "const": true,
+            "description": "Explicit attestation of ownership; must be true",
+            "title": "Confirm Ownership",
+            "type": "boolean"
+          },
+          "valid_days": {
+            "default": 365,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Valid Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "authorization_reference",
+          "confirm_ownership"
+        ],
+        "title": "VmsAuthorizationGrant",
+        "type": "object"
+      },
       "VmsEnrollmentEvaluation": {
         "additionalProperties": false,
         "properties": {
@@ -27041,6 +27222,47 @@
             "minimum": 1.0,
             "title": "Rescan Interval Days",
             "type": "integer"
+          },
+          "standing_active": {
+            "default": false,
+            "description": "The organization's single standing scanning authorization is valid now",
+            "title": "Standing Active",
+            "type": "boolean"
+          },
+          "standing_authorized_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standing Authorized At"
+          },
+          "standing_authorized_by_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standing Authorized By Label"
+          },
+          "standing_valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standing Valid Until"
           },
           "timezone": {
             "default": "UTC",
@@ -55391,6 +55613,87 @@
         ]
       }
     },
+    "/api/v1/vms/assessments": {
+      "post": {
+        "operationId": "create_assessment_api_v1_vms_assessments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VmsAssessmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VmsAssessmentResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Run a network assessment (Greenbone) on assets or addresses under the standing authorization (vms:scan)",
+        "tags": [
+          "vms"
+        ]
+      }
+    },
     "/api/v1/vms/audit": {
       "get": {
         "operationId": "vms_audit_api_v1_vms_audit_get",
@@ -55471,6 +55774,156 @@
           }
         },
         "summary": "VMS audit evidence (scopes, scans, findings, remediation, retests)",
+        "tags": [
+          "vms"
+        ]
+      }
+    },
+    "/api/v1/vms/authorization": {
+      "delete": {
+        "operationId": "revoke_authorization_api_v1_vms_authorization_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VmsScanPolicy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Withdraw the standing scanning authorization: every standing scope expires at once (vms:scope; audited)",
+        "tags": [
+          "vms"
+        ]
+      },
+      "post": {
+        "operationId": "grant_authorization_api_v1_vms_authorization_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VmsAuthorizationGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VmsScanPolicy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Grant the organization's one standing scanning authorization (vms:scope; audited; replaces per-scope approvals)",
         "tags": [
           "vms"
         ]

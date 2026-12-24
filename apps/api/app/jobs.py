@@ -193,7 +193,7 @@ def orchestrate(engine: Engine, settings: Settings, org, totals: dict) -> None:
 def _sync_due(conn, settings: Settings) -> bool:
     from app.modules.onboarding import asset_sync_status
     st = asset_sync_status(conn, settings)
-    return bool(st.interval_minutes) and st.next_due_at is not None and st.next_due_at <= datetime.now(timezone.utc)
+    return st.next_due_at is not None and st.next_due_at <= datetime.now(timezone.utc)
 
 
 def sync_assets_if_due(engine: Engine, settings: Settings, org, totals: dict) -> None:

@@ -27,6 +27,7 @@ const pretty = (v: string) => v.replace(/_/g, ' ');
 /** A data source or connector (asset sources, sync runs, alert sources, connectors). */
 export const sourceName = (v: string | null | undefined) => (v ? SOURCES[v] ?? pretty(v) : '—');
 /** A VMS scan activity (vuln_openvas, ports, ...). */
+export const assessmentProfileName = (v: string) => (v === 'discovery' ? 'Discovery (hosts, ports, services)' : v === 'full' ? 'Full and very deep' : 'Standard (full and fast)');
 export const activityName = (v: string | null | undefined) => (v ? ACTIVITIES[v] ?? pretty(v) : '—');
 /** A machine identity kind (vms_worker, forwarder, ...). */
 export const identityKindName = (v: string | null | undefined) => (v ? IDENTITY_KINDS[v] ?? pretty(v) : '—');

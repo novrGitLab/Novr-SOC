@@ -188,13 +188,19 @@ def import_assets(body: list[AssetCreate], request: Request, p: Principal = Depe
 def _run(r) -> SyncRunView:
     return SyncRunView(id=r.id, source=r.source, source_state=r.source_state, started_at=r.started_at, finished_at=r.finished_at,
                        outcome=r.outcome, observed=r.observed, created=r.created, updated=r.updated, conflicts=r.conflicts,
-                       detail=r.detail, requested_label=r.requested_label)
+                       detail=r.detail, requested_label=r.requested_label,
+                       duration_ms=int((r.finished_at - r.started_at).total_seconds() * 1000) if r.finished_at else None)
 
 
 def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: str):
     """Reconcile the organization's Wazuh agents into the inventory. Returns the sync run row."""
     manager_state = registry.wazuh_states(settings)[0]
     source = registry.wazuh(settings)
+    # One sync per organization at a time (a manual click during the scheduled run must not double-process findings).
+    if not conn.execute(text("SELECT pg_try_advisory_xact_lock(hashtextextended('wazuh_sync:' || CAST(:o AS text), 0))"), {"o": org_id}).scalar():
+        return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, detail, requested_label)
+                                    VALUES (:o, 'wazuh', :st, clock_timestamp(), 'failed', 'Another sync of this organization is already running.', :l)
+                                    RETURNING *"""), {"o": org_id, "st": manager_state.state, "l": label}).one()
     counts = {"observed": 0, "created": 0, "updated": 0, "conflicts": 0}
     outcome, detail = "completed", ""
     skipped_foreign = 0
@@ -252,7 +258,7 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
         detail = f"{skipped_foreign} agent(s) bound to another organization were not imported. {detail}".strip()
     return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, observed, created,
                                                                      updated, conflicts, detail, requested_label)
-                                VALUES (:o, 'wazuh', :st, now(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),
+                                VALUES (:o, 'wazuh', :st, clock_timestamp(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),
                         {"o": org_id, "st": manager_state.state, "oc": outcome, "n": counts["observed"], "c": counts["created"],
                          "u": counts["updated"], "x": counts["conflicts"], "d": detail, "l": label}).one()
 

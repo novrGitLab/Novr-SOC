@@ -2291,8 +2291,13 @@ export interface components {
         /** AssetSyncStatus */
         AssetSyncStatus: {
             /**
+             * Failures Since Success
+             * @default 0
+             */
+            failures_since_success: number;
+            /**
              * Interval Minutes
-             * @description 0: scheduled sync is off (on demand only)
+             * @description The platform's scheduled Wazuh sync interval (15 minutes by default)
              */
             interval_minutes: number;
             /**
@@ -2300,6 +2305,11 @@ export interface components {
              * @default
              */
             last_detail: string;
+            /**
+             * Last Duration Ms
+             * @default null
+             */
+            last_duration_ms: number | null;
             /**
              * Last Outcome
              * @default null
@@ -2311,10 +2321,21 @@ export interface components {
              */
             last_run_at: string | null;
             /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
              * Next Due At
              * @default null
              */
             next_due_at: string | null;
+            /**
+             * Stale
+             * @description No successful sync within two intervals: endpoint data may be out of date
+             * @default true
+             */
+            stale: boolean;
         };
         /** AssetTrendPoint */
         AssetTrendPoint: {
@@ -12220,6 +12241,13 @@ export interface components {
             /** Max Runtime Seconds */
             max_runtime_seconds: number;
             /**
+             * Profile
+             * @description Selects the Greenbone scan configuration (discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)
+             * @default standard
+             * @enum {string}
+             */
+            profile: "discovery" | "standard" | "full";
+            /**
              * Protected Networks
              * @description Never touched, whatever the targets say (scan policy)
              * @default []
@@ -13674,6 +13702,11 @@ export interface components {
             /** Detail */
             detail: string;
             /**
+             * Duration Ms
+             * @default null
+             */
+            duration_ms: number | null;
+            /**
              * Finished At
              * @default null
              */
@@ -14404,6 +14437,70 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * VmsAssessmentCreate
+         * @description Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile.
+         */
+        VmsAssessmentCreate: {
+            /**
+             * Asset Ids
+             * @default []
+             */
+            asset_ids: string[];
+            /**
+             * Idempotency Key
+             * @description Client-chosen key; a repeat with the same key returns the first result
+             */
+            idempotency_key: string;
+            /**
+             * Profile
+             * @default standard
+             * @enum {string}
+             */
+            profile: "discovery" | "standard" | "full";
+            /**
+             * Targets
+             * @default []
+             */
+            targets: string[];
+        };
+        /** VmsAssessmentRefusal */
+        VmsAssessmentRefusal: {
+            /** Reason */
+            reason: string;
+            /** Target */
+            target: string;
+        };
+        /** VmsAssessmentResult */
+        VmsAssessmentResult: {
+            /**
+             * Refused
+             * @default []
+             */
+            refused: components["schemas"]["VmsAssessmentRefusal"][];
+            /** Scans */
+            scans: components["schemas"]["VmsScanView"][];
+        };
+        /**
+         * VmsAuthorizationGrant
+         * @description The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan
+         *     its private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force.
+         */
+        VmsAuthorizationGrant: {
+            /** Authorization Reference */
+            authorization_reference: string;
+            /**
+             * Confirm Ownership
+             * @description Explicit attestation of ownership; must be true
+             * @constant
+             */
+            confirm_ownership: true;
+            /**
+             * Valid Days
+             * @default 365
+             */
+            valid_days: number;
+        };
         /** VmsEnrollmentEvaluation */
         VmsEnrollmentEvaluation: {
             /** By Status */
@@ -14816,6 +14913,27 @@ export interface components {
              * @default 7
              */
             rescan_interval_days: number;
+            /**
+             * Standing Active
+             * @description The organization's single standing scanning authorization is valid now
+             * @default false
+             */
+            standing_active: boolean;
+            /**
+             * Standing Authorized At
+             * @default null
+             */
+            standing_authorized_at: string | null;
+            /**
+             * Standing Authorized By Label
+             * @default null
+             */
+            standing_authorized_by_label: string | null;
+            /**
+             * Standing Valid Until
+             * @default null
+             */
+            standing_valid_until: string | null;
             /**
              * Timezone
              * @default UTC

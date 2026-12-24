@@ -2482,6 +2482,18 @@
           "title": "Detail",
           "type": "string"
         },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
         "finished_at": {
           "anyOf": [
             {

@@ -185,6 +185,8 @@ class ScanJobClaim(MachineOutbound):
     protected_networks: list[str] = Field(default=[], description="Never touched, whatever the targets say (scan policy)")
     credential_id: uuid.UUID | None = Field(default=None, description="Authenticated scan: fetch the credential for THIS job from "
                                                                       "/worker/jobs/{job_id}/credential (never stored by the worker)")
+    profile: Literal["discovery", "standard", "full"] = Field(default="standard", description="Selects the Greenbone scan configuration "
+                                                              "(discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)")
 
 
 class ObservationKind(str, Enum):
@@ -642,6 +644,36 @@ class VmsScanPolicy(VmsScanPolicyUpdate):
     in_window_now: bool
     updated_by_label: str | None = None
     updated_at: datetime | None = None
+    standing_active: bool = Field(default=False, description="The organization's single standing scanning authorization is valid now")
+    standing_authorized_at: datetime | None = None
+    standing_valid_until: datetime | None = None
+    standing_authorized_by_label: str | None = None
+
+
+class VmsAuthorizationGrant(Contract):
+    """The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan
+    its private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force."""
+    authorization_reference: Annotated[str, Field(min_length=3, max_length=200)]
+    confirm_ownership: Literal[True] = Field(description="Explicit attestation of ownership; must be true")
+    valid_days: Annotated[int, Field(ge=1, le=365)] = 365
+
+
+class VmsAssessmentCreate(Contract):
+    """Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile."""
+    idempotency_key: IdempotencyKey
+    asset_ids: Annotated[list[uuid.UUID], Field(max_length=256)] = []
+    targets: Annotated[list[Annotated[str, Field(min_length=1, max_length=253)]], Field(max_length=256)] = []
+    profile: Literal["discovery", "standard", "full"] = "standard"
+
+
+class VmsAssessmentRefusal(Contract):
+    target: str
+    reason: str
+
+
+class VmsAssessmentResult(Contract):
+    scans: list[VmsScanView]
+    refused: list[VmsAssessmentRefusal] = []
 
 
 EnrollmentStatus = Literal["enrolled", "eligible", "excluded_protected", "outside_scope", "public_address", "shared_address",

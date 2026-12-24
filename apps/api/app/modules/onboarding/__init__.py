@@ -87,16 +87,20 @@ def _agents(conn: Connection, p: Principal, settings: Settings) -> OnboardingAge
 
 
 def asset_sync_status(conn: Connection, settings: Settings) -> AssetSyncStatus:
-    """The organization's scheduled agent -> inventory sync (a wazuh_sync collector overrides the installation default)."""
-    col = conn.execute(text("SELECT enabled, interval_minutes FROM novrsoc.collectors WHERE kind = 'wazuh_sync' ORDER BY created_at LIMIT 1")).first()
-    interval = (col.interval_minutes if col.enabled else 0) if col is not None else settings.asset_sync_interval_minutes
-    last = conn.execute(text("""SELECT started_at, outcome, detail FROM novrsoc.asset_sync_runs WHERE source = 'wazuh'
+    """The organization's scheduled Wazuh sync: platform-wide interval (15 minutes by default), tracked per organization."""
+    interval = settings.effective_asset_sync_minutes
+    last = conn.execute(text("""SELECT started_at, finished_at, outcome, detail FROM novrsoc.asset_sync_runs WHERE source = 'wazuh'
                                 ORDER BY started_at DESC LIMIT 1""")).first()
-    due = None
-    if interval:
-        due = (last.started_at + timedelta(minutes=interval)) if last else _now()
+    ok = conn.execute(text("""SELECT max(started_at) FROM novrsoc.asset_sync_runs WHERE source = 'wazuh' AND outcome = 'completed'""")).scalar()
+    fails = conn.execute(text("""SELECT count(*) FROM novrsoc.asset_sync_runs WHERE source = 'wazuh' AND outcome <> 'completed'
+                                  AND started_at > coalesce((SELECT max(started_at) FROM novrsoc.asset_sync_runs
+                                                             WHERE source = 'wazuh' AND outcome = 'completed'), '-infinity')""")).scalar()
+    due = (last.started_at + timedelta(minutes=interval)) if last else _now()
+    duration = int((last.finished_at - last.started_at).total_seconds() * 1000) if last and last.finished_at else None
+    stale = ok is None or (_now() - ok) > timedelta(minutes=interval * 2 + 5)
     return AssetSyncStatus(interval_minutes=interval, last_run_at=last.started_at if last else None, last_outcome=last.outcome if last else None,
-                           last_detail=(last.detail or "")[:300] if last else "", next_due_at=due)
+                           last_detail=(last.detail or "")[:300] if last else "", next_due_at=due, last_success_at=ok,
+                           last_duration_ms=duration, failures_since_success=int(fails or 0), stale=stale)
 
 
 @router.get("/status", response_model=TenantOnboarding, summary="Onboarding progress of the active organization")

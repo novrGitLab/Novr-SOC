@@ -308,8 +308,10 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
     sub.ips.update(pinned)
     report = progress or (lambda stage, pct=None, detail="": None)
     cancel = cancel or threading.Event()
+    profile = job.get("profile") if job.get("profile") in worker.GVM_CONFIG_IDS else "standard"
     scan = worker.GreenboneScan(str(job["job_id"]), sub, cancel, factory=cfg.factory,
-                                on_progress=lambda status, pct: report("scanning", _pct(pct), status), credential=credential)
+                                on_progress=lambda status, pct: report("scanning", _pct(pct), status), credential=credential,
+                                config_id=worker.GVM_CONFIG_IDS[profile])
     try:
         scan.prepare()
         report("submitted", None, f"task {scan.name}")
@@ -336,6 +338,13 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
                     "protocol": f_.get("protocol") or "tcp", "check_id": f_.get("rule_id"), "title": (f_.get("title") or "")[:200],
                     "severity": f_.get("severity"), "cvss_v3": f_.get("cvss"),
                     "cves": [c for c in (f_.get("cve_ids") or []) if c.startswith("CVE-")][:50],
+                    "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
+    # Greenbone's own service identification (replaces the separate port-scan pass): one service observation per host and port.
+    for svc in worker.openvas_services(xml, attribute=lambda ip, name: (ip or "") if (ip or "") in pinned else None):
+        value, kind = pinned[svc["host"]]
+        obs.append({"kind": "service", "target": {"kind": kind, "value": value}, "port": svc["port"],
+                    "protocol": svc["protocol"] if svc["protocol"] in ("tcp", "udp") else "tcp",
+                    "check_id": (svc["name"] or "")[:200] or None, "title": (svc["product"] or svc["name"] or f"Open port {svc['port']}")[:200],
                     "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
     # Coverage is decided by the REPORT, never by the task having finished: a target absent from it was not scanned (the
     # alive test got no answer) and is `unreachable`; a target in it was scanned. The reason says which ports answered.

@@ -239,11 +239,15 @@ class AgentEnrollmentStatus(Contract):
 
 
 class AssetSyncStatus(Contract):
-    interval_minutes: int = Field(description="0: scheduled sync is off (on demand only)")
+    interval_minutes: int = Field(description="The platform's scheduled Wazuh sync interval (15 minutes by default)")
     last_run_at: datetime | None = None
     last_outcome: str | None = None
     last_detail: str = ""
     next_due_at: datetime | None = None
+    last_success_at: datetime | None = None
+    last_duration_ms: int | None = None
+    failures_since_success: int = 0
+    stale: bool = Field(default=True, description="No successful sync within two intervals: endpoint data may be out of date")
 
 
 class OnboardingAgents(Contract):
