@@ -80,7 +80,7 @@ def test_results_are_drafts_until_a_named_human_reviews_them():
 def test_gateway_keys_serve_one_lane_and_tenant_binding_follows_the_lane():
     q = gw.Quota(requests_per_minute=30, tokens_per_day=50_000, max_concurrency=1)
     with pytest.raises(ValidationError, match="exactly one lane"):
-        gw.GatewayKeyCreate(name="worker", scopes=["inference:general", "analysis:security"], allowed_models=["nvidia/test-model-a"],
+        gw.GatewayKeyCreate(name="worker", scopes=["inference:general", "analysis:security"], allowed_models=["nvidia:test-model-a"],
                             quota=q, expires_at=NOW + timedelta(days=30), purpose="internal enrichment worker")
     base = dict(key_id=uuid.uuid4(), name="k", prefix="ngk_0123abcd", allowed_models=["nvidia/test-model-a"], quota=q,
                 created_by=uuid.uuid4(), created_at=NOW, expires_at=NOW + timedelta(days=1))
