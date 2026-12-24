@@ -164,3 +164,78 @@ class BrandFindingTriage(Contract):
 
 class MonitoringRunList(Contract):
     items: list[MonitoringRun]
+
+
+# ---------------------------------------------------------------- Email Security: cross-message investigations (Phase 6B)
+InvestigationKind = Literal["phishing_domain", "dmarc_source", "shared_url_domain"]
+LookupOutcome = Literal["confirmed", "no_result", "timeout", "unavailable"]
+
+
+class EmailInvestigation(Contract):
+    id: uuid.UUID
+    kind: InvestigationKind
+    correlation_key: str
+    title: str
+    status: Literal["open", "confirmed", "dismissed", "closed"]
+    case_id: uuid.UUID | None = None
+    message_count: int
+    recipient_count: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+
+
+class EmailInvestigationList(Contract):
+    items: list[EmailInvestigation]
+
+
+class InvestigationMessage(Contract):
+    """One stored message: each recipient keeps their own evidence, alert and case link."""
+    event_id: uuid.UUID
+    recipient: str
+    sender: str
+    subject: str
+    received_at: datetime
+    risk: str
+    action: str
+    alert_id: uuid.UUID | None = None
+    case_id: uuid.UUID | None = None
+
+
+class InvestigationTimelineEntry(Contract):
+    kind: Literal["opened", "message_added", "case_linked", "status_changed", "note"]
+    occurred_at: datetime
+    actor: str
+    detail: dict = {}
+
+
+class InvestigationLookup(Contract):
+    event_id: uuid.UUID
+    kind: InvestigationKind
+    subject: str
+    outcome: LookupOutcome
+    detail: str = ""
+
+
+class InvestigationProviderState(Contract):
+    provider: str
+    status: str
+    last_success_at: datetime | None = None
+    last_error: str = ""
+
+
+class EmailInvestigationDetail(EmailInvestigation):
+    messages: list[InvestigationMessage]
+    timeline: list[InvestigationTimelineEntry]
+    lookups: list[InvestigationLookup]
+    providers: list[InvestigationProviderState]
+
+
+class InvestigationStatusSet(Contract):
+    status: Literal["open", "confirmed", "dismissed", "closed"]
+    note: Annotated[str, Field(max_length=2000)] = ""
+
+
+class CorrelationRunResult(Contract):
+    correlated: int
+    joined: int
+    failed: int

@@ -91,3 +91,7 @@ def link_case(conn: Connection, alert_id: uuid.UUID, case_id: uuid.UUID) -> None
     conn.execute(text("""UPDATE novrsoc.email_events SET case_id = COALESCE(case_id, :c),
                            status = CASE WHEN status = 'new' THEN 'investigating' ELSE status END
                          WHERE alert_id = :a"""), {"c": case_id, "a": alert_id})
+    from app.protection import email_investigations
+    org = conn.execute(text("SELECT org_id FROM novrsoc.email_events WHERE alert_id = :a"), {"a": alert_id}).scalar()
+    if org is not None:
+        email_investigations.adopt_case(conn, org, alert_id, case_id)

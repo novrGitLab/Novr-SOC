@@ -12,7 +12,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { useRouter } from 'next/navigation';
 import { request } from '@/foundation/api/client';
 import { useAction } from '@/foundation/ui/module';
-import { DomainCheck, EmailThreats } from './EmailLive';
+import { DomainCheck, EmailInvestigations, EmailThreats } from './EmailLive';
 
 export default function EmailPage() {
     const { orgId, can } = useSession();
@@ -37,6 +37,7 @@ export default function EmailPage() {
             {act.notice}
             <PageHeader title="Email security" icon={Mail} description="Email threats reported by the connected mail providers, the authentication posture (SPF, DKIM, DMARC) of your domains, and their DMARC aggregate reports. Only capabilities of a configured provider are shown as working." />
             <Notice msg={msg} />
+            <EmailInvestigations />
             <EmailThreats />
             <Loaded title="Domains" data={domains.data} error={domains.error}>
                 {(d) => (

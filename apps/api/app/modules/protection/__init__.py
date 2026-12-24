@@ -28,9 +28,11 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
 from app.modules import ModuleInfo
-from app.protection import engine, live, ops
+from app.protection import email_investigations, engine, live, ops
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.protection import (BrandFindingList, BrandFindingTriage, BrandFindingView, DmarcRecord, DmarcReportList,
+from novrsoc_contracts.v1.protection import (CorrelationRunResult, EmailInvestigation, EmailInvestigationDetail, EmailInvestigationList,
+                                             InvestigationLookup, InvestigationMessage, InvestigationProviderState, InvestigationStatusSet,
+                                             InvestigationTimelineEntry, BrandFindingList, BrandFindingTriage, BrandFindingView, DmarcRecord, DmarcReportList,
                                              DmarcReportView, DmarcUpload, EmailDomain, EmailDomainCreate, EmailDomainList,
                                              MonitoringRun, MonitoringRunList, WatchSubject, WatchSubjectCreate, WatchSubjectList)
 
@@ -355,3 +357,80 @@ def brand_audit(p: Principal = Depends(require("protection:read")), conn: Connec
         limits.append("DNS over HTTPS is not configured (NOVRSOC_DOH_URL): mail-exchanger checks of lookalikes are skipped.")
     limits.append("Social media, app store and takedown sources are not connected in this release.")
     return BrandAuditReport(generated_at=_dt.now(_tz.utc), resolver=settings.brand_resolver, subjects=subjects, limitations=limits)
+
+
+# ---------------------------------------------------------------- Email Security: cross-message investigations
+def _investigation(conn: Connection, r) -> EmailInvestigation:
+    n = conn.execute(text("""SELECT count(*) AS m, count(DISTINCT lower(recipient)) AS r FROM novrsoc.email_events
+                             WHERE investigation_id = :i"""), {"i": r.id}).one()
+    return EmailInvestigation(id=r.id, kind=r.kind, correlation_key=r.correlation_key, title=r.title, status=r.status, case_id=r.case_id,
+                              message_count=n.m, recipient_count=n.r, first_seen_at=r.first_seen_at, last_seen_at=r.last_seen_at)
+
+
+@router.get("/email/investigations", response_model=EmailInvestigationList, summary="Related phishing messages grouped into investigations")
+def email_investigations_list(status: str | None = None, p: Principal = Depends(require("protection:read")),
+                              conn: Connection = Depends(request_connection)) -> EmailInvestigationList:
+    rows = conn.execute(text("""SELECT * FROM novrsoc.email_investigations WHERE (CAST(:s AS text) IS NULL OR status = :s)
+                                ORDER BY last_seen_at DESC LIMIT 200"""), {"s": status}).all()
+    return EmailInvestigationList(items=[_investigation(conn, r) for r in rows])
+
+
+@router.get("/email/investigations/{investigation_id}", response_model=EmailInvestigationDetail,
+            summary="One investigation: per-recipient messages, timeline, lookup outcomes and provider state")
+def email_investigation(investigation_id: uuid.UUID, p: Principal = Depends(require("protection:read")),
+                        conn: Connection = Depends(request_connection)) -> EmailInvestigationDetail:
+    r = conn.execute(text("SELECT * FROM novrsoc.email_investigations WHERE id = :i"), {"i": investigation_id}).first()
+    if r is None:
+        raise not_found("Investigation not found")
+    base = _investigation(conn, r)
+    msgs = conn.execute(text("SELECT * FROM novrsoc.email_events WHERE investigation_id = :i ORDER BY received_at"), {"i": r.id}).all()
+    tl = conn.execute(text("""SELECT * FROM novrsoc.email_investigation_timeline WHERE investigation_id = :i
+                              ORDER BY occurred_at, id"""), {"i": r.id}).all()
+    lk = conn.execute(text("""SELECT l.* FROM novrsoc.email_lookups l JOIN novrsoc.email_events e ON e.id = l.event_id AND e.org_id = l.org_id
+                              WHERE e.investigation_id = :i ORDER BY l.checked_at"""), {"i": r.id}).all()
+    prov = conn.execute(text("""SELECT provider, status, last_success_at, last_error FROM novrsoc.integration_connectors
+                                WHERE disconnected_at IS NULL AND provider IN ('microsoft_graph', 'google_workspace')""")).all()
+    return EmailInvestigationDetail(
+        **base.model_dump(),
+        messages=[InvestigationMessage(event_id=m.id, recipient=m.recipient, sender=m.sender, subject=m.subject, received_at=m.received_at,
+                                       risk=m.risk, action=m.action, alert_id=m.alert_id, case_id=m.case_id) for m in msgs],
+        timeline=[InvestigationTimelineEntry(kind=t.kind, occurred_at=t.occurred_at, actor=t.actor_label, detail=t.detail or {}) for t in tl],
+        lookups=[InvestigationLookup(event_id=x.event_id, kind=x.kind, subject=x.subject, outcome=x.outcome, detail=x.detail) for x in lk],
+        providers=[InvestigationProviderState(provider=x.provider, status=x.status, last_success_at=x.last_success_at, last_error=x.last_error)
+                   for x in prov])
+
+
+@router.post("/email/investigations/{investigation_id}/case", response_model=CasePromotionResult, status_code=201,
+             summary="Open (or reuse) the ONE case of an investigation; every member message links to it")
+def email_investigation_case(investigation_id: uuid.UUID, request: Request, p: Principal = Depends(require("cases:write")),
+                             conn: Connection = Depends(request_connection)) -> CasePromotionResult:
+    def creator(c, title, severity, source_id, summary):
+        return create_case_for(c, p, title=title, severity=severity, source="email_investigation", source_id=source_id, summary=summary)
+    try:
+        case_id, created = email_investigations.case_for_investigation(conn, p.org_id, investigation_id, creator=creator, actor_label=p.email)
+    except LookupError:
+        raise not_found("Investigation not found")
+    if created:
+        _audit(p, request, "CASE_CREATED", "case", str(case_id), {"source": "email_investigation", "investigation": str(investigation_id)})
+    return CasePromotionResult(case_id=case_id, created=created, linked_alert_ids=[])
+
+
+@router.post("/email/investigations/{investigation_id}/status", response_model=EmailInvestigation, summary="Set the investigation verdict")
+def email_investigation_status(investigation_id: uuid.UUID, body: InvestigationStatusSet, request: Request,
+                               p: Principal = Depends(require("protection:manage")),
+                               conn: Connection = Depends(request_connection)) -> EmailInvestigation:
+    r = conn.execute(text("UPDATE novrsoc.email_investigations SET status = :s WHERE id = :i RETURNING *"),
+                     {"s": body.status, "i": investigation_id}).first()
+    if r is None:
+        raise not_found("Investigation not found")
+    email_investigations._timeline(conn, p.org_id, r.id, None, "status_changed", {"status": body.status, "note": body.note[:300]}, p.email)
+    _audit(p, request, "EMAIL_INVESTIGATION_STATUS", "email_investigation", str(r.id), {"status": body.status})
+    return _investigation(conn, r)
+
+
+@router.post("/email/correlate", response_model=CorrelationRunResult, summary="Correlate stored, not yet correlated messages now")
+def email_correlate(request: Request, p: Principal = Depends(require("protection:manage")),
+                    conn: Connection = Depends(request_connection)) -> CorrelationRunResult:
+    out = email_investigations.correlate(conn, p.org_id)
+    _audit(p, request, "EMAIL_CORRELATION_RUN", "email_investigation", "-", out)
+    return CorrelationRunResult(**out)

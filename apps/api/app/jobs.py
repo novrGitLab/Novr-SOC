@@ -159,13 +159,15 @@ def retention_dry_run(engine: Engine, settings: Settings, org, totals: dict) -> 
 def orchestrate(engine: Engine, settings: Settings, org, totals: dict) -> None:
     """NovrSOAR policy-driven orchestration for one organization, in its OWN transaction (after the asset links of this
     cycle, so new alerts carry their canonical asset). Off unless the organization switched it on."""
-    from app.protection import email_cases
+    from app.protection import email_cases, email_investigations
     from app.soar import automation
     try:
         with engine.begin() as conn:
             conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
             # Email Security: qualifying events (high/critical, new) become canonical alerts first, so the engine
             # below decides their case in this same cycle.
+            c = email_investigations.correlate(conn, org)
+            totals["email_correlated"] = totals.get("email_correlated", 0) + c["correlated"]
             e = email_cases.promote(conn, org)
             totals["email_promoted"] = totals.get("email_promoted", 0) + e["promoted"]
             totals["email_promotion_failed"] = totals.get("email_promotion_failed", 0) + e["failed"]
