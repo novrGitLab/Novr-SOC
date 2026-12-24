@@ -138,7 +138,7 @@ def extract_observables(raw: dict, *, src_ip: str | None = None) -> list[Observa
 
 
 def confidence(indicator_confidence: int, valid_from: datetime, valid_until: datetime | None, tlp: str,
-               source_field: str, now: datetime) -> MatchConfidence:
+               source_field: str, now: datetime, verification: str = "confirmed") -> MatchConfidence:
     """Deterministic, conservative confidence policy:
       start at the indicator's own confidence; -30 when the indicator is older than 180 days; -50 and capped at 30
       when it is past valid_until; -15 when the observable came from free text (full_log) instead of a decoded
@@ -153,6 +153,9 @@ def confidence(indicator_confidence: int, valid_from: datetime, valid_until: dat
     if source_field == "full_log":
         score -= 15
         reasons.append("observable taken from free text, not a decoded field (-15)")
+    if verification == "submitted":
+        score = min(score, 39)
+        reasons.append("unverified submission, not confirmed intelligence (capped at 39)")
     score = max(0, min(100, score))
     band = "high" if score >= 70 else "medium" if score >= 40 else "low"
     return MatchConfidence(score=score, band=band, reasons=reasons)
@@ -228,7 +231,8 @@ class ImportCounts:
 
 
 def upsert_indicators(conn: Connection, org_id: uuid.UUID, items: Iterable[tuple[Indicator, str, datetime | None]], *,
-                      source: str, tlp: str, user_id: uuid.UUID | None, label: str) -> ImportCounts:
+                      source: str, tlp: str, user_id: uuid.UUID | None, label: str, verification: str = "confirmed",
+                      origin: str = "feed") -> ImportCounts:
     c = ImportCounts()
     for ind, ref, until in items:
         value = normalize(ind.type.value, ind.value)
@@ -236,15 +240,15 @@ def upsert_indicators(conn: Connection, org_id: uuid.UUID, items: Iterable[tuple
             continue
         r = conn.execute(text("""
             INSERT INTO novrsoc.ti_indicators (org_id, type, value, tlp, confidence, valid_from, valid_until, stix_id, source,
-                                               source_ref, imported_by, imported_label)
-            VALUES (:o, :t, :v, :tlp, :c, :vf, :vu, :sid, :src, :ref, :u, :l)
+                                               source_ref, imported_by, imported_label, verification, origin)
+            VALUES (:o, :t, :v, :tlp, :c, :vf, :vu, :sid, :src, :ref, :u, :l, :ver, :org)
             ON CONFLICT (org_id, type, value, source) DO UPDATE SET valid_until = EXCLUDED.valid_until
               WHERE EXCLUDED.valid_until IS NOT NULL
                 AND (novrsoc.ti_indicators.valid_until IS NULL OR EXCLUDED.valid_until > novrsoc.ti_indicators.valid_until)
             RETURNING (xmax = 0) AS inserted"""),
             {"o": org_id, "t": ind.type.value, "v": value, "tlp": ind.tlp.value if ind.tlp else tlp, "c": ind.confidence,
              "vf": ind.first_seen_at, "vu": until, "sid": stix_id_for(ind.type.value, value), "src": source, "ref": ref[:300],
-             "u": user_id, "l": label}).first()
+             "u": user_id, "l": label, "ver": verification, "org": origin}).first()
         # a re-delivered indicator is never duplicated; it only EXTENDS its validity (a feed that still lists an IOC
         # keeps it current; one that stops listing it lets it expire). Nothing else of the stored row changes.
         if r and r.inserted:
@@ -267,14 +271,14 @@ def match_alerts(conn: Connection, *, since: datetime, now: datetime | None = No
         n_obs += len(obs)
         if not obs:
             continue
-        hits = conn.execute(text("""SELECT id, type, value, confidence, valid_from, valid_until, tlp FROM novrsoc.ti_indicators
-                                    WHERE (type, value) IN (SELECT * FROM unnest(CAST(:t AS text[]), CAST(:v AS text[])))"""),
+        hits = conn.execute(text("""SELECT id, type, value, confidence, valid_from, valid_until, tlp, verification FROM novrsoc.ti_indicators
+                                    WHERE verification <> 'rejected' AND (type, value) IN (SELECT * FROM unnest(CAST(:t AS text[]), CAST(:v AS text[])))"""),
                             {"t": [o.type.value for o in obs], "v": [o.value for o in obs]}).all()
         for h in hits:
             for o in obs:
                 if o.type.value != h.type or o.value != h.value:
                     continue
-                conf = confidence(h.confidence, h.valid_from, h.valid_until, h.tlp, o.source_field, now)
+                conf = confidence(h.confidence, h.valid_from, h.valid_until, h.tlp, o.source_field, now, h.verification)
                 ins = conn.execute(text("""
                     INSERT INTO novrsoc.ti_matches (org_id, indicator_id, alert_id, observable_type, observable_value, source_field,
                                                     confidence, confidence_band, confidence_reasons)

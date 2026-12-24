@@ -10,9 +10,14 @@ const P = {
     explain: '/api/v1/nhai/alert-explanations', jobs: '/api/v1/nhai/jobs', job: '/api/v1/nhai/jobs/{job_id}', review: '/api/v1/nhai/jobs/{job_id}/review',
     readiness: '/api/v1/nhai/readiness', adminStatus: '/api/v1/nhai/admin/status', orgControls: '/api/v1/nhai/org-controls', overview: '/api/v1/nhai/overview', posture: '/api/v1/nhai/posture-analyses',
     retry: '/api/v1/nhai/jobs/{job_id}/retry',
+    enrichProviders: '/api/v1/insights/enrichment/providers', enrichProvider: '/api/v1/insights/enrichment/providers/{provider}', enrich: '/api/v1/insights/enrich',
 } as const satisfies Record<string, ApiPath>;
 
 export const insightsApi = {
+    enrichmentProviders: (orgId: string | null) => request<Schemas['EnrichmentProviderList']>(P.enrichProviders, { orgId }),
+    setConsent: (orgId: string | null, provider: string, body: Schemas['EnrichmentConsentSet']) =>
+        request<Schemas['EnrichmentProviderList']>(fillPath(P.enrichProvider, { provider }), { method: 'PUT', orgId, body }),
+    enrich: (orgId: string | null, body: Schemas['EnrichRequest']) => request<Schemas['EnrichmentResponse']>(P.enrich, { method: 'POST', orgId, body }),
     indicators: (orgId: string | null) => request<Schemas['IndicatorList']>(P.indicators, { orgId }),
     context: (orgId: string | null, id: string) => request<Schemas['IndicatorContext']>(fillPath(P.context, { indicator_id: id }), { orgId }),
     runMatch: (orgId: string | null, hours: number) => request<Schemas['MatchRunResult']>(`${P.match}${queryString({ hours })}`, { method: 'POST', orgId }),

@@ -693,9 +693,13 @@ def _gather_evidence(conn: Connection, actor: Actor, run) -> str:
 def _enrich(conn: Connection, run) -> str:
     """Threat Insights enrichment: matches recorded on the case's alerts, plus indicators whose value is one of the
     case's source addresses or accounts. A value without a match is NOT evidence of safety."""
-    matches = conn.execute(text("""SELECT count(*) FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca
-                                   ON ca.alert_id = m.alert_id AND ca.org_id = m.org_id WHERE ca.case_id = :c"""),
-                           {"c": run.case_id}).scalar()
+    mrow = conn.execute(text("""SELECT count(*) FILTER (WHERE m.verdict IN ('false_positive', 'benign')) AS dismissed,
+                                       count(*) FILTER (WHERE m.verdict = 'true_positive') AS confirmed,
+                                       count(*) FILTER (WHERE m.verdict = 'unreviewed') AS unreviewed
+                                FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca
+                                ON ca.alert_id = m.alert_id AND ca.org_id = m.org_id WHERE ca.case_id = :c"""),
+                        {"c": run.case_id}).one()
+    matches = f"{mrow.confirmed + mrow.unreviewed}" + (f" (+{mrow.dismissed} dismissed)" if mrow.dismissed else "")
     values = [r[0] for r in conn.execute(text("""SELECT DISTINCT v FROM (
                  SELECT host(a.src_ip) AS v FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id AND a.org_id = ca.org_id
                  WHERE ca.case_id = :c AND a.src_ip IS NOT NULL
@@ -703,7 +707,7 @@ def _enrich(conn: Connection, run) -> str:
                  WHERE ca.case_id = :c AND a.user_name <> '') x"""), {"c": run.case_id})]
     known = conn.execute(text("""SELECT count(DISTINCT value) FROM novrsoc.ti_indicators WHERE value = ANY(:v)
                                  AND (valid_until IS NULL OR valid_until > now())"""), {"v": values}).scalar() if values else 0
-    return (f"{matches} Threat Insights match(es) on the case's alerts; {known} of {len(values)} source value(s) are known "
+    return (f"{matches} Threat Insights match(es) on the case's alerts ({mrow.confirmed} confirmed, {mrow.unreviewed} unreviewed); {known} of {len(values)} source value(s) are known "
             "indicators (no match is not proof of safety)")
 
 

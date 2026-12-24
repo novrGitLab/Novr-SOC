@@ -17,10 +17,11 @@ from app.auth.deps import Principal, ServicePrincipal, client_ip, current_servic
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
-from app.insights import cti, engine, stix_store
+from app.insights import cti, engine, enrichment, stix_store
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.insights import (CorrelationGroup, CorrelationList, FeedRun, FeedRunList, FeedSourceStatus, FeedStatus,
+from novrsoc_contracts.v1.insights import (EnrichRequest, EnrichmentConsentSet, EnrichmentProviderList, EnrichmentProviderState, EnrichmentResponse,
+                                           EnrichmentResult, IndicatorSubmit, IndicatorVerificationSet, CorrelationGroup, CorrelationList, FeedRun, FeedRunList, FeedSourceStatus, FeedStatus,
                                            IndicatorContext, IndicatorImport,
                                            IndicatorImportResult, IndicatorList, RelatedObject, StixIngest, StixIngestResult,
                                            IndicatorProvenance, IndicatorRecord, InsightFeedback, InsightMatchList,
@@ -30,14 +31,15 @@ MODULE = ModuleInfo(name="insights", workstream="F", prefix="/api/v1/insights",
                     summary="Threat Insights: organization-scoped indicators, deterministic matching, correlation, STIX 2.1")
 router = APIRouter(prefix="/api/v1/insights", tags=["insights"], responses=ERRORS)
 
-_IND_COLS = "id, type, value, tlp, confidence, valid_from, valid_until, stix_id, source, source_ref, imported_label, imported_at"
+_IND_COLS = "id, type, value, tlp, confidence, valid_from, valid_until, stix_id, source, source_ref, imported_label, imported_at, verification, origin"
 
 
 def _record(r) -> IndicatorRecord:
     return IndicatorRecord(id=r.id, type=r.type, value=r.value, tlp=r.tlp, confidence=r.confidence, valid_from=r.valid_from,
                            valid_until=r.valid_until, stix_id=r.stix_id,
                            provenance=IndicatorProvenance(source=r.source, source_ref=r.source_ref, imported_by=r.imported_label,
-                                                          imported_at=r.imported_at))
+                                                          imported_at=r.imported_at),
+                           verification=r.verification, origin=r.origin)
 
 
 @router.post("/indicators", response_model=IndicatorImportResult, summary="Import indicators (plain or a STIX 2.1 bundle)")
@@ -60,6 +62,89 @@ def import_indicators(body: IndicatorImport, request: Request, p: Principal = De
                  resource_type="ti_indicators", resource_id=body.source, request_id=request.state.request_id, ip=client_ip(request),
                  details={"imported": c.imported, "unchanged": c.unchanged, "skipped": len(skipped)})
     return IndicatorImportResult(imported=c.imported, unchanged=c.unchanged, skipped=skipped[:200])
+
+
+def _audit_ti(p: Principal, request: Request, action: str, rtype: str, rid: str, details: dict) -> None:
+    audit.record(action, "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type=rtype, resource_id=rid,
+                 request_id=request.state.request_id, ip=client_ip(request), details=details)
+
+
+@router.post("/indicators/submit", response_model=IndicatorImportResult, status_code=201,
+             summary="Submit an observation as an UNVERIFIED indicator (confirmed later by a manager)")
+def submit_indicator(body: IndicatorSubmit, request: Request, p: Principal = Depends(require("cases:write")),
+                     conn: Connection = Depends(request_connection)) -> IndicatorImportResult:
+    from novrsoc_contracts.v1.insights import Indicator
+    value = engine.normalize(body.type.value, body.value)
+    if value is None:
+        raise ApiError(422, "validation_error", "The value is not valid for this indicator type")
+    ind = Indicator(type=body.type, value=value, tlp=body.tlp, confidence=body.confidence, first_seen_at=datetime.now(timezone.utc), source="analyst-submission")
+    c = engine.upsert_indicators(conn, p.org_id, [(ind, body.note[:300], datetime.now(timezone.utc) + timedelta(days=body.valid_days))],
+                                 source="analyst-submission", tlp=body.tlp.value, user_id=p.user_id, label=p.email, verification="submitted", origin="manual")
+    _audit_ti(p, request, "TI_INDICATOR_SUBMITTED", "ti_indicators", "analyst-submission", {"type": body.type.value, "imported": c.imported})
+    return IndicatorImportResult(imported=c.imported, unchanged=c.unchanged, skipped=[])
+
+
+@router.post("/sightings/from-alert/{alert_id}", response_model=IndicatorImportResult, status_code=201,
+             summary="Record the observables of one of the organization's alerts as UNVERIFIED sightings (30 days)")
+def sightings_from_alert(alert_id: uuid.UUID, request: Request, p: Principal = Depends(require("cases:write")),
+                         conn: Connection = Depends(request_connection)) -> IndicatorImportResult:
+    from novrsoc_contracts.v1.insights import Indicator, Tlp
+    a = conn.execute(text("SELECT id, host(src_ip) AS src_ip, raw, agent_id FROM novrsoc.alerts WHERE id = :i"), {"i": alert_id}).first()
+    if a is None:
+        raise not_found("Alert not found")
+    now = datetime.now(timezone.utc)
+    obs = [o for o in engine.extract_observables(a.raw or {}, src_ip=a.src_ip) if o.type.value in ("ipv4", "ipv6", "domain", "url", "sha256")]
+    items = [(Indicator(type=o.type, value=o.value, tlp=Tlp.AMBER, confidence=30, first_seen_at=now, source="wazuh-sighting"), f"alert:{alert_id}", now + timedelta(days=30))
+             for o in obs[:50]]
+    c = engine.upsert_indicators(conn, p.org_id, items, source="wazuh-sighting", tlp="amber", user_id=p.user_id, label=p.email,
+                                 verification="submitted", origin="wazuh_sighting") if items else None
+    _audit_ti(p, request, "TI_SIGHTINGS_RECORDED", "alert", str(alert_id), {"observables": len(items)})
+    return IndicatorImportResult(imported=c.imported if c else 0, unchanged=c.unchanged if c else 0, skipped=[])
+
+
+@router.post("/indicators/{indicator_id}/verification", response_model=IndicatorRecord, summary="Confirm or reject an unverified indicator")
+def set_verification(indicator_id: uuid.UUID, body: IndicatorVerificationSet, request: Request, p: Principal = Depends(require("intel:manage")),
+                     conn: Connection = Depends(request_connection)) -> IndicatorRecord:
+    r = conn.execute(text("""UPDATE novrsoc.ti_indicators SET verification = :v, verified_by = :u, verified_at = now(), verification_note = :n
+                             WHERE id = :i RETURNING """ + _IND_COLS),  # nosec B608  # module constant only; values bound
+                     {"v": body.verification, "u": p.user_id, "n": body.note, "i": indicator_id}).first()
+    if r is None:
+        raise not_found("Indicator not found")
+    _audit_ti(p, request, "TI_INDICATOR_VERIFIED", "ti_indicators", str(indicator_id), {"verification": body.verification})
+    return _record(r)
+
+
+@router.get("/enrichment/providers", response_model=EnrichmentProviderList, summary="External enrichment providers: credential, consent and what each one receives")
+def enrichment_providers(p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection),
+                         settings: Settings = Depends(get_settings)) -> EnrichmentProviderList:
+    return EnrichmentProviderList(items=[EnrichmentProviderState(**x) for x in enrichment.provider_state(conn, settings, p.org_id)])
+
+
+@router.put("/enrichment/providers/{provider}", response_model=EnrichmentProviderList,
+            summary="Record the organization's consent for (or withdraw it from) one enrichment provider")
+def set_enrichment_consent(provider: str, body: EnrichmentConsentSet, request: Request, p: Principal = Depends(require("intel:manage")),
+                           conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> EnrichmentProviderList:
+    if provider not in enrichment.PROVIDERS:
+        raise not_found("Unknown or unimplemented provider")
+    if body.enabled and len(body.consent_note.strip()) < 10:
+        raise ApiError(422, "validation_error", "Recording consent needs a note of at least 10 characters (who approved, on what basis)")
+    conn.execute(text("""INSERT INTO novrsoc.ti_enrichment_consent (org_id, provider, enabled, consent_note, decided_by)
+                         VALUES (:o, :p, :e, :n, :u) ON CONFLICT (org_id, provider) DO UPDATE SET enabled = EXCLUDED.enabled,
+                           consent_note = EXCLUDED.consent_note, decided_by = EXCLUDED.decided_by, decided_at = now()"""),
+                 {"o": p.org_id, "p": provider, "e": body.enabled, "n": body.consent_note.strip(), "u": p.user_id})
+    _audit_ti(p, request, "TI_ENRICHMENT_CONSENT_SET", "ti_enrichment_consent", provider, {"enabled": body.enabled})
+    return EnrichmentProviderList(items=[EnrichmentProviderState(**x) for x in enrichment.provider_state(conn, settings, p.org_id)])
+
+
+@router.post("/enrich", response_model=EnrichmentResponse, summary="Look one observable up with the consented, credentialed providers")
+def enrich_observable(body: EnrichRequest, request: Request, p: Principal = Depends(require("intel:read")),
+                      conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> EnrichmentResponse:
+    try:
+        results = enrichment.enrich(conn, settings, p.org_id, p.user_id, body.type, body.value, refresh=body.refresh)
+    except (enrichment.NotExternal, ValueError) as e:
+        raise ApiError(422, "not_external", str(e) or "This value must not leave the platform")
+    _audit_ti(p, request, "TI_ENRICH", "ti_enrichment", body.type, {"type": body.type, "providers": [r["provider"] for r in results if r["outcome"] not in ("not_enabled", "not_configured")]})
+    return EnrichmentResponse(type=body.type, value=body.value, results=[EnrichmentResult(**r) for r in results])
 
 
 @router.get("/indicators", response_model=IndicatorList, summary="Indicators of the active organization")

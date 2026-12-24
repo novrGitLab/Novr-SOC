@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     nhai_external_provider_enabled: bool = True
     # NVIDIA NIM. The API key is read from this FILE (mode 0400); the base URL and default model come from NP_LLM_BASE_URL /
     # NIM_BASE_URL and NP_BULK_MODEL in the worker's environment (app/connectors/nim.py). Empty = NIM is not configured.
+    # Threat-intelligence enrichment providers (customer observables are SENT to a third party only after a per-organization
+    # consent). One 0400 key file per provider, named <provider>.key, in this directory. Empty = no provider has a credential.
+    ti_enrichment_key_dir: str = ""
+    ti_enrichment_cache_hours: int = Field(default=24, ge=1, le=720)
+    ti_enrichment_timeout_seconds: int = Field(default=8, ge=2, le=30)
     nhai_nim_api_key_file: str = ""
     nhai_nim_allowed_hosts: str = ""        # extra hosts for a self-hosted NIM (default: hosts ending in .nvidia.com)
     nhai_nim_timeout_seconds: int = Field(default=60, ge=10, le=300)
