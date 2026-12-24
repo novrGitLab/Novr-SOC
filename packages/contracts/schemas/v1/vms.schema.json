@@ -333,7 +333,8 @@
         "fixed_pending_verification",
         "verified",
         "reopened",
-        "risk_accepted"
+        "risk_accepted",
+        "false_positive"
       ],
       "title": "FindingStatus",
       "type": "string"
@@ -1766,7 +1767,9 @@
             "blocked_no_scope",
             "verified",
             "still_present",
-            "cancelled"
+            "cancelled",
+            "awaiting_reassessment",
+            "source_unavailable"
           ],
           "title": "Status",
           "type": "string"
@@ -2092,6 +2095,14 @@
     "VmsFindingView": {
       "additionalProperties": false,
       "properties": {
+        "also_reported_by": {
+          "description": "Other sources reporting the same vulnerability on the same asset (counted once)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Also Reported By",
+          "type": "array"
+        },
         "asset_id": {
           "anyOf": [
             {
@@ -2138,6 +2149,17 @@
           "title": "Cves",
           "type": "array"
         },
+        "detection_state": {
+          "default": "detected",
+          "description": "What the finding's OWN source reported at its last assessment",
+          "enum": [
+            "detected",
+            "not_detected",
+            "not_assessed"
+          ],
+          "title": "Detection State",
+          "type": "string"
+        },
         "first_seen_at": {
           "format": "date-time",
           "title": "First Seen At",
@@ -2158,10 +2180,36 @@
           "title": "Kev",
           "type": "boolean"
         },
+        "last_assessed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Assessed At"
+        },
         "last_seen_at": {
           "format": "date-time",
           "title": "Last Seen At",
           "type": "string"
+        },
+        "not_detected_since": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Detected Since"
         },
         "occurrences": {
           "title": "Occurrences",
@@ -2213,6 +2261,33 @@
           ],
           "default": null,
           "title": "Remediation Due At"
+        },
+        "resolution_basis": {
+          "default": "",
+          "enum": [
+            "",
+            "source_reassessment",
+            "scan_verification",
+            "operator",
+            "risk_accepted",
+            "false_positive",
+            "legacy"
+          ],
+          "title": "Resolution Basis",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved At"
         },
         "risk": {
           "$ref": "#/$defs/RiskScore"

@@ -10,7 +10,8 @@ const SOURCES: Record<string, string> = {
 };
 
 const ACTIVITIES: Record<string, string> = {
-    vuln_openvas: 'NovrVMS vulnerability scan', vuln_nuclei: 'NovrVMS web exposure checks', ports: 'NovrVMS service discovery',
+    wazuh_agent: 'Wazuh endpoint detection', novrvms_agent: 'NovrVMS endpoint agent (retired, history)',
+    vuln_openvas: 'Greenbone network scan', vuln_nuclei: 'NovrVMS web exposure checks', ports: 'NovrVMS service discovery',
     discovery: 'NovrVMS discovery',
 };
 
@@ -19,7 +20,7 @@ const IDENTITY_KINDS: Record<string, string> = {
     collector: 'Collector', backup_agent: 'Backup agent',
 };
 
-const IDENTIFIER_KINDS: Record<string, string> = { wazuh_agent: 'NovrAgent id' };
+const IDENTIFIER_KINDS: Record<string, string> = { wazuh_agent: 'Wazuh agent id' };
 
 const pretty = (v: string) => v.replace(/_/g, ' ');
 

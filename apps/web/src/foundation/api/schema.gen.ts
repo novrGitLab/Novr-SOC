@@ -10277,7 +10277,7 @@ export interface components {
          * FindingStatus
          * @enum {string}
          */
-        FindingStatus: "open" | "acknowledged" | "in_progress" | "fixed_pending_verification" | "verified" | "reopened" | "risk_accepted";
+        FindingStatus: "open" | "acknowledged" | "in_progress" | "fixed_pending_verification" | "verified" | "reopened" | "risk_accepted" | "false_positive";
         /** FindingStatusChange */
         FindingStatusChange: {
             /**
@@ -16496,7 +16496,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "scan_requested" | "blocked_scanning_disabled" | "blocked_no_scope" | "verified" | "still_present" | "cancelled";
+            status: "scan_requested" | "blocked_scanning_disabled" | "blocked_no_scope" | "verified" | "still_present" | "cancelled" | "awaiting_reassessment" | "source_unavailable";
             /**
              * Updated At
              * Format: date-time
@@ -16616,6 +16616,11 @@ export interface components {
         /** VmsFindingView */
         VmsFindingView: {
             /**
+             * Also Reported By
+             * @description Other sources reporting the same vulnerability on the same asset (counted once)
+             */
+            also_reported_by?: string[];
+            /**
              * Asset Id
              * @description Consolidation: the canonical asset of the host
              */
@@ -16629,6 +16634,13 @@ export interface components {
              * @default []
              */
             cves: string[];
+            /**
+             * Detection State
+             * @description What the finding's OWN source reported at its last assessment
+             * @default detected
+             * @enum {string}
+             */
+            detection_state: "detected" | "not_detected" | "not_assessed";
             /**
              * First Seen At
              * Format: date-time
@@ -16647,11 +16659,15 @@ export interface components {
              * @default false
              */
             kev: boolean;
+            /** Last Assessed At */
+            last_assessed_at?: string | null;
             /**
              * Last Seen At
              * Format: date-time
              */
             last_seen_at: string;
+            /** Not Detected Since */
+            not_detected_since?: string | null;
             /** Occurrences */
             occurrences: number;
             /** Port */
@@ -16665,6 +16681,14 @@ export interface components {
             protocol?: string | null;
             /** Remediation Due At */
             remediation_due_at?: string | null;
+            /**
+             * Resolution Basis
+             * @default
+             * @enum {string}
+             */
+            resolution_basis: "" | "source_reassessment" | "scan_verification" | "operator" | "risk_accepted" | "false_positive" | "legacy";
+            /** Resolved At */
+            resolved_at?: string | null;
             risk: components["schemas"]["RiskScore"];
             severity: components["schemas"]["Severity"];
             /** Source */
@@ -39172,6 +39196,8 @@ export interface operations {
                 priority?: string | null;
                 asset_id?: string | null;
                 q?: string | null;
+                source?: string | null;
+                detection_state?: string | null;
                 open_only?: boolean;
                 offset?: number;
             };

@@ -31,6 +31,7 @@ from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.modules.endpoints import failed_state, org_scope, os_view
 from app.routers._responses import ERRORS
+from app.vms import lifecycle
 from novrsoc_contracts.v1.endpoints import ScaPolicySummaryView, ScaSummary, VulnerabilitySummary
 from novrsoc_contracts.v1.inventory import (AssetAlertRef, AssetCaseRef, AssetCreate, AssetDetail, AssetEventView, AssetFindingRef,
                                             AssetIdentifierView, AssetIntelRef, AssetList, AssetMerge, AssetMonitoring, AssetRetire,
@@ -205,6 +206,7 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
         try:
             scope = org_scope(conn, org_id, settings.collection_groups)
             seen_agents: set[str] = set()
+            active_agents: set[str] = set()
             listed = source.list_agents(scope)
             for agent in listed:
                 # One Wazuh manager numbers its agents globally: an agent id already bound by ANOTHER organization is never
@@ -226,6 +228,8 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                 device_components.apply_wazuh_status(conn, agent.agent_id, api_status=agent.status, last_keepalive=agent.last_keepalive_at,
                                         version=agent.agent_version or "")      # the MANAGER's own status and keep-alive, never the local service state
                 seen_agents.add(agent.agent_id)
+                if agent.status == "active":
+                    active_agents.add(agent.agent_id)
                 counts["observed"] += 1
                 counts["created"] += out.created
                 counts["updated"] += not out.created
@@ -235,9 +239,13 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
             if manager_state.state == "local_fixture":
                 detail = "Local fixture data (development); not live telemetry."
             elif hasattr(source, "agent_vulnerabilities"):
-                n = ingest_agent_vulnerabilities(conn, source, scope)
-                detail = f"Agent-assisted assessment: {n} vulnerability finding(s) from the NovrAgent inventory." if n is not None else \
-                    "Agent-assisted assessment unavailable: vulnerability detection is not enabled on the NovrSIEM manager."
+                life: dict = {}
+                n = ingest_agent_vulnerabilities(conn, source, scope, active_agents, life)
+                detail = (f"Wazuh vulnerability detection: {n} finding(s) observed; {life.get('not_detected', 0)} no longer detected, "
+                          f"{life.get('verified', 0)} verified, {life.get('not_assessed', 0)} not assessed."
+                          + (f" Lifecycle skipped for {life['skipped']} finding(s): the snapshot was empty." if life.get("skipped") else "")
+                          ) if n is not None else \
+                    "Wazuh vulnerability detection unavailable: it is not enabled on the NovrSIEM manager."
         except ConnectorError as e:
             outcome, detail = "source_unavailable", failed_state(manager_state, e).detail
     if skipped_foreign:
@@ -249,7 +257,8 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                          "u": counts["updated"], "x": counts["conflicts"], "d": detail, "l": label}).one()
 
 
-def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
+def ingest_agent_vulnerabilities(conn: Connection, source, scope, active_agents: set[str] | None = None,
+                               lifecycle_out: dict | None = None) -> int | None:
     """Agent-assisted VMS assessment: Wazuh's own vulnerability inventory of the organization's agents becomes VMS findings
     (source wazuh_agent, one per agent + CVE + package). Nothing is scanned; only what the agent's inventory reports."""
     from app.modules.vms import DUE_DAYS, risk as vms_risk
@@ -260,6 +269,7 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
     if docs is None:
         return None
     n = 0
+    reported_assets: set = set()
     for d in docs:
         v, pkg, agent = d.get("vulnerability") or {}, d.get("package") or {}, d.get("agent") or {}
         cve = str(v.get("id") or "")
@@ -278,11 +288,15 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
         score, priority = vms_risk(sev, cvss)
         title = f"{cve} in {pkg.get('name', 'a package')} {pkg.get('version', '')}".strip()[:300]
         finding_id = conn.execute(text("""
-            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source, asset_id)
-            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent', :asset)
+            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source, asset_id,
+                                              last_assessed_at)
+            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent', :asset, now())
             ON CONFLICT (org_id, dedupe_key) DO UPDATE SET last_seen_at = now(), severity = EXCLUDED.severity, cvss = EXCLUDED.cvss,
               risk_score = EXCLUDED.risk_score, priority = EXCLUDED.priority, asset_id = EXCLUDED.asset_id,
               title = EXCLUDED.title, host = EXCLUDED.host,
+              detection_state = 'detected', not_detected_since = NULL, missed_observations = 0, last_assessed_at = now(),
+              resolved_at = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN NULL ELSE vms_findings.resolved_at END,
+              resolution_basis = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN '' ELSE vms_findings.resolution_basis END,
               status = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN 'reopened' ELSE vms_findings.status END RETURNING id"""),
             {"k": f"wazuh_agent:{agent.get('id')}:{cve}:{pkg.get('name', '')}", "h": asset.host[:253], "asset": asset.id, "c": cve, "t": title, "sev": sev,
              "cvss": cvss, "cves": [cve] if cve.startswith("CVE-") else [], "pri": priority, "score": score.score}).scalar_one()
@@ -293,7 +307,14 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
               due_at = CASE WHEN vms_remediation_tasks.status = 'done' THEN EXCLUDED.due_at ELSE vms_remediation_tasks.due_at END
             WHERE vms_remediation_tasks.priority <> EXCLUDED.priority OR vms_remediation_tasks.status = 'done'"""),
             {"id": finding_id, "priority": priority, "due": datetime.now(timezone.utc) + timedelta(days=DUE_DAYS[priority])})
+        reported_assets.add(asset.id)
         n += 1
+    # Source-scoped lifecycle: this snapshot is COMPLETE (the connector raises on an incomplete one), so what Wazuh no longer lists
+    # for an actively reporting agent is "not detected"; assets whose agent was not active are only marked "not assessed".
+    active = [r.id for a, r in agents.items() if active_agents is None or a in active_agents]
+    result = lifecycle.wazuh_reassessed(conn, active, [r.id for r in agents.values()], len(docs))
+    if lifecycle_out is not None:
+        lifecycle_out.update(result)
     return n
 
 

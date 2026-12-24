@@ -224,16 +224,19 @@ class FindingStatus(str, Enum):
     VERIFIED = "verified"
     REOPENED = "reopened"
     RISK_ACCEPTED = "risk_accepted"
+    FALSE_POSITIVE = "false_positive"
 
 
 MANUAL_TRANSITIONS: dict[FindingStatus, frozenset[FindingStatus]] = {
-    FindingStatus.OPEN: frozenset({FindingStatus.ACKNOWLEDGED, FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED}),
-    FindingStatus.ACKNOWLEDGED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED}),
+    FindingStatus.OPEN: frozenset({FindingStatus.ACKNOWLEDGED, FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED,
+                                   FindingStatus.FALSE_POSITIVE}),
+    FindingStatus.ACKNOWLEDGED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED, FindingStatus.FALSE_POSITIVE}),
     FindingStatus.IN_PROGRESS: frozenset({FindingStatus.FIXED_PENDING_VERIFICATION}),
-    FindingStatus.REOPENED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.ACKNOWLEDGED}),
+    FindingStatus.REOPENED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.ACKNOWLEDGED, FindingStatus.FALSE_POSITIVE}),
     FindingStatus.FIXED_PENDING_VERIFICATION: frozenset(),  # only scan evidence moves it on
     FindingStatus.VERIFIED: frozenset(),
     FindingStatus.RISK_ACCEPTED: frozenset({FindingStatus.OPEN}),
+    FindingStatus.FALSE_POSITIVE: frozenset({FindingStatus.OPEN}),
 }
 
 
@@ -429,6 +432,13 @@ class VmsFindingView(Contract):
     asset_id: uuid.UUID | None = Field(default=None, description="Consolidation: the canonical asset of the host")
     asset_name: str | None = None
     kev: bool = Field(default=False, description="Consolidation: a CVE of the finding is in the organization's KEV intelligence")
+    detection_state: Literal["detected", "not_detected", "not_assessed"] = Field(
+        default="detected", description="What the finding's OWN source reported at its last assessment")
+    not_detected_since: datetime | None = None
+    last_assessed_at: datetime | None = None
+    resolution_basis: Literal["", "source_reassessment", "scan_verification", "operator", "risk_accepted", "false_positive", "legacy"] = ""
+    resolved_at: datetime | None = None
+    also_reported_by: list[str] = Field(default_factory=list, description="Other sources reporting the same vulnerability on the same asset (counted once)")
 
 
 class VmsFindingList(Contract):
@@ -494,7 +504,8 @@ class RetestRequest(Contract):
 
 class VerificationRequestView(Contract):
     id: uuid.UUID
-    status: Literal["scan_requested", "blocked_scanning_disabled", "blocked_no_scope", "verified", "still_present", "cancelled"]
+    status: Literal["scan_requested", "blocked_scanning_disabled", "blocked_no_scope", "verified", "still_present", "cancelled",
+                    "awaiting_reassessment", "source_unavailable"]
     scan_job_id: uuid.UUID | None = None
     requested_label: str
     note: str

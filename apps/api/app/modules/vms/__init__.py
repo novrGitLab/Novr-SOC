@@ -43,7 +43,7 @@ from app.core.errors import ApiError, forbidden, not_found
 from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
-from app.vms import policy as vpolicy
+from app.vms import lifecycle, policy as vpolicy
 from novrsoc_contracts.v1.operations import ComponentHeartbeat
 from novrsoc_contracts.v1.platform import AuditEvent, AuditEventList
 from novrsoc_contracts.v1.vms import (MANUAL_TRANSITIONS, FindingStatus, FindingTransition, RiskScore, ScanClaimRequest, ScanClaimResult,
@@ -356,7 +356,10 @@ def list_scans(p: Principal = Depends(require("vms:read")), conn: Connection = D
 
 # ---------------------------------------------------------------- findings, remediation, report
 _FINDING_SQL = """SELECT f.*, t.due_at, a.display_name AS asset_name,
-                         EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev) AS kev
+                         EXISTS (SELECT 1 FROM novrsoc.ti_cve_records c WHERE c.cve_id = ANY(f.cves) AND c.kev) AS kev,
+                         (SELECT array_agg(DISTINCT o.source ORDER BY o.source) FROM novrsoc.vms_findings o
+                           WHERE o.org_id = f.org_id AND o.group_key = f.group_key AND o.source <> f.source
+                             AND o.status NOT IN ('verified', 'risk_accepted', 'false_positive')) AS also_reported_by
                   FROM novrsoc.vms_findings f
                   LEFT JOIN novrsoc.vms_remediation_tasks t ON t.finding_id = f.id AND t.org_id = f.org_id
                   LEFT JOIN novrsoc.assets a ON a.id = f.asset_id"""
@@ -368,21 +371,25 @@ def _finding(r) -> VmsFindingView:
                           cves=list(r.cves), status=r.status, priority=r.priority,
                           risk=RiskScore(score=r.risk_score, formula_version=FORMULA, cvss=cvss), source=r.source,
                           occurrences=r.occurrences, first_seen_at=r.first_seen_at, last_seen_at=r.last_seen_at, remediation_due_at=r.due_at,
-                          asset_id=r.asset_id, asset_name=r.asset_name, kev=bool(r.kev))
+                          asset_id=r.asset_id, asset_name=r.asset_name, kev=bool(r.kev),
+                          detection_state=r.detection_state, not_detected_since=r.not_detected_since, last_assessed_at=r.last_assessed_at,
+                          resolution_basis=r.resolution_basis, resolved_at=r.resolved_at, also_reported_by=list(r.also_reported_by or []))
 
 
 @router.get("/findings", response_model=VmsFindingList, summary="Findings, highest risk first")
 def list_findings(status: str | None = Query(None, pattern=r"^[a-z_]{2,40}$"), limit: int = Query(100, ge=1, le=500),
                   severity: str | None = Query(None, pattern=r"^[a-z]{3,10}$"), priority: str | None = Query(None, pattern=r"^P[1-4]$"),
                   asset_id: uuid.UUID | None = None, q: str | None = Query(None, max_length=200),
+                  source: str | None = Query(None, pattern=r"^[a-z_]{3,40}$"), detection_state: str | None = Query(None, pattern=r"^(detected|not_detected|not_assessed)$"),
                   open_only: bool = False, offset: int = Query(0, ge=0, le=100_000),
                   p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection)) -> VmsFindingList:
     where, params = ["true"], {"n": limit, "off": offset}
-    for col, val in (("status", status), ("severity", severity), ("priority", priority), ("asset_id", asset_id)):
+    for col, val in (("status", status), ("severity", severity), ("priority", priority), ("asset_id", asset_id), ("source", source),
+                     ("detection_state", detection_state)):
         if val is not None:
             where.append(f"f.{col} = :{col}"); params[col] = val
     if open_only:
-        where.append("f.status NOT IN ('verified', 'risk_accepted')")
+        where.append("f.status NOT IN ('verified', 'risk_accepted', 'false_positive')")
     if q:
         where.append("(f.title ILIKE :q OR f.host ILIKE :q OR :qx = ANY(f.cves))"); params["q"], params["qx"] = f"%{q.strip()}%", q.strip().upper()
     cond = " AND ".join(where)
@@ -401,8 +408,12 @@ def transition(finding_id: uuid.UUID, body: FindingTransition, request: Request,
         raise not_found("Finding not found")
     if body.to_status not in MANUAL_TRANSITIONS[FindingStatus(f.status)]:
         raise ApiError(409, "conflict", f"A finding cannot move from {f.status} to {body.to_status.value} by hand")
-    conn.execute(text("UPDATE novrsoc.vms_findings SET status = :s WHERE id = :i"), {"s": body.to_status.value, "i": finding_id})
-    task = {"in_progress": "in_progress", "fixed_pending_verification": "in_progress", "risk_accepted": "cancelled"}.get(body.to_status.value)
+    basis = {"risk_accepted": "risk_accepted", "false_positive": "false_positive"}.get(body.to_status.value)
+    conn.execute(text("""UPDATE novrsoc.vms_findings SET status = :s,
+                           resolution_basis = CASE WHEN CAST(:b AS text) IS NOT NULL THEN :b WHEN :s = 'open' THEN '' ELSE resolution_basis END,
+                           resolved_at = CASE WHEN CAST(:b AS text) IS NOT NULL THEN now() WHEN :s = 'open' THEN NULL ELSE resolved_at END
+                         WHERE id = :i"""), {"s": body.to_status.value, "i": finding_id, "b": basis})
+    task = {"in_progress": "in_progress", "fixed_pending_verification": "in_progress", "risk_accepted": "cancelled", "false_positive": "cancelled"}.get(body.to_status.value)
     if task:
         conn.execute(text("UPDATE novrsoc.vms_remediation_tasks SET status = :s, note = :n, updated_at = now() WHERE finding_id = :i"),
                      {"s": task, "n": body.reason, "i": finding_id})
@@ -418,9 +429,12 @@ def report(p: Principal = Depends(require("vms:read")), conn: Connection = Depen
     def counts(col: str) -> dict[str, int]:
         if col not in ("priority", "severity", "status"):            # the only grouping columns; never caller-supplied
             raise ValueError(col)
-        return {r[0]: r[1] for r in conn.execute(text(f"SELECT {col}, count(*) FROM novrsoc.vms_findings "
-                                                      f"WHERE status NOT IN ('verified', 'risk_accepted') GROUP BY {col}"))}  # nosec B608  # col allow-listed to priority/severity/status
-    top = conn.execute(text(_FINDING_SQL + " WHERE f.status NOT IN ('verified', 'risk_accepted') ORDER BY f.risk_score DESC LIMIT 10")).all()
+        # One count per vulnerability per asset: the same CVE reported by Wazuh AND Greenbone is a single exposure (the higher-risk row).
+        return {r[0]: r[1] for r in conn.execute(text(
+            f"WITH u AS (SELECT DISTINCT ON (group_key) priority, severity, status FROM novrsoc.vms_findings "
+            f"WHERE status NOT IN ('verified', 'risk_accepted', 'false_positive') ORDER BY group_key, risk_score DESC) "
+            f"SELECT {col}, count(*) FROM u GROUP BY {col}"))}  # nosec B608  # col allow-listed to priority/severity/status
+    top = conn.execute(text(_FINDING_SQL + " WHERE f.status NOT IN ('verified', 'risk_accepted', 'false_positive') ORDER BY f.risk_score DESC LIMIT 10")).all()
     overdue = conn.execute(text("SELECT count(*) FROM novrsoc.vms_remediation_tasks WHERE status IN ('open', 'in_progress') AND due_at < now()")).scalar()
     scans = conn.execute(text("SELECT count(*) FROM novrsoc.vms_scan_jobs WHERE state = 'completed' AND outcome->'targets_scanned' > '0'::jsonb AND finished_at > now() - interval '30 days'")).scalar()
     by_status = {r[0]: r[1] for r in conn.execute(text("SELECT status, count(*) FROM novrsoc.vms_findings GROUP BY status"))}
@@ -596,6 +610,9 @@ def results(job_id: uuid.UUID, body: ScanResultBatch, request: Request, s: Servi
             ON CONFLICT (org_id, dedupe_key) DO UPDATE SET last_seen_at = now(), occurrences = vms_findings.occurrences + 1,
               last_job_id = EXCLUDED.last_job_id, severity = EXCLUDED.severity, cvss = EXCLUDED.cvss, risk_score = EXCLUDED.risk_score,
               priority = EXCLUDED.priority,
+              detection_state = 'detected', not_detected_since = NULL, missed_observations = 0, last_assessed_at = now(),
+              resolved_at = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN NULL ELSE vms_findings.resolved_at END,
+              resolution_basis = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN '' ELSE vms_findings.resolution_basis END,
               status = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN 'reopened' ELSE vms_findings.status END
             RETURNING id, (xmax = 0) AS inserted"""),
             {"k": key, "h": host, "p": o.port, "pr": o.protocol, "c": o.check_id, "t": o.title or o.check_id or "finding", "sev": sev,
@@ -683,9 +700,10 @@ def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePr
         reasons = ", ".join(f"{t}: {outcomes.get(t, 'no outcome')}" for t in job.targets)[:300]
         outcome, detail = "failed", f"no target was scanned ({reasons}). {body.detail}"[:500]
     if outcome == "completed":
-        verified = conn.execute(text("""UPDATE novrsoc.vms_findings SET status = 'verified'
+        verified = conn.execute(text("""UPDATE novrsoc.vms_findings SET status = 'verified', resolution_basis = 'scan_verification', resolved_at = now()
                                         WHERE status = 'fixed_pending_verification' AND source = :activity AND host = ANY(:h)
                                           AND (last_job_id IS DISTINCT FROM :j)"""), {"h": scanned, "j": job_id, "activity": job.activity}).rowcount
+        lifecycle.scan_covered(conn, job.activity, scanned, job_id)   # this source's findings the scan did not see: not detected (never closed)
         if job.asset_ids:
             conn.execute(text("""UPDATE novrsoc.vms_enrollments SET last_scanned_at = now(), last_job_id = :j
                                  WHERE asset_id = ANY(:a) AND host(address) = ANY(:h)"""), {"j": job_id, "a": list(job.asset_ids), "h": scanned})
@@ -755,10 +773,17 @@ def retest(finding_id: uuid.UUID, body: RetestRequest, request: Request, p: Prin
     f = conn.execute(text("SELECT * FROM novrsoc.vms_findings WHERE id = :i"), {"i": finding_id}).first()
     if f is None:
         raise not_found("Finding not found")
-    if f.status in ("verified", "risk_accepted"):
+    if f.status in ("verified", "risk_accepted", "false_positive"):
         raise ApiError(409, "conflict", f"A {f.status} finding needs no retest")
     status, job_id = "blocked_scanning_disabled", None
-    if _enabled(settings):
+    if f.source == "wazuh_agent":
+        # An endpoint finding is verified by Wazuh itself, never by a network scan: run an organization-scoped Wazuh reassessment now.
+        from app.modules.assets import sync_wazuh
+        run = sync_wazuh(conn, settings, p.org_id, p.email)
+        now_row = conn.execute(text("SELECT status, detection_state FROM novrsoc.vms_findings WHERE id = :i"), {"i": finding_id}).one()
+        status = ("source_unavailable" if run.outcome != "completed" else "verified" if now_row.status == "verified"
+                  else "awaiting_reassessment" if now_row.detection_state == "not_detected" else "still_present")
+    elif _enabled(settings):
         scope = next((s for s in conn.execute(text("SELECT * FROM novrsoc.vms_scopes WHERE valid_until > now()"))
                       if f.source in s.allowed_activities and in_scope(f.host, s.kind, s.value)), None)
         if scope is None:
