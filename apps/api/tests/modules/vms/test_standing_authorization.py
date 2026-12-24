@@ -52,7 +52,7 @@ def test_assessment_needs_the_standing_authorization_and_honours_protected_netwo
         row = c.execute(text("SELECT origin, value, valid_until > now() AS live FROM novrsoc.vms_scopes WHERE org_id = :o"), {"o": tenant["org"]}).one()
         prof = c.execute(text("SELECT profile FROM novrsoc.vms_scan_jobs WHERE org_id = :o"), {"o": tenant["org"]}).scalar()
     assert row.origin == "standing" and row.value == "10.60.1.0/24" and row.live and prof == "discovery"
-    assert {"VMS_STANDING_AUTHORIZED"} <= audit_actions(owner, tenant["org"])
+    assert {"VMS_STANDING_AUTHORIZED"} <= {e["action"] for e in audit_actions(owner, tenant["org"])}
 
 
 def test_withdrawing_the_authorization_stops_scanning_and_expires_standing_scopes(prod_app, tenant, owner):
@@ -78,5 +78,7 @@ def test_the_claim_carries_the_profile_and_scopes_are_tenant_isolated(prod_app, 
     c = TestClient(prod_app)
     claimed = c.post("/api/v1/vms/worker/claim", json={"activities": ["vuln_openvas"]}, headers={"Authorization": f"Bearer {tenant['token']}"}).json()
     assert claimed["reason"] == "job" and claimed["job"]["profile"] == "full" and claimed["job"]["activity"] == "vuln_openvas"
+    with owner.begin() as cx:           # release the platform's single Greenbone slot for the tests that follow
+        cx.execute(text("UPDATE novrsoc.vms_scan_jobs SET state = 'cancelled', finished_at = now() WHERE org_id = :o AND state = 'running'"), {"o": tenant["org"]})
     other = Client(prod_app, "analyst_b")
     assert all(s["entry"]["value"] != "10.62.0.0/24" for s in other.get("/api/v1/vms/scopes").json()["items"])

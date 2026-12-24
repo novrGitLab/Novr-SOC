@@ -22,6 +22,15 @@ OPEN_STATES = ("open", "acknowledged", "in_progress", "reopened")
 TERMINAL = ("verified", "risk_accepted", "false_positive")
 
 
+def _mark_not_assessed(conn: Connection, assessed_asset_ids: list, all_wazuh_asset_ids: list) -> int:
+    """Findings of Wazuh assets whose agent was not active/listed become `not_assessed` (a label only; nothing closes)."""
+    return conn.execute(text("""
+        UPDATE novrsoc.vms_findings SET detection_state = 'not_assessed'
+        WHERE source = 'wazuh_agent' AND asset_id = ANY(:all) AND NOT (asset_id = ANY(:a)) AND detection_state = 'detected'
+          AND status NOT IN ('verified', 'risk_accepted', 'false_positive')"""),
+        {"all": all_wazuh_asset_ids, "a": assessed_asset_ids or []}).rowcount
+
+
 def wazuh_reassessed(conn: Connection, assessed_asset_ids: list, all_wazuh_asset_ids: list, reported: int) -> dict[str, int]:
     """Apply one COMPLETE Wazuh snapshot. `assessed_asset_ids` are the assets whose agent was active and listed by the manager;
     findings of the other Wazuh assets become `not_assessed`. Findings this snapshot re-observed already carry last_seen_at = now()
@@ -34,6 +43,7 @@ def wazuh_reassessed(conn: Connection, assessed_asset_ids: list, all_wazuh_asset
                                  AND status NOT IN ('verified', 'risk_accepted', 'false_positive')""")).scalar()
         if n:
             out["skipped"] = int(n)
+            out["not_assessed"] = _mark_not_assessed(conn, assessed_asset_ids, all_wazuh_asset_ids)
             return out
     if assessed_asset_ids:
         out["not_detected"] = conn.execute(text("""
@@ -52,11 +62,7 @@ def wazuh_reassessed(conn: Connection, assessed_asset_ids: list, all_wazuh_asset
         if ids:
             conn.execute(text("""UPDATE novrsoc.vms_remediation_tasks SET status = 'done', updated_at = now()
                                  WHERE finding_id = ANY(:f) AND status <> 'done'"""), {"f": ids})
-    out["not_assessed"] = conn.execute(text("""
-        UPDATE novrsoc.vms_findings SET detection_state = 'not_assessed'
-        WHERE source = 'wazuh_agent' AND asset_id = ANY(:all) AND NOT (asset_id = ANY(:a)) AND detection_state = 'detected'
-          AND status NOT IN ('verified', 'risk_accepted', 'false_positive')"""),
-        {"all": all_wazuh_asset_ids, "a": assessed_asset_ids or []}).rowcount
+    out["not_assessed"] = _mark_not_assessed(conn, assessed_asset_ids, all_wazuh_asset_ids)
     return out
 
 

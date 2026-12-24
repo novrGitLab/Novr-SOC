@@ -40,10 +40,10 @@ def test_readiness_reads_the_worker_heartbeat_and_labels_a_small_model_as_a_pilo
     silent = a.get("/api/v1/nhai/readiness").json()
     assert silent["worker_state"] == "unknown" and any("never reported" in x for x in silent["reasons"]) and silent["state"] == "degraded"
     with owner.begin() as c:
-        c.execute(text("SELECT novrsoc.nhai_heartbeat('server1:1:abc', 'ok', 'model=nvidia/test-model-a; jobs since start=0')"))
+        c.execute(text("SELECT novrsoc.nhai_heartbeat('server1:1:abc', 'ok', 'model=nvidia/test-model-e4b; jobs since start=0')"))
         assert c.execute(text("SELECT count(*) FROM novrsoc.platform_heartbeats WHERE component = 'nhai_worker'")).scalar() == 1
     r = a.get("/api/v1/nhai/readiness").json()
-    assert r["worker_state"] == "ok" and r["worker_last_seen_at"] and r["model"] == "nvidia/test-model-a"
+    assert r["worker_state"] == "ok" and r["worker_last_seen_at"] and r["model"] == "nvidia/test-model-e4b"
     assert r["pilot"] is True and "limited pilot" in r["pilot_note"]
     with owner.begin() as c:                                                         # a stale heartbeat is "not reporting"
         c.execute(text("UPDATE novrsoc.platform_heartbeats SET last_seen_at = now() - interval '1 hour' WHERE component = 'nhai_worker'"))

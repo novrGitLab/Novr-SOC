@@ -2245,6 +2245,11 @@ export interface components {
             by_source: {
                 [key: string]: number;
             };
+            /**
+             * Confirmed Impersonation
+             * @default 0
+             */
+            confirmed_impersonation: number;
             /** Findings Total */
             findings_total: number;
             /**
@@ -2257,8 +2262,23 @@ export interface components {
              * @default null
              */
             last_run_at: string | null;
+            /**
+             * Leads
+             * @default 0
+             */
+            leads: number;
             /** Open Findings */
             open_findings: number;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Status
+             * @default active
+             */
+            status: string;
             /**
              * Subject Id
              * Format: uuid
@@ -2269,6 +2289,27 @@ export interface components {
         };
         /** BrandFinding */
         BrandFinding: {
+            /**
+             * Classification
+             * @default lead
+             * @enum {string}
+             */
+            classification: "lead" | "confirmed_impersonation" | "not_impersonation";
+            /**
+             * Classification Note
+             * @default
+             */
+            classification_note: string;
+            /**
+             * Classified At
+             * @default null
+             */
+            classified_at: string | null;
+            /**
+             * First Observed At
+             * @default null
+             */
+            first_observed_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -2303,6 +2344,19 @@ export interface components {
              */
             url: string | null;
         };
+        /**
+         * BrandFindingClassify
+         * @description A similar name is a lead. Confirming impersonation needs the evidence the analyst relied on.
+         */
+        BrandFindingClassify: {
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "confirmed_impersonation" | "not_impersonation";
+            /** Note */
+            note: string;
+        };
         /** BrandFindingList */
         BrandFindingList: {
             /** Items */
@@ -2324,12 +2378,33 @@ export interface components {
         /** BrandFindingView */
         BrandFindingView: {
             /**
+             * Classification
+             * @default lead
+             * @enum {string}
+             */
+            classification: "lead" | "confirmed_impersonation" | "not_impersonation";
+            /**
+             * Classification Note
+             * @default
+             */
+            classification_note: string;
+            /**
+             * Classified At
+             * @default null
+             */
+            classified_at: string | null;
+            /**
              * Evidence
              * @default {}
              */
             evidence: {
                 [key: string]: unknown;
             };
+            /**
+             * First Observed At
+             * @default null
+             */
+            first_observed_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -3296,12 +3371,24 @@ export interface components {
             /** Critical Findings */
             critical_findings: number;
             /**
+             * Evidence State
+             * @default none
+             * @enum {string}
+             */
+            evidence_state: "fresh" | "stale" | "none";
+            /**
              * Id
              * Format: uuid
              */
             id: string;
             /** @default null */
             last_check: components["schemas"]["CniiCheckView"] | null;
+            /**
+             * Last Evidence At
+             * @description Last SUCCESSFUL evidence (a completed check), not the last scheduler run
+             * @default null
+             */
+            last_evidence_at: string | null;
             /**
              * Monitoring
              * @enum {string}
@@ -3371,6 +3458,18 @@ export interface components {
         };
         /** CniiOverview */
         CniiOverview: {
+            /**
+             * Assets With Fresh Evidence
+             * @description Active designated assets with a completed check in the last 24 hours
+             * @default 0
+             */
+            assets_with_fresh_evidence: number;
+            /**
+             * Assets Without Evidence
+             * @description Active designated assets that have never produced a completed check
+             * @default 0
+             */
+            assets_without_evidence: number;
             /** Authorizations Active */
             authorizations_active: number;
             /** Authorizations Expiring 30D */
@@ -3436,7 +3535,14 @@ export interface components {
             /** Interval Minutes */
             interval_minutes: number;
             /**
+             * Last Evidence At
+             * @description Time of the last check that produced an actual result (up, down or degraded). None when no check has ever completed.
+             * @default null
+             */
+            last_evidence_at: string | null;
+            /**
              * Last Run At
+             * @description When the scheduler last RECORDED a due check. Scheduler activity only; it is never evidence that anything was assessed.
              * @default null
              */
             last_run_at: string | null;
@@ -3445,6 +3551,17 @@ export interface components {
              * @default null
              */
             next_due_at: string | null;
+            /**
+             * State
+             * @default not_scheduled
+             * @enum {string}
+             */
+            state: "not_scheduled" | "scheduled" | "attempted" | "running" | "completed" | "failed" | "not_run" | "stale" | "unavailable";
+            /**
+             * State Reason
+             * @default
+             */
+            state_reason: string;
         };
         /** CniiSectorOverview */
         CniiSectorOverview: {
@@ -4083,6 +4200,15 @@ export interface components {
             items: components["schemas"]["CorrelationGroup"][];
             /** Window Hours */
             window_hours: number;
+        };
+        /** CorrelationRunResult */
+        CorrelationRunResult: {
+            /** Correlated */
+            correlated: number;
+            /** Failed */
+            failed: number;
+            /** Joined */
+            joined: number;
         };
         /** CountPoint */
         CountPoint: {
@@ -4980,6 +5106,101 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** EmailInvestigation */
+        EmailInvestigation: {
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Correlation Key */
+            correlation_key: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Message Count */
+            message_count: number;
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+            /** Title */
+            title: string;
+        };
+        /** EmailInvestigationDetail */
+        EmailInvestigationDetail: {
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Correlation Key */
+            correlation_key: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Lookups */
+            lookups: components["schemas"]["InvestigationLookup"][];
+            /** Message Count */
+            message_count: number;
+            /** Messages */
+            messages: components["schemas"]["InvestigationMessage"][];
+            /** Providers */
+            providers: components["schemas"]["InvestigationProviderState"][];
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+            /** Timeline */
+            timeline: components["schemas"]["InvestigationTimelineEntry"][];
+            /** Title */
+            title: string;
+        };
+        /** EmailInvestigationList */
+        EmailInvestigationList: {
+            /** Items */
+            items: components["schemas"]["EmailInvestigation"][];
+        };
         /**
          * EmergencyStopRequest
          * @description Turn the organization's emergency stop on or off (soar:manage). Always audited, always with a reason.
@@ -5068,6 +5289,121 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disconnected" | "never_connected" | "pending";
+        };
+        /** EnrichRequest */
+        EnrichRequest: {
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "ipv4" | "ipv6" | "domain" | "url" | "sha256";
+            /** Value */
+            value: string;
+        };
+        /** EnrichmentConsentSet */
+        EnrichmentConsentSet: {
+            /**
+             * Consent Note
+             * @default
+             */
+            consent_note: string;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** EnrichmentProviderList */
+        EnrichmentProviderList: {
+            /** Items */
+            items: components["schemas"]["EnrichmentProviderState"][];
+        };
+        /** EnrichmentProviderState */
+        EnrichmentProviderState: {
+            /**
+             * Consent Note
+             * @default
+             */
+            consent_note: string;
+            /** Consented */
+            consented: boolean;
+            /** Credential Present */
+            credential_present: boolean;
+            /**
+             * Decided At
+             * @default null
+             */
+            decided_at: string | null;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /** Provider */
+            provider: string;
+            /** Sends */
+            sends: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "needs_consent" | "no_credential" | "not_implemented";
+            /** Types */
+            types: string[];
+        };
+        /** EnrichmentResponse */
+        EnrichmentResponse: {
+            /**
+             * Note
+             * @default No hit is not proof of safety; an unavailable or timed-out provider did not answer.
+             */
+            note: string;
+            /** Results */
+            results: components["schemas"]["EnrichmentResult"][];
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+        };
+        /** EnrichmentResult */
+        EnrichmentResult: {
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Label */
+            label: string;
+            /**
+             * Observed At
+             * @default null
+             */
+            observed_at: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "hit" | "no_hit" | "timeout" | "unavailable" | "rate_limited" | "not_enabled" | "not_configured";
+            /** Provider */
+            provider: string;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "malicious" | "suspicious" | "benign" | "unknown";
         };
         /** EnrollmentGrant */
         EnrollmentGrant: {
@@ -6195,6 +6531,12 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Origin
+             * @default feed
+             * @enum {string}
+             */
+            origin: "feed" | "manual" | "wazuh_sighting" | "enrichment";
             provenance: components["schemas"]["IndicatorProvenance"];
             /** Stix Id */
             stix_id: string;
@@ -6215,12 +6557,54 @@ export interface components {
              * @description Normalized value used for matching
              */
             value: string;
+            /**
+             * Verification
+             * @default confirmed
+             * @enum {string}
+             */
+            verification: "confirmed" | "submitted" | "rejected";
+        };
+        /**
+         * IndicatorSubmit
+         * @description An analyst's observation. It is stored UNVERIFIED: it matches alerts at a capped confidence until a manager confirms it.
+         */
+        IndicatorSubmit: {
+            /**
+             * Confidence
+             * @default 40
+             */
+            confidence: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            type: components["schemas"]["IndicatorType"];
+            /**
+             * Valid Days
+             * @default 30
+             */
+            valid_days: number;
+            /** Value */
+            value: string;
         };
         /**
          * IndicatorType
          * @enum {string}
          */
         IndicatorType: "ipv4" | "ipv6" | "domain" | "url" | "sha256" | "cve";
+        /** IndicatorVerificationSet */
+        IndicatorVerificationSet: {
+            /** Note */
+            note: string;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "confirmed" | "rejected";
+        };
         /** InsightFeedback */
         InsightFeedback: {
             /**
@@ -6436,6 +6820,119 @@ export interface components {
             case_id: string;
             /** Question */
             question: string;
+        };
+        /** InvestigationLookup */
+        InvestigationLookup: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "confirmed" | "no_result" | "timeout" | "unavailable";
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * InvestigationMessage
+         * @description One stored message: each recipient keeps their own evidence, alert and case link.
+         */
+        InvestigationMessage: {
+            /** Action */
+            action: string;
+            /**
+             * Alert Id
+             * @default null
+             */
+            alert_id: string | null;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Recipient */
+            recipient: string;
+            /** Risk */
+            risk: string;
+            /** Sender */
+            sender: string;
+            /** Subject */
+            subject: string;
+        };
+        /** InvestigationProviderState */
+        InvestigationProviderState: {
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+        };
+        /** InvestigationStatusSet */
+        InvestigationStatusSet: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+        };
+        /** InvestigationTimelineEntry */
+        InvestigationTimelineEntry: {
+            /** Actor */
+            actor: string;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opened" | "message_added" | "case_linked" | "status_changed" | "note";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -7275,7 +7772,14 @@ export interface components {
              * Outcome
              * @default null
              */
-            outcome: ("completed" | "source_unconfigured" | "rate_limited" | "failed") | null;
+            outcome: ("completed" | "partial" | "source_unconfigured" | "rate_limited" | "timeout" | "source_unavailable" | "failed") | null;
+            /**
+             * Source Results
+             * @default []
+             */
+            source_results: {
+                [key: string]: unknown;
+            }[];
             /**
              * Started At
              * Format: date-time
@@ -13740,9 +14244,35 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "paused" | "retired";
             type: components["schemas"]["WatchSubjectType"];
             /** Value */
             value: string;
+            /**
+             * Watchlist
+             * @default
+             */
+            watchlist: string;
         };
         /** WatchSubjectCreate */
         WatchSubjectCreate: {
@@ -13752,9 +14282,24 @@ export interface components {
              * @default null
              */
             consent_reference: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
             type: components["schemas"]["WatchSubjectType"];
             /** Value */
             value: string;
+            /**
+             * Watchlist
+             * @default
+             */
+            watchlist: string;
         };
         /** WatchSubjectList */
         WatchSubjectList: {
@@ -13766,6 +14311,32 @@ export interface components {
          * @enum {string}
          */
         WatchSubjectType: "brand_name" | "domain" | "executive" | "social_account" | "mobile_app" | "code_repository_term";
+        /**
+         * WatchSubjectUpdate
+         * @description Lifecycle and ownership of a subject. `take_ownership` makes the caller the owner.
+         */
+        WatchSubjectUpdate: {
+            /**
+             * Notes
+             * @default null
+             */
+            notes: string | null;
+            /**
+             * Status
+             * @default null
+             */
+            status: ("active" | "paused" | "retired") | null;
+            /**
+             * Take Ownership
+             * @default false
+             */
+            take_ownership: boolean;
+            /**
+             * Watchlist
+             * @default null
+             */
+            watchlist: string | null;
+        };
         /**
          * WazuhAgentContext
          * @description What the Wazuh connector reports for the asset's agent. `source` says where it came from (local fixture, live,

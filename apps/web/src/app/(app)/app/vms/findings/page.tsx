@@ -44,9 +44,9 @@ function FindingDrawer({ id, onClose, onChanged }: { id: string; onClose: () => 
                         <p className="flex flex-wrap items-center gap-2"><PriorityBadge priority={x.finding.priority} /><SeverityBadge severity={x.finding.severity} /><StateTag state={x.finding.status} />
                             <Tag>risk {x.finding.risk.score}</Tag>{x.finding.kev && <Tag strong>Known exploited (KEV)</Tag>}</p>
                         <p className="text-xs" data-testid="finding-detection">{detectionLabel(x.finding.detection_state)}{x.finding.not_detected_since && ` since ${fmt(x.finding.not_detected_since)}`}
-                            {x.finding.last_assessed_at && ` � last assessed ${fmt(x.finding.last_assessed_at)}`}
-                            {x.finding.resolution_basis && ` � closed by ${x.finding.resolution_basis.replace(/_/g, ' ')} ${fmt(x.finding.resolved_at)}`}
-                            {(x.finding.also_reported_by ?? []).length > 0 && ` � also reported by ${(x.finding.also_reported_by ?? []).map(activityName).join(', ')} (counted once)`}</p>
+                            {x.finding.last_assessed_at && ` · last assessed ${fmt(x.finding.last_assessed_at)}`}
+                            {x.finding.resolution_basis && ` · closed by ${x.finding.resolution_basis.replace(/_/g, ' ')} ${fmt(x.finding.resolved_at)}`}
+                            {(x.finding.also_reported_by ?? []).length > 0 && ` · also reported by ${(x.finding.also_reported_by ?? []).map(activityName).join(', ')} (counted once)`}</p>
                         <p className="text-xs">Asset: {x.finding.asset_id ? <Link className="underline" href={`/app/assets/${x.finding.asset_id}`}>{x.finding.asset_name}</Link> : 'not linked'} · source {activityName(x.finding.source)} · seen {x.finding.occurrences}× · first {fmt(x.finding.first_seen_at)} · last {fmt(x.finding.last_seen_at)}</p>
                         <div><p className="text-xs font-semibold mb-1">CVE intelligence</p>
                             {x.cve_intel.length === 0 && x.cves_without_intel.length === 0 && <p className="text-xs text-foreground-muted">No CVE is named by this finding.</p>}
@@ -104,7 +104,7 @@ export default function FindingsPage() {
                     { key: 'p', header: 'Priority', render: (f: Schemas['VmsFindingView']) => <span className="flex items-center gap-1"><PriorityBadge priority={f.priority} /><span className="text-xs">{f.risk.score}</span></span> },
                     { key: 't', header: 'Finding', render: (f) => <button className="text-left" onClick={() => setOpen(f.id)}><span className="font-semibold text-purple">{f.title}</span><span className="block text-[11px] text-foreground-muted">{f.host}{f.port ? `:${f.port}` : ''} · {f.cves.slice(0, 3).join(', ') || 'no CVE'}</span></button> },
                     { key: 's', header: 'Severity', render: (f) => <span className="flex items-center gap-1"><SeverityBadge severity={f.severity} />{f.kev && <Tag strong>KEV</Tag>}</span> },
-                    { key: 'st', header: 'Status', render: (f) => <span><StateTag state={f.status} /><span className="block text-[11px] text-foreground-muted">{activityName(f.source)}{f.detection_state !== 'detected' ? ` � ${f.detection_state === 'not_detected' ? 'not detected now' : 'not assessed'}` : ''}</span></span> },
+                    { key: 'st', header: 'Status', render: (f) => <span><StateTag state={f.status} /><span className="block text-[11px] text-foreground-muted">{activityName(f.source)}{f.detection_state !== 'detected' ? ` · ${f.detection_state === 'not_detected' ? 'not detected now' : 'not assessed'}` : ''}</span></span> },
                     { key: 'a', header: 'Asset', className: 'hidden md:table-cell', render: (f) => (f.asset_id ? <Link className="text-xs underline" href={`/app/assets/${f.asset_id}`}>{f.asset_name}</Link> : <span className="text-xs text-foreground-muted">not linked</span>) },
                     { key: 'd', header: 'Due', className: 'hidden md:table-cell', render: (f) => <span className="text-xs">{fmt(f.remediation_due_at)}</span> },
                 ]} />}

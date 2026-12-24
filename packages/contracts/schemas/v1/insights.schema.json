@@ -1226,6 +1226,264 @@
       "title": "CveRecordIn",
       "type": "object"
     },
+    "EnrichRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "refresh": {
+          "default": false,
+          "title": "Refresh",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "ipv4",
+            "ipv6",
+            "domain",
+            "url",
+            "sha256"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "EnrichRequest",
+      "type": "object"
+    },
+    "EnrichmentConsentSet": {
+      "additionalProperties": false,
+      "properties": {
+        "consent_note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Consent Note",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "title": "EnrichmentConsentSet",
+      "type": "object"
+    },
+    "EnrichmentProviderList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EnrichmentProviderState"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "EnrichmentProviderList",
+      "type": "object"
+    },
+    "EnrichmentProviderState": {
+      "additionalProperties": false,
+      "properties": {
+        "consent_note": {
+          "default": "",
+          "title": "Consent Note",
+          "type": "string"
+        },
+        "consented": {
+          "title": "Consented",
+          "type": "boolean"
+        },
+        "credential_present": {
+          "title": "Credential Present",
+          "type": "boolean"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "sends": {
+          "title": "Sends",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "needs_consent",
+            "no_credential",
+            "not_implemented"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "provider",
+        "label",
+        "types",
+        "sends",
+        "note",
+        "credential_present",
+        "consented",
+        "state"
+      ],
+      "title": "EnrichmentProviderState",
+      "type": "object"
+    },
+    "EnrichmentResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "default": "No hit is not proof of safety; an unavailable or timed-out provider did not answer.",
+          "title": "Note",
+          "type": "string"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/EnrichmentResult"
+          },
+          "title": "Results",
+          "type": "array"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value",
+        "results"
+      ],
+      "title": "EnrichmentResponse",
+      "type": "object"
+    },
+    "EnrichmentResult": {
+      "additionalProperties": false,
+      "properties": {
+        "cached": {
+          "default": false,
+          "title": "Cached",
+          "type": "boolean"
+        },
+        "detail": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Detail",
+          "type": "object"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        },
+        "outcome": {
+          "enum": [
+            "hit",
+            "no_hit",
+            "timeout",
+            "unavailable",
+            "rate_limited",
+            "not_enabled",
+            "not_configured"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "verdict": {
+          "enum": [
+            "malicious",
+            "suspicious",
+            "benign",
+            "unknown"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "label",
+        "outcome",
+        "verdict"
+      ],
+      "title": "EnrichmentResult",
+      "type": "object"
+    },
     "ExternalReference": {
       "additionalProperties": false,
       "properties": {
@@ -1803,6 +2061,17 @@
           "title": "Id",
           "type": "string"
         },
+        "origin": {
+          "default": "feed",
+          "enum": [
+            "feed",
+            "manual",
+            "wazuh_sighting",
+            "enrichment"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
         "provenance": {
           "$ref": "#/$defs/IndicatorProvenance"
         },
@@ -1841,6 +2110,16 @@
           "minLength": 1,
           "title": "Value",
           "type": "string"
+        },
+        "verification": {
+          "default": "confirmed",
+          "enum": [
+            "confirmed",
+            "submitted",
+            "rejected"
+          ],
+          "title": "Verification",
+          "type": "string"
         }
       },
       "required": [
@@ -1856,6 +2135,51 @@
       "title": "IndicatorRecord",
       "type": "object"
     },
+    "IndicatorSubmit": {
+      "additionalProperties": false,
+      "description": "An analyst's observation. It is stored UNVERIFIED: it matches alerts at a capped confidence until a manager confirms it.",
+      "properties": {
+        "confidence": {
+          "default": 40,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "integer"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Note",
+          "type": "string"
+        },
+        "tlp": {
+          "$ref": "#/$defs/Tlp",
+          "default": "amber"
+        },
+        "type": {
+          "$ref": "#/$defs/IndicatorType"
+        },
+        "valid_days": {
+          "default": 30,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Valid Days",
+          "type": "integer"
+        },
+        "value": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "IndicatorSubmit",
+      "type": "object"
+    },
     "IndicatorType": {
       "enum": [
         "ipv4",
@@ -1867,6 +2191,31 @@
       ],
       "title": "IndicatorType",
       "type": "string"
+    },
+    "IndicatorVerificationSet": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "maxLength": 1000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verification",
+        "note"
+      ],
+      "title": "IndicatorVerificationSet",
+      "type": "object"
     },
     "InsightFeedback": {
       "additionalProperties": false,

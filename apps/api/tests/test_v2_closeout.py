@@ -103,15 +103,15 @@ def test_unconfigured_backend_is_reported_as_such(plain_app, owner, world, no_he
     assert body["backend"]["state"] == "unconfigured"
 
 
-def test_external_gate_is_closed_by_default_and_no_provider_is_implemented(plain_app, world):
+def test_external_gate_is_open_with_the_default_approved_types_and_can_be_closed(plain_app, settings, world):
     gate = sess(plain_app, "admin").get(STATUS, org=world.alpha).json()["external_gate"]
-    assert gate["state"] == "closed" and gate["provider_implemented"] is True and gate["approved_ref_types"] == []
+    assert gate["state"] == "open" and gate["provider"] == "nvidia_nim" and gate["approved_ref_types"]
+    closed = create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_external_provider_enabled": False}))
+    assert sess(closed, "admin").get(STATUS, org=world.alpha).json()["external_gate"]["state"] == "closed"
     assert gate["never_external_ref_types"]                                             # the permanent exclusions are listed
 
 
 def test_external_gate_open_without_types_and_never_lists_excluded_types(settings, world):
-    app = create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_external_provider_enabled": True}))
-    assert sess(app, "admin").get(STATUS, org=world.alpha).json()["external_gate"]["state"] == "open_without_approved_types"
     app = create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_external_provider_enabled": True,
                                                  "nhai_external_allowed_ref_types": "alert,credential,vault,observables"}))
     gate = sess(app, "admin").get(STATUS, org=world.alpha).json()["external_gate"]

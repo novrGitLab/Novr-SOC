@@ -3,6 +3,47 @@
     "BrandFinding": {
       "additionalProperties": false,
       "properties": {
+        "classification": {
+          "default": "lead",
+          "enum": [
+            "lead",
+            "confirmed_impersonation",
+            "not_impersonation"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "classification_note": {
+          "default": "",
+          "title": "Classification Note",
+          "type": "string"
+        },
+        "classified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classified At"
+        },
+        "first_observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Observed At"
+        },
         "id": {
           "format": "uuid",
           "title": "Id",
@@ -68,6 +109,32 @@
       "title": "BrandFinding",
       "type": "object"
     },
+    "BrandFindingClassify": {
+      "additionalProperties": false,
+      "description": "A similar name is a lead. Confirming impersonation needs the evidence the analyst relied on.",
+      "properties": {
+        "classification": {
+          "enum": [
+            "confirmed_impersonation",
+            "not_impersonation"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "classification",
+        "note"
+      ],
+      "title": "BrandFindingClassify",
+      "type": "object"
+    },
     "BrandFindingList": {
       "additionalProperties": false,
       "properties": {
@@ -113,11 +180,52 @@
     "BrandFindingView": {
       "additionalProperties": false,
       "properties": {
+        "classification": {
+          "default": "lead",
+          "enum": [
+            "lead",
+            "confirmed_impersonation",
+            "not_impersonation"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "classification_note": {
+          "default": "",
+          "title": "Classification Note",
+          "type": "string"
+        },
+        "classified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classified At"
+        },
         "evidence": {
           "additionalProperties": true,
           "default": {},
           "title": "Evidence",
           "type": "object"
+        },
+        "first_observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Observed At"
         },
         "id": {
           "format": "uuid",
@@ -187,6 +295,30 @@
         "value"
       ],
       "title": "BrandFindingView",
+      "type": "object"
+    },
+    "CorrelationRunResult": {
+      "additionalProperties": false,
+      "properties": {
+        "correlated": {
+          "title": "Correlated",
+          "type": "integer"
+        },
+        "failed": {
+          "title": "Failed",
+          "type": "integer"
+        },
+        "joined": {
+          "title": "Joined",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "correlated",
+        "joined",
+        "failed"
+      ],
+      "title": "CorrelationRunResult",
       "type": "object"
     },
     "DmarcAggregateReport": {
@@ -541,6 +673,217 @@
       "title": "EmailDomainList",
       "type": "object"
     },
+    "EmailInvestigation": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case Id"
+        },
+        "correlation_key": {
+          "title": "Correlation Key",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "phishing_domain",
+            "dmarc_source",
+            "shared_url_domain"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "format": "date-time",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "message_count": {
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "recipient_count": {
+          "title": "Recipient Count",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "confirmed",
+            "dismissed",
+            "closed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "correlation_key",
+        "title",
+        "status",
+        "message_count",
+        "recipient_count",
+        "first_seen_at",
+        "last_seen_at"
+      ],
+      "title": "EmailInvestigation",
+      "type": "object"
+    },
+    "EmailInvestigationDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case Id"
+        },
+        "correlation_key": {
+          "title": "Correlation Key",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "phishing_domain",
+            "dmarc_source",
+            "shared_url_domain"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "format": "date-time",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "lookups": {
+          "items": {
+            "$ref": "#/$defs/InvestigationLookup"
+          },
+          "title": "Lookups",
+          "type": "array"
+        },
+        "message_count": {
+          "title": "Message Count",
+          "type": "integer"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/InvestigationMessage"
+          },
+          "title": "Messages",
+          "type": "array"
+        },
+        "providers": {
+          "items": {
+            "$ref": "#/$defs/InvestigationProviderState"
+          },
+          "title": "Providers",
+          "type": "array"
+        },
+        "recipient_count": {
+          "title": "Recipient Count",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "confirmed",
+            "dismissed",
+            "closed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/InvestigationTimelineEntry"
+          },
+          "title": "Timeline",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "correlation_key",
+        "title",
+        "status",
+        "message_count",
+        "recipient_count",
+        "first_seen_at",
+        "last_seen_at",
+        "messages",
+        "timeline",
+        "lookups",
+        "providers"
+      ],
+      "title": "EmailInvestigationDetail",
+      "type": "object"
+    },
+    "EmailInvestigationList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EmailInvestigation"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "EmailInvestigationList",
+      "type": "object"
+    },
     "GatewayVerdict": {
       "additionalProperties": false,
       "description": "Mail gateway -> API, authenticated by the gateway's service identity (replaces the shared EMAIL_PROXY_TOKEN).",
@@ -599,6 +942,226 @@
       "title": "GatewayVerdict",
       "type": "object"
     },
+    "InvestigationLookup": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "phishing_domain",
+            "dmarc_source",
+            "shared_url_domain"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "confirmed",
+            "no_result",
+            "timeout",
+            "unavailable"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "kind",
+        "subject",
+        "outcome"
+      ],
+      "title": "InvestigationLookup",
+      "type": "object"
+    },
+    "InvestigationMessage": {
+      "additionalProperties": false,
+      "description": "One stored message: each recipient keeps their own evidence, alert and case link.",
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "alert_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alert Id"
+        },
+        "case_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case Id"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "recipient": {
+          "title": "Recipient",
+          "type": "string"
+        },
+        "risk": {
+          "title": "Risk",
+          "type": "string"
+        },
+        "sender": {
+          "title": "Sender",
+          "type": "string"
+        },
+        "subject": {
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "recipient",
+        "sender",
+        "subject",
+        "received_at",
+        "risk",
+        "action"
+      ],
+      "title": "InvestigationMessage",
+      "type": "object"
+    },
+    "InvestigationProviderState": {
+      "additionalProperties": false,
+      "properties": {
+        "last_error": {
+          "default": "",
+          "title": "Last Error",
+          "type": "string"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "status"
+      ],
+      "title": "InvestigationProviderState",
+      "type": "object"
+    },
+    "InvestigationStatusSet": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Note",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "confirmed",
+            "dismissed",
+            "closed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "InvestigationStatusSet",
+      "type": "object"
+    },
+    "InvestigationTimelineEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "title": "Actor",
+          "type": "string"
+        },
+        "detail": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Detail",
+          "type": "object"
+        },
+        "kind": {
+          "enum": [
+            "opened",
+            "message_added",
+            "case_linked",
+            "status_changed",
+            "note"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "occurred_at",
+        "actor"
+      ],
+      "title": "InvestigationTimelineEntry",
+      "type": "object"
+    },
     "MonitoringRun": {
       "additionalProperties": false,
       "properties": {
@@ -631,8 +1194,11 @@
             {
               "enum": [
                 "completed",
+                "partial",
                 "source_unconfigured",
                 "rate_limited",
+                "timeout",
+                "source_unavailable",
                 "failed"
               ],
               "type": "string"
@@ -643,6 +1209,15 @@
           ],
           "default": null,
           "title": "Outcome"
+        },
+        "source_results": {
+          "default": [],
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Source Results",
+          "type": "array"
         },
         "started_at": {
           "format": "date-time",
@@ -769,6 +1344,31 @@
           "title": "Id",
           "type": "string"
         },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "owner_label": {
+          "default": "",
+          "title": "Owner Label",
+          "type": "string"
+        },
+        "platform": {
+          "default": "",
+          "title": "Platform",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "paused",
+            "retired"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
         "type": {
           "$ref": "#/$defs/WatchSubjectType"
         },
@@ -776,6 +1376,11 @@
           "maxLength": 200,
           "minLength": 2,
           "title": "Value",
+          "type": "string"
+        },
+        "watchlist": {
+          "default": "",
+          "title": "Watchlist",
           "type": "string"
         }
       },
@@ -806,6 +1411,19 @@
           "description": "Required for EXECUTIVE subjects (personal data, NDPA)",
           "title": "Consent Reference"
         },
+        "notes": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Notes",
+          "type": "string"
+        },
+        "platform": {
+          "default": "",
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_.-]*$",
+          "title": "Platform",
+          "type": "string"
+        },
         "type": {
           "$ref": "#/$defs/WatchSubjectType"
         },
@@ -813,6 +1431,12 @@
           "maxLength": 200,
           "minLength": 2,
           "title": "Value",
+          "type": "string"
+        },
+        "watchlist": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Watchlist",
           "type": "string"
         }
       },
@@ -851,6 +1475,62 @@
       ],
       "title": "WatchSubjectType",
       "type": "string"
+    },
+    "WatchSubjectUpdate": {
+      "additionalProperties": false,
+      "description": "Lifecycle and ownership of a subject. `take_ownership` makes the caller the owner.",
+      "properties": {
+        "notes": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "active",
+                "paused",
+                "retired"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "take_ownership": {
+          "default": false,
+          "title": "Take Ownership",
+          "type": "boolean"
+        },
+        "watchlist": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Watchlist"
+        }
+      },
+      "title": "WatchSubjectUpdate",
+      "type": "object"
     }
   },
   "$id": "https://contracts.novrsoc.invalid/v1/protection.schema.json",

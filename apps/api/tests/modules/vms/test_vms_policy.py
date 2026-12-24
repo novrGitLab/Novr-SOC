@@ -48,7 +48,7 @@ def _policy(**kw):
             "authorization_reference": "MSA-2026-014 schedule B", **kw}
 
 
-def _scan(c, scope, targets, activity="ports"):
+def _scan(c, scope, targets, activity="vuln_openvas"):
     return c.post("/api/v1/vms/scans", {"idempotency_key": f"scan-{uuid.uuid4().hex}", "scope_id": scope, "activity": activity,
                                         "targets": targets})
 
@@ -56,7 +56,7 @@ def _scan(c, scope, targets, activity="ports"):
 def test_policy_holds_every_scan_at_queue_and_at_claim(prod_app, tenant, owner, world):
     m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
     claim = _w(prod_app, tenant["token"])
-    scope = lambda v: m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": v}, "allowed_activities": ["ports"],  # noqa: E731
+    scope = lambda v: m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": v}, "allowed_activities": ["vuln_openvas"],  # noqa: E731
                                                    "authorization_reference": "MSA-2026-014"})
     assert scope("127.0.0.0/8").json()["error"]["code"] == "scope_not_allowed"          # never loopback in production
     assert scope("10.0.0.0/8").json()["error"]["code"] == "scope_not_allowed"           # ranges are bounded
@@ -112,7 +112,7 @@ def test_policy_holds_every_scan_at_queue_and_at_claim(prod_app, tenant, owner, 
 def test_unreachable_targets_never_verify_a_fix(prod_app, tenant, owner):
     m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
     claim = _w(prod_app, tenant["token"])
-    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.41.0.0/24"}, "allowed_activities": ["ports"],
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.41.0.0/24"}, "allowed_activities": ["vuln_openvas"],
                                         "authorization_reference": "MSA-2026-015"}).json()["id"]
     m.put("/api/v1/vms/policy", _policy(protected_networks=[]))
     host = "10.41.0.7"
@@ -141,7 +141,7 @@ def _asset(owner, org, source, ids, ip=None, name=None) -> str:
 
 def test_imported_assets_enroll_only_when_private_fresh_unique_owned_and_in_scope(prod_app, tenant, owner, world):
     org, m = tenant["org"], Client(prod_app, tenant["m"])
-    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.42.0.0/24"}, "allowed_activities": ["ports"],
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.42.0.0/24"}, "allowed_activities": ["vuln_openvas"],
                                         "authorization_reference": "MSA-2026-016"}).json()["id"]
     ok = _asset(owner, org, "wazuh", [("wazuh_agent", "1101"), ("ip", "10.42.0.10")], "10.42.0.10", "web01")
     public = _asset(owner, org, "wazuh", [("wazuh_agent", "1102"), ("ip", "203.0.113.9")], "203.0.113.9", "laptop-home")
@@ -247,28 +247,27 @@ def test_platform_caps_hold_across_organizations_and_greenbone_runs_one_at_a_tim
             devseed.create_user(c, f"vca-{tag}@test.novrsoc.invalid", PASSWORD, "analyst", org)
             _, token = devseed.create_service_identity(c, org, "vms_worker", f"vc-{tag}", scopes=["vms:worker"])
         m, a = Client(app, f"vcm-{tag}"), Client(app, f"vca-{tag}")
-        sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.41.0.0/24"}, "allowed_activities": ["ports", "vuln_openvas"],
+        sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.41.0.0/24"}, "allowed_activities": ["vuln_openvas"],
                                             "authorization_reference": "MSA-2026-020"}).json()["id"]
         assert m.put("/api/v1/vms/policy", _policy(max_concurrent_scans=3, protected_networks=[])).status_code == 200
         tenants.append({"a": a, "sid": sid, "claim": _w(app, token)})
     one, two = tenants
     assert _scan(one["a"], one["sid"], ["10.41.0.10"], activity="vuln_openvas").status_code == 201
     assert _scan(two["a"], two["sid"], ["10.41.0.20"], activity="vuln_openvas").status_code == 201
-    assert _scan(two["a"], two["sid"], ["10.41.0.21"], activity="ports").status_code == 201
+    assert _scan(two["a"], two["sid"], ["10.41.0.21"], activity="vuln_openvas").status_code == 201
     first = one["claim"]("/claim").json()
     assert first["reason"] == "job" and first["job"]["activity"] == "vuln_openvas"
-    # Greenbone is busy (platform cap 1): the other organization gets its ports job, never a second Greenbone task
-    nxt = two["claim"]("/claim").json()
-    assert nxt["reason"] == "job" and nxt["job"]["activity"] == "ports"
-    # the platform total is reached: nobody gets more, although each organization is under its own cap of 3
+    # Greenbone is busy (platform cap 1): nobody gets a second Greenbone task, whichever organization asks
     assert two["claim"]("/claim").json()["reason"] == "concurrency_limit"
     assert one["claim"]("/claim").json()["reason"] == "concurrency_limit"
-    for t, j in ((one, first), (two, nxt)):
-        jid = j["job"]["job_id"]
-        t["claim"](f"/jobs/{jid}/finish", {"outcome": "completed", "detail": "test"})
+    one["claim"](f"/jobs/{first['job']['job_id']}/finish", {"outcome": "completed", "detail": "test"})
     again = two["claim"]("/claim").json()
     assert again["reason"] == "job" and again["job"]["activity"] == "vuln_openvas"     # the Greenbone slot is free again
     two["claim"](f"/jobs/{again['job']['job_id']}/finish", {"outcome": "completed", "detail": "test"})
+    # the second job of organization two is still queued; drain it so no later test finds the slot held
+    last = two["claim"]("/claim").json()
+    if last["reason"] == "job":
+        two["claim"](f"/jobs/{last['job']['job_id']}/finish", {"outcome": "completed", "detail": "test"})
 
 
 def test_status_answers_in_authorized_scopes_mode(prod_app, tenant):
@@ -279,16 +278,15 @@ def test_status_answers_in_authorized_scopes_mode(prod_app, tenant):
 
 
 def test_claims_match_the_engine_and_a_job_that_scanned_nothing_is_failed(prod_app, tenant, owner):
-    """A worker gets only jobs of the activities its engine runs (a Greenbone worker never takes a port scan), and a job
+    """A worker gets only jobs of the activity it asked for, and a job
     whose every target went unscanned is recorded as failed with the reasons, even if the worker reports completed."""
     m, a = Client(prod_app, tenant["m"]), Client(prod_app, tenant["a"])
     claim = _w(prod_app, tenant["token"])
-    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.42.0.0/24"}, "allowed_activities": ["ports", "vuln_openvas"],
+    sid = m.post("/api/v1/vms/scopes", {"entry": {"kind": "cidr", "value": "10.42.0.0/24"}, "allowed_activities": ["vuln_openvas"],
                                         "authorization_reference": "MSA-2026-021"}).json()["id"]
     assert m.put("/api/v1/vms/policy", _policy(max_concurrent_scans=2, protected_networks=[])).status_code == 200
-    ports = _scan(a, sid, ["10.42.0.10"], activity="ports").json()
-    assert claim("/claim", {"activities": ["vuln_openvas"]}).json()["reason"] == "no_job"       # the port scan is not for Greenbone
-    got = claim("/claim", {"activities": ["ports"]}).json()
+    ports = _scan(a, sid, ["10.42.0.10"], activity="vuln_openvas").json()
+    got = claim("/claim", {"activities": ["vuln_openvas"]}).json()
     assert got["reason"] == "job" and got["job"]["job_id"] == ports["id"]
     jid = ports["id"]
     claim(f"/jobs/{jid}/results", {"batch_id": f"r-{uuid.uuid4().hex}", "job_id": jid, "observations": [],

@@ -78,8 +78,8 @@ export default function AssetsPage() {
                 {(d) => <DataTable rows={d.items} rowKey={(c) => c.id} empty="No open conflicts." columns={[
                     { key: 'a', header: 'Reported for', render: (c) => <Link className="underline" href={`/app/assets/${c.asset_id}`}>{c.asset_name}</Link> },
                     { key: 'i', header: 'Identifier', render: (c) => <span className="font-mono text-xs break-all">{c.identifier_kind}={c.identifier_value}</span> },
-                    { key: 'b', header: 'Bound to', render: (c) => (c.bound_to_asset_id ? <Link className="underline" href={`/app/assets/${c.bound_to_asset_id}`}>{c.bound_to_asset_name}</Link> : '—') },
-                    { key: 's', header: 'Seen', render: (c) => <span className="text-xs">{c.occurrences}× · last {fmt(c.last_seen_at)} · {sourceName(c.source)}</span> },
+                    { key: 'b', header: 'Bound to', render: (c) => (c.bound_to_asset_id ? <Link className="underline" href={`/app/assets/${c.bound_to_asset_id}`}>{c.bound_to_asset_name}</Link> : 'â€”') },
+                    { key: 's', header: 'Seen', render: (c) => <span className="text-xs">{c.occurrences}Ã— Â· last {fmt(c.last_seen_at)} Â· {sourceName(c.source)}</span> },
                     { key: 'x', header: '', render: (c) => (can('assets:manage') ? (
                         <span className="flex gap-1">
                             <button className={btn('secondary')} disabled={act.busy} onClick={() => void act.run(() => assetsApi.resolveConflict(orgId, c.id, { action: 'resolve', note: '' }), () => 'Conflict resolved.').then(() => conflicts.reload())}>Resolve</button>

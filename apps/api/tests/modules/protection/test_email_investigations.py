@@ -10,7 +10,22 @@ import uuid
 import pytest
 from sqlalchemy import text
 
+from app import devseed
+
 from app.protection import email_investigations as inv
+
+
+class _W:
+    def __init__(self, alpha, beta):
+        self.alpha, self.beta = alpha, beta
+
+
+@pytest.fixture()
+def world(owner):
+    """Two FRESH organizations per test, so earlier tests' messages never leak into a count."""
+    tag = uuid.uuid4().hex[:6]
+    with owner.begin() as c:
+        return _W(devseed.create_org(c, f"ei-a-{tag}", f"Email inv A {tag}"), devseed.create_org(c, f"ei-b-{tag}", f"Email inv B {tag}"))
 
 
 def _event(owner, org, *, recipient, sender_domain="evil-lookalike.example", urls=None, ip="203.0.113.9"):

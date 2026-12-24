@@ -35,9 +35,9 @@ test('final navigation: no planned links; CNII needs cnii:read (designation enfo
 test('every module sits behind its permission', () => {
     const items = nav.FOUNDATION_NAV.flatMap((s) => s.items);
     const perm = Object.fromEntries(items.map((i) => [i.key, i.permission]));
-    assert.deepEqual([perm.alerts, perm.cases, perm.reports, perm.email, perm.assets, perm.chat, perm.recovery, perm.admin, perm['admin-billing'],
+    assert.deepEqual([perm.alerts, perm.cases, perm.reports, perm.email, perm.assets, perm.chat, perm.recovery, perm.admin,
         perm['admin-health']], ['alerts:read', 'cases:read', 'reports:read', 'protection:read', 'assets:read', 'chat:use', 'recovery:read',
-        'users:manage', 'billing:manage', 'platform:monitor']);
+        'users:manage', 'platform:monitor']);
     const executive = nav.visibleNav(['org:read', 'sites:read', 'endpoints:read', 'reports:read', 'assets:read', 'chat:use']).flatMap((s) => s.items.map((i) => i.key));
     assert.ok(executive.includes('assets') && executive.includes('reports') && executive.includes('chat') && !executive.includes('alerts'));
 });

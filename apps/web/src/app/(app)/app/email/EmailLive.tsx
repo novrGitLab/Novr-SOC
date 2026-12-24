@@ -114,7 +114,7 @@ export function EmailInvestigations() {
                     {act.notice}
                     <DataTable rows={d.items} rowKey={(x) => x.id} empty="No related messages have been grouped yet." columns={[
                         { key: 't', header: 'Investigation', render: (x) => <div className="min-w-0 max-w-md"><p className="font-semibold break-words">{x.title}</p>
-                            <p className="text-[11px] text-foreground-muted">{x.kind.replace(/_/g, ' ')} · last seen {fmt(x.last_seen_at)}</p></div> },
+                            <p className="text-[11px] text-foreground-muted">{x.kind.replace(/_/g, ' ')} Â· last seen {fmt(x.last_seen_at)}</p></div> },
                         { key: 'm', header: 'Messages', render: (x) => <span className="text-xs">{x.message_count} to {x.recipient_count} recipient(s)</span> },
                         { key: 's', header: 'Status', render: (x) => <Tag>{x.status}</Tag> },
                         { key: 'x', header: '', render: (x) => <div className="flex gap-1 flex-wrap">
@@ -130,8 +130,8 @@ export function EmailInvestigations() {
                         <div className="mt-3 grid gap-3 md:grid-cols-2" data-testid="investigation-detail">
                             <div className="min-w-0"><p className="text-xs font-semibold mb-1">Messages (one per recipient)</p>
                                 <ul className="text-xs space-y-1 max-h-60 overflow-y-auto">{detail.data.messages.map((m) => (
-                                    <li key={m.event_id} className="border border-border rounded p-2 break-words">{m.recipient} · {m.risk} · {m.action}
-                                        <span className="block text-foreground-muted">{m.sender} · {fmt(m.received_at)}</span></li>))}</ul></div>
+                                    <li key={m.event_id} className="border border-border rounded p-2 break-words">{m.recipient} Â· {m.risk} Â· {m.action}
+                                        <span className="block text-foreground-muted">{m.sender} Â· {fmt(m.received_at)}</span></li>))}</ul></div>
                             <div className="min-w-0"><p className="text-xs font-semibold mb-1">Correlation checks</p>
                                 <ul className="text-xs space-y-1 max-h-60 overflow-y-auto">{detail.data.lookups.map((l, i) => (
                                     <li key={i} className="flex items-center gap-2 flex-wrap"><StatusPill tone={OUTCOME_TONE[l.outcome] ?? 'neutral'} label={OUTCOME_TEXT[l.outcome] ?? l.outcome} />
@@ -140,7 +140,7 @@ export function EmailInvestigations() {
                                 <ul className="text-xs">{detail.data.providers.map((p) => <li key={p.provider} className="break-words">{p.provider}: {p.status}{p.last_error ? ` (${p.last_error})` : ''}</li>)}</ul></div>
                             <div className="md:col-span-2 min-w-0"><p className="text-xs font-semibold mb-1">Timeline</p>
                                 <ol className="text-xs space-y-1 max-h-48 overflow-y-auto">{detail.data.timeline.map((t, i) => (
-                                    <li key={i}>{fmt(t.occurred_at)} · {t.kind.replace(/_/g, ' ')} · {t.actor}</li>))}</ol></div>
+                                    <li key={i}>{fmt(t.occurred_at)} Â· {t.kind.replace(/_/g, ' ')} Â· {t.actor}</li>))}</ol></div>
                         </div>
                     )}
                 </>

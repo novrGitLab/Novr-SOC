@@ -27,7 +27,7 @@ export default function BrandPage() {
     const [classifying, setClassifying] = useState<{ id: string; cls: 'confirmed_impersonation' | 'not_impersonation'; note: string } | null>(null);
     async function add() {
         setMsg(null);
-        try { await protectionApi.addSubject(orgId, { type: form.type, value: form.value.trim(), consent_reference: form.consent.trim() || null, watchlist: form.watchlist.trim() }); subjects.reload(); }
+        try { await protectionApi.addSubject(orgId, { type: form.type, value: form.value.trim(), consent_reference: form.consent.trim() || null, watchlist: form.watchlist.trim(), platform: '', notes: '' }); subjects.reload(); }
         catch (e) { setMsg({ ok: false, text: errorText(e) }); }
     }
     async function run(id: string) {
@@ -40,7 +40,7 @@ export default function BrandPage() {
         } catch (e) { setMsg({ ok: false, text: errorText(e) }); }
     }
     async function setStatus(id: string, status: 'active' | 'paused' | 'retired') {
-        try { await protectionApi.updateSubject(orgId, id, { status }); subjects.reload(); } catch (e) { setMsg({ ok: false, text: errorText(e) }); }
+        try { await protectionApi.updateSubject(orgId, id, { status, take_ownership: false }); subjects.reload(); } catch (e) { setMsg({ ok: false, text: errorText(e) }); }
     }
     async function classify() {
         if (!classifying) return;
@@ -62,7 +62,7 @@ export default function BrandPage() {
                         <DataTable testid="brand-subjects" rows={d.items} rowKey={(s) => s.id} empty="No watch subject." columns={[
                             { key: 't', header: 'Type', render: (s) => <Tag>{s.type}</Tag> },
                             { key: 'v', header: 'Value', render: (s) => <span className="font-mono">{s.value}</span> },
-                            { key: 'o', header: 'Owner', className: 'hidden md:table-cell', render: (s) => <span className="text-xs break-all">{s.owner_label || '—'}{s.watchlist && <span className="block text-foreground-muted">{s.watchlist}</span>}</span> },
+                            { key: 'o', header: 'Owner', className: 'hidden md:table-cell', render: (s) => <span className="text-xs break-all">{s.owner_label || 'â€”'}{s.watchlist && <span className="block text-foreground-muted">{s.watchlist}</span>}</span> },
                             { key: 'l', header: 'Lifecycle', render: (s) => <Tag>{s.status}</Tag> },
                             { key: 'r', header: '', render: (s) => can('protection:manage') ? <span className="flex flex-wrap gap-1">
                                 {s.status === 'active' && <button className={btn('secondary')} onClick={() => void run(s.id)} data-testid="brand-run">Run monitoring</button>}
@@ -115,7 +115,7 @@ export default function BrandPage() {
                     { key: 'w', header: 'When', render: (r) => <span className="text-xs">{fmt(r.started_at)}</span> },
                     { key: 'o', header: 'Outcome', render: (r) => <Tag>{r.outcome ?? 'running'}</Tag> },
                     { key: 'n', header: 'New leads', render: (r) => r.new_findings },
-                    { key: 'src', header: 'Sources', className: 'hidden md:table-cell', render: (r) => <span className="text-[11px] break-words">{r.source_results.map((x) => `${String(x.source)}: ${String(x.outcome).replace(/_/g, ' ')}`).join(' · ') || '—'}</span> },
+                    { key: 'src', header: 'Sources', className: 'hidden md:table-cell', render: (r) => <span className="text-[11px] break-words">{r.source_results.map((x) => `${String(x.source)}: ${String(x.outcome).replace(/_/g, ' ')}`).join(' Â· ') || 'â€”'}</span> },
                 ]} />}
             </Loaded>
         </>

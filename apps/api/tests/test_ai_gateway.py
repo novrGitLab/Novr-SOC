@@ -49,11 +49,11 @@ def test_lanes_are_separate():
     assert e.value.reason == RejectReason.WRONG_LANE
     # users only reach the security lane, and only with nhai:analyze in an active organization
     user = Caller(user_id=uuid.uuid4(), org_id=uuid.uuid4(), permissions=frozenset({"nhai:analyze"}))
-    assert g.generate(user, Lane.SECURITY_ANALYSIS, model="nvidia/other-model", messages=MSG, max_tokens=50).text
+    assert g.generate(user, Lane.SECURITY_ANALYSIS, model="nvidia/nemotron-3.5-bolt-e4b", messages=MSG, max_tokens=50).text
     for bad in (Caller(user_id=uuid.uuid4(), org_id=uuid.uuid4(), permissions=frozenset({"alerts:read"})),
                 Caller(user_id=uuid.uuid4(), org_id=None, permissions=frozenset({"nhai:analyze"}))):
         with pytest.raises(GatewayRejected):
-            g.generate(bad, Lane.SECURITY_ANALYSIS, model="nvidia/other-model", messages=MSG, max_tokens=50)
+            g.generate(bad, Lane.SECURITY_ANALYSIS, model="nvidia/nemotron-3.5-bolt-e4b", messages=MSG, max_tokens=50)
     with pytest.raises(GatewayRejected):
         g.generate(user, Lane.GENERAL, model="nvidia/nemotron-3.5-bolt-e4b", messages=MSG, max_tokens=50)
 
@@ -119,12 +119,12 @@ def test_usage_is_audited_without_prompt_text_and_tenant_attributed():
     events = []
     g = gw(FakeInferenceBackend(fail=True), events)
     org = uuid.uuid4()
-    _, k = key(Lane.SECURITY_ANALYSIS, models=("nvidia/other-model",), org=org)
+    _, k = key(Lane.SECURITY_ANALYSIS, models=("nvidia/nemotron-3.5-bolt-e4b",), org=org)
     with pytest.raises(GatewayRejected) as e:
-        g.generate(Caller(key=k), Lane.SECURITY_ANALYSIS, model="nvidia/other-model", messages=MSG, max_tokens=10)
+        g.generate(Caller(key=k), Lane.SECURITY_ANALYSIS, model="nvidia/nemotron-3.5-bolt-e4b", messages=MSG, max_tokens=10)
     assert e.value.reason == RejectReason.BACKEND_UNAVAILABLE
     with pytest.raises(GatewayRejected):
-        g.generate(Caller(key=k), Lane.SECURITY_ANALYSIS, model="nvidia/nemotron-3.5-bolt-e4b", messages=MSG, max_tokens=10)
+        g.generate(Caller(key=k), Lane.SECURITY_ANALYSIS, model="nvidia/other-model", messages=MSG, max_tokens=10)
     assert [ev.outcome for ev in events] == ["backend_error", "rejected"]
     assert all(ev.org_id == org and ev.key_id == k.key_id for ev in events)
     dumped = " ".join(ev.model_dump_json() for ev in events)

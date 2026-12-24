@@ -73,7 +73,7 @@ export default function ScansPage() {
                 {(p) => p.standing_active ? (
                     <div className="text-sm flex flex-wrap items-center gap-3">
                         <StatusPill tone="good" label="Standing authorization active" />
-                        <span className="text-xs">Reference: {p.authorization_reference} · granted {fmt(p.standing_authorized_at)} by {p.standing_authorized_by_label ?? 'an administrator'} · valid until {fmt(p.standing_valid_until)}</span>
+                        <span className="text-xs">Reference: {p.authorization_reference} Â· granted {fmt(p.standing_authorized_at)} by {p.standing_authorized_by_label ?? 'an administrator'} Â· valid until {fmt(p.standing_valid_until)}</span>
                         {can('vms:scope') && <button className={btn('secondary')} disabled={act.busy} onClick={() => void act.run(() => vmsxApi.revokeAuthorization(orgId), 'Authorization withdrawn: standing scopes expired.').then(all)}>Withdraw</button>}
                     </div>
                 ) : can('vms:scope') ? (
@@ -91,7 +91,7 @@ export default function ScansPage() {
                     <form onSubmit={runAssessment} className="mt-3 grid gap-3 md:grid-cols-3 items-end" data-testid="assessment-form">
                         <Field label="Assets (hold Ctrl to select several)">
                             <select multiple className={`${selectCls} h-28`} value={run.assetIds} onChange={(e) => setRun({ ...run, assetIds: Array.from(e.target.selectedOptions).map((o) => o.value) })}>
-                                {(assets.data?.items ?? []).filter((a) => a.primary_ip).map((a) => <option key={a.id} value={a.id}>{a.display_name} · {a.primary_ip}</option>)}</select></Field>
+                                {(assets.data?.items ?? []).filter((a) => a.primary_ip).map((a) => <option key={a.id} value={a.id}>{a.display_name} Â· {a.primary_ip}</option>)}</select></Field>
                         <Field label="Addresses (comma or space separated)"><TextInput value={run.targets} placeholder="10.0.0.5 10.0.0.9" onChange={(e) => setRun({ ...run, targets: e.target.value })} /></Field>
                         <div className="space-y-2">
                             <Field label="Profile"><select className={selectCls} value={run.profile} onChange={(e) => setRun({ ...run, profile: e.target.value as typeof run.profile })}>
@@ -109,7 +109,7 @@ export default function ScansPage() {
                         data-testid="scan-open" onClick={() => setOpen(s.id)}>{s.targets.slice(0, 4).join(', ')}{s.targets.length > 4 ? ` +${s.targets.length - 4}` : ''}</button> },
                     { key: 'a', header: 'Type', className: 'hidden md:table-cell', render: (s) => <Tag>{activityName(s.activity)}</Tag> },
                     { key: 's', header: 'State', render: (s) => <span className="text-xs"><StateTag state={s.state} />{s.error ? ` (${s.error})` : ''}
-                        <span className="block text-foreground-muted">{s.origin}{typeof s.progress?.targets_reported === 'number' ? ` · ${String(s.progress.targets_reported)}/${String(s.progress.targets_total ?? s.targets.length)} reported` : ''}</span></span> },
+                        <span className="block text-foreground-muted">{s.origin}{typeof s.progress?.targets_reported === 'number' ? ` Â· ${String(s.progress.targets_reported)}/${String(s.progress.targets_total ?? s.targets.length)} reported` : ''}</span></span> },
                     { key: 'w', header: 'Requested / finished', className: 'hidden md:table-cell', render: (s) => <span className="text-xs">{fmt(s.created_at)}<span className="block text-foreground-muted">{fmt(s.finished_at)}</span></span> },
                 ]} />}
             </Loaded>
@@ -122,12 +122,12 @@ export default function ScansPage() {
                             <>
                                 <DataTable testid="vms-scopes" rows={d.items} rowKey={(s) => s.id} empty="No scope." columns={[
                                     { key: 'v', header: 'Scope', render: (s) => <span><Tag>{s.entry.kind}</Tag> <span className="font-mono break-all">{s.entry.value}</span></span> },
-                                    { key: 'r', header: 'Authorization', render: (s) => <span className="text-xs">{s.authorization_reference} · until {fmt(s.valid_until)}</span> },
+                                    { key: 'r', header: 'Authorization', render: (s) => <span className="text-xs">{s.authorization_reference} Â· until {fmt(s.valid_until)}</span> },
                                 ]} />
                                 {can('vms:scope') && (
                                     <form onSubmit={addScope} className="mt-3 flex flex-wrap items-end gap-2">
                                         <Field label="Kind"><select className={selectCls} value={scope.kind} onChange={(e) => setScope({ ...scope, kind: e.target.value as 'ip' | 'cidr' | 'domain' })}><option value="domain">domain</option><option value="ip">ip</option><option value="cidr">range (CIDR)</option></select></Field>
-                                        <Field label="Address, range or name"><TextInput required value={scope.value} placeholder="203.0.113.0/28 · app.example.com" onChange={(e) => setScope({ ...scope, value: e.target.value })} /></Field>
+                                        <Field label="Address, range or name"><TextInput required value={scope.value} placeholder="203.0.113.0/28 Â· app.example.com" onChange={(e) => setScope({ ...scope, value: e.target.value })} /></Field>
                                         <Field label="Authorization reference"><TextInput required minLength={3} value={scope.ref} onChange={(e) => setScope({ ...scope, ref: e.target.value })} /></Field>
                                         <Field label="Valid (days)"><TextInput type="number" min={1} max={365} value={scope.days} onChange={(e) => setScope({ ...scope, days: Number(e.target.value) })} /></Field>
                                         <button className={btn('primary')} type="submit" disabled={act.busy}>Approve scope</button>

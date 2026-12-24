@@ -12,6 +12,7 @@ from app.connectors.base import ConnectorUnavailable
 from app.connectors.inference import TestInferenceAdapter
 from app.main import create_app
 from app.nhai import worker
+from app.nhai.models import build_router
 from app.nhai.validate import OutputRejected, validate
 from novrsoc_contracts.v1.ai_gateway import Lane, LanePolicy
 from novrsoc_contracts.v1.common import ResourceRef
@@ -109,7 +110,7 @@ def gw(backend, timeout=60):
 
 def drain(app_engine, settings, backend, timeout=60):
     statuses = []
-    while (s := worker.run_once(app_engine, settings, gw(backend, timeout), TestInferenceAdapter.MODEL, "test-worker")) is not None:
+    while (s := worker.run_once(app_engine, settings, gw(backend, timeout), build_router(TestInferenceAdapter.MODEL), "test-worker")) is not None:
         statuses.append(s)
     return statuses
 
@@ -178,8 +179,8 @@ def _status(owner, job_id):
 def test_timeout_retries_then_times_out(nhai_app, fixture_alerts, fixture_settings, app_engine, owner):
     job_id = _fresh_job(nhai_app, owner)
     slow = TestInferenceAdapter(delay_seconds=1.5)
-    assert worker.run_once(app_engine, fixture_settings, gw(slow, timeout=1), TestInferenceAdapter.MODEL, "w") == "queued"
-    assert worker.run_once(app_engine, fixture_settings, gw(slow, timeout=1), TestInferenceAdapter.MODEL, "w") == "timed_out"
+    assert worker.run_once(app_engine, fixture_settings, gw(slow, timeout=1), build_router(TestInferenceAdapter.MODEL), "w") == "queued"
+    assert worker.run_once(app_engine, fixture_settings, gw(slow, timeout=1), build_router(TestInferenceAdapter.MODEL), "w") == "timed_out"
     assert _status(owner, job_id) == ("timed_out", "timeout", 2)
 
 

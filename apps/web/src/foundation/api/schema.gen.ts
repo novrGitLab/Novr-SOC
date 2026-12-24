@@ -1711,6 +1711,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/enrich": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look one observable up with the consented, credentialed providers */
+        post: operations["enrich_observable_api_v1_insights_enrich_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/enrichment/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External enrichment providers: credential, consent and what each one receives */
+        get: operations["enrichment_providers_api_v1_insights_enrichment_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/enrichment/providers/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record the organization's consent for (or withdraw it from) one enrichment provider */
+        put: operations["set_enrichment_consent_api_v1_insights_enrichment_providers__provider__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/feed-runs": {
         parameters: {
             query?: never;
@@ -1767,6 +1818,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/indicators/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an observation as an UNVERIFIED indicator (confirmed later by a manager) */
+        post: operations["submit_indicator_api_v1_insights_indicators_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/indicators/{indicator_id}/context": {
         parameters: {
             query?: never;
@@ -1778,6 +1846,23 @@ export interface paths {
         get: operations["indicator_context_api_v1_insights_indicators__indicator_id__context_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/indicators/{indicator_id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm or reject an unverified indicator */
+        post: operations["set_verification_api_v1_insights_indicators__indicator_id__verification_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1914,6 +1999,23 @@ export interface paths {
         get: operations["retention_status_api_v1_insights_retention_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/sightings/from-alert/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the observables of one of the organization's alerts as UNVERIFIED sightings (30 days) */
+        post: operations["sightings_from_alert_api_v1_insights_sightings_from_alert__alert_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2879,6 +2981,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/protection/brand/findings/{finding_id}/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Classify a lead: confirmed impersonation (with the evidence relied on) or not impersonation */
+        post: operations["classify_api_v1_protection_brand_findings__finding_id__classify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/protection/brand/findings/{finding_id}/indicator": {
         parameters: {
             query?: never;
@@ -2948,6 +3067,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/protection/brand/subjects/{subject_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a subject's lifecycle, watchlist, notes or owner */
+        patch: operations["update_subject_api_v1_protection_brand_subjects__subject_id__patch"];
+        trace?: never;
+    };
     "/api/v1/protection/brand/subjects/{subject_id}/runs": {
         parameters: {
             query?: never;
@@ -2959,6 +3095,23 @@ export interface paths {
         put?: never;
         /** Run lookalike monitoring for a domain subject (through the configured resolver) */
         post: operations["run_monitoring_api_v1_protection_brand_subjects__subject_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/correlate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correlate stored, not yet correlated messages now */
+        post: operations["email_correlate_api_v1_protection_email_correlate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3081,6 +3234,74 @@ export interface paths {
         put?: never;
         /** Triage an email threat */
         post: operations["triage_email_api_v1_protection_email_events__event_id__triage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/investigations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Related phishing messages grouped into investigations */
+        get: operations["email_investigations_list_api_v1_protection_email_investigations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/investigations/{investigation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One investigation: per-recipient messages, timeline, lookup outcomes and provider state */
+        get: operations["email_investigation_api_v1_protection_email_investigations__investigation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/investigations/{investigation_id}/case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open (or reuse) the ONE case of an investigation; every member message links to it */
+        post: operations["email_investigation_case_api_v1_protection_email_investigations__investigation_id__case_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protection/email/investigations/{investigation_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the investigation verdict */
+        post: operations["email_investigation_status_api_v1_protection_email_investigations__investigation_id__status_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6252,14 +6473,34 @@ export interface components {
             by_source: {
                 [key: string]: number;
             };
+            /**
+             * Confirmed Impersonation
+             * @default 0
+             */
+            confirmed_impersonation: number;
             /** Findings Total */
             findings_total: number;
             /** Last Outcome */
             last_outcome?: string | null;
             /** Last Run At */
             last_run_at?: string | null;
+            /**
+             * Leads
+             * @default 0
+             */
+            leads: number;
             /** Open Findings */
             open_findings: number;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Status
+             * @default active
+             */
+            status: string;
             /**
              * Subject Id
              * Format: uuid
@@ -6267,6 +6508,19 @@ export interface components {
             subject_id: string;
             /** Value */
             value: string;
+        };
+        /**
+         * BrandFindingClassify
+         * @description A similar name is a lead. Confirming impersonation needs the evidence the analyst relied on.
+         */
+        BrandFindingClassify: {
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "confirmed_impersonation" | "not_impersonation";
+            /** Note */
+            note: string;
         };
         /** BrandFindingList */
         BrandFindingList: {
@@ -6289,12 +6543,27 @@ export interface components {
         /** BrandFindingView */
         BrandFindingView: {
             /**
+             * Classification
+             * @default lead
+             * @enum {string}
+             */
+            classification: "lead" | "confirmed_impersonation" | "not_impersonation";
+            /**
+             * Classification Note
+             * @default
+             */
+            classification_note: string;
+            /** Classified At */
+            classified_at?: string | null;
+            /**
              * Evidence
              * @default {}
              */
             evidence: {
                 [key: string]: unknown;
             };
+            /** First Observed At */
+            first_observed_at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -7109,11 +7378,22 @@ export interface components {
             /** Critical Findings */
             critical_findings: number;
             /**
+             * Evidence State
+             * @default none
+             * @enum {string}
+             */
+            evidence_state: "fresh" | "stale" | "none";
+            /**
              * Id
              * Format: uuid
              */
             id: string;
             last_check?: components["schemas"]["CniiCheckView"] | null;
+            /**
+             * Last Evidence At
+             * @description Last SUCCESSFUL evidence (a completed check), not the last scheduler run
+             */
+            last_evidence_at?: string | null;
             /**
              * Monitoring
              * @enum {string}
@@ -7183,6 +7463,18 @@ export interface components {
         };
         /** CniiOverview */
         CniiOverview: {
+            /**
+             * Assets With Fresh Evidence
+             * @description Active designated assets with a completed check in the last 24 hours
+             * @default 0
+             */
+            assets_with_fresh_evidence: number;
+            /**
+             * Assets Without Evidence
+             * @description Active designated assets that have never produced a completed check
+             * @default 0
+             */
+            assets_without_evidence: number;
             /** Authorizations Active */
             authorizations_active: number;
             /** Authorizations Expiring 30D */
@@ -7247,10 +7539,29 @@ export interface components {
             id: string;
             /** Interval Minutes */
             interval_minutes: number;
-            /** Last Run At */
+            /**
+             * Last Evidence At
+             * @description Time of the last check that produced an actual result (up, down or degraded). None when no check has ever completed.
+             */
+            last_evidence_at?: string | null;
+            /**
+             * Last Run At
+             * @description When the scheduler last RECORDED a due check. Scheduler activity only; it is never evidence that anything was assessed.
+             */
             last_run_at?: string | null;
             /** Next Due At */
             next_due_at?: string | null;
+            /**
+             * State
+             * @default not_scheduled
+             * @enum {string}
+             */
+            state: "not_scheduled" | "scheduled" | "attempted" | "running" | "completed" | "failed" | "not_run" | "stale" | "unavailable";
+            /**
+             * State Reason
+             * @default
+             */
+            state_reason: string;
         };
         /** CniiSectorOverview */
         CniiSectorOverview: {
@@ -7704,6 +8015,15 @@ export interface components {
             items: components["schemas"]["CorrelationGroup"][];
             /** Window Hours */
             window_hours: number;
+        };
+        /** CorrelationRunResult */
+        CorrelationRunResult: {
+            /** Correlated */
+            correlated: number;
+            /** Failed */
+            failed: number;
+            /** Joined */
+            joined: number;
         };
         /** CountPoint */
         CountPoint: {
@@ -8405,6 +8725,95 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** EmailInvestigation */
+        EmailInvestigation: {
+            /** Case Id */
+            case_id?: string | null;
+            /** Correlation Key */
+            correlation_key: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Message Count */
+            message_count: number;
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+            /** Title */
+            title: string;
+        };
+        /** EmailInvestigationDetail */
+        EmailInvestigationDetail: {
+            /** Case Id */
+            case_id?: string | null;
+            /** Correlation Key */
+            correlation_key: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Lookups */
+            lookups: components["schemas"]["InvestigationLookup"][];
+            /** Message Count */
+            message_count: number;
+            /** Messages */
+            messages: components["schemas"]["InvestigationMessage"][];
+            /** Providers */
+            providers: components["schemas"]["InvestigationProviderState"][];
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+            /** Timeline */
+            timeline: components["schemas"]["InvestigationTimelineEntry"][];
+            /** Title */
+            title: string;
+        };
+        /** EmailInvestigationList */
+        EmailInvestigationList: {
+            /** Items */
+            items: components["schemas"]["EmailInvestigation"][];
+        };
         /**
          * EmergencyStopRequest
          * @description Turn the organization's emergency stop on or off (soar:manage). Always audited, always with a reason.
@@ -8475,6 +8884,112 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disconnected" | "never_connected" | "pending";
+        };
+        /** EnrichRequest */
+        EnrichRequest: {
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "ipv4" | "ipv6" | "domain" | "url" | "sha256";
+            /** Value */
+            value: string;
+        };
+        /** EnrichmentConsentSet */
+        EnrichmentConsentSet: {
+            /**
+             * Consent Note
+             * @default
+             */
+            consent_note: string;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** EnrichmentProviderList */
+        EnrichmentProviderList: {
+            /** Items */
+            items: components["schemas"]["EnrichmentProviderState"][];
+        };
+        /** EnrichmentProviderState */
+        EnrichmentProviderState: {
+            /**
+             * Consent Note
+             * @default
+             */
+            consent_note: string;
+            /** Consented */
+            consented: boolean;
+            /** Credential Present */
+            credential_present: boolean;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /** Provider */
+            provider: string;
+            /** Sends */
+            sends: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "needs_consent" | "no_credential" | "not_implemented";
+            /** Types */
+            types: string[];
+        };
+        /** EnrichmentResponse */
+        EnrichmentResponse: {
+            /**
+             * Note
+             * @default No hit is not proof of safety; an unavailable or timed-out provider did not answer.
+             */
+            note: string;
+            /** Results */
+            results: components["schemas"]["EnrichmentResult"][];
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+        };
+        /** EnrichmentResult */
+        EnrichmentResult: {
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Label */
+            label: string;
+            /** Observed At */
+            observed_at?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "hit" | "no_hit" | "timeout" | "unavailable" | "rate_limited" | "not_enabled" | "not_configured";
+            /** Provider */
+            provider: string;
+            /** Score */
+            score?: number | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "malicious" | "suspicious" | "benign" | "unknown";
         };
         /** ErrorDetail */
         ErrorDetail: {
@@ -9183,6 +9698,12 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Origin
+             * @default feed
+             * @enum {string}
+             */
+            origin: "feed" | "manual" | "wazuh_sighting" | "enrichment";
             provenance: components["schemas"]["IndicatorProvenance"];
             /** Stix Id */
             stix_id: string;
@@ -9200,12 +9721,54 @@ export interface components {
              * @description Normalized value used for matching
              */
             value: string;
+            /**
+             * Verification
+             * @default confirmed
+             * @enum {string}
+             */
+            verification: "confirmed" | "submitted" | "rejected";
+        };
+        /**
+         * IndicatorSubmit
+         * @description An analyst's observation. It is stored UNVERIFIED: it matches alerts at a capped confidence until a manager confirms it.
+         */
+        IndicatorSubmit: {
+            /**
+             * Confidence
+             * @default 40
+             */
+            confidence: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            type: components["schemas"]["IndicatorType"];
+            /**
+             * Valid Days
+             * @default 30
+             */
+            valid_days: number;
+            /** Value */
+            value: string;
         };
         /**
          * IndicatorType
          * @enum {string}
          */
         IndicatorType: "ipv4" | "ipv6" | "domain" | "url" | "sha256" | "cve";
+        /** IndicatorVerificationSet */
+        IndicatorVerificationSet: {
+            /** Note */
+            note: string;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "confirmed" | "rejected";
+        };
         /** InsightFeedback */
         InsightFeedback: {
             /**
@@ -9383,6 +9946,110 @@ export interface components {
              * @enum {string}
              */
             type: "agent" | "syslog" | "api";
+        };
+        /** InvestigationLookup */
+        InvestigationLookup: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "confirmed" | "no_result" | "timeout" | "unavailable";
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * InvestigationMessage
+         * @description One stored message: each recipient keeps their own evidence, alert and case link.
+         */
+        InvestigationMessage: {
+            /** Action */
+            action: string;
+            /** Alert Id */
+            alert_id?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Recipient */
+            recipient: string;
+            /** Risk */
+            risk: string;
+            /** Sender */
+            sender: string;
+            /** Subject */
+            subject: string;
+        };
+        /** InvestigationProviderState */
+        InvestigationProviderState: {
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+        };
+        /** InvestigationStatusSet */
+        InvestigationStatusSet: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+        };
+        /** InvestigationTimelineEntry */
+        InvestigationTimelineEntry: {
+            /** Actor */
+            actor: string;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opened" | "message_added" | "case_linked" | "status_changed" | "note";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -9999,7 +10666,14 @@ export interface components {
              */
             new_findings: number;
             /** Outcome */
-            outcome?: ("completed" | "source_unconfigured" | "rate_limited" | "failed") | null;
+            outcome?: ("completed" | "partial" | "source_unconfigured" | "rate_limited" | "timeout" | "source_unavailable" | "failed") | null;
+            /**
+             * Source Results
+             * @default []
+             */
+            source_results: {
+                [key: string]: unknown;
+            }[];
             /**
              * Started At
              * Format: date-time
@@ -15232,9 +15906,35 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "paused" | "retired";
             type: components["schemas"]["WatchSubjectType"];
             /** Value */
             value: string;
+            /**
+             * Watchlist
+             * @default
+             */
+            watchlist: string;
         };
         /** WatchSubjectCreate */
         WatchSubjectCreate: {
@@ -15243,9 +15943,24 @@ export interface components {
              * @description Required for EXECUTIVE subjects (personal data, NDPA)
              */
             consent_reference?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
             type: components["schemas"]["WatchSubjectType"];
             /** Value */
             value: string;
+            /**
+             * Watchlist
+             * @default
+             */
+            watchlist: string;
         };
         /** WatchSubjectList */
         WatchSubjectList: {
@@ -15257,6 +15972,23 @@ export interface components {
          * @enum {string}
          */
         WatchSubjectType: "brand_name" | "domain" | "executive" | "social_account" | "mobile_app" | "code_repository_term";
+        /**
+         * WatchSubjectUpdate
+         * @description Lifecycle and ownership of a subject. `take_ownership` makes the caller the owner.
+         */
+        WatchSubjectUpdate: {
+            /** Notes */
+            notes?: string | null;
+            /** Status */
+            status?: ("active" | "paused" | "retired") | null;
+            /**
+             * Take Ownership
+             * @default false
+             */
+            take_ownership: boolean;
+            /** Watchlist */
+            watchlist?: string | null;
+        };
         /**
          * WazuhAgentContext
          * @description What the Wazuh connector reports for the asset's agent. `source` says where it came from (local fixture, live,
@@ -23919,6 +24651,211 @@ export interface operations {
             };
         };
     };
+    enrich_observable_api_v1_insights_enrich_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrichRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrichmentResponse"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrichment_providers_api_v1_insights_enrichment_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrichmentProviderList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_enrichment_consent_api_v1_insights_enrichment_providers__provider__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrichmentConsentSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrichmentProviderList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     feed_runs_api_v1_insights_feed_runs_get: {
         parameters: {
             query?: never;
@@ -24185,6 +25122,75 @@ export interface operations {
             };
         };
     };
+    submit_indicator_api_v1_insights_indicators_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndicatorSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicatorImportResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     indicator_context_api_v1_insights_indicators__indicator_id__context_get: {
         parameters: {
             query?: never;
@@ -24203,6 +25209,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndicatorContext"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_verification_api_v1_insights_indicators__indicator_id__verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                indicator_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndicatorVerificationSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicatorRecord"];
                 };
             };
             /** @description Bad request */
@@ -24744,6 +25821,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetentionStatus"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sightings_from_alert_api_v1_insights_sightings_from_alert__alert_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicatorImportResult"];
                 };
             };
             /** @description Bad request */
@@ -29031,6 +30175,77 @@ export interface operations {
             };
         };
     };
+    classify_api_v1_protection_brand_findings__finding_id__classify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandFindingClassify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandFindingView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     brand_indicator_api_v1_protection_brand_findings__finding_id__indicator_post: {
         parameters: {
             query?: never;
@@ -29368,6 +30583,77 @@ export interface operations {
             };
         };
     };
+    update_subject_api_v1_protection_brand_subjects__subject_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subject_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchSubjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchSubject"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     run_monitoring_api_v1_protection_brand_subjects__subject_id__runs_post: {
         parameters: {
             query?: never;
@@ -29386,6 +30672,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonitoringRun"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_correlate_api_v1_protection_email_correlate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrelationRunResult"];
                 };
             };
             /** @description Bad request */
@@ -30061,6 +31412,278 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailEventView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_investigations_list_api_v1_protection_email_investigations_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInvestigationList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_investigation_api_v1_protection_email_investigations__investigation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                investigation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInvestigationDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_investigation_case_api_v1_protection_email_investigations__investigation_id__case_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                investigation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePromotionResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    email_investigation_status_api_v1_protection_email_investigations__investigation_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                investigation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvestigationStatusSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInvestigation"];
                 };
             };
             /** @description Bad request */

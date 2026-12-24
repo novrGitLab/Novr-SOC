@@ -47,7 +47,7 @@ Existing values were kept. New or changed by this release:
 | `NOVRSOC_MAIL_FROM_NAME` | Sender display name | Optional (default `NovrSOC`) | You | default |
 | `NOVRSOC_SOC_NOTIFY_EMAIL` | Operations mailbox copied on SOC notifications | Optional | You | empty |
 | `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` | Gate for any external AI provider (also set in `nhai-worker.env`) | Optional | Fixed | `false` — **do not change** until DEC-2 approves evidence categories (NVIDIA NIM is selected under DEC-1) |
-| `NOVRSOC_NHAI_BACKEND` | `nim` (NVIDIA NIM, the only provider) � `nhai-worker.env` only | Required for AI | Owner | `unconfigured` refuses AI requests |
+| `NOVRSOC_NHAI_BACKEND` | `nim` (NVIDIA NIM, the only provider) — `nhai-worker.env` only | Required for AI | Owner | `unconfigured` refuses AI requests |
 | `NOVRSOC_NHAI_NIM_API_KEY_FILE` | Path of the file holding only the NVIDIA API key (mode 0400) — `nhai-worker.env` only | Required for `nim` | **Owner (already saved)** | `/run/novrsoc-nhaai/nim.key` |
 | `NP_LLM_BASE_URL` (or `NIM_BASE_URL`) | NIM base URL; https, host ends in `.nvidia.com` | Optional | Fixed | `https://integrate.api.nvidia.com/v1` |
 | `NP_BULK_MODEL` | NIM model identifier | Optional | Developer-supplied; confirm against the catalogue | `nvidia/nemotron-3.5-bolt-e4b` |

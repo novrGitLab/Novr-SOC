@@ -62,7 +62,7 @@ export default function CniiMonitoringPage() {
                                 { key: 'st', header: 'Monitoring', render: (m) => <span className="text-xs"><StateTag state={m.status} /> {m.monitoring}</span> },
                                 { key: 'av', header: 'Availability (30 d)', render: (m) => <span className="text-xs">{m.availability_30d === null || m.availability_30d === undefined ? 'unknown (no check recorded)' : `${Math.round(m.availability_30d * 1000) / 10}%`}
                                     {m.last_check && <span className="block text-foreground-muted">last: {m.last_check.outcome.replace('_', ' ')} {fmt(m.last_check.observed_at)}</span>}</span> },
-                                { key: 'ev', header: 'Evidence', render: (m) => <span className="text-xs">{m.evidence_state === 'none' ? 'No completed check yet' : `${m.evidence_state} · ${fmt(m.last_evidence_at)}`}
+                                { key: 'ev', header: 'Evidence', render: (m) => <span className="text-xs">{m.evidence_state === 'none' ? 'No completed check yet' : `${m.evidence_state} Â· ${fmt(m.last_evidence_at)}`}
                                     {m.schedules.map((sc) => <span key={sc.id} className="block text-foreground-muted" title={sc.state_reason}>{sc.check_kind.replace('_', ' ')}: {sc.state.replace('_', ' ')}</span>)}</span> },
                                 { key: 'f', header: 'Findings', render: (m) => <span className="text-xs">{m.open_findings} ({m.critical_findings} critical)</span> },
                                 { key: 'x', header: '', render: (m) => (can('cnii:manage') ? (

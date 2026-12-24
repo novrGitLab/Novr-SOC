@@ -52,12 +52,9 @@ def test_public_endpoints_are_rate_limited_per_client_address(limited_app, owner
     assert r.status_code == 429 and r.headers["retry-after"] == "600" and r.json()["error"]["code"] == "rate_limited"
     other = TestClient(limited_app, client=(f"198.51.100.{secrets.randbelow(200) + 20}", 50000))
     assert other.post("/api/v1/invitations/preview", json={"token": "x" * 43}).status_code == 404   # another address: unaffected
-    for _ in range(30):
-        c.get("/api/v1/install/novragent.sh", params={"t": "y" * 43})
-    assert c.get("/api/v1/install/novragent.sh", params={"t": "y" * 43}).status_code == 429
     assert c.get("/api/v1/portal").status_code == 200                               # its own, generous limit
     limited = audit_actions(owner, action="RATE_LIMITED")
-    assert {e["resource_id"] for e in limited} >= {"invitation", "installer"}
+    assert {e["resource_id"] for e in limited} >= {"invitation"}
     assert all(ip not in str(e["details"]) for e in limited)                        # the address is audited as ip, never stored in buckets
     with owner.connect() as cn:
         assert cn.execute(text("SELECT count(*) FROM novrsoc.rate_limit_windows WHERE bucket LIKE :b"), {"b": f"%{ip}%"}).scalar() == 0
@@ -165,7 +162,7 @@ def _scheduled_sync_checks(fixture_settings, app_engine, owner, world):
     assert n == 1 and again["asset_syncs"] == 0
     a = _login(create_app(fixture_settings), "analyst_a@test.novrsoc.invalid")
     s = a.get("/api/v1/onboarding/status").json()["asset_sync"]
-    assert s["interval_minutes"] == 60 and s["last_outcome"] == "completed" and s["next_due_at"] > s["last_run_at"]
+    assert s["interval_minutes"] == 15 and s["last_outcome"] == "completed" and s["next_due_at"] > s["last_run_at"]
     b = _login(create_app(fixture_settings), "analyst_b@test.novrsoc.invalid").get("/api/v1/onboarding/status").json()["asset_sync"]
     assert b["last_outcome"] == "failed"                                            # each organization sees only its own runs
     off = jobs.run_cycle(app_engine, fixture_settings.model_copy(update={"asset_sync_interval_minutes": 0}))

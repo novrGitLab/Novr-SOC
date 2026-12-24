@@ -16,6 +16,7 @@ from tests.modules.nhai.test_nhai_consolidation import alpha_finding  # noqa: F4
 
 ROLE = "novrsoc_nhai"
 EXPECTED = {
+    ("ai_org_controls", "SELECT"): {"org_id", "ai_enabled", "blocked_ref_types"},
     ("nhai_jobs", "SELECT"): {"id", "org_id", "task", "subject_type", "subject_id", "requested_by", "status", "attempts",
                               "max_attempts", "worker_id", "bundle"},
     ("nhai_jobs", "UPDATE"): {"status", "error_code", "result", "finished_at", "lease_until", "worker_id"},
@@ -64,7 +65,7 @@ def test_role_attributes_and_exact_grants(owner):
         funcs = {f for (f,) in c.execute(text("""SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                                                  WHERE n.nspname = 'novrsoc' AND has_function_privilege(:r, p.oid, 'EXECUTE')"""), {"r": ROLE})}
         # nhai_heartbeat (migration 0021): writes ONLY the nhai_worker heartbeat row, for NHAI readiness
-        assert funcs == {"app_org", "nhai_claim_job", "nhai_expire_jobs", "nhai_heartbeat"}
+        assert funcs == {"app_org", "nhai_claim_job", "nhai_expire_jobs", "nhai_heartbeat", "vms_findings_group_key"}   # the last is a trigger function (0035), not callable
 
 
 def test_worker_completes_every_consolidated_task_as_the_worker_role(fixture_settings, fixture_alerts, alpha_finding,  # noqa: F811

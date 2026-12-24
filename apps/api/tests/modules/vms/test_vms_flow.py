@@ -48,7 +48,7 @@ def test_local_scan_to_findings_remediation_report_and_verification(vms_app, own
                                          "authorization_reference": "x"}, org=world.alpha).status_code == 422
     assert m.post("/api/v1/vms/scopes", {"entry": {"kind": "ip", "value": "203.0.113.5"}, "allowed_activities": ["vuln_openvas"],
                                          "authorization_reference": "lab test"}, org=world.alpha).json()["error"]["code"] == "scope_not_allowed"
-    scope = m.post("/api/v1/vms/scopes", {"entry": {"kind": "domain", "value": "alpha.test"}, "allowed_activities": ["vuln_openvas", "ports"],
+    scope = m.post("/api/v1/vms/scopes", {"entry": {"kind": "domain", "value": "alpha.test"}, "allowed_activities": ["vuln_openvas"],
                                           "authorization_reference": "LAB-001 local test targets"}, org=world.alpha).json()
     out = a.post("/api/v1/vms/scans", {"idempotency_key": f"scan-{uuid.uuid4().hex}", "scope_id": scope["id"], "activity": "vuln_openvas",
                                        "targets": ["evil.example.com"]})
@@ -90,12 +90,12 @@ def test_local_scan_to_findings_remediation_report_and_verification(vms_app, own
     b = Client(vms_app, "manager_b")
     assert all(f["host"] != target for f in b.get("/api/v1/vms/findings").json()["items"])
     assert b.get("/api/v1/vms/scopes").json()["items"] == [] or all(s["id"] != scope["id"] for s in b.get("/api/v1/vms/scopes").json()["items"])
-    a.post("/api/v1/vms/scans", {"idempotency_key": f"scan-{uuid.uuid4().hex}", "scope_id": scope["id"], "activity": "ports", "targets": [target]})
+    a.post("/api/v1/vms/scans", {"idempotency_key": f"scan-{uuid.uuid4().hex}", "scope_id": scope["id"], "activity": "vuln_openvas", "targets": [target]})
     assert _worker(owner, world.beta)(vms_app).post("/claim").json()["reason"] == "no_job"
     assert W.post(f"/jobs/{job}/results", {"batch_id": f"res-{uuid.uuid4().hex}", "job_id": job, "observations": []}).status_code == 409
 
 
 def test_disabled_scanning_refuses_scans(app, world, as_user):
     r = as_user("analyst_a", app).post("/api/v1/vms/scans", {"idempotency_key": f"scan-{uuid.uuid4().hex}", "scope_id": str(uuid.uuid4()),
-                                                              "activity": "ports", "targets": ["x.test"]})
+                                                              "activity": "vuln_openvas", "targets": ["x.test"]})
     assert r.status_code == 409 and r.json()["error"]["code"] == "scanning_disabled"

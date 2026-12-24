@@ -4203,6 +4203,11 @@
             "title": "By Source",
             "type": "object"
           },
+          "confirmed_impersonation": {
+            "default": 0,
+            "title": "Confirmed Impersonation",
+            "type": "integer"
+          },
           "findings_total": {
             "title": "Findings Total",
             "type": "integer"
@@ -4230,9 +4235,24 @@
             ],
             "title": "Last Run At"
           },
+          "leads": {
+            "default": 0,
+            "title": "Leads",
+            "type": "integer"
+          },
           "open_findings": {
             "title": "Open Findings",
             "type": "integer"
+          },
+          "owner_label": {
+            "default": "",
+            "title": "Owner Label",
+            "type": "string"
+          },
+          "status": {
+            "default": "active",
+            "title": "Status",
+            "type": "string"
           },
           "subject_id": {
             "format": "uuid",
@@ -4253,6 +4273,32 @@
           "by_source"
         ],
         "title": "BrandAuditSubject",
+        "type": "object"
+      },
+      "BrandFindingClassify": {
+        "additionalProperties": false,
+        "description": "A similar name is a lead. Confirming impersonation needs the evidence the analyst relied on.",
+        "properties": {
+          "classification": {
+            "enum": [
+              "confirmed_impersonation",
+              "not_impersonation"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "classification",
+          "note"
+        ],
+        "title": "BrandFindingClassify",
         "type": "object"
       },
       "BrandFindingList": {
@@ -4300,11 +4346,50 @@
       "BrandFindingView": {
         "additionalProperties": false,
         "properties": {
+          "classification": {
+            "default": "lead",
+            "enum": [
+              "lead",
+              "confirmed_impersonation",
+              "not_impersonation"
+            ],
+            "title": "Classification",
+            "type": "string"
+          },
+          "classification_note": {
+            "default": "",
+            "title": "Classification Note",
+            "type": "string"
+          },
+          "classified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classified At"
+          },
           "evidence": {
             "additionalProperties": true,
             "default": {},
             "title": "Evidence",
             "type": "object"
+          },
+          "first_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Observed At"
           },
           "id": {
             "format": "uuid",
@@ -6231,6 +6316,16 @@
             "title": "Critical Findings",
             "type": "integer"
           },
+          "evidence_state": {
+            "default": "none",
+            "enum": [
+              "fresh",
+              "stale",
+              "none"
+            ],
+            "title": "Evidence State",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -6245,6 +6340,19 @@
                 "type": "null"
               }
             ]
+          },
+          "last_evidence_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last SUCCESSFUL evidence (a completed check), not the last scheduler run",
+            "title": "Last Evidence At"
           },
           "monitoring": {
             "enum": [
@@ -6447,6 +6555,18 @@
       "CniiOverview": {
         "additionalProperties": false,
         "properties": {
+          "assets_with_fresh_evidence": {
+            "default": 0,
+            "description": "Active designated assets with a completed check in the last 24 hours",
+            "title": "Assets With Fresh Evidence",
+            "type": "integer"
+          },
+          "assets_without_evidence": {
+            "default": 0,
+            "description": "Active designated assets that have never produced a completed check",
+            "title": "Assets Without Evidence",
+            "type": "integer"
+          },
           "authorizations_active": {
             "title": "Authorizations Active",
             "type": "integer"
@@ -6589,6 +6709,19 @@
             "title": "Interval Minutes",
             "type": "integer"
           },
+          "last_evidence_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time of the last check that produced an actual result (up, down or degraded). None when no check has ever completed.",
+            "title": "Last Evidence At"
+          },
           "last_run_at": {
             "anyOf": [
               {
@@ -6599,6 +6732,7 @@
                 "type": "null"
               }
             ],
+            "description": "When the scheduler last RECORDED a due check. Scheduler activity only; it is never evidence that anything was assessed.",
             "title": "Last Run At"
           },
           "next_due_at": {
@@ -6612,6 +6746,27 @@
               }
             ],
             "title": "Next Due At"
+          },
+          "state": {
+            "default": "not_scheduled",
+            "enum": [
+              "not_scheduled",
+              "scheduled",
+              "attempted",
+              "running",
+              "completed",
+              "failed",
+              "not_run",
+              "stale",
+              "unavailable"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_reason": {
+            "default": "",
+            "title": "State Reason",
+            "type": "string"
           }
         },
         "required": [
@@ -7651,6 +7806,30 @@
           "items"
         ],
         "title": "CorrelationList",
+        "type": "object"
+      },
+      "CorrelationRunResult": {
+        "additionalProperties": false,
+        "properties": {
+          "correlated": {
+            "title": "Correlated",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "correlated",
+          "joined",
+          "failed"
+        ],
+        "title": "CorrelationRunResult",
         "type": "object"
       },
       "CountPoint": {
@@ -9335,6 +9514,215 @@
         "title": "EmailEventView",
         "type": "object"
       },
+      "EmailInvestigation": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "correlation_key": {
+            "title": "Correlation Key",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "phishing_domain",
+              "dmarc_source",
+              "shared_url_domain"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "recipient_count": {
+            "title": "Recipient Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "confirmed",
+              "dismissed",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "correlation_key",
+          "title",
+          "status",
+          "message_count",
+          "recipient_count",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "EmailInvestigation",
+        "type": "object"
+      },
+      "EmailInvestigationDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "correlation_key": {
+            "title": "Correlation Key",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "phishing_domain",
+              "dmarc_source",
+              "shared_url_domain"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "lookups": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationLookup"
+            },
+            "title": "Lookups",
+            "type": "array"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationProviderState"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "recipient_count": {
+            "title": "Recipient Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "confirmed",
+              "dismissed",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationTimelineEntry"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "correlation_key",
+          "title",
+          "status",
+          "message_count",
+          "recipient_count",
+          "first_seen_at",
+          "last_seen_at",
+          "messages",
+          "timeline",
+          "lookups",
+          "providers"
+        ],
+        "title": "EmailInvestigationDetail",
+        "type": "object"
+      },
+      "EmailInvestigationList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmailInvestigation"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "EmailInvestigationList",
+        "type": "object"
+      },
       "EmergencyStopRequest": {
         "additionalProperties": false,
         "description": "Turn the organization's emergency stop on or off (soar:manage). Always audited, always with a reason.",
@@ -9543,6 +9931,261 @@
           "os"
         ],
         "title": "EndpointSummary",
+        "type": "object"
+      },
+      "EnrichRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "refresh": {
+            "default": false,
+            "title": "Refresh",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "ipv4",
+              "ipv6",
+              "domain",
+              "url",
+              "sha256"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "EnrichRequest",
+        "type": "object"
+      },
+      "EnrichmentConsentSet": {
+        "additionalProperties": false,
+        "properties": {
+          "consent_note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Consent Note",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "EnrichmentConsentSet",
+        "type": "object"
+      },
+      "EnrichmentProviderList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EnrichmentProviderState"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "EnrichmentProviderList",
+        "type": "object"
+      },
+      "EnrichmentProviderState": {
+        "additionalProperties": false,
+        "properties": {
+          "consent_note": {
+            "default": "",
+            "title": "Consent Note",
+            "type": "string"
+          },
+          "consented": {
+            "title": "Consented",
+            "type": "boolean"
+          },
+          "credential_present": {
+            "title": "Credential Present",
+            "type": "boolean"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "sends": {
+            "title": "Sends",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "needs_consent",
+              "no_credential",
+              "not_implemented"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider",
+          "label",
+          "types",
+          "sends",
+          "note",
+          "credential_present",
+          "consented",
+          "state"
+        ],
+        "title": "EnrichmentProviderState",
+        "type": "object"
+      },
+      "EnrichmentResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "default": "No hit is not proof of safety; an unavailable or timed-out provider did not answer.",
+            "title": "Note",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EnrichmentResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "results"
+        ],
+        "title": "EnrichmentResponse",
+        "type": "object"
+      },
+      "EnrichmentResult": {
+        "additionalProperties": false,
+        "properties": {
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Detail",
+            "type": "object"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "outcome": {
+            "enum": [
+              "hit",
+              "no_hit",
+              "timeout",
+              "unavailable",
+              "rate_limited",
+              "not_enabled",
+              "not_configured"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "verdict": {
+            "enum": [
+              "malicious",
+              "suspicious",
+              "benign",
+              "unknown"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "label",
+          "outcome",
+          "verdict"
+        ],
+        "title": "EnrichmentResult",
         "type": "object"
       },
       "ErrorDetail": {
@@ -11093,6 +11736,17 @@
             "title": "Id",
             "type": "string"
           },
+          "origin": {
+            "default": "feed",
+            "enum": [
+              "feed",
+              "manual",
+              "wazuh_sighting",
+              "enrichment"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
           "provenance": {
             "$ref": "#/components/schemas/IndicatorProvenance"
           },
@@ -11130,6 +11784,16 @@
             "minLength": 1,
             "title": "Value",
             "type": "string"
+          },
+          "verification": {
+            "default": "confirmed",
+            "enum": [
+              "confirmed",
+              "submitted",
+              "rejected"
+            ],
+            "title": "Verification",
+            "type": "string"
           }
         },
         "required": [
@@ -11145,6 +11809,51 @@
         "title": "IndicatorRecord",
         "type": "object"
       },
+      "IndicatorSubmit": {
+        "additionalProperties": false,
+        "description": "An analyst's observation. It is stored UNVERIFIED: it matches alerts at a capped confidence until a manager confirms it.",
+        "properties": {
+          "confidence": {
+            "default": 40,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "tlp": {
+            "$ref": "#/components/schemas/Tlp",
+            "default": "amber"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IndicatorType"
+          },
+          "valid_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Valid Days",
+            "type": "integer"
+          },
+          "value": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "IndicatorSubmit",
+        "type": "object"
+      },
       "IndicatorType": {
         "enum": [
           "ipv4",
@@ -11156,6 +11865,31 @@
         ],
         "title": "IndicatorType",
         "type": "string"
+      },
+      "IndicatorVerificationSet": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          },
+          "verification": {
+            "enum": [
+              "confirmed",
+              "rejected"
+            ],
+            "title": "Verification",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verification",
+          "note"
+        ],
+        "title": "IndicatorVerificationSet",
+        "type": "object"
       },
       "InsightFeedback": {
         "additionalProperties": false,
@@ -11507,6 +12241,223 @@
           "detail"
         ],
         "title": "IntegrationProvider",
+        "type": "object"
+      },
+      "InvestigationLookup": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "phishing_domain",
+              "dmarc_source",
+              "shared_url_domain"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "confirmed",
+              "no_result",
+              "timeout",
+              "unavailable"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "kind",
+          "subject",
+          "outcome"
+        ],
+        "title": "InvestigationLookup",
+        "type": "object"
+      },
+      "InvestigationMessage": {
+        "additionalProperties": false,
+        "description": "One stored message: each recipient keeps their own evidence, alert and case link.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "recipient": {
+            "title": "Recipient",
+            "type": "string"
+          },
+          "risk": {
+            "title": "Risk",
+            "type": "string"
+          },
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "recipient",
+          "sender",
+          "subject",
+          "received_at",
+          "risk",
+          "action"
+        ],
+        "title": "InvestigationMessage",
+        "type": "object"
+      },
+      "InvestigationProviderState": {
+        "additionalProperties": false,
+        "properties": {
+          "last_error": {
+            "default": "",
+            "title": "Last Error",
+            "type": "string"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "status"
+        ],
+        "title": "InvestigationProviderState",
+        "type": "object"
+      },
+      "InvestigationStatusSet": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "confirmed",
+              "dismissed",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "InvestigationStatusSet",
+        "type": "object"
+      },
+      "InvestigationTimelineEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Detail",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "opened",
+              "message_added",
+              "case_linked",
+              "status_changed",
+              "note"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "occurred_at",
+          "actor"
+        ],
+        "title": "InvestigationTimelineEntry",
         "type": "object"
       },
       "InvitationAccept": {
@@ -13060,8 +14011,11 @@
               {
                 "enum": [
                   "completed",
+                  "partial",
                   "source_unconfigured",
                   "rate_limited",
+                  "timeout",
+                  "source_unavailable",
                   "failed"
                 ],
                 "type": "string"
@@ -13071,6 +14025,15 @@
               }
             ],
             "title": "Outcome"
+          },
+          "source_results": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Source Results",
+            "type": "array"
           },
           "started_at": {
             "format": "date-time",
@@ -24864,6 +25827,31 @@
             "title": "Id",
             "type": "string"
           },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "owner_label": {
+            "default": "",
+            "title": "Owner Label",
+            "type": "string"
+          },
+          "platform": {
+            "default": "",
+            "title": "Platform",
+            "type": "string"
+          },
+          "status": {
+            "default": "active",
+            "enum": [
+              "active",
+              "paused",
+              "retired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "type": {
             "$ref": "#/components/schemas/WatchSubjectType"
           },
@@ -24871,6 +25859,11 @@
             "maxLength": 200,
             "minLength": 2,
             "title": "Value",
+            "type": "string"
+          },
+          "watchlist": {
+            "default": "",
+            "title": "Watchlist",
             "type": "string"
           }
         },
@@ -24900,6 +25893,19 @@
             "description": "Required for EXECUTIVE subjects (personal data, NDPA)",
             "title": "Consent Reference"
           },
+          "notes": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "platform": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9_.-]*$",
+            "title": "Platform",
+            "type": "string"
+          },
           "type": {
             "$ref": "#/components/schemas/WatchSubjectType"
           },
@@ -24907,6 +25913,12 @@
             "maxLength": 200,
             "minLength": 2,
             "title": "Value",
+            "type": "string"
+          },
+          "watchlist": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Watchlist",
             "type": "string"
           }
         },
@@ -24945,6 +25957,59 @@
         ],
         "title": "WatchSubjectType",
         "type": "string"
+      },
+      "WatchSubjectUpdate": {
+        "additionalProperties": false,
+        "description": "Lifecycle and ownership of a subject. `take_ownership` makes the caller the owner.",
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "paused",
+                  "retired"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "take_ownership": {
+            "default": false,
+            "title": "Take Ownership",
+            "type": "boolean"
+          },
+          "watchlist": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watchlist"
+          }
+        },
+        "title": "WatchSubjectUpdate",
+        "type": "object"
       },
       "WazuhAgentContext": {
         "additionalProperties": false,
@@ -36141,6 +37206,250 @@
         ]
       }
     },
+    "/api/v1/insights/enrich": {
+      "post": {
+        "operationId": "enrich_observable_api_v1_insights_enrich_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrichRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrichmentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Look one observable up with the consented, credentialed providers",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/enrichment/providers": {
+      "get": {
+        "operationId": "enrichment_providers_api_v1_insights_enrichment_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrichmentProviderList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "External enrichment providers: credential, consent and what each one receives",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/enrichment/providers/{provider}": {
+      "put": {
+        "operationId": "set_enrichment_consent_api_v1_insights_enrichment_providers__provider__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrichmentConsentSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrichmentProviderList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Record the organization's consent for (or withdraw it from) one enrichment provider",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
     "/api/v1/insights/feed-runs": {
       "get": {
         "operationId": "feed_runs_api_v1_insights_feed_runs_get",
@@ -36448,6 +37757,87 @@
         ]
       }
     },
+    "/api/v1/insights/indicators/submit": {
+      "post": {
+        "operationId": "submit_indicator_api_v1_insights_indicators_submit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndicatorSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Submit an observation as an UNVERIFIED indicator (confirmed later by a manager)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
     "/api/v1/insights/indicators/{indicator_id}/context": {
       "get": {
         "operationId": "indicator_context_api_v1_insights_indicators__indicator_id__context_get",
@@ -36526,6 +37916,99 @@
           }
         },
         "summary": "STIX relationship context of an indicator",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/indicators/{indicator_id}/verification": {
+      "post": {
+        "operationId": "set_verification_api_v1_insights_indicators__indicator_id__verification_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "indicator_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Indicator Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndicatorVerificationSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Confirm or reject an unverified indicator",
         "tags": [
           "insights"
         ]
@@ -37195,6 +38678,89 @@
           }
         },
         "summary": "Retention dry-run report: what a purge WOULD affect, the last run and its history (nothing is ever deleted)",
+        "tags": [
+          "insights"
+        ]
+      }
+    },
+    "/api/v1/insights/sightings/from-alert/{alert_id}": {
+      "post": {
+        "operationId": "sightings_from_alert_api_v1_insights_sightings_from_alert__alert_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Record the observables of one of the organization's alerts as UNVERIFIED sightings (30 days)",
         "tags": [
           "insights"
         ]
@@ -42191,6 +43757,99 @@
         ]
       }
     },
+    "/api/v1/protection/brand/findings/{finding_id}/classify": {
+      "post": {
+        "operationId": "classify_api_v1_protection_brand_findings__finding_id__classify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandFindingClassify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandFindingView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Classify a lead: confirmed impersonation (with the evidence relied on) or not impersonation",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
     "/api/v1/protection/brand/findings/{finding_id}/indicator": {
       "post": {
         "operationId": "brand_indicator_api_v1_protection_brand_findings__finding_id__indicator_post",
@@ -42588,6 +44247,99 @@
         ]
       }
     },
+    "/api/v1/protection/brand/subjects/{subject_id}": {
+      "patch": {
+        "operationId": "update_subject_api_v1_protection_brand_subjects__subject_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subject_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subject Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchSubjectUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchSubject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Change a subject's lifecycle, watchlist, notes or owner",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
     "/api/v1/protection/brand/subjects/{subject_id}/runs": {
       "post": {
         "operationId": "run_monitoring_api_v1_protection_brand_subjects__subject_id__runs_post",
@@ -42666,6 +44418,77 @@
           }
         },
         "summary": "Run lookalike monitoring for a domain subject (through the configured resolver)",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
+    "/api/v1/protection/email/correlate": {
+      "post": {
+        "operationId": "email_correlate_api_v1_protection_email_correlate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrelationRunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Correlate stored, not yet correlated messages now",
         "tags": [
           "protection"
         ]
@@ -43494,6 +45317,354 @@
           }
         },
         "summary": "Triage an email threat",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
+    "/api/v1/protection/email/investigations": {
+      "get": {
+        "operationId": "email_investigations_list_api_v1_protection_email_investigations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailInvestigationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Related phishing messages grouped into investigations",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
+    "/api/v1/protection/email/investigations/{investigation_id}": {
+      "get": {
+        "operationId": "email_investigation_api_v1_protection_email_investigations__investigation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "investigation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Investigation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailInvestigationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "One investigation: per-recipient messages, timeline, lookup outcomes and provider state",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
+    "/api/v1/protection/email/investigations/{investigation_id}/case": {
+      "post": {
+        "operationId": "email_investigation_case_api_v1_protection_email_investigations__investigation_id__case_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "investigation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Investigation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasePromotionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Open (or reuse) the ONE case of an investigation; every member message links to it",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
+    "/api/v1/protection/email/investigations/{investigation_id}/status": {
+      "post": {
+        "operationId": "email_investigation_status_api_v1_protection_email_investigations__investigation_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "investigation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Investigation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvestigationStatusSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailInvestigation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Set the investigation verdict",
         "tags": [
           "protection"
         ]

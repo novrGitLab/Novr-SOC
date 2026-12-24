@@ -93,7 +93,7 @@ function Enrichment() {
             <Loaded title="Providers" data={providers.data} error={providers.error} reload={providers.reload} testid="enrichment-providers">
                 {(d) => <DataTable rows={d.items} rowKey={(x) => x.provider} columns={[
                     { key: 'p', header: 'Provider', render: (x) => <span><strong>{x.label}</strong><span className="block text-[11px] text-foreground-muted max-w-sm break-words">{x.note}</span></span> },
-                    { key: 's', header: 'Receives', render: (x) => <span className="text-xs">{x.sends || '—'}</span> },
+                    { key: 's', header: 'Receives', render: (x) => <span className="text-xs">{x.sends || 'â€”'}</span> },
                     { key: 'st', header: 'State', render: (x) => <Tag>{x.state.replace(/_/g, ' ')}</Tag> },
                     { key: 'a', header: '', render: (x) => x.state === 'not_implemented' || !can('intel:manage') ? null
                         : <button className={btn('ghost')} onClick={() => {
@@ -104,14 +104,14 @@ function Enrichment() {
                         }}>{x.consented ? 'Withdraw consent' : 'Record consent'}</button> },
                 ]} />}
             </Loaded>
-            <form className="mt-3 flex flex-wrap items-end gap-2 text-xs" onSubmit={(e) => { e.preventDefault(); void act.run(() => insightsApi.enrich(orgId, q)).then((r) => r && setRes(r)); }}>
+            <form className="mt-3 flex flex-wrap items-end gap-2 text-xs" onSubmit={(e) => { e.preventDefault(); void act.run(() => insightsApi.enrich(orgId, { ...q, refresh: false })).then((r) => r && setRes(r)); }}>
                 <Field label="Type"><select className={selectCls} value={q.type} onChange={(e) => setQ({ ...q, type: e.target.value as typeof q.type })}>
                     {['ipv4', 'ipv6', 'domain', 'url', 'sha256'].map((k) => <option key={k}>{k}</option>)}</select></Field>
                 <Field label="Observable"><TextInput required value={q.value} onChange={(e) => setQ({ ...q, value: e.target.value })} /></Field>
                 <button className={btn('secondary')} disabled={act.busy}>Look up</button>
             </form>
             {res && <ul className="mt-2 text-xs space-y-1" data-testid="enrichment-results">{res.results.map((r) => (
-                <li key={r.provider} className="break-words"><strong>{r.label}</strong>: {OUTCOME_TEXT[r.outcome] ?? r.outcome}{r.verdict !== 'unknown' ? ` · ${r.verdict}` : ''}{r.score != null ? ` (${r.score})` : ''}{r.cached ? ' · stored result' : ''}</li>))}
+                <li key={r.provider} className="break-words"><strong>{r.label}</strong>: {OUTCOME_TEXT[r.outcome] ?? r.outcome}{r.verdict !== 'unknown' ? ` Â· ${r.verdict}` : ''}{r.score != null ? ` (${r.score})` : ''}{r.cached ? ' Â· stored result' : ''}</li>))}
                 <li className="text-foreground-muted">{res.note}</li></ul>}
         </Card>
     );

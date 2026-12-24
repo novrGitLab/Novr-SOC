@@ -26,6 +26,9 @@ from sqlalchemy.engine import Connection
 
 STRONG = ("wazuh_agent", "mac", "cloud_id", "serial", "fqdn", "domain", "url")
 WEAK = ("hostname", "ip")
+# A strong identifier of one of these kinds names ONE machine: an asset that already holds a DIFFERENT value of the kind is a different machine,
+# even when another strong identifier (a cloned MAC, a reused FQDN) is shared. The shared identifier is recorded as a conflict, never merged on.
+MACHINE_KINDS = ("wazuh_agent", "serial", "cloud_id")
 _HOST = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 _FQDN = re.compile(r"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$")
 _MAC = re.compile(r"^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$")
@@ -154,6 +157,13 @@ def upsert(conn: Connection, obs: Observation, actor: str = "") -> Outcome:
         first_seen[bound[(r.kind, r.value, r.site_key)]] = r.first_seen_at
 
     strong = sorted({bound[k] for k in bound if k[0] in STRONG}, key=lambda a: first_seen.get(a, now))
+    obs_machine = {(k, v) for k, v, _ in ids if k in MACHINE_KINDS}
+    if obs_machine and strong:
+        def _same_machine(cand: uuid.UUID) -> bool:
+            held = conn.execute(text("SELECT kind, value FROM novrsoc.asset_identifiers WHERE asset_id = :a AND kind IN :kinds")
+                                .bindparams(bindparam("kinds", expanding=True)), {"a": cand, "kinds": list(MACHINE_KINDS)}).all()
+            return not any(k == hk and v != hv for k, v in obs_machine for hk, hv in held)
+        strong = [c for c in strong if _same_machine(c)]
     target = strong[0] if strong else None
     if target is None:
         weak = [bound[k] for k in ids if k in bound and k[0] in WEAK]

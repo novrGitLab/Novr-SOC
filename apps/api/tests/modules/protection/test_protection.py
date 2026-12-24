@@ -108,8 +108,8 @@ def test_subject_lifecycle_classification_and_unconnected_sources(world, app, br
     assert b.patch(f"/api/v1/protection/brand/subjects/{sid}", {"status": "active"}).status_code == 404
     # a finding is a lead until classified with evidence
     mb = Client(brand_app, "manager")
-    d = mb.post("/api/v1/protection/brand/subjects", {"type": "domain", "value": "classify-alpha.com"}, org=world.alpha)
-    did = d.json()["id"] if d.status_code == 201 else next(x["id"] for x in mb.get("/api/v1/protection/brand/subjects", org=world.alpha).json()["items"] if x["value"] == "classify-alpha.com")
+    d = mb.post("/api/v1/protection/brand/subjects", {"type": "domain", "value": "devalpha.com"}, org=world.alpha)
+    did = d.json()["id"] if d.status_code == 201 else next(x["id"] for x in mb.get("/api/v1/protection/brand/subjects", org=world.alpha).json()["items"] if x["value"] == "devalpha.com")
     assert mb.post(f"/api/v1/protection/brand/subjects/{did}/runs", {}, org=world.alpha).json()["outcome"] == "completed"
     f = next(x for x in mb.get("/api/v1/protection/brand/findings", org=world.alpha).json()["items"] if x["subject_id"] == did)
     assert f["classification"] == "lead"

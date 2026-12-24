@@ -236,7 +236,7 @@ def review_job(job_id: uuid.UUID, body: NhaiReviewRequest, request: Request, p: 
 # ---------------------------------------------------------------- combined analysis, readiness, retry
 WORKER_FRESH = timedelta(minutes=5)
 QUEUE_STUCK_SECONDS = 600
-_SIZE = re.compile(r":(\d+(?:\.\d+)?)b\b")
+_SIZE = re.compile(r"[:\-]e?(\d+(?:\.\d+)?)b\b")
 
 
 def _pilot(model: str | None) -> tuple[bool, str]:
@@ -266,7 +266,7 @@ def readiness(conn: Connection, settings: Settings) -> NhaiReadiness:
         seen = hb.last_seen_at
         fresh = datetime.now(timezone.utc) - hb.last_seen_at < WORKER_FRESH
         worker_state = hb.state if fresh else "failing"
-        m = re.search(r"model=([a-z0-9._:-]{1,80})", hb.detail or "")
+        m = re.search(r"model=([a-z0-9._:/-]{1,80})", hb.detail or "")
         model = m.group(1) if m else None
         if not fresh:
             reasons.append(f"The NHAAI worker has not reported since {hb.last_seen_at:%Y-%m-%d %H:%M} UTC.")
@@ -307,7 +307,7 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="unknown", detail="The worker has never reported a heartbeat.")
     else:
         seen = hb.last_seen_at
-        m = re.search(r"model=([a-z0-9._:-]{1,80})", hb.detail or "")
+        m = re.search(r"model=([a-z0-9._:/-]{1,80})", hb.detail or "")
         model = m.group(1) if m else None
         if now - hb.last_seen_at >= WORKER_FRESH:
             worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="unavailable",

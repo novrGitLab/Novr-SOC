@@ -186,7 +186,7 @@ function AssetSync({ s }: { s: Schemas['TenantOnboarding']['asset_sync'] }) {
                 <dl className="grid grid-cols-2 gap-3 text-sm" data-testid="asset-sync">
                     <div><dt className="text-[11px] text-foreground-muted">Schedule</dt><dd>Automatic, every {s.interval_minutes} minutes</dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Data freshness</dt><dd>{s.stale ? <StatusPill tone="warning" label="stale" /> : <StatusPill tone="good" label="current" />}
-                        <span className="block text-[11px] text-foreground-muted">Last success {fmt(s.last_success_at)}{s.failures_since_success > 0 ? ` · ${s.failures_since_success} failed run(s) since` : ''}{s.last_duration_ms != null ? ` · last run ${(s.last_duration_ms / 1000).toFixed(1)} s` : ''}</span></dd></div>
+                        <span className="block text-[11px] text-foreground-muted">Last success {fmt(s.last_success_at)}{s.failures_since_success > 0 ? ` Â· ${s.failures_since_success} failed run(s) since` : ''}{s.last_duration_ms != null ? ` Â· last run ${(s.last_duration_ms / 1000).toFixed(1)} s` : ''}</span></dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Next run</dt><dd>{fmt(s.next_due_at)}</dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Last run</dt><dd>{fmt(s.last_run_at)}</dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Outcome</dt><dd>{s.last_outcome ? <StatusPill tone={s.last_outcome === 'completed' ? 'good' : 'warning'} label={s.last_outcome.replace('_', ' ')} /> : 'â€”'}

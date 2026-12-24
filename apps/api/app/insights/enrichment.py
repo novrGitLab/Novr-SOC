@@ -108,7 +108,7 @@ def credential(settings: Settings, provider: str) -> str | None:
 
 
 def _client(settings: Settings) -> httpx.Client:
-    return httpx.Client(timeout=float(settings.ti_enrichment_timeout_seconds), follow_redirects=False, transport=transport,
+    return httpx.Client(timeout=float(settings.ti_enrichment_timeout_seconds), follow_redirects=False, transport=transport,  # nosec B113 -- timeout is set
                         headers={"User-Agent": "NovrSOC-enrichment/2", "Accept": "application/json"})
 
 

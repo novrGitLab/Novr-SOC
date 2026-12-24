@@ -100,7 +100,7 @@ def test_permissions_isolation_and_retired_collectors(as_user, world, owner, app
                             update_set="owner = 'tampered'")
     m = as_user("manager")
     for retired in ("/api/v1/assets/collectors", "/api/v1/novragent/heartbeat", "/api/v1/novrvms/vulnerabilities"):   # retired surfaces are gone
-        assert m.get(retired, org=world.alpha).status_code == 404
+        assert m.get(retired, org=world.alpha).status_code in (404, 422)     # 422: /assets/{id} no longer parses "collectors" as an id
     assert m.post("/api/v1/assets/sync/wazuh", {}, org=world.alpha).json()["outcome"] in ("completed", "source_unconfigured", "source_unavailable")
 
 

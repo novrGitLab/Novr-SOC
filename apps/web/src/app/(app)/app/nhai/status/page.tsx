@@ -59,7 +59,7 @@ function OrgControls({ orgId, approved }: { orgId: string | null; approved: stri
     );
 }
 
-function Status({ d, orgId }: { d: Schemas['NhaiAdminStatus']; orgId: string | null }) {
+function Status({ d }: { d: Schemas['NhaiAdminStatus'] }) {
     const b = d.budget;
     return (
         <div className="space-y-5" data-testid="nhai-admin" data-state={d.service}>
@@ -144,7 +144,7 @@ export default function NhaiStatusPage() {
                 ? <Card><p className="text-sm" data-testid="nhai-admin-denied">This page is for administrators who manage the AI gateway.</p></Card>
                 : status.error ? <ApiErrorState error={status.error} onRetry={status.reload} />
                     : status.data === undefined ? <LoadingState label="Loading NHAAI status" />
-                        : status.data ? <><Status d={status.data} orgId={orgId} /><OrgControls orgId={orgId} approved={status.data.external_gate.approved_ref_types} /></> : null}
+                        : status.data ? <><Status d={status.data} /><OrgControls orgId={orgId} approved={status.data.external_gate.approved_ref_types} /></> : null}
         </>
     );
 }
