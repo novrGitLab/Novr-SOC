@@ -626,7 +626,7 @@ class VmsScanPolicyUpdate(Contract):
     least one window. auto_enroll enrolls imported assets that fall inside an approved scope; it never widens a scope."""
     enabled: bool
     auto_enroll: bool = False
-    enroll_activity: ScanActivity = ScanActivity.PORTS
+    enroll_activity: ScanActivity = ScanActivity.VULN_OPENVAS
     rescan_interval_days: Annotated[int, Field(ge=1, le=90)] = 7
     protected_networks: Annotated[list[Annotated[str, Field(min_length=3, max_length=49)]], Field(max_length=64)] = []
     windows: Annotated[list[PolicyWindow], Field(max_length=28)] = []

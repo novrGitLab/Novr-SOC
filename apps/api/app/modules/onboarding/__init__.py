@@ -36,7 +36,7 @@ from novrsoc_contracts.v1.portal import (AgentGroupView, AssetSyncStatus, AgentE
                                          OnboardingTelemetry, PortalOrg, SyslogTarget, TenantOnboarding)
 
 MODULE = ModuleInfo(name="onboarding", workstream="C", prefix="/api/v1/onboarding",
-                    summary="Guided telemetry onboarding: agent group, server-controlled NovrAgent enrollment, device senders, progress")
+                    summary="Guided telemetry onboarding: agent group, server-controlled Wazuh agent enrollment, device senders, progress")
 router = APIRouter(prefix="/api/v1/onboarding", tags=["onboarding"], responses=ERRORS)
 
 
@@ -125,7 +125,7 @@ def status(p: Principal = Depends(require("endpoints:read")), conn: Connection =
     steps = [
         OnboardingStep(key="agent_group", label="Agent group provisioned by NovrSOC", done=group is not None,
                        detail="" if group else "Ask your NovrSOC administrator to provision it."),
-        OnboardingStep(key="agents_installed", label="NovrAgent installed on at least one endpoint", done=agents.total > 0 or t.enrolled > 0,
+        OnboardingStep(key="agents_installed", label="Wazuh agent installed on at least one endpoint", done=agents.total > 0 or t.enrolled > 0,
                        detail=f"{t.enrolled} enrolled by NovrSOC, {agents.total} reporting" if (t.enrolled or agents.total) else "Use an installer command below."),
         OnboardingStep(key="agents_active", label="An agent is reporting", done=agents.active > 0, detail=f"{agents.active} active"),
         OnboardingStep(key="senders", label="Network devices registered (optional)", done=t.sources > 0,
@@ -153,7 +153,7 @@ def status(p: Principal = Depends(require("endpoints:read")), conn: Connection =
 _RUN = {"windows": "an elevated (Administrator) PowerShell", "linux": "a root shell (sudo)", "macos": "Terminal, with sudo"}
 
 
-@router.post("/installer", response_model=InstallerCommand, summary="An enrollment ticket and NovrAgent installer command (audited)")
+@router.post("/installer", response_model=InstallerCommand, summary="An enrollment ticket and Wazuh agent installer command (audited)")
 def installer(body: InstallerRequest, request: Request, p: Principal = Depends(require("endpoints:manage")),
               conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> InstallerCommand:
     org = _org(conn, p)

@@ -1,4 +1,4 @@
-"""NovrAgent installation and SERVER-CONTROLLED enrollment (PUBLIC: the endpoint being onboarded has no session).
+"""Wazuh agent installation and SERVER-CONTROLLED enrollment (PUBLIC: the endpoint being onboarded has no session).
 
 An organization administrator issues an enrollment ticket in the portal (POST /api/v1/onboarding/installer): bound to
 the organization and an operating system, valid for a limited time, admitting a limited number of endpoints, revocable.
@@ -36,7 +36,7 @@ from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.portal import AgentEnrollmentRequest, AgentEnrollmentResult, DeviceInstallerRequest
 
 MODULE = ModuleInfo(name="install", workstream="C", prefix="/api/v1/install",
-                    summary="NovrAgent installer downloads and server-controlled enrollment (organization-bound tickets)")
+                    summary="Wazuh agent installer downloads and server-controlled enrollment (organization-bound tickets)")
 router = APIRouter(prefix="/api/v1/install", tags=["install"], responses=ERRORS)
 
 _GONE = "This installation link is not valid or has expired. Generate a new one in your portal."
@@ -93,38 +93,6 @@ def device_download(body: DeviceInstallerRequest, request: Request, conn: Connec
     if ticket.os != "any":
         raise ApiError(404, "not_found", _GONE)
     return _installer_response(conn, request, settings, ticket, org, body.ticket, body.os)
-
-
-_NOVRVMS_DIR = FilePath(__file__).with_name("novrvms")
-_NOVRVMS_FILES = {"novrvms_agent.py": "text/x-python", "install-linux.sh": "text/x-shellscript", "uninstall-linux.sh": "text/x-shellscript",
-                  "install-windows.ps1": "text/plain", "uninstall-windows.ps1": "text/plain", "novragent-supervisor.sh": "text/x-shellscript",
-                  "novragent-supervisor.ps1": "text/plain"}
-
-
-def _agent_bytes(name: str) -> bytes:
-    """The served bytes. Line endings are normalised to LF so a checkout made on Windows cannot hand a Linux endpoint a script with CRLF
-    (which `sh` refuses); the manifest hashes exactly these bytes."""
-    return (_NOVRVMS_DIR / name).read_bytes().replace(b"\r\n", b"\n")
-
-
-@router.get("/novrvms/manifest", summary="NovrVMS agent and NovrAgent supervisor package files with their SHA-256 (public, integrity-listed)",
-            dependencies=[Depends(limited("installer"))])
-def novrvms_manifest() -> JSONResponse:
-    import hashlib
-    files = {}
-    for name in sorted(_NOVRVMS_FILES):
-        data = _agent_bytes(name)
-        files[name] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-    return JSONResponse({"files": files}, headers={"Cache-Control": "no-store"})
-
-
-@router.get("/novrvms/{name}", response_class=Response, summary="Download one NovrVMS agent package file (public; verify it against the manifest)",
-            dependencies=[Depends(limited("installer"))])
-def novrvms_file(name: str = Path(..., pattern=r"^[A-Za-z0-9._-]{3,60}$")) -> Response:
-    if name not in _NOVRVMS_FILES:
-        raise ApiError(404, "not_found", "No such agent file")
-    return Response(_agent_bytes(name), media_type=_NOVRVMS_FILES[name],
-                    headers={"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{name}"', "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/{script}", summary="Download the organization's NovrAgent installer (link from the portal's onboarding page)",
@@ -199,26 +167,24 @@ def enroll(body: AgentEnrollmentRequest, request: Request, conn: Connection = De
     audit.record("AGENT_ENROLLED", "success", org_id=org.id, actor_type="system", actor_label="enrollment ticket", resource_type="agent",
                  resource_id=agent_id, request_id=request.state.request_id, ip=client_ip(request),
                  details={"name": name, "group": group, "ticket": str(ticket.id), "os": body.os})
-    device_id = device_credential = None
-    if body.device is not None:
-        # NovrAgent: the endpoint's evidence is bound to ONE canonical asset (never to an asset the client names) and the Wazuh agent
-        # just registered is recorded as a component of that asset. A failure here must not undo the registration above.
-        from app.assets import components as device_registry
-        d = body.device
-        try:
-            with conn.begin_nested():
-                reg = device_registry.register_device(conn, hostname=body.hostname, os_name=body.os, source_ip=_ip(client_ip(request)), wazuh_agent_id=agent_id,
-                                                      hardware_uuid=d.hardware_uuid, serial=d.serial, macs=d.macs, addresses=d.addresses,
-                                                      platform=d.platform or body.os, architecture=d.architecture)
-            device_id, device_credential = reg.device_id, reg.credential
-            audit.record("NOVRAGENT_DEVICE_REGISTERED", "success", org_id=org.id, actor_type="system", actor_label="enrollment ticket",
-                         resource_type="asset", resource_id=str(reg.asset_id), request_id=request.state.request_id, ip=client_ip(request),
-                         details={"device_id": reg.device_id, "created_asset": reg.created_asset, "conflict": str(reg.conflict_id) if reg.conflict_id else None})
-        except Exception:                                              # noqa: BLE001 - the vendor agent is enrolled; report the gap, never fake a device
-            audit.record("NOVRAGENT_DEVICE_REGISTRATION_FAILED", "failure", org_id=org.id, actor_type="system", actor_label="enrollment ticket",
-                         resource_type="enrollment_ticket", resource_id=str(ticket.id), request_id=request.state.request_id, ip=client_ip(request))
-    return JSONResponse(AgentEnrollmentResult(agent_id=agent_id, name=name, key=key, device_id=device_id,
-                                              device_credential=device_credential).model_dump(), status_code=201, headers={"Cache-Control": "no-store"})
+    # Bind the endpoint's evidence to ONE canonical asset now (the Wazuh agent id is the strong identity; hardware evidence is
+    # additional strong identity). A failure here must not undo the registration above: the next Wazuh sync reconciles it.
+    from app.assets import reconcile
+    d = body.device
+    ids = [("wazuh_agent", agent_id), ("hostname", body.hostname)]
+    if d is not None:
+        ids += [("serial", d.serial)] if d.serial else []
+        ids += [("mac", m) for m in d.macs[:8]]
+    try:
+        with conn.begin_nested():
+            reconcile.upsert(conn, reconcile.Observation(source="wazuh", kind="host", display_name=name, identifiers=ids,
+                                                         attributes={"hostname": reconcile.normalize("hostname", body.hostname),
+                                                                     "os_platform": body.os}), "agent enrollment")
+    except Exception:                                              # noqa: BLE001 - the agent is enrolled; the next sync reconciles
+        audit.record("AGENT_ASSET_BINDING_FAILED", "failure", org_id=org.id, actor_type="system", actor_label="enrollment ticket",
+                     resource_type="enrollment_ticket", resource_id=str(ticket.id), request_id=request.state.request_id, ip=client_ip(request))
+    return JSONResponse(AgentEnrollmentResult(agent_id=agent_id, name=name, key=key).model_dump(), status_code=201,
+                        headers={"Cache-Control": "no-store"})
 
 
 def _ip(v: str | None) -> str | None:

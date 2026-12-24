@@ -128,7 +128,7 @@ class Settings(BaseSettings):
     public_port: int = Field(default=0, ge=0, le=65535)          # 0: the scheme's default port
     public_platform_host: str = Field(default="", pattern=r"^$|^[a-z0-9.-]{1,253}$")
     invitation_ttl_hours: int = Field(default=72, ge=1, le=14 * 24)
-    # NovrAgent enrollment is server-controlled: NovrSOC registers each agent on the NovrSIEM manager itself (manager_api:
+    # Wazuh agent enrollment is server-controlled: NovrSOC registers each agent on the NovrSIEM manager itself (manager_api:
     # a dedicated, least-privilege manager API user, WAZUH_ENROLLMENT_URL / _USER / _PASSWORD / _CA_CERT), in the
     # organization's provisioned group, against an organization-bound enrollment ticket. disabled = no installer.
     enrollment_mode: Literal["disabled", "manager_api"] = "disabled"

@@ -307,7 +307,7 @@ class SoarAutomationPolicy(Contract):
       the detection confidence is at least `min_confidence`, the target comes from the alert's own evidence, its agent
       groups are authorized, it is not a protected target, and fewer than `max_dispatches_per_hour` automatic dispatches
       happened in the last hour. Each must also be in the policy's `allowed_actions`. Everything else waits for a person.
-    * `protected_targets`: IP addresses or networks (CIDR), NovrAgent ids and account names that no response action
+    * `protected_targets`: IP addresses or networks (CIDR), Wazuh agent ids and account names that no response action
       (automatic or approved) may ever target."""
     enabled: bool = False
     case_creation: bool = False

@@ -33,13 +33,13 @@ MODULES = [
     ("insights", "Threat Insights", "live", "Indicators, matching, correlation, STIX 2.1 store, threat actors, CVE intelligence and evidence snapshots.", "intel:read"),
     ("assets", "Asset inventory", "live", "One canonical identity per asset, reconciled from NovrSIEM, VMS, email domains and manual entries.", "assets:read"),
     ("log_sources", "Syslog and agentless sources", "live", "Devices that reach NovrSOC through NovrSIEM, each registered to exactly one organization; unattributed events are quarantined.", "endpoints:read"),
-    ("collectors", "Collectors and discovery", "live", "NovrAgent sync runs on demand; network discovery and cloud inventory are configuration only (not authorized).", "assets:read"),
+    ("collectors", "Wazuh asset sync", "live", "Wazuh agents are synchronised into the inventory every 15 minutes per organization and on demand.", "assets:read"),
     ("email_security", "Email security", "live", "Domains and DMARC aggregate reports. Domain verification needs a DNS adapter (not configured).", "protection:read"),
     ("brand_protection", "Brand protection", "live", "Watch subjects and lookalike monitoring through the configured resolver.", "protection:read"),
     ("chat", "NovrChat", "live", "Read-only, cited answers from the organization's records; prose drafts through NHAAI when configured.", "chat:use"),
     ("continuity", "Data loss recovery", "live", "Recovery plans and requests. Only NovrSOC's own database backups are a connected system.", "recovery:read"),
     ("sites", "Sites", "live", "", "sites:read"),
-    ("endpoints", "NovrAgent endpoints", "live", "Data depends on the NovrSIEM connector state (unconfigured, local fixture or live).", "endpoints:read"),
+    ("endpoints", "Wazuh agent endpoints", "live", "Data depends on the NovrSIEM connector state (unconfigured, local fixture or live).", "endpoints:read"),
 ]
 
 

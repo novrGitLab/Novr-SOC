@@ -101,11 +101,11 @@ def _integrations(r) -> OrgIntegrations:
         notes.append(f"Organization is {r.status}")
     elif not configured:
         health = "not_configured"
-        notes.append("No NovrAgent group mapped and no syslog or agentless source registered")
+        notes.append("No Wazuh agent group mapped and no syslog or agentless source registered")
     else:
         health = "ok"
         if r.wazuh_groups and not r.wazuh_agents:
-            health = "attention"; notes.append("NovrAgent groups are mapped but no agent has been reconciled into the inventory yet")
+            health = "attention"; notes.append("Wazuh agent groups are mapped but no agent has been reconciled into the inventory yet")
         if r.log_sources_never:
             health = "attention"; notes.append(f"{r.log_sources_never} enabled source(s) have not sent any event yet")
         if r.log_sources_disabled:
@@ -191,7 +191,7 @@ def change_org_status(org_id: uuid.UUID, body: OrgStatusChange, request: Request
     if r.status == body.status:
         raise ApiError(409, "conflict", f"The organization is already {body.status}")
     if body.status == "archived" and (r.wazuh_groups or r.log_sources):
-        raise ApiError(409, "conflict", "Remove its NovrAgent group mappings and retire or reassign its log sources before archiving: "
+        raise ApiError(409, "conflict", "Remove its Wazuh agent group mappings and retire or reassign its log sources before archiving: "
                                         "an archived organization must not receive security events",
                        {"wazuh_groups": r.wazuh_groups, "log_sources": r.log_sources})
     conn.execute(text("""UPDATE novrsoc.organizations SET status = :s, status_reason = :r, updated_at = now(),

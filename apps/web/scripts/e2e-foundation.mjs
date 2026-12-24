@@ -351,7 +351,7 @@ try {
     await waitFor(M.tab, `!!document.querySelector('[data-testid=agent-sync]')`);
     await M.tab.eval(`document.querySelector('[data-testid=agent-sync]').click()`);
     const assetRows = await waitFor(M.tab, `document.querySelectorAll('[data-testid=assets-table] tbody tr').length || null`, 15000);
-    step('the asset inventory reconciles the NovrAgents into canonical assets', !!assetRows && assetRows >= 1, String(assetRows));
+    step('the asset inventory reconciles the Wazuh agents into canonical assets', !!assetRows && assetRows >= 1, String(assetRows));
     await M.tab.screenshot(join(OUT, 'assets-inventory.png'));
     await go(N.tab, '/app/chat');
     await waitFor(N.tab, `!!document.querySelector('[data-testid=chat-input]')`);

@@ -306,7 +306,7 @@ def _check_protected_entries(entries: list[str]) -> None:
         if not (AGENT_ID.match(e) or ACCOUNT.match(e)):
             bad.append(e)
     if bad:
-        raise ApiError(422, "validation_error", "A protected target is an IP address, a network (CIDR), a NovrAgent id or an account name",
+        raise ApiError(422, "validation_error", "A protected target is an IP address, a network (CIDR), a Wazuh agent id or an account name",
                        {"invalid": bad[:20]})
 
 
@@ -349,7 +349,7 @@ def put_policy(body: SoarPolicyUpdate, request: Request, p: Principal = Depends(
     mine = {r[0] for r in conn.execute(text("SELECT group_name FROM novrsoc.wazuh_group_mappings"))}   # RLS: this organization's
     foreign = sorted(set(body.allowed_agent_groups) - mine)
     if foreign:
-        raise ApiError(422, "group_not_mapped", "Response actions may target only NovrAgent groups mapped to this organization",
+        raise ApiError(422, "group_not_mapped", "Response actions may target only Wazuh agent groups mapped to this organization",
                        {"groups": foreign[:20]})
     before = _policy(conn)
     auto = body.automation or before.automation
@@ -811,7 +811,7 @@ def _execute_step(conn: Connection, settings: Settings, req_actor: Actor, actor:
     elif action not in allowed:
         _step(conn, step.id, "refused_by_policy", f"{action} is not in the organization's response policy")
     elif not set(groups) & set(policy.allowed_agent_groups):
-        _step(conn, step.id, "refused_by_policy", "The endpoint's NovrAgent groups are not authorized by the response policy")
+        _step(conn, step.id, "refused_by_policy", "The endpoint's Wazuh agent groups are not authorized by the response policy")
     elif guard is not None:
         _step(conn, step.id, "refused_by_policy", f"{target} is a protected target ({guard}); no response action may target it")
     elif run.mode == "live" and not policy.live_enabled:

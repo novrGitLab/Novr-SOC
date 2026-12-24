@@ -45,7 +45,7 @@ def _now() -> datetime:
 
 
 # ---------------------------------------------------------------- policy
-DEFAULTS = {"enabled": False, "auto_enroll": False, "enroll_activity": "ports", "rescan_interval_days": 7, "protected_networks": [],
+DEFAULTS = {"enabled": False, "auto_enroll": False, "enroll_activity": "vuln_openvas", "rescan_interval_days": 7, "protected_networks": [],
             "windows": [], "timezone": "UTC", "max_targets_per_scan": 32, "max_rate_pps": 100, "max_concurrent_scans": 1,
             "address_max_age_hours": 72, "authorization_reference": "", "updated_by": None, "updated_at": None,
             "standing_authorized_at": None, "standing_authorized_by": None, "standing_valid_until": None, "standing_note": ""}

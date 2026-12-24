@@ -1,6 +1,6 @@
 'use client';
 
-// Guided onboarding of the active organization: NovrAgent on endpoints (one-hour installer commands for Windows, Linux
+// Guided onboarding of the active organization: Wazuh agent on endpoints (one-hour installer commands for Windows, Linux
 // and macOS), network devices over syslog (device guides, sender registration verified by NovrSOC), and progress:
 // agent installation status, telemetry received, assets in the inventory shared with vulnerability management.
 import Link from 'next/link';
@@ -84,14 +84,14 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
     const a = d.agents;
     return (
         <Card>
-            <h2 className="font-bold flex items-center gap-2 mb-1"><TerminalSquare className="w-4 h-4" aria-hidden />Endpoints: install NovrAgent</h2>
+            <h2 className="font-bold flex items-center gap-2 mb-1"><TerminalSquare className="w-4 h-4" aria-hidden />Endpoints: install Wazuh agent</h2>
             <p className="text-xs text-foreground-muted mb-3">
                 Agent data: {AGENT_STATE[a.state] ?? a.state} · {nf.format(a.total)} installed · {a.active} active · {a.disconnected} disconnected
                 {a.never_connected ? ` · ${a.never_connected} never connected` : ''}</p>
             {d.enrollment && (
                 <p className="text-xs text-foreground-muted mb-3" data-testid="enrollment-info">
                     NovrSOC registers each endpoint itself, in this organization&apos;s agent group; no password is used.
-                    {d.enrollment.manager_version && ` NovrSIEM ${d.enrollment.manager_version}`}{d.enrollment.agent_version && ` · NovrAgent ${d.enrollment.agent_version}`}
+                    {d.enrollment.manager_version && ` NovrSIEM ${d.enrollment.manager_version}`}{d.enrollment.agent_version && ` · Wazuh agent ${d.enrollment.agent_version}`}
                     {` · ${d.enrollment.enrolled_agents} enrolled · ${d.enrollment.open_tickets} open command(s)`}</p>
             )}
             {!d.installer_available ? <p className="text-sm" data-testid="installer-unavailable">{d.installer_reason}</p> : (

@@ -58,7 +58,7 @@ export const GUIDES: Guide[] = [
             'Create /etc/rsyslog.d/90-novrsoc.conf as root.',
             `Add one line: *.* @${t.address}:${t.port}   (one @ = UDP; @@ = TCP)`,
             'Restart rsyslog: sudo systemctl restart rsyslog',
-            'For full endpoint visibility (files, processes, vulnerabilities), install NovrAgent instead or as well.',
+            'For full endpoint visibility (files, processes, vulnerabilities), install Wazuh agent instead or as well.',
         ],
         verify: 'Run logger "NovrSOC test" on the server; after verification the event reaches NovrSIEM.',
     },

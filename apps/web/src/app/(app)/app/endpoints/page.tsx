@@ -25,7 +25,7 @@ export default function EndpointsPage() {
 
         <>
             <PageHeader title="Endpoints" icon={Monitor}
-                description="NovrAgents in the agent groups mapped to this organization. Read through the NovrSOC API; agent health is as last reported by NovrSIEM." />
+                description="Wazuh agents in the agent groups mapped to this organization. Read through the NovrSOC API; agent health is as last reported by NovrSIEM." />
             {error ? <ApiErrorState error={error} onRetry={() => void reload()} />
                 : !data ? <LoadingState label="Loading endpoints" />
                 : (
@@ -36,7 +36,7 @@ export default function EndpointsPage() {
                                 body="Endpoint inventory appears here once the NovrSIEM connector is configured for this installation. No endpoint data is shown until then." /></Card>
                         ) : data.mapped_groups === 0 ? (
                             <Card><EmptyState title="No agent groups are mapped to this organization"
-                                body="A SOC manager maps NovrAgent groups to an organization; only agents in mapped groups are shown." /></Card>
+                                body="A SOC manager maps Wazuh agent groups to an organization; only agents in mapped groups are shown." /></Card>
                         ) : (
                             <>
                                 <div className="flex flex-wrap items-center gap-3 text-xs text-foreground-muted" data-testid="endpoint-counts">

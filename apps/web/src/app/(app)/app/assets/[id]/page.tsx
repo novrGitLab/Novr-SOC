@@ -20,8 +20,6 @@ import { ApiErrorState, LoadingState } from '@/foundation/ui/states';
 import { SourceBanner } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 import { NhaiSubjectPanel } from '../../insights/NhaiSubjectPanel';
-import { EndpointCoverage } from './EndpointCoverage';
-import { NovrvmsPanel } from './NovrvmsPanel';
 
 const TREND: Series[] = [{ key: 'alerts', label: 'Alerts', token: '--vz-prog-3' }, { key: 'new_findings', label: 'New findings', token: '--vz-sev-high' },
     { key: 'resolved_findings', label: 'Verified fixed', token: '--vz-good' }];
@@ -50,8 +48,6 @@ export default function AssetDetailPage() {
             {error ? <ApiErrorState error={error} onRetry={reload} /> : !d || !a ? <LoadingState label="Loading the asset" /> : (
                 <>
                     {a.status === 'retired' && <Card><p className="text-sm">Retired{a.merged_into && <> and merged into <Link className="underline" href={`/app/assets/${a.merged_into}`}>another asset</Link></>}.</p></Card>}
-                    {can('assets:read') && <EndpointCoverage assetId={id} />}
-            {can('vms:read') && <NovrvmsPanel assetId={id} />}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <Card>
                             <SectionTitle title="Identity" action={can('assets:manage') && a.status === 'active' && !edit
@@ -90,14 +86,14 @@ export default function AssetDetailPage() {
                             </ul>
                         </Card>
                         <Card>
-                            <SectionTitle title="NovrAgent" />
+                            <SectionTitle title="Wazuh agent" />
                             <div className="mt-3 space-y-2 text-xs" data-testid="asset-agent">
-                                {!d.wazuh ? <p className="text-foreground-muted">No NovrAgent is linked to this asset: no host telemetry or configuration assessment.</p> : (
+                                {!d.wazuh ? <p className="text-foreground-muted">No Wazuh agent is linked to this asset: no host telemetry or configuration assessment.</p> : (
                                     <>
                                         {d.wazuh.source.state !== 'connected' && <SourceBanner source={d.wazuh.source} what="Agent data" />}
                                         <p>Agent <span className="font-mono">#{d.wazuh.agent_id}</span> {d.wazuh.name} · {d.wazuh.status ?? 'status unknown'} · {d.wazuh.agent_version ?? ''}</p>
                                         <p>Groups: {d.wazuh.groups.map((g) => <Tag key={g}>{g}</Tag>)}</p>
-                                        {d.wazuh.vulnerabilities && <p>NovrAgent vulnerability detection: {d.wazuh.vulnerabilities.total ?? 'unavailable'} ({d.wazuh.vulnerabilities.critical ?? 0} critical, {d.wazuh.vulnerabilities.high ?? 0} high)</p>}
+                                        {d.wazuh.vulnerabilities && <p>Wazuh agent vulnerability detection: {d.wazuh.vulnerabilities.total ?? 'unavailable'} ({d.wazuh.vulnerabilities.critical ?? 0} critical, {d.wazuh.vulnerabilities.high ?? 0} high)</p>}
                                         {d.wazuh.sca?.policies.map((p) => <p key={p.policy_id}>SCA {p.name}: {p.score_percent}% ({p.failed} failed)</p>)}
                                         <Link className="underline" href={`/app/endpoints/${d.wazuh.agent_id}`}>Endpoint details</Link>
                                     </>

@@ -2752,7 +2752,7 @@
         },
         "enroll_activity": {
           "$ref": "#/$defs/ScanActivity",
-          "default": "ports"
+          "default": "vuln_openvas"
         },
         "in_window_now": {
           "title": "In Window Now",
@@ -2929,7 +2929,7 @@
         },
         "enroll_activity": {
           "$ref": "#/$defs/ScanActivity",
-          "default": "ports"
+          "default": "vuln_openvas"
         },
         "max_concurrent_scans": {
           "default": 1,

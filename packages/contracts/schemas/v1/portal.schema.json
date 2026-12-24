@@ -53,32 +53,6 @@
           "title": "Agent Id",
           "type": "string"
         },
-        "device_credential": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256",
-          "title": "Device Credential"
-        },
-        "device_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The NovrAgent device identity issued by the server (present when device evidence was sent)",
-          "title": "Device Id"
-        },
         "key": {
           "description": "The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC",
           "title": "Key",
@@ -535,7 +509,7 @@
     },
     "DeviceEvidence": {
       "additionalProperties": false,
-      "description": "What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.",
+      "description": "What the installer observed about the host. Evidence only: the server decides which asset it may bind to.",
       "properties": {
         "addresses": {
           "default": [],
@@ -672,7 +646,7 @@
           "type": "string"
         },
         "command": {
-          "description": "Downloads the organization's NovrAgent installer and runs it; carries no password",
+          "description": "Downloads the organization's Wazuh agent installer and runs it; carries no password",
           "title": "Command",
           "type": "string"
         },

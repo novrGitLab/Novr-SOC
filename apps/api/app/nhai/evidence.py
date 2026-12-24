@@ -285,12 +285,12 @@ def missing_evidence_for(bundle: ContextBundle) -> list[str]:
         if "alerts_30d" not in kinds:
             gaps.append("No alerts in 30 days are recorded for this asset.")
         if "wazuh_agent" not in " ".join(e.excerpt for e in bundle.evidence if e.ref.type == "asset_identifiers"):
-            gaps.append("No NovrAgent is linked: host telemetry and configuration assessment are not available.")
+            gaps.append("No Wazuh agent is linked: host telemetry and configuration assessment are not available.")
         gaps.append("Business context (data held, owners' risk appetite) is not in the bundle.")
         return gaps
     if bundle.task == NhaiTask.POSTURE_ANALYSIS:
         gaps = ["These are aggregates (counts and top items): individual events were not read, so causes are not established.",
-                "Assets without a NovrAgent or never scanned are under-represented in alert and finding counts."]
+                "Assets without a Wazuh agent or never scanned are under-represented in alert and finding counts."]
         posture = next((e.excerpt for e in bundle.evidence if e.ref.type == "posture"), "")
         if '"score": null' in posture:
             gaps.append("The posture score has insufficient data in this window.")

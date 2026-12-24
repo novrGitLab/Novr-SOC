@@ -253,9 +253,9 @@ def build_compliance(conn, p, settings, start, end) -> list[ReportSection]:
     from app.modules.posture import compliance
     cv = compliance(conn, p, settings)
     if cv.source.state not in ("connected", "local_fixture"):
-        return [_section("sca", "Configuration assessment (NovrAgent SCA)", "integration_unconfigured" if cv.source.state == "unconfigured" else "error",
+        return [_section("sca", "Configuration assessment (Wazuh agent SCA)", "integration_unconfigured" if cv.source.state == "unconfigured" else "error",
                          note=(cv.note or cv.source.detail or "")[:200])]
-    return [_section("sca", "Configuration assessment (NovrAgent SCA)", "local_fixture" if cv.source.state == "local_fixture" else "ok",
+    return [_section("sca", "Configuration assessment (Wazuh agent SCA)", "local_fixture" if cv.source.state == "local_fixture" else "ok",
                      {"endpoints_assessed": cv.endpoints_assessed, "policies": [x.model_dump() for x in cv.policies]}, note=cv.note[:200])]
 
 

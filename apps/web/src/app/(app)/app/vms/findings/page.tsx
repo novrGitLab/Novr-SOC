@@ -46,7 +46,7 @@ function FindingDrawer({ id, onClose, onChanged }: { id: string; onClose: () => 
                         <p className="text-xs" data-testid="finding-detection">{detectionLabel(x.finding.detection_state)}{x.finding.not_detected_since && ` since ${fmt(x.finding.not_detected_since)}`}
                             {x.finding.last_assessed_at && ` · last assessed ${fmt(x.finding.last_assessed_at)}`}
                             {x.finding.resolution_basis && ` · closed by ${x.finding.resolution_basis.replace(/_/g, ' ')} ${fmt(x.finding.resolved_at)}`}
-                            {x.finding.also_reported_by.length > 0 && ` · also reported by ${x.finding.also_reported_by.map(activityName).join(', ')} (counted once)`}</p>
+                            {(x.finding.also_reported_by ?? []).length > 0 && ` · also reported by ${(x.finding.also_reported_by ?? []).map(activityName).join(', ')} (counted once)`}</p>
                         <p className="text-xs">Asset: {x.finding.asset_id ? <Link className="underline" href={`/app/assets/${x.finding.asset_id}`}>{x.finding.asset_name}</Link> : 'not linked'} Â· source {activityName(x.finding.source)} Â· seen {x.finding.occurrences}Ã— Â· first {fmt(x.finding.first_seen_at)} Â· last {fmt(x.finding.last_seen_at)}</p>
                         <div><p className="text-xs font-semibold mb-1">CVE intelligence</p>
                             {x.cve_intel.length === 0 && x.cves_without_intel.length === 0 && <p className="text-xs text-foreground-muted">No CVE is named by this finding.</p>}

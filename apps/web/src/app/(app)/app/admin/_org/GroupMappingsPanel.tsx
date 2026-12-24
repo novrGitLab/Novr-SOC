@@ -20,7 +20,7 @@ export function GroupMappingsPanel({ orgId, orgName, canManage }: { orgId: strin
     const act = useAction();
     const collection = COLLECTION.has(group.trim());
     return (
-        <Loaded title="NovrAgent groups" hint={`Agents in these groups belong to ${orgName}. An agent whose groups map to two organizations is quarantined, never guessed.`}
+        <Loaded title="Wazuh agent groups" hint={`Agents in these groups belong to ${orgName}. An agent whose groups map to two organizations is quarantined, never guessed.`}
             data={maps.data} error={maps.error} reload={maps.reload} testid="agent-group-mappings">
             {(d) => (
                 <>
@@ -37,7 +37,7 @@ export function GroupMappingsPanel({ orgId, orgName, canManage }: { orgId: strin
                     {canManage && (
                         <div className="mt-3 space-y-2">
                             <div className="flex flex-wrap items-end gap-2">
-                                <Field label="NovrAgent group"><TextInput value={group} pattern="[A-Za-z0-9_.-]{1,128}" onChange={(e) => setGroup(e.target.value)} /></Field>
+                                <Field label="Wazuh agent group"><TextInput value={group} pattern="[A-Za-z0-9_.-]{1,128}" onChange={(e) => setGroup(e.target.value)} /></Field>
                                 <button className={btn('primary')} disabled={act.busy || !group.trim() || collection} data-testid="map-group"
                                     onClick={() => void act.run(() => adminxApi.addMapping(orgId, group.trim(), false), 'Mapped.').then((r) => { if (r) { setGroup(''); maps.reload(); } })}>Map group</button>
                             </div>

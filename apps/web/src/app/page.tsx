@@ -33,11 +33,11 @@ const INTEGRATION_CATEGORIES: { icon: string; title: string; items: { label: str
         { label: 'Governed containment (block IP) through the connected firewall', status: 'live' },
     ] },
     { icon: '🖥️', title: 'Endpoint security', items: [
-        { label: 'NovrAgent — endpoint telemetry', status: 'live' },
-        { label: 'Dedicated EDR/XDR vendor connectors beyond NovrAgent', status: 'planned' },
+        { label: 'Wazuh agent — endpoint telemetry', status: 'live' },
+        { label: 'Dedicated EDR/XDR vendor connectors beyond the Wazuh agent', status: 'planned' },
     ] },
     { icon: '🔍', title: 'Vulnerability scanners', items: [
-        { label: 'NovrVMS — service discovery and vulnerability assessment', status: 'live' },
+        { label: 'NovrVMS — unified vulnerability management (Wazuh and Greenbone)', status: 'live' },
     ] },
     { icon: '🧬', title: 'Threat Intelligence feeds', items: [
         { label: 'ThreatFox, URLhaus, Feodo Tracker, CISA KEV', status: 'live' },

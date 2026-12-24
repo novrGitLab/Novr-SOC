@@ -116,8 +116,8 @@ VIEWS: dict[str, View] = {
                                            FROM novrsoc.vms_findings f""",
                             ("f.title", "f.host", "array_to_string(f.cves, ' ')"), "f.severity", "f.status", "f.last_seen_at",
                             ("host", "port", "priority", "risk_score", "cves", "asset_id", "source")),
-    "scans": View("vms:read", """SELECT j.id, j.created_at AS at, CASE j.activity WHEN 'vuln_openvas' THEN 'NovrVMS vulnerability scan'
-                                          WHEN 'vuln_nuclei' THEN 'NovrVMS web exposure checks' WHEN 'ports' THEN 'NovrVMS service discovery'
+    "scans": View("vms:read", """SELECT j.id, j.created_at AS at, CASE j.activity WHEN 'vuln_openvas' THEN 'Greenbone network assessment'
+                                          WHEN 'vuln_nuclei' THEN 'Retired web exposure checks' WHEN 'ports' THEN 'Retired service discovery'
                                           ELSE 'NovrVMS ' || j.activity END || ' of ' || cardinality(j.targets) || ' target(s)' AS title,
                                         NULL::text AS severity, j.state AS status, j.activity, j.origin, cardinality(j.targets) AS targets,
                                         j.progress, j.error, j.finished_at

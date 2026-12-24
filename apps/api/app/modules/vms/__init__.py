@@ -312,6 +312,7 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
     s = conn.execute(text("SELECT * FROM novrsoc.vms_scopes WHERE id = :i"), {"i": body.scope_id}).first()
     if s is None:
         raise not_found("Scope not found")
+    _require_greenbone(body.activity.value)
     if s.valid_until <= _now() or body.activity.value not in s.allowed_activities:
         raise ApiError(409, "scope_not_valid", "The scope has expired or does not allow this activity")
     outside = [t for t in body.targets if not in_scope(t, s.kind, s.value)]
@@ -492,6 +493,15 @@ def heartbeat(body: ComponentHeartbeat, request: Request, s: ServicePrincipal = 
     return Response(status_code=204)
 
 
+RETIRED_ACTIVITY = ("Nmap, Nuclei and discovery workers are retired: Greenbone performs network discovery, service identification "
+                    "and vulnerability assessment. Use the Greenbone assessment activity.")
+
+
+def _require_greenbone(activity: str) -> None:
+    if activity != "vuln_openvas":
+        raise ApiError(422, "activity_retired", RETIRED_ACTIVITY)
+
+
 @router.post("/worker/claim", response_model=ScanClaimResult, summary="VMS worker: claim the next scan job of its organization")
 def claim(request: Request, body: ScanClaimRequest | None = None, s: ServicePrincipal = Depends(current_service),
           conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ScanClaimResult:
@@ -522,7 +532,7 @@ def claim(request: Request, body: ScanClaimRequest | None = None, s: ServicePrin
     run_due_schedules(conn, settings)
     job = conn.execute(text("""SELECT j.*, s.kind, s.value, s.valid_until, s.allowed_activities FROM novrsoc.vms_scan_jobs j
                                JOIN novrsoc.vms_scopes s ON s.id = j.scope_id AND s.org_id = j.org_id
-                               WHERE j.state = 'queued' AND (j.activity <> 'vuln_openvas' OR :gb)
+                               WHERE j.state = 'queued' AND j.activity = 'vuln_openvas' AND :gb
                                  AND (CAST(:acts AS text[]) IS NULL OR j.activity = ANY(CAST(:acts AS text[])))
                                ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1"""),
                        {"gb": greenbone_free, "acts": [a.value for a in body.activities] if body and body.activities else None}).first()
@@ -912,6 +922,7 @@ def create_schedule(body: VmsScheduleCreate, request: Request, p: Principal = De
     s = conn.execute(text("SELECT * FROM novrsoc.vms_scopes WHERE id = :i"), {"i": body.scope_id}).first()
     if s is None:
         raise not_found("Scope not found")
+    _require_greenbone(body.activity.value)
     if body.activity.value not in s.allowed_activities:
         raise ApiError(409, "scope_not_valid", "The scope does not allow this activity")
     outside = [t for t in body.targets if not in_scope(t, s.kind, s.value)]
@@ -1001,6 +1012,7 @@ def put_policy(body: VmsScanPolicyUpdate, request: Request, p: Principal = Depen
         raise ApiError(422, "policy_incomplete", "Enabling the scan policy needs an authorization reference and at least one scan window")
     if body.auto_enroll and not body.enabled:
         raise ApiError(422, "policy_incomplete", "Automatic enrollment needs an enabled policy")
+    _require_greenbone(body.enroll_activity.value)
     before, configured = vpolicy.load(conn)
     conn.execute(text("""
         INSERT INTO novrsoc.vms_scan_policies (org_id, enabled, auto_enroll, enroll_activity, rescan_interval_days, protected_networks, windows,

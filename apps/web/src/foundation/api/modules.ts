@@ -14,7 +14,6 @@ const P = {
     posture: '/api/v1/posture/overview', assessment: '/api/v1/posture/assessment',
     assets: '/api/v1/assets', asset: '/api/v1/assets/{asset_id}', merge: '/api/v1/assets/{asset_id}/merge', retire: '/api/v1/assets/{asset_id}/retire',
     syncWazuh: '/api/v1/assets/sync/wazuh', syncRuns: '/api/v1/assets/sync-runs', conflicts: '/api/v1/assets/conflicts', conflictResolve: '/api/v1/assets/conflicts/{conflict_id}/resolve',
-    collectors: '/api/v1/assets/collectors', collector: '/api/v1/assets/collectors/{collector_id}', collectorRun: '/api/v1/assets/collectors/{collector_id}/run',
     slaPolicies: '/api/v1/secops/sla/policies', slaStatus: '/api/v1/secops/sla/status', slaPerf: '/api/v1/secops/sla/performance',
     slaEscalate: '/api/v1/secops/sla/escalate', handoverDraft: '/api/v1/secops/handovers/draft', handovers: '/api/v1/secops/handovers',
     handoverAck: '/api/v1/secops/handovers/{handover_id}/acknowledge', notifications: '/api/v1/secops/notifications',
@@ -78,34 +77,6 @@ export const postureApi = {
     assessment: (o: O) => get<Schemas['PostureAssessment']>(P.assessment, o),
 };
 
-export const novragentApi = {
-    coverage: (o: O, assetId: string) => get<Schemas['AssetCoverageView']>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/coverage`, o),
-    revoke: (o: O, assetId: string, component: string) => post<void>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/components/${encodeURIComponent(component)}/revoke`, o),
-    controllers: (o: O) => get<Schemas['ControllerView'][]>('/api/v1/novragent/controllers', o),
-    conflicts: (o: O) => get<Schemas['IdentityConflictList']>('/api/v1/novragent/conflicts', o),
-};
-
-export const novrvmsReportExportPath = (id: string, format: 'json' | 'csv', section: 'findings' | 'inventory') =>
-    `/api/v1/novrvms/assessments/${encodeURIComponent(id)}/export${queryString({ format, section })}`;
-
-export const novrvmsApi = {
-    vulnerabilities: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['VulnerabilityList']>('/api/v1/novrvms/vulnerabilities' + queryString(q), o),
-    vulnerability: (o: O, id: string) => get<Schemas['VulnerabilityDetail']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}`, o),
-    setStatus: (o: O, id: string, body: Schemas['FindingStatusChange']) => post<Schemas['VulnerabilityView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/status`, o, body),
-    propose: (o: O, id: string, body: Schemas['RemediationPropose']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/remediation`, o, body),
-    decide: (o: O, id: string, body: Schemas['RemediationDecision']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/decision`, o, body),
-    cancel: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/cancel`, o),
-    retry: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/retry`, o),
-    remediation: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['RemediationActionList']>('/api/v1/novrvms/remediation' + queryString(q), o),
-    assessments: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssessmentList']>('/api/v1/novrvms/assessments' + queryString(q), o),
-    report: (o: O, id: string) => get<Schemas['AssessmentReport']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}`, o),
-    reportPackages: (o: O, id: string, q: Record<string, string | number | undefined>) => get<Schemas['ReportPackageList']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/packages` + queryString(q), o),
-    retryAssessment: (o: O, id: string) => post<Schemas['AssessmentAck']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/retry`, o),
-    assetStatus: (o: O, assetId: string) => get<Schemas['NovrvmsAssetStatus']>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/status`, o),
-    assess: (o: O, assetId: string, reason = '') => post<{ command_id: string; state: string }>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/assess`, o, { reason }),
-    caseContext: (o: O, caseId: string) => get<Schemas['CaseVulnerabilityContext']>(`/api/v1/novrvms/cases/${encodeURIComponent(caseId)}/vulnerabilities`, o),
-};
-
 export const assetsApi = {
     list: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssetList']>(P.assets + queryString(q), o),
     get: (o: O, id: string) => get<Schemas['AssetDetail']>(fillPath(P.asset, { asset_id: id }), o),
@@ -117,11 +88,6 @@ export const assetsApi = {
     syncRuns: (o: O) => get<Schemas['SyncRunList']>(P.syncRuns, o),
     conflicts: (o: O, status = 'open') => get<Schemas['ConflictList']>(P.conflicts + queryString({ status }), o),
     resolveConflict: (o: O, id: string, body: Schemas['ConflictResolve']) => post<Schemas['ConflictView']>(fillPath(P.conflictResolve, { conflict_id: id }), o, body),
-    collectors: (o: O) => get<Schemas['CollectorList']>(P.collectors, o),
-    createCollector: (o: O, body: Schemas['CollectorCreate']) => post<Schemas['CollectorView']>(P.collectors, o, body),
-    updateCollector: (o: O, id: string, body: Schemas['CollectorUpdate']) => patch<Schemas['CollectorView']>(fillPath(P.collector, { collector_id: id }), o, body),
-    deleteCollector: (o: O, id: string) => del<void>(fillPath(P.collector, { collector_id: id }), o),
-    runCollector: (o: O, id: string) => post<Schemas['SyncRunView']>(fillPath(P.collectorRun, { collector_id: id }), o),
     summarize: (o: O, id: string) => post<Schemas['NhaiJob']>(P.assetSummary, o, { asset_id: id }),
 };
 

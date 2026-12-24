@@ -123,7 +123,7 @@ def create_mapping(body: GroupMappingCreate, request: Request, p: Principal = De
     broad = body.group_name in BROAD_GROUPS
     if broad and not body.acknowledge_broad_group:
         raise ApiError(422, "broad_group_requires_acknowledgement",
-                       f"Every NovrAgent is in '{body.group_name}' until it is reassigned: mapping it attributes every agent that "
+                       f"Every Wazuh agent is in '{body.group_name}' until it is reassigned: mapping it attributes every agent that "
                        "is in no other mapped group to this organization. Confirm with acknowledge_broad_group.")
     try:
         with conn.begin_nested():
@@ -131,7 +131,7 @@ def create_mapping(body: GroupMappingCreate, request: Request, p: Principal = De
                                      VALUES (:o, :g, :u) RETURNING id, group_name, created_at"""),
                              {"o": p.org_id, "g": body.group_name, "u": p.user_id}).one()
     except IntegrityError:
-        raise ApiError(409, "conflict", "This NovrAgent group is already mapped to an organization (one group, one organization: "
+        raise ApiError(409, "conflict", "This Wazuh agent group is already mapped to an organization (one group, one organization: "
                        "an agent's alerts must never match two tenants)")
     audit.record("WAZUH_GROUP_MAPPED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email,
                  resource_type="wazuh_group", resource_id=body.group_name, request_id=request.state.request_id, ip=client_ip(request),
