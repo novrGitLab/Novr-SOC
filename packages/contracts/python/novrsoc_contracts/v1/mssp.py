@@ -324,6 +324,10 @@ class BrandAuditSubject(Contract):
     by_source: dict[str, int]
     last_run_at: datetime | None = None
     last_outcome: str | None = None
+    leads: int = 0
+    confirmed_impersonation: int = 0
+    status: str = "active"
+    owner_label: str = ""
 
 
 class BrandAuditReport(Contract):

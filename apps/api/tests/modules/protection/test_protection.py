@@ -88,3 +88,34 @@ def test_permissions_and_isolation(as_user, owner, app_engine, world):
     assert_tenant_isolation(owner, app_engine, table="novrsoc.email_domains", org_a=world.alpha, org_b=world.beta,
                             make_row=lambda org: {"org_id": org, "domain": f"iso{uuid.uuid4().hex[:6]}.test", "verification_token": "t"},
                             update_set="verification = 'failed'")
+
+
+def test_subject_lifecycle_classification_and_unconnected_sources(world, app, brand_app):
+    """A subject has an owner and a lifecycle; a run for a type with no connected source says so (never an all-clear); a
+    finding stays a lead until an analyst records evidence; another organization cannot see or change any of it."""
+    m = Client(app, "manager")
+    s = m.post("/api/v1/protection/brand/subjects", {"type": "social_account", "value": "@alpha_official", "platform": "x", "watchlist": "executives"}, org=world.alpha)
+    assert s.status_code in (201, 409), s.text
+    sid = s.json()["id"] if s.status_code == 201 else next(x["id"] for x in m.get("/api/v1/protection/brand/subjects", org=world.alpha).json()["items"] if x["value"] == "@alpha_official")
+    sub = next(x for x in m.get("/api/v1/protection/brand/subjects", org=world.alpha).json()["items"] if x["id"] == sid)
+    assert sub["status"] == "active" and sub["owner_label"] and sub["watchlist"] == "executives"
+    run = m.post(f"/api/v1/protection/brand/subjects/{sid}/runs", {}, org=world.alpha).json()
+    assert run["outcome"] == "source_unconfigured" and run["source_results"][0]["source"] == "social_platform_search"
+    paused = m.patch(f"/api/v1/protection/brand/subjects/{sid}", {"status": "paused"}, org=world.alpha).json()
+    assert paused["status"] == "paused" and paused["active"] is False
+    assert m.post(f"/api/v1/protection/brand/subjects/{sid}/runs", {}, org=world.alpha).status_code == 409
+    b = Client(app, "manager_b")
+    assert b.patch(f"/api/v1/protection/brand/subjects/{sid}", {"status": "active"}).status_code == 404
+    # a finding is a lead until classified with evidence
+    mb = Client(brand_app, "manager")
+    d = mb.post("/api/v1/protection/brand/subjects", {"type": "domain", "value": "classify-alpha.com"}, org=world.alpha)
+    did = d.json()["id"] if d.status_code == 201 else next(x["id"] for x in mb.get("/api/v1/protection/brand/subjects", org=world.alpha).json()["items"] if x["value"] == "classify-alpha.com")
+    assert mb.post(f"/api/v1/protection/brand/subjects/{did}/runs", {}, org=world.alpha).json()["outcome"] == "completed"
+    f = next(x for x in mb.get("/api/v1/protection/brand/findings", org=world.alpha).json()["items"] if x["subject_id"] == did)
+    assert f["classification"] == "lead"
+    assert mb.post(f"/api/v1/protection/brand/findings/{f['id']}/classify", {"classification": "confirmed_impersonation", "note": "x"}, org=world.alpha).status_code == 422
+    ok = mb.post(f"/api/v1/protection/brand/findings/{f['id']}/classify",
+                 {"classification": "confirmed_impersonation", "note": "Page copies our login and the registrar confirms the registrant"}, org=world.alpha).json()
+    assert ok["classification"] == "confirmed_impersonation" and ok["classification_note"]
+    assert Client(brand_app, "manager_b").post(f"/api/v1/protection/brand/findings/{f['id']}/classify",
+                                               {"classification": "not_impersonation", "note": "other tenant"}).status_code == 404

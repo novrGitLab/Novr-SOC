@@ -30,7 +30,7 @@ from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.protection import email_investigations, engine, live, ops
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.protection import (CorrelationRunResult, EmailInvestigation, EmailInvestigationDetail, EmailInvestigationList,
+from novrsoc_contracts.v1.protection import (BrandFindingClassify, WatchSubjectUpdate, CorrelationRunResult, EmailInvestigation, EmailInvestigationDetail, EmailInvestigationList,
                                              InvestigationLookup, InvestigationMessage, InvestigationProviderState, InvestigationStatusSet,
                                              InvestigationTimelineEntry, BrandFindingList, BrandFindingTriage, BrandFindingView, DmarcRecord, DmarcReportList,
                                              DmarcReportView, DmarcUpload, EmailDomain, EmailDomainCreate, EmailDomainList,
@@ -119,7 +119,8 @@ def list_dmarc(p: Principal = Depends(require("protection:read")), conn: Connect
 
 # ---------------------------------------------------------------- Brand Protection
 def _subject(r) -> WatchSubject:
-    return WatchSubject(id=r.id, type=r.type, value=r.value, active=r.active, created_at=r.created_at)
+    return WatchSubject(id=r.id, type=r.type, value=r.value, active=r.active, created_at=r.created_at, status=r.status,
+                        owner_label=r.owner_label, platform=r.platform, watchlist=r.watchlist, notes=r.notes)
 
 
 @router.get("/brand/subjects", response_model=WatchSubjectList, summary="Brand Protection watch subjects")
@@ -136,13 +137,32 @@ def add_subject(body: WatchSubjectCreate, request: Request, p: Principal = Depen
         raise ApiError(422, "validation_error", "Not a registrable domain")
     try:
         with conn.begin_nested():
-            r = conn.execute(text("""INSERT INTO novrsoc.brand_watch_subjects (org_id, type, value, consent_reference)
-                                     VALUES (:o, :t, :v, :c) RETURNING *"""),
+            r = conn.execute(text("""INSERT INTO novrsoc.brand_watch_subjects (org_id, type, value, consent_reference, owner_id, owner_label,
+                                       platform, watchlist, notes)
+                                     VALUES (:o, :t, :v, :c, :u, :l, :pl, :w, :n) RETURNING *"""),
                              {"o": p.org_id, "t": body.type.value, "v": body.value.lower() if body.type.value == "domain" else body.value,
-                              "c": body.consent_reference}).one()
+                              "c": body.consent_reference, "u": p.user_id, "l": p.email, "pl": body.platform, "w": body.watchlist,
+                              "n": body.notes}).one()
     except IntegrityError:
         raise ApiError(409, "conflict", "This watch subject already exists")
     _audit(p, request, "BRAND_SUBJECT_ADDED", "brand_subject", str(r.id), {"type": body.type.value})
+    return _subject(r)
+
+
+@router.patch("/brand/subjects/{subject_id}", response_model=WatchSubject, summary="Change a subject's lifecycle, watchlist, notes or owner")
+def update_subject(subject_id: uuid.UUID, body: WatchSubjectUpdate, request: Request, p: Principal = Depends(require("protection:manage")),
+                   conn: Connection = Depends(request_connection)) -> WatchSubject:
+    r = conn.execute(text("""UPDATE novrsoc.brand_watch_subjects SET
+                               status = COALESCE(:st, status), active = (COALESCE(:st, status) = 'active'),
+                               retired_at = CASE WHEN :st = 'retired' THEN now() WHEN :st IS NOT NULL THEN NULL ELSE retired_at END,
+                               watchlist = COALESCE(:w, watchlist), notes = COALESCE(:n, notes),
+                               owner_id = CASE WHEN :own THEN :u ELSE owner_id END, owner_label = CASE WHEN :own THEN :l ELSE owner_label END
+                             WHERE id = :i RETURNING *"""),
+                     {"st": body.status, "w": body.watchlist, "n": body.notes, "own": body.take_ownership, "u": p.user_id, "l": p.email,
+                      "i": subject_id}).first()
+    if r is None:
+        raise not_found("Watch subject not found")
+    _audit(p, request, "BRAND_SUBJECT_UPDATED", "brand_subject", str(r.id), body.model_dump(exclude_none=True))
     return _subject(r)
 
 
@@ -153,30 +173,46 @@ def run_monitoring(subject_id: uuid.UUID, request: Request, p: Principal = Depen
     s = conn.execute(text("SELECT * FROM novrsoc.brand_watch_subjects WHERE id = :i"), {"i": subject_id}).first()
     if s is None:
         raise not_found("Watch subject not found")
-    if s.type != "domain":
-        raise ApiError(422, "unsupported_subject", "Only domain subjects have an offline monitoring source in this release")
-    outcome, new, source = ops.monitor_subject(conn, settings, p.org_id, s)
-    run = ops.record_run(conn, p.org_id, s.id, source, outcome, new)
+    if s.status != "active":
+        raise ApiError(409, "subject_not_active", "Only an active subject is monitored")
+    outcome, new, source, results = ops.monitor(conn, settings, p.org_id, s)
+    run = ops.record_run(conn, p.org_id, s.id, source, outcome, new, results)
     _audit(p, request, "BRAND_MONITORING_RUN", "brand_subject", str(s.id), {"outcome": outcome, "new_findings": new, "source": source})
     return MonitoringRun(id=run.id, subject_id=run.subject_id, started_at=run.started_at, finished_at=run.finished_at, outcome=run.outcome,
-                         new_findings=run.new_findings)
+                         new_findings=run.new_findings, source_results=run.source_results or [])
 
 
 @router.get("/brand/runs", response_model=MonitoringRunList, summary="Monitoring runs (newest first)")
 def list_runs(p: Principal = Depends(require("protection:read")), conn: Connection = Depends(request_connection)) -> MonitoringRunList:
     rows = conn.execute(text("SELECT * FROM novrsoc.brand_monitoring_runs ORDER BY started_at DESC LIMIT 50")).all()
     return MonitoringRunList(items=[MonitoringRun(id=r.id, subject_id=r.subject_id, started_at=r.started_at, finished_at=r.finished_at,
-                                                  outcome=r.outcome, new_findings=r.new_findings) for r in rows])
+                                                  outcome=r.outcome, new_findings=r.new_findings,
+                                                  source_results=r.source_results or []) for r in rows])
 
 
 def _finding(r) -> BrandFindingView:
     return BrandFindingView(id=r.id, subject_id=r.subject_id, source=r.source, url=r.url, summary=r.summary, severity=r.severity,
-                            status=r.status, observed_at=r.observed_at, value=r.value, evidence=r.evidence or {})
+                            status=r.status, observed_at=r.observed_at, value=r.value, evidence=r.evidence or {},
+                            first_observed_at=r.first_observed_at, classification=r.classification,
+                            classification_note=r.classification_note, classified_at=r.classified_at)
 
 
 @router.get("/brand/findings", response_model=BrandFindingList, summary="Brand Protection findings")
 def list_findings(p: Principal = Depends(require("protection:read")), conn: Connection = Depends(request_connection)) -> BrandFindingList:
     return BrandFindingList(items=[_finding(r) for r in conn.execute(text("SELECT * FROM novrsoc.brand_findings ORDER BY observed_at DESC LIMIT 200"))])
+
+
+@router.post("/brand/findings/{finding_id}/classify", response_model=BrandFindingView,
+             summary="Classify a lead: confirmed impersonation (with the evidence relied on) or not impersonation")
+def classify(finding_id: uuid.UUID, body: BrandFindingClassify, request: Request, p: Principal = Depends(require("protection:manage")),
+             conn: Connection = Depends(request_connection)) -> BrandFindingView:
+    r = conn.execute(text("""UPDATE novrsoc.brand_findings SET classification = :c, classification_note = :n, classified_by = :u,
+                               classified_at = now() WHERE id = :i RETURNING *"""),
+                     {"c": body.classification, "n": body.note, "u": p.user_id, "i": finding_id}).first()
+    if r is None:
+        raise not_found("Finding not found")
+    _audit(p, request, "BRAND_FINDING_CLASSIFIED", "brand_finding", str(finding_id), {"classification": body.classification})
+    return _finding(r)
 
 
 @router.post("/brand/findings/{finding_id}/triage", response_model=BrandFindingView, summary="Triage a finding")
@@ -338,7 +374,7 @@ def brand_audit(p: Principal = Depends(require("protection:read")), conn: Connec
                 settings: Settings = Depends(get_settings)) -> BrandAuditReport:
     subjects = []
     for s in conn.execute(text("SELECT * FROM novrsoc.brand_watch_subjects ORDER BY value")).all():
-        f = conn.execute(text("SELECT severity, source, status FROM novrsoc.brand_findings WHERE subject_id = :s"), {"s": s.id}).all()
+        f = conn.execute(text("SELECT severity, source, status, classification FROM novrsoc.brand_findings WHERE subject_id = :s"), {"s": s.id}).all()
         run = conn.execute(text("""SELECT started_at, outcome FROM novrsoc.brand_monitoring_runs WHERE subject_id = :s
                                    ORDER BY started_at DESC LIMIT 1"""), {"s": s.id}).first()
         by_sev: dict[str, int] = {}
@@ -349,13 +385,18 @@ def brand_audit(p: Principal = Depends(require("protection:read")), conn: Connec
         subjects.append(BrandAuditSubject(subject_id=s.id, value=s.value, findings_total=len(f),
                                           open_findings=sum(1 for x in f if x.status in ("new", "triaged")), by_severity=by_sev,
                                           by_source=by_src, last_run_at=run.started_at if run else None,
-                                          last_outcome=run.outcome if run else None))
+                                          last_outcome=run.outcome if run else None,
+                                          leads=sum(1 for x in f if x.classification == "lead" and x.status != "dismissed"),
+                                          confirmed_impersonation=sum(1 for x in f if x.classification == "confirmed_impersonation"),
+                                          status=s.status, owner_label=s.owner_label))
     limits = []
     if settings.brand_resolver == "unconfigured":
         limits.append("No monitoring source is configured (NOVRSOC_BRAND_RESOLVER): no lookalike registration was checked.")
     if not settings.doh_url:
         limits.append("DNS over HTTPS is not configured (NOVRSOC_DOH_URL): mail-exchanger checks of lookalikes are skipped.")
-    limits.append("Social media, app store and takedown sources are not connected in this release.")
+    limits.append("Social media, app store, code-host, executive-identity and takedown sources are not connected in this release: "
+                  "a run for those subject types records `source_unconfigured`, never an all-clear.")
+    limits.append("A finding is a LEAD (a similar registered name) until an analyst classifies it as confirmed impersonation with evidence.")
     return BrandAuditReport(generated_at=_dt.now(_tz.utc), resolver=settings.brand_resolver, subjects=subjects, limitations=limits)
 
 

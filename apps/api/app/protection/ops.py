@@ -31,11 +31,30 @@ def _ti_hits(conn: Connection, values: list[str]) -> dict[str, list[str]]:
     return out
 
 
+# Sources a subject type is searched through. A type with no connected source reports `source_unconfigured` honestly:
+# a missing source is never an all-clear.
+UNCONNECTED_SOURCES = {"executive": "identity_exposure", "social_account": "social_platform_search", "mobile_app": "app_store_search",
+                       "code_repository_term": "code_host_search"}
+
+
 def monitor_subject(conn: Connection, settings: Settings, org_id: uuid.UUID, subject) -> tuple[str, int, str]:
-    """One monitoring run of a domain subject. Returns (outcome, new findings, source)."""
+    """One monitoring run of a subject. Returns (outcome, new findings, source). See monitor() for per-source results."""
+    outcome, new, source, _ = monitor(conn, settings, org_id, subject)
+    return outcome, new, source
+
+
+def monitor(conn: Connection, settings: Settings, org_id: uuid.UUID, subject) -> tuple[str, int, str, list[dict]]:
+    """One monitoring run: (overall outcome, new findings, source, per-source results).
+
+    Overall outcome: `completed` only when every lookup answered; `partial` when some failed but most answered; `failed`
+    when most failed. Findings are LEADS (a similar registered name), never confirmed impersonation."""
+    if subject.type in UNCONNECTED_SOURCES:
+        src = UNCONNECTED_SOURCES[subject.type]
+        return "source_unconfigured", 0, src, [{"source": src, "outcome": "source_unconfigured",
+                                                "detail": "No connected source for this subject type in this release"}]
     source = settings.brand_resolver
     if source == "unconfigured":
-        return "source_unconfigured", 0, source
+        return "source_unconfigured", 0, source, [{"source": source, "outcome": "source_unconfigured", "detail": "NOVRSOC_BRAND_RESOLVER is not set"}]
     cands = dict(engine.lookalikes(subject.value))
     new = 0
     if source == "test_adapter":
@@ -44,7 +63,7 @@ def monitor_subject(conn: Connection, settings: Settings, org_id: uuid.UUID, sub
                             f"Registered lookalike of {subject.value} ({cands[cand]}){' with mail exchanger' if info.get('mx') else ''}",
                             "high" if info.get("mx") else "medium",
                             {**info, "technique": cands[cand], "adapter": "test_adapter (fixture, not live DNS)"})
-        return "completed", new, source
+        return "completed", new, source, [{"source": "test_adapter", "outcome": "completed", "detail": "fixture adapter, not live DNS"}]
     # rdap: registration of every candidate (bounded), then certificate transparency for the brand label
     owned = _owned_domains(conn)
     failures = 0
@@ -68,6 +87,8 @@ def monitor_subject(conn: Connection, settings: Settings, org_id: uuid.UUID, sub
                         f"Registered lookalike of {subject.value} ({cands[cand]}): {level} risk"
                         + (f", registered {info['age_days']} day(s) ago" if info["age_days"] is not None else ""),
                         RISK_TO_SEV[level], {"technique": cands[cand], "rdap": info, "mx": mx[:5], "risk_score": score, "signals": signals})
+    results = [{"source": "rdap", "outcome": "completed" if failures == 0 else "partial" if failures <= len(checked) // 2 else "failed",
+                "detail": f"{len(checked) - failures} of {len(checked)} candidate lookups answered"}]
     label = subject.value.split(".")[0]
     if len(label) >= 4:
         try:
@@ -76,10 +97,13 @@ def monitor_subject(conn: Connection, settings: Settings, org_id: uuid.UUID, sub
                 new += _finding(conn, org_id, subject.id, "crtsh", c["name"], f"https://crt.sh/?id={c['crt_sh_id']}",
                                 f"Certificate issued for {c['name']}, which contains the brand name '{label}'", RISK_TO_SEV[level],
                                 {"certificate": c, "risk_score": score, "signals": signals})
-        except live.LookupFailed:
+            results.append({"source": "crtsh", "outcome": "completed", "detail": ""})
+        except live.LookupFailed as e:
             failures += 1
-    outcome = "completed" if failures <= len(checked) // 2 else "failed"
-    return outcome, new, source
+            results.append({"source": "crtsh", "outcome": "source_unavailable", "detail": str(e)[:200]})
+    bad = [r for r in results if r["outcome"] in ("failed", "source_unavailable")]
+    outcome = "failed" if len(bad) == len(results) else "completed" if all(r["outcome"] == "completed" for r in results) else "partial"
+    return outcome, new, source, results
 
 
 def _finding(conn, org_id, subject_id, source, value, url, summary, severity, evidence) -> int:
@@ -93,10 +117,10 @@ def _finding(conn, org_id, subject_id, source, value, url, summary, severity, ev
     return 1 if r and r.inserted else 0
 
 
-def record_run(conn: Connection, org_id: uuid.UUID, subject_id: uuid.UUID, source: str, outcome: str, new: int):
-    return conn.execute(text("""INSERT INTO novrsoc.brand_monitoring_runs (org_id, subject_id, source, finished_at, outcome, new_findings)
-                                VALUES (:o, :s, :src, now(), :out, :n) RETURNING *"""),
-                        {"o": org_id, "s": subject_id, "src": source, "out": outcome, "n": new}).one()
+def record_run(conn: Connection, org_id: uuid.UUID, subject_id: uuid.UUID, source: str, outcome: str, new: int, results: list | None = None):
+    return conn.execute(text("""INSERT INTO novrsoc.brand_monitoring_runs (org_id, subject_id, source, finished_at, outcome, new_findings, source_results)
+                                VALUES (:o, :s, :src, now(), :out, :n, CAST(:r AS jsonb)) RETURNING *"""),
+                        {"o": org_id, "s": subject_id, "src": source, "out": outcome, "n": new, "r": json.dumps(results or [])}).one()
 
 
 # ---------------------------------------------------------------- Email Security
