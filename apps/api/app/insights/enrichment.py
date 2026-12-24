@@ -10,7 +10,7 @@ Every outcome is distinct and stored: `hit`, `no_hit` (the provider answered: no
 `unavailable` (provider error or no answer), `rate_limited`. A repeated lookup inside the cache window is served from the
 stored result and calls nobody.
 
-Not implemented on purpose (see docs/v2-audit/LEGACY_TI_CAPABILITY_MAP.md): LeakIX (asset reconnaissance) and MISP (read through the
+Not implemented on purpose (see the legacy capability map in the engineering documents): LeakIX (asset reconnaissance) and MISP (read through the
 STIX/TAXII path from the owner's MISP, never a direct adapter that sends customer data). VirusTotal is available but its terms
 (retention of looked-up observables) need the owner's licence review; consent text must say so.
 """
