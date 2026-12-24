@@ -17,7 +17,7 @@ export const SOURCE_STATE: Record<SourceState, { label: string; tone: Tone }> = 
 };
 
 export const CONNECTOR_LABEL: Record<ConnectorState['connector'], string> = {
-    wazuh_manager: 'NovrSIEM', wazuh_indexer: 'NovrSIEM event store', ollama: 'NHAAI interface',
+    wazuh_manager: 'NovrSIEM', wazuh_indexer: 'NovrSIEM event store', nvidia_nim: 'NVIDIA (NHAAI)',
 };
 
 export function SourcePill({ state }: { state: SourceState }) {

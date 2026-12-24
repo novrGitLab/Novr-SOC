@@ -6,7 +6,6 @@ import pytest
 
 from app.auth.deps import ServicePrincipal
 from app.connectors.base import ConnectorUnconfigured, OrgScope, ScopeViolation, load_endpoint
-from app.connectors.inference import ollama_endpoint
 from app.connectors.insights_telemetry import attribute_events
 from app.connectors.wazuh import WazuhAgent, filter_agents, indexer_endpoint, indexer_scope_query, manager_endpoint
 from app.core.tls import TlsConfigError
@@ -35,17 +34,6 @@ def test_endpoint_tls_is_verified_and_a_broken_pin_refuses():
     with pytest.raises(TlsConfigError):
         manager_endpoint({"WAZUH_URL": "https://w:55000", "WAZUH_USER": "u", "WAZUH_PASSWORD": SECRET,
                           "WAZUH_CA_CERT": "garbage"}, "test")
-
-
-def test_ollama_plain_http_only_for_a_loopback_proxy_outside_production():
-    env = {"OLLAMA_URL": "http://127.0.0.1:11435", "OLLAMA_PROXY_TOKEN": "t" * 40}
-    assert ollama_endpoint(env, "development").tls is None
-    with pytest.raises(ConnectorUnconfigured, match="https"):
-        ollama_endpoint(env, "production")
-    with pytest.raises(ConnectorUnconfigured, match="https"):
-        ollama_endpoint({**env, "OLLAMA_URL": "http://ollama.lan:11434"}, "development")
-    with pytest.raises(ConnectorUnconfigured, match="OLLAMA_PROXY_TOKEN"):
-        ollama_endpoint({"OLLAMA_URL": "https://ai.internal"}, "development")
 
 
 def test_indexer_query_always_carries_the_org_filter_and_wraps_caller_queries():

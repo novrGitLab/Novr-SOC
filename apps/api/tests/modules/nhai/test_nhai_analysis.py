@@ -20,7 +20,7 @@ DOMAINS = {"siem_alerts", "vms_findings", "assets", "cases", "threat_insights", 
 
 @pytest.fixture(scope="module")
 def nhai_app(fixture_settings):
-    return create_app(fixture_settings.model_copy(update={"nhai_backend": "test_adapter", "nhai_model": "qwen2.5:1.5b"}))
+    return create_app(fixture_settings.model_copy(update={"nhai_backend": "test_adapter"}))
 
 
 def _bundle(owner, job_id):
@@ -40,10 +40,10 @@ def test_readiness_reads_the_worker_heartbeat_and_labels_a_small_model_as_a_pilo
     silent = a.get("/api/v1/nhai/readiness").json()
     assert silent["worker_state"] == "unknown" and any("never reported" in x for x in silent["reasons"]) and silent["state"] == "degraded"
     with owner.begin() as c:
-        c.execute(text("SELECT novrsoc.nhai_heartbeat('server1:1:abc', 'ok', 'model=qwen2.5:1.5b; jobs since start=0')"))
+        c.execute(text("SELECT novrsoc.nhai_heartbeat('server1:1:abc', 'ok', 'model=nvidia/test-model-a; jobs since start=0')"))
         assert c.execute(text("SELECT count(*) FROM novrsoc.platform_heartbeats WHERE component = 'nhai_worker'")).scalar() == 1
     r = a.get("/api/v1/nhai/readiness").json()
-    assert r["worker_state"] == "ok" and r["worker_last_seen_at"] and r["model"] == "qwen2.5:1.5b"
+    assert r["worker_state"] == "ok" and r["worker_last_seen_at"] and r["model"] == "nvidia/test-model-a"
     assert r["pilot"] is True and "limited pilot" in r["pilot_note"]
     with owner.begin() as c:                                                         # a stale heartbeat is "not reporting"
         c.execute(text("UPDATE novrsoc.platform_heartbeats SET last_seen_at = now() - interval '1 hour' WHERE component = 'nhai_worker'"))
@@ -111,7 +111,7 @@ def test_0021_rolls_back_cleanly(db):
     try:
         command.upgrade(cfg, "0021_nhai_analysis")
         with eng.begin() as c:
-            c.execute(text("SELECT novrsoc.nhai_heartbeat('w', 'ok', 'model=qwen2.5:1.5b')"))
+            c.execute(text("SELECT novrsoc.nhai_heartbeat('w', 'ok', 'model=nvidia/test-model-a')"))
             assert c.execute(text("SELECT state FROM novrsoc.nhai_worker_status()")).scalar() == "ok"
         command.downgrade(cfg, "0020_soar_automation")
         with eng.begin() as c:

@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from app.connectors.base import ConnectorUnconfigured
-from app.connectors.inference import ChatMessage, Generation
+from app.connectors.inference import ChatMessage
 from app.connectors.inference_errors import (AUTH_FAILED, BAD_RESPONSE, RATE_LIMITED, REFUSED, TIMEOUT, UNAVAILABLE, ProviderFailure)
 from app.connectors.nim import (DEFAULT_BASE_URL, DEFAULT_BULK_MODEL, NimBackend, NimConfig, completion_text, read_key_file,
                                 resolve_base_url, resolve_model)
@@ -197,105 +197,89 @@ def test_nim_is_registered_as_the_selected_external_provider():
     assert info.kind == "external" and info.approved and info.implemented
 
 
-class Local:
-    def __init__(self):
-        self.calls = 0
-
-    def generate(self, *, model, messages, max_tokens, temperature, timeout_seconds, json_schema=None):
-        self.calls += 1
-        return Generation(model=model, text="{}", prompt_tokens=5, completion_tokens=2, latency_ms=1)
+def policy(handler, attempts=2):
+    return PolicyBackend(backend(handler), REGISTRY["nim"], [DEFAULT_BULK_MODEL], retry=RetryPolicy(max_attempts=attempts), sleep=lambda _s: None)
 
 
-def policy(handler, local=True):
-    loc = Local() if local else None
-    pb = PolicyBackend(backend(handler), REGISTRY["nim"], DEFAULT_BULK_MODEL, fallback=loc, fallback_info=REGISTRY["ollama"] if local else None,
-                       fallback_model="qwen2.5:1.5b", retry=RetryPolicy(max_attempts=2), sleep=lambda _s: None)
-    return pb, loc
-
-
-def run(pb):
-    return pb.generate(model=DEFAULT_BULK_MODEL, messages=MSGS, max_tokens=64, temperature=0.1, timeout_seconds=120, json_schema=SCHEMA)
+def run(pb, model=DEFAULT_BULK_MODEL):
+    return pb.generate(model=model, messages=MSGS, max_tokens=64, temperature=0.1, timeout_seconds=120, json_schema=SCHEMA)
 
 
 def test_nim_answers_and_is_recorded_as_the_provider():
-    pb, loc = policy(lambda _: httpx.Response(200, json=reply()))
+    pb = policy(lambda _: httpx.Response(200, json=reply()))
     gen = run(pb)
-    assert gen.model == DEFAULT_BULK_MODEL and pb.last_provider == "nim" and pb.last_model == DEFAULT_BULK_MODEL and loc.calls == 0
+    assert gen.model == DEFAULT_BULK_MODEL and pb.last_provider == "nim" and pb.last_model == DEFAULT_BULK_MODEL
 
 
-def test_provider_trouble_falls_back_to_local_and_records_the_local_model():
-    pb, loc = policy(lambda _: httpx.Response(503))
-    gen = run(pb)
-    assert gen.model == "qwen2.5:1.5b" and pb.last_provider == "ollama" and pb.last_model == "qwen2.5:1.5b" and loc.calls == 1
-
-
-def test_auth_failure_falls_back_but_refusal_and_bad_response_never_do():
-    pb, loc = policy(lambda _: httpx.Response(401))
-    assert run(pb).model == "qwen2.5:1.5b"
-    for body in (reply(message={"refusal": "no"}), reply(content="")):
-        pb, loc = policy(lambda _, b=body: httpx.Response(200, json=b))
-        with pytest.raises(ProviderFailure) as e:
-            run(pb)
-        assert e.value.code in (REFUSED, BAD_RESPONSE) and loc.calls == 0
-
-
-def test_without_a_fallback_the_failure_is_raised():
-    pb, _ = policy(lambda _: httpx.Response(503), local=False)
-    with pytest.raises(ProviderFailure) as e:
-        run(pb)
-    assert e.value.code == UNAVAILABLE
-
-
-def test_local_mode_never_contacts_the_provider():
+def test_provider_trouble_fails_clearly_with_no_fallback_and_is_retried_a_bounded_number_of_times():
     hits = []
 
-    def handler(request):
+    def handler(_):
         hits.append(1)
-        return httpx.Response(200, json=reply())
-    pb, loc = policy(handler)
-    pb.mode = "local"
-    assert run(pb).model == "qwen2.5:1.5b" and hits == [] and loc.calls == 1
-    pb2, _ = policy(handler, local=False)
-    pb2.mode = "local"
+        return httpx.Response(503)
     with pytest.raises(ProviderFailure) as e:
-        run(pb2)
+        run(policy(handler))
+    assert e.value.code == UNAVAILABLE and len(hits) == 2
+
+
+def test_auth_failure_refusal_and_bad_response_are_raised_not_rerouted():
+    with pytest.raises(ProviderFailure) as e:
+        run(policy(lambda _: httpx.Response(401)))
+    assert e.value.code == AUTH_FAILED
+    for body in (reply(message={"refusal": "no"}), reply(content="")):
+        with pytest.raises(ProviderFailure) as e:
+            run(policy(lambda _, b=body: httpx.Response(200, json=b)))
+        assert e.value.code in (REFUSED, BAD_RESPONSE)
+
+
+def test_a_model_that_is_not_approved_is_refused_and_nothing_is_sent():
+    hits = []
+    pb = policy(lambda r: hits.append(1) or httpx.Response(200, json=reply()))
+    with pytest.raises(ProviderFailure) as e:
+        run(pb, model="nvidia/not-approved")
     assert e.value.code == REFUSED and hits == []
 
 
-# ---- worker routing: the DEC-2 gate ---------------------------------------------------------------------------------
+# ---- worker routing: the outbound gate -------------------------------------------------------------------------------
 def bundle():
     items = [EvidenceItem(citation_id="E1", ref=ResourceRef(type="alert", id="a1"), excerpt="sshd: Invalid user admin from 203.0.113.50 mail bob@mail.example"),
              EvidenceItem(citation_id="E2", ref=ResourceRef(type="user", id="u1"), excerpt="a user record"),
-             EvidenceItem(citation_id="E3", ref=ResourceRef(type="finding", id="f1"), excerpt="CVE-2024-0001 on host web-01")]
+             EvidenceItem(citation_id="E3", ref=ResourceRef(type="vms_finding", id="f1"), excerpt="CVE-2024-0001 on host web-01"),
+             EvidenceItem(citation_id="E4", ref=ResourceRef(type="case_timeline", id="c1"), excerpt="analyst free text")]
     return ContextBundle(bundle_id=uuid.uuid4(), org_id=uuid.uuid4(), task=NhaiTask.ALERT_EXPLANATION, subject=ResourceRef(type="alert", id="a"),
                          evidence=items, assembled_at=datetime.now(timezone.utc), assembled_for=uuid.uuid4())
 
 
-def cfg(enabled, types=""):
+def cfg(enabled=True, types=""):
     return SimpleNamespace(nhai_external_provider_enabled=enabled, nhai_external_allowed_ref_types=types)
 
 
-def test_closed_gate_sends_nothing_externally():
-    pb, _ = policy(lambda _: httpx.Response(200, json=reply()))
-    sendable, err = worker._route_bundle(pb, bundle(), cfg(False))
-    assert err is None and pb.mode == "local" and len(sendable.evidence) == 3          # local fallback only, full bundle stays on the platform
-    pb2, _ = policy(lambda _: httpx.Response(200, json=reply()), local=False)
-    assert worker._route_bundle(pb2, bundle(), cfg(False)) == (None, "external_disabled")
+OPEN = {"ai_enabled": True, "blocked_ref_types": []}
 
 
-def test_open_gate_with_empty_allow_list_still_sends_nothing():
-    pb, _ = policy(lambda _: httpx.Response(200, json=reply()), local=False)
-    assert worker._route_bundle(pb, bundle(), cfg(True, "")) == (None, "external_disabled")
+def test_the_platform_switch_off_sends_nothing_and_there_is_no_local_path():
+    pb = policy(lambda _: httpx.Response(200, json=reply()))
+    assert worker._route_bundle(pb, bundle(), cfg(False), OPEN) == (None, "external_disabled")
 
 
-def test_open_gate_filters_and_masks_what_is_sent():
-    pb, _ = policy(lambda _: httpx.Response(200, json=reply()))
-    sendable, err = worker._route_bundle(pb, bundle(), cfg(True, "alert,user"))
-    assert err is None and pb.mode == "external"
-    assert [e.citation_id for e in sendable.evidence] == ["E1"]            # `user` is never external; `finding` is not approved
+def test_default_approved_types_are_sent_filtered_and_masked_and_credentials_never_are():
+    pb = policy(lambda _: httpx.Response(200, json=reply()))
+    sendable, err = worker._route_bundle(pb, bundle(), cfg(True, ""), OPEN)
+    assert err is None
+    assert [e.citation_id for e in sendable.evidence] == ["E1", "E3"]      # `user` is never external; case timelines are not approved by default
     assert "bob@mail.example" not in sendable.evidence[0].excerpt and "[EMAIL]" in sendable.evidence[0].excerpt
 
 
-def test_a_local_only_backend_is_not_routed():
+def test_an_organization_can_turn_ai_off_or_block_types_but_cannot_widen():
+    pb = policy(lambda _: httpx.Response(200, json=reply()))
+    assert worker._route_bundle(pb, bundle(), cfg(True), {"ai_enabled": False, "blocked_ref_types": []}) == (None, "ai_disabled_for_org")
+    sendable, err = worker._route_bundle(pb, bundle(), cfg(True), {"ai_enabled": True, "blocked_ref_types": ["vms_finding"]})
+    assert err is None and [e.citation_id for e in sendable.evidence] == ["E1"]
+    sendable, err = worker._route_bundle(pb, bundle(), cfg(True, "alert"), {"ai_enabled": True, "blocked_ref_types": []})
+    assert [e.citation_id for e in sendable.evidence] == ["E1"]            # the operator list narrows; org controls never add types
+
+
+def test_the_development_adapter_is_not_routed_externally():
+    from app.connectors.inference import TestInferenceAdapter
     b = bundle()
-    assert worker._route_bundle(object(), b, cfg(False)) == (b, None)
+    assert worker._route_bundle(TestInferenceAdapter(), b, cfg(False), OPEN) == (b, None)

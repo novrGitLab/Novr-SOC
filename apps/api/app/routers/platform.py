@@ -52,33 +52,33 @@ def status(p: Principal = Depends(require("org:read")), conn: Connection = Depen
     if p.has("cnii:read"):
         modules.append(ModuleState(key="cnii", label="CNII Watch", state="restricted",
                                    note="Requires an explicit, expiring CNII designation in addition to permissions."))
-    nhai_module, ollama = _nhai(conn, settings)
+    nhai_module, nvidia = _nhai(conn, settings)
     modules.append(nhai_module)
     return PlatformStatus(database="ok", migration=revision,
-                          connectors=[*registry.wazuh_states(settings), ollama], modules=modules)
+                          connectors=[*registry.wazuh_states(settings), nvidia], modules=modules)
 
 
 NHAAI = "Novr Human-Assisted Intelligence (NHAAI)"
 
 
 def _nhai(conn: Connection, settings: Settings) -> tuple[ModuleState, ConnectorState]:
-    """NHAAI readiness from configuration and the organization's most recent finished job. The API never calls Ollama,
+    """NHAAI readiness from configuration and the organization's most recent finished job. The API never calls NVIDIA,
     so `connected` is claimed only when an inference actually succeeded in the last 24 hours."""
     if settings.nhai_backend == "unconfigured":
         return (ModuleState(key="nhai", label=NHAAI, state="not_available", note="No inference backend is configured."),
-                registry.ollama_state())
+                registry.nvidia_state())
     if settings.nhai_backend == "test_adapter":
         return (ModuleState(key="nhai", label=NHAAI, state="not_available",
                             note="Development test adapter only: deterministic restatement, not a language model."),
-                ConnectorState(connector="ollama", state="local_fixture", detail="Development test adapter; not a model."))
+                ConnectorState(connector="nvidia_nim", state="local_fixture", detail="Development test adapter; not a model."))
     last = conn.execute(text("""SELECT status, error_code, finished_at FROM novrsoc.nhai_jobs WHERE finished_at IS NOT NULL
                                 AND finished_at > now() - interval '24 hours' ORDER BY finished_at DESC LIMIT 1""")).first()
     if last is not None and last.status == "succeeded":
         return (ModuleState(key="nhai", label=NHAAI, state="live",
-                            note="Asynchronous drafts for human review. CPU inference: expect minutes per result."),
-                ConnectorState(connector="ollama", state="connected", checked_at=last.finished_at,
+                            note="Asynchronous drafts for human review. Requests go to NVIDIA through the NHAAI worker; a failure is reported with a clear error."),
+                ConnectorState(connector="nvidia_nim", state="connected", checked_at=last.finished_at,
                                detail="The last NHAAI analysis succeeded."))
     detail = (f"The last NHAAI job ended {last.status} ({last.error_code})." if last is not None
               else "NHAAI is configured; no analysis has completed in the last 24 hours, so availability is not established.")
     return (ModuleState(key="nhai", label=NHAAI, state="not_available", note=detail[:200]),
-            ConnectorState(connector="ollama", state="unavailable", detail=detail[:300]))
+            ConnectorState(connector="nvidia_nim", state="unavailable", detail=detail[:300]))

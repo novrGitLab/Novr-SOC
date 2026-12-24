@@ -1,7 +1,7 @@
 """Internal service connectors: shared building blocks.
 
 Architecture rule: Browser -> Next.js -> FastAPI -> (these connectors) -> internal services.
-The web app NEVER reaches Wazuh, the indexer, Ollama, Greenbone or PostgreSQL directly
+The web app NEVER reaches Wazuh, the indexer, NVIDIA, Greenbone or PostgreSQL directly
 (tests/test_architecture.py enforces it). Connectors live only in the API and its workers.
 
 Every connector:

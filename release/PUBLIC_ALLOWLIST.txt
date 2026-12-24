@@ -183,7 +183,6 @@ apps/api/tests/modules/nhai/test_nhai_analysis.py
 apps/api/tests/modules/nhai/test_nhai_consolidation.py
 apps/api/tests/modules/nhai/test_nhai_readiness.py
 apps/api/tests/modules/nhai/test_nhai_worker_role.py
-apps/api/tests/modules/nhai/test_ollama_backend.py
 apps/api/tests/modules/portal/test_hardening.py
 apps/api/tests/modules/portal/test_novrvms.py
 apps/api/tests/modules/portal/test_novrvms_reports.py
@@ -434,8 +433,6 @@ deploy/docker/vms-scanner.Dockerfile
 deploy/docker/vms-worker.Dockerfile
 deploy/docker/web.Dockerfile
 deploy/server1/bridge.json.example
-deploy/server1/nhai-worker.env.example
-deploy/server1/novrsoc-nhai-worker.service
 deploy/server1/novrsoc-response-bridge.service
 deploy/server1/novrsoc-ti.service
 deploy/server1/ti-config.json.example
@@ -461,8 +458,6 @@ deploy/server2/novrsoc-nvd@.timer
 deploy/server2/postgres-init/01-roles.sh
 deploy/server2/postgres-init/02-nhai-role.sh
 deploy/server2/vms-greenbone.env.example
-deploy/server3/nginx-nhaai.conf
-deploy/server3/setup-nhaai.sh
 docs/public/ARCHITECTURE.md
 docs/public/CTI_PLATFORM.md
 docs/public/CTI_PROVIDERS.md

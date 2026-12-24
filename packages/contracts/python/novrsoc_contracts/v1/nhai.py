@@ -10,9 +10,8 @@ Rules carried by these models (tested in packages/contracts/tests/test_nhai_gate
   * Results are DRAFTS. They become usable (e.g. a case note) only through an explicit human review.
   * A recommendation may name an action, but the AI never executes it. Consequential actions
     (v1/soar.CONSEQUENTIAL_ACTIONS) always require a human approval through the SOAR approval flow.
-  * Inference runs through the AI Gateway. Backends: local Ollama (candidate models: qwen3:4b, qwen2.5:3b) and NVIDIA NIM
-    (the hosted provider selected under DEC-1). Nothing leaves the platform until an outbound gate is open and DEC-2 approves
-    evidence categories.
+  * Inference runs through the AI Gateway on NVIDIA NIM, the only provider (no local model, no fallback). Evidence leaves the
+    platform only as approved reference types, redacted, and an organization can narrow or switch off what is sent.
 """
 from __future__ import annotations
 
@@ -27,7 +26,6 @@ from .common import ActorRef, Contract, Internal, ResourceRef
 from .soar import CONSEQUENTIAL_ACTIONS, ActionType
 
 NHAI_NAME = "Novr Human-Assisted Intelligence"
-NHAI_CANDIDATE_MODELS = ("qwen3:4b", "qwen2.5:3b")
 
 CitationId = Annotated[str, Field(pattern=r"^E[1-9][0-9]{0,3}$", description="Evidence key within one bundle")]
 
@@ -191,7 +189,8 @@ class Recommendation(Contract):
 
 class ModelRef(Contract):
     name: str
-    provider: Literal["ollama_local"] = "ollama_local"
+    # `ollama_local` appears only on drafts written before Ollama was removed; every new draft is `nvidia_nim`.
+    provider: Literal["nvidia_nim", "ollama_local"] = "nvidia_nim"
     digest: Annotated[str, Field(pattern=r"^[0-9a-f]{12,64}$")] | None = None
 
 
@@ -373,13 +372,25 @@ class NhaiBudgetStatus(Contract):
 
 
 class NhaiExternalGate(Contract):
-    """The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
-    when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
-    the approved reference types."""
+    """The outbound gate to NVIDIA (the only provider). `closed` means the platform switch is off and nothing leaves. Evidence is sent only
+    for the approved reference types, after redaction; an organization can narrow them further."""
     state: Literal["closed", "open_without_approved_types", "open"]
+    provider: str = "nvidia_nim"
     provider_implemented: bool = False
     approved_ref_types: list[str] = []
     never_external_ref_types: list[str] = []
+
+
+class NhaiOrgControls(Contract):
+    """The organization's own AI controls. An organization can only narrow what the platform sends to NVIDIA."""
+    ai_enabled: bool = True
+    blocked_ref_types: list[Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")]] = Field(default=[], max_length=64)
+    updated_at: datetime | None = None
+
+
+class NhaiOrgControlsSet(Contract):
+    ai_enabled: bool = True
+    blocked_ref_types: list[Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")]] = Field(default=[], max_length=64)
 
 
 class NhaiAdminStatus(Contract):

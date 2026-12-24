@@ -1,6 +1,6 @@
 """Organisation-level NHAAI / NOVR INTELLIGENCE usage accounting (metering only, no token cap).
 
-Every inference request (provider or Ollama) writes one row to novrsoc.ai_usage_events under the job's organisation
+Every inference request (NVIDIA) writes one row to novrsoc.ai_usage_events under the job's organisation
 context (row-level security applies). Rows hold counts, model, latency and outcome only, never prompts or completions.
 
 No token cap: the owner's decision (2026-12-08) is that AI usage has no daily or per-organisation token budget. Usage is

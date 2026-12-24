@@ -140,7 +140,7 @@ try {
     const ready = await waitFor(A.tab, `(() => { const r = document.querySelector('[data-testid=readiness]'); if (!r) return null;
         return [...r.querySelectorAll('[data-connector]')].map((li) => li.dataset.connector + '=' + li.dataset.state).join(','); })()`);
     // The orchestrator runs NHAAI with the labelled test adapter, which the API reports as local_fixture (never connected).
-    step('readiness lists connector states from the API and claims no live connection', !!ready && !/=connected/.test(ready) && /ollama=local_fixture/.test(ready), String(ready));
+    step('readiness lists connector states from the API and claims no live connection', !!ready && !/=connected/.test(ready) && /nvidia_nim=local_fixture/.test(ready), String(ready));
     const mods = await waitFor(A.tab, `(() => { const m = document.querySelector('[data-testid=modules]'); if (!m) return null;
         return Object.fromEntries([...m.querySelectorAll('[data-module]')].map((li) => [li.dataset.module, li.dataset.state])); })()`);
     step('module states from the API: built modules live; NHAAI (no inference backend) not available',

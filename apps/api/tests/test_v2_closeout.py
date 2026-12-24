@@ -23,7 +23,7 @@ def sess(app, key):
 
 @pytest.fixture(scope="module")
 def status_app(settings):
-    return create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_backend": "ollama"}))
+    return create_app(settings.model_copy(update={"rate_limits_enabled": False, "nhai_backend": "nim"}))
 
 
 @pytest.fixture(scope="module")
@@ -49,7 +49,7 @@ def clean_usage(owner, world):
         c.execute(text("DELETE FROM novrsoc.ai_usage_events WHERE org_id IN (:a, :b)"), {"a": world.alpha, "b": world.beta})
 
 
-def beat(owner, state="ok", detail="model=qwen2.5:3b", seen=None):
+def beat(owner, state="ok", detail="model=nvidia/test-model-a", seen=None):
     with owner.begin() as c:
         c.execute(text("""INSERT INTO novrsoc.platform_heartbeats (component, instance, state, detail, last_seen_at)
                           VALUES ('nhai_worker', 'test', :s, :d, COALESCE(:t, now()))
@@ -60,7 +60,7 @@ def beat(owner, state="ok", detail="model=qwen2.5:3b", seen=None):
 def add_usage(owner, org, prompt, completion, outcome="success", when=None):
     with owner.begin() as c:
         c.execute(text("""INSERT INTO novrsoc.ai_usage_events (org_id, provider, model, prompt_tokens, completion_tokens, outcome, created_at)
-                          VALUES (:o, 'ollama', 'qwen2.5:3b', :p, :c, :out, COALESCE(:w, now()))"""),
+                          VALUES (:o, 'nim', 'nvidia/test-model-a', :p, :c, :out, COALESCE(:w, now()))"""),
                   {"o": org, "p": prompt, "c": completion, "out": outcome, "w": when})
 
 
@@ -77,7 +77,7 @@ def test_status_requires_ai_gateway_manage(status_app, world):
 def test_status_without_a_heartbeat_never_claims_healthy(status_app, world, no_heartbeat, clean_usage):
     body = sess(status_app, "admin").get(STATUS, org=world.alpha).json()
     assert body["worker"]["state"] == "unknown" and body["worker_last_seen_at"] is None
-    assert body["backend"]["state"] == "unknown" and body["backend_name"] == "ollama"
+    assert body["backend"]["state"] == "unknown" and body["backend_name"] == "nim"
     assert body["service"] in ("healthy", "degraded", "disabled", "unconfigured", "unavailable", "unknown")
     assert "healthy" not in (body["worker"]["state"], body["backend"]["state"])
 
@@ -85,14 +85,14 @@ def test_status_without_a_heartbeat_never_claims_healthy(status_app, world, no_h
 def test_status_with_a_fresh_ok_heartbeat_is_healthy_and_reads_the_model(status_app, owner, world, no_heartbeat):
     beat(owner)
     body = sess(status_app, "admin").get(STATUS, org=world.alpha).json()
-    assert body["worker"]["state"] == "healthy" and body["backend"]["state"] == "healthy" and body["model"] == "qwen2.5:3b"
+    assert body["worker"]["state"] == "healthy" and body["backend"]["state"] == "healthy" and body["model"] == "nvidia/test-model-a"
 
 
 def test_status_with_a_stale_or_failing_heartbeat_is_not_healthy(status_app, owner, world, no_heartbeat):
     beat(owner, seen=datetime.now(timezone.utc) - timedelta(minutes=30))
     body = sess(status_app, "admin").get(STATUS, org=world.alpha).json()
     assert body["worker"]["state"] == "unavailable" and body["backend"]["state"] == "unavailable"
-    beat(owner, state="failing", detail="model=qwen2.5:3b")
+    beat(owner, state="failing", detail="model=nvidia/test-model-a")
     body = sess(status_app, "admin").get(STATUS, org=world.alpha).json()
     assert body["worker"]["state"] == "degraded" and body["backend"]["state"] == "degraded"
 
@@ -178,7 +178,7 @@ def test_status_response_carries_no_prompt_evidence_or_secret_fields(status_app,
 
 def test_ai_usage_table_is_tenant_isolated(owner, app_engine, world):
     assert_tenant_isolation(owner, app_engine, table="novrsoc.ai_usage_events", org_a=world.alpha, org_b=world.beta,
-                            make_row=lambda org: {"org_id": org, "provider": "ollama", "model": "m", "outcome": "success"},
+                            make_row=lambda org: {"org_id": org, "provider": "nim", "model": "m", "outcome": "success"},
                             update_set=None)
 
 

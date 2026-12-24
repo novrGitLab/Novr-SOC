@@ -208,6 +208,6 @@ def validate(text: str, bundle: ContextBundle, *, authoritative_severity: str | 
 
 
 def output_schema() -> dict:
-    """The JSON schema given to the model (Ollama `format`)."""
+    """The JSON schema given to the model (sent to NVIDIA as response_format)."""
     return ModelOutput.model_json_schema()
 

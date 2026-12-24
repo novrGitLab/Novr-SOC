@@ -694,8 +694,8 @@ def health(p: Principal = Depends(require("platform:monitor")), conn: Connection
     for st in _registry.wazuh_states(settings):
         c.append(ComponentHealth(key=st.connector, label={"wazuh_manager": "NovrSIEM", "wazuh_indexer": "NovrSIEM event store"}.get(st.connector, st.connector.replace("_", " ").title()), state=_CONNECTOR[st.state],
                                  detail=st.detail or st.state, checked_at=st.checked_at))
-    nhai_mod, ollama = _nhai(conn, settings)
-    c.append(ComponentHealth(key="nhai", label="NHAAI inference", state=_CONNECTOR[ollama.state], detail=nhai_mod.note, checked_at=ollama.checked_at))
+    nhai_mod, nvidia = _nhai(conn, settings)
+    c.append(ComponentHealth(key="nhai", label="NHAAI inference", state=_CONNECTOR[nvidia.state], detail=nhai_mod.note, checked_at=nvidia.checked_at))
     c.append(ComponentHealth(key="soar_bridge", label="NovrSOAR", checked_at=now,
                              state="unconfigured" if not settings.soar_bridge_url else "unknown",
                              detail="Not configured: consequential steps fail closed." if not settings.soar_bridge_url else

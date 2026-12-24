@@ -24,14 +24,15 @@ from datetime import datetime, timezone
 
 from app.connectors.base import ConnectorError
 from app.connectors.inference import ChatMessage, InferenceBackend
+from app.connectors.nim import DEFAULT_BULK_MODEL
 from novrsoc_contracts.v1.ai_gateway import Lane, LanePolicy, Quota, RejectReason, UsageEvent
 
 _KEY = re.compile(r"^ngk_([0-9a-f]{32})\.([A-Za-z0-9_-]{43,})$")
 
 DEFAULT_POLICIES = {
-    Lane.GENERAL: LanePolicy(lane=Lane.GENERAL, allowed_models=["qwen2.5:3b"], timeout_seconds=30,
+    Lane.GENERAL: LanePolicy(lane=Lane.GENERAL, allowed_models=[DEFAULT_BULK_MODEL], timeout_seconds=30,
                              max_input_chars=16_000, max_output_tokens=512, max_concurrency=2),
-    Lane.SECURITY_ANALYSIS: LanePolicy(lane=Lane.SECURITY_ANALYSIS, allowed_models=["qwen3:4b", "qwen2.5:3b"],
+    Lane.SECURITY_ANALYSIS: LanePolicy(lane=Lane.SECURITY_ANALYSIS, allowed_models=[DEFAULT_BULK_MODEL],
                                        timeout_seconds=60, max_input_chars=64_000, max_output_tokens=1024,
                                        max_concurrency=2),
 }
@@ -168,7 +169,7 @@ class Gateway:
             raise
         policy, tokens, started = self.policies[lane], 0, self.clock()
         try:
-            extra = {"json_schema": json_schema} if json_schema is not None else {}   # schema-constrained decoding (Ollama `format`)
+            extra = {"json_schema": json_schema} if json_schema is not None else {}   # schema-constrained decoding (NVIDIA response_format)
             fut = self._pool.submit(self.backend.generate, model=model, messages=messages,
                                     max_tokens=min(max_tokens, policy.max_output_tokens), temperature=temperature,
                                     timeout_seconds=policy.timeout_seconds, **extra)

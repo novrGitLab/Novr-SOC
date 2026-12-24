@@ -388,8 +388,11 @@
           "type": "string"
         },
         "provider": {
-          "const": "ollama_local",
-          "default": "ollama_local",
+          "default": "nvidia_nim",
+          "enum": [
+            "nvidia_nim",
+            "ollama_local"
+          ],
           "title": "Provider",
           "type": "string"
         }

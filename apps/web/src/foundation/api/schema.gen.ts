@@ -2538,6 +2538,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nhai/org-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization's AI controls: AI on or off and blocked evidence types */
+        get: operations["get_org_controls_api_v1_nhai_org_controls_get"];
+        /** Set the organization's AI controls (can only narrow what the platform sends to NVIDIA) */
+        put: operations["set_org_controls_api_v1_nhai_org_controls_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nhai/overview": {
         parameters: {
             query?: never;
@@ -7574,7 +7592,7 @@ export interface components {
              * Connector
              * @enum {string}
              */
-            connector: "wazuh_manager" | "wazuh_indexer" | "ollama";
+            connector: "wazuh_manager" | "wazuh_indexer" | "nvidia_nim";
             /**
              * Detail
              * @default
@@ -9941,10 +9959,10 @@ export interface components {
             name: string;
             /**
              * Provider
-             * @default ollama_local
-             * @constant
+             * @default nvidia_nim
+             * @enum {string}
              */
-            provider: "ollama_local";
+            provider: "nvidia_nim" | "ollama_local";
         };
         /**
          * ModuleState
@@ -10083,9 +10101,8 @@ export interface components {
         };
         /**
          * NhaiExternalGate
-         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
-         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
-         *     the approved reference types.
+         * @description The outbound gate to NVIDIA (the only provider). `closed` means the platform switch is off and nothing leaves. Evidence is sent only
+         *     for the approved reference types, after redaction; an organization can narrow them further.
          */
         NhaiExternalGate: {
             /**
@@ -10098,6 +10115,11 @@ export interface components {
              * @default []
              */
             never_external_ref_types: string[];
+            /**
+             * Provider
+             * @default nvidia_nim
+             */
+            provider: string;
             /**
              * Provider Implemented
              * @default false
@@ -10174,6 +10196,37 @@ export interface components {
             running: number;
             /** Succeeded 24H */
             succeeded_24h: number;
+        };
+        /**
+         * NhaiOrgControls
+         * @description The organization's own AI controls. An organization can only narrow what the platform sends to NVIDIA.
+         */
+        NhaiOrgControls: {
+            /**
+             * Ai Enabled
+             * @default true
+             */
+            ai_enabled: boolean;
+            /**
+             * Blocked Ref Types
+             * @default []
+             */
+            blocked_ref_types: string[];
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** NhaiOrgControlsSet */
+        NhaiOrgControlsSet: {
+            /**
+             * Ai Enabled
+             * @default true
+             */
+            ai_enabled: boolean;
+            /**
+             * Blocked Ref Types
+             * @default []
+             */
+            blocked_ref_types: string[];
         };
         /** NhaiOutcomeCount */
         NhaiOutcomeCount: {
@@ -27511,6 +27564,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NhaiJob"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_org_controls_api_v1_nhai_org_controls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiOrgControls"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_org_controls_api_v1_nhai_org_controls_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NhaiOrgControlsSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NhaiOrgControls"];
                 };
             };
             /** @description Bad request */

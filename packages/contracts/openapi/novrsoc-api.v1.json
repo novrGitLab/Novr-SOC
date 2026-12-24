@@ -7373,7 +7373,7 @@
             "enum": [
               "wazuh_manager",
               "wazuh_indexer",
-              "ollama"
+              "nvidia_nim"
             ],
             "title": "Connector",
             "type": "string"
@@ -12976,8 +12976,11 @@
             "type": "string"
           },
           "provider": {
-            "const": "ollama_local",
-            "default": "ollama_local",
+            "default": "nvidia_nim",
+            "enum": [
+              "nvidia_nim",
+              "ollama_local"
+            ],
             "title": "Provider",
             "type": "string"
           }
@@ -13331,7 +13334,7 @@
       },
       "NhaiExternalGate": {
         "additionalProperties": false,
-        "description": "The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true\nwhen the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for\nthe approved reference types.",
+        "description": "The outbound gate to NVIDIA (the only provider). `closed` means the platform switch is off and nothing leaves. Evidence is sent only\nfor the approved reference types, after redaction; an organization can narrow them further.",
         "properties": {
           "approved_ref_types": {
             "default": [],
@@ -13348,6 +13351,11 @@
             },
             "title": "Never External Ref Types",
             "type": "array"
+          },
+          "provider": {
+            "default": "nvidia_nim",
+            "title": "Provider",
+            "type": "string"
           },
           "provider_implemented": {
             "default": false,
@@ -13551,6 +13559,63 @@
           "awaiting_review"
         ],
         "title": "NhaiOrgActivity",
+        "type": "object"
+      },
+      "NhaiOrgControls": {
+        "additionalProperties": false,
+        "description": "The organization's own AI controls. An organization can only narrow what the platform sends to NVIDIA.",
+        "properties": {
+          "ai_enabled": {
+            "default": true,
+            "title": "Ai Enabled",
+            "type": "boolean"
+          },
+          "blocked_ref_types": {
+            "default": [],
+            "items": {
+              "pattern": "^[a-z_]{2,40}$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Blocked Ref Types",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "title": "NhaiOrgControls",
+        "type": "object"
+      },
+      "NhaiOrgControlsSet": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_enabled": {
+            "default": true,
+            "title": "Ai Enabled",
+            "type": "boolean"
+          },
+          "blocked_ref_types": {
+            "default": [],
+            "items": {
+              "pattern": "^[a-z_]{2,40}$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Blocked Ref Types",
+            "type": "array"
+          }
+        },
+        "title": "NhaiOrgControlsSet",
         "type": "object"
       },
       "NhaiOutcomeCount": {
@@ -40508,6 +40573,156 @@
           }
         },
         "summary": "Accept or reject a draft (human review)",
+        "tags": [
+          "nhai"
+        ]
+      }
+    },
+    "/api/v1/nhai/org-controls": {
+      "get": {
+        "operationId": "get_org_controls_api_v1_nhai_org_controls_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NhaiOrgControls"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "The organization's AI controls: AI on or off and blocked evidence types",
+        "tags": [
+          "nhai"
+        ]
+      },
+      "put": {
+        "operationId": "set_org_controls_api_v1_nhai_org_controls_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaiOrgControlsSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NhaiOrgControls"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Set the organization's AI controls (can only narrow what the platform sends to NVIDIA)",
         "tags": [
           "nhai"
         ]

@@ -64,10 +64,9 @@ Keep the output with the change record. Compare it with the target below. Only t
 | PostgreSQL | none | database | Internal Docker network only; no `ports:` entry; `hostssl` rules for the worker roles only |
 | 1514/1515 | n/a on this host | agent traffic goes to Server 1 | Do not open here |
 
-### 3.3 Target posture, Server 3 (NHAAI inference)
+### 3.3 Server 3 (retired)
 
-443/tcp from the Server 2 address only (mutual TLS and a bearer token behind it); SSH as in 3.4; nothing else. Ollama on
-loopback. This is what `deploy/server3/setup-nhaai.sh` writes when given `SERVER2_IP` and `SERVER3_IP`.
+Server 3 hosted the former Ollama inference proxy. NHAAI now runs on NVIDIA NIM only, so Server 3 has no role in the platform and can be decommissioned after the NVIDIA cutover is verified.
 
 ### 3.4 SSH
 

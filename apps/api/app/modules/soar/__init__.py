@@ -718,7 +718,12 @@ def _request_analysis(conn: Connection, settings: Settings, actor: Actor, run, s
         return "skipped_not_applicable", f"NHAAI analysis is requested for {minimum} or more severe cases (this case is {case.severity})"
     bundle = case_bundle(conn, run.org_id, actor.user_id or ZERO_USER, run.case_id, max_chars=settings.nhai_max_prompt_chars,
                          include_findings=True)
-    job, created = queue_system_job(conn, settings, actor, bundle)
+    try:
+        job, created = queue_system_job(conn, settings, actor, bundle)
+    except ApiError as e:
+        if e.code == "ai_disabled_for_org":
+            return "skipped_not_applicable", "AI analysis is turned off for this organization; no analysis was requested"
+        raise
     return "succeeded", (f"NHAAI case analysis queued (job {job.id})" if created
                          else f"An NHAAI case analysis is already queued or running (job {job.id})")
 

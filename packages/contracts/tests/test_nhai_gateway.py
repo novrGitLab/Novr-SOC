@@ -15,7 +15,7 @@ CIT = [nhai.Citation(citation_id="E1", ref=ResourceRef(type="alert", id="a-1"), 
 
 
 def result(**kw):
-    base = dict(id=uuid.uuid4(), task="alert_explanation", subject=SUBJ, model=nhai.ModelRef(name="qwen3:4b"),
+    base = dict(id=uuid.uuid4(), task="alert_explanation", subject=SUBJ, model=nhai.ModelRef(name="nvidia/test-model-a"),
                 summary="Repeated SSH failures from one source.", citations=CIT, confidence="medium",
                 generated_at=NOW, latency_ms=900,
                 statements=[nhai.Statement(text="42 failed logins in 5 minutes", citation_ids=["E1"])])
@@ -25,7 +25,6 @@ def result(**kw):
 
 def test_principle_and_candidate_models_are_declared():
     assert nhai.NHAI_NAME == "Novr Human-Assisted Intelligence"
-    assert nhai.NHAI_CANDIDATE_MODELS == ("qwen3:4b", "qwen2.5:3b")
 
 
 def test_nhai_requests_never_carry_an_organisation():
@@ -81,9 +80,9 @@ def test_results_are_drafts_until_a_named_human_reviews_them():
 def test_gateway_keys_serve_one_lane_and_tenant_binding_follows_the_lane():
     q = gw.Quota(requests_per_minute=30, tokens_per_day=50_000, max_concurrency=1)
     with pytest.raises(ValidationError, match="exactly one lane"):
-        gw.GatewayKeyCreate(name="worker", scopes=["inference:general", "analysis:security"], allowed_models=["qwen3:4b"],
+        gw.GatewayKeyCreate(name="worker", scopes=["inference:general", "analysis:security"], allowed_models=["nvidia/test-model-a"],
                             quota=q, expires_at=NOW + timedelta(days=30), purpose="internal enrichment worker")
-    base = dict(key_id=uuid.uuid4(), name="k", prefix="ngk_0123abcd", allowed_models=["qwen3:4b"], quota=q,
+    base = dict(key_id=uuid.uuid4(), name="k", prefix="ngk_0123abcd", allowed_models=["nvidia/test-model-a"], quota=q,
                 created_by=uuid.uuid4(), created_at=NOW, expires_at=NOW + timedelta(days=1))
     with pytest.raises(ValidationError, match="bound to exactly one organisation"):
         gw.GatewayKey(**base, lane="security_analysis", org_id=None)
@@ -96,9 +95,9 @@ def test_gateway_keys_serve_one_lane_and_tenant_binding_follows_the_lane():
 def test_usage_events_are_attributed_and_never_hold_prompt_text():
     assert not ({"prompt", "messages", "text", "output"} & set(gw.UsageEvent.model_fields))
     with pytest.raises(ValidationError, match="attributed to a key or a user"):
-        gw.UsageEvent(request_id="r", occurred_at=NOW, lane="general", model="qwen2.5:3b", outcome="ok")
+        gw.UsageEvent(request_id="r", occurred_at=NOW, lane="general", model="nvidia/test-model-b", outcome="ok")
     with pytest.raises(ValidationError, match="organisation"):
-        gw.UsageEvent(request_id="r", occurred_at=NOW, lane="security_analysis", model="qwen3:4b", outcome="ok", user_id=uuid.uuid4())
+        gw.UsageEvent(request_id="r", occurred_at=NOW, lane="security_analysis", model="nvidia/test-model-a", outcome="ok", user_id=uuid.uuid4())
     with pytest.raises(ValidationError, match="reject_reason"):
         gw.UsageEvent(request_id="r", occurred_at=NOW, lane="general", model="m:1", outcome="rejected", key_id=uuid.uuid4())
 
@@ -106,6 +105,6 @@ def test_usage_events_are_attributed_and_never_hold_prompt_text():
 def test_general_inference_cannot_smuggle_tenant_context():
     assert not ({"org_id", "context", "evidence", "case_id", "alert_id"} & set(gw.GeneralInferenceRequest.model_fields))
     with pytest.raises(ValidationError):
-        gw.GeneralInferenceRequest(model="qwen2.5:3b", messages=[{"role": "user", "content": "hi"}], org_id=str(uuid.uuid4()))
+        gw.GeneralInferenceRequest(model="nvidia/test-model-b", messages=[{"role": "user", "content": "hi"}], org_id=str(uuid.uuid4()))
     with pytest.raises(ValidationError):
-        gw.GeneralInferenceRequest(model="qwen2.5:3b", messages=[{"role": "user", "content": "hi"}], max_tokens=100_000)
+        gw.GeneralInferenceRequest(model="nvidia/test-model-b", messages=[{"role": "user", "content": "hi"}], max_tokens=100_000)

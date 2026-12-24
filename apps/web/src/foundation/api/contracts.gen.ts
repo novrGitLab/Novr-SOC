@@ -3940,7 +3940,7 @@ export interface components {
              * Connector
              * @enum {string}
              */
-            connector: "wazuh_manager" | "wazuh_indexer" | "ollama";
+            connector: "wazuh_manager" | "wazuh_indexer" | "nvidia_nim";
             /**
              * Detail
              * @default
@@ -7229,10 +7229,10 @@ export interface components {
             name: string;
             /**
              * Provider
-             * @default ollama_local
-             * @constant
+             * @default nvidia_nim
+             * @enum {string}
              */
-            provider: "ollama_local";
+            provider: "nvidia_nim" | "ollama_local";
         };
         /**
          * ModuleState
@@ -7398,9 +7398,8 @@ export interface components {
         };
         /**
          * NhaiExternalGate
-         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
-         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
-         *     the approved reference types.
+         * @description The outbound gate to NVIDIA (the only provider). `closed` means the platform switch is off and nothing leaves. Evidence is sent only
+         *     for the approved reference types, after redaction; an organization can narrow them further.
          */
         NhaiExternalGate: {
             /**
@@ -7413,6 +7412,11 @@ export interface components {
              * @default []
              */
             never_external_ref_types: string[];
+            /**
+             * Provider
+             * @default nvidia_nim
+             */
+            provider: string;
             /**
              * Provider Implemented
              * @default false
@@ -7502,6 +7506,40 @@ export interface components {
             running: number;
             /** Succeeded 24H */
             succeeded_24h: number;
+        };
+        /**
+         * NhaiOrgControls
+         * @description The organization's own AI controls. An organization can only narrow what the platform sends to NVIDIA.
+         */
+        NhaiOrgControls: {
+            /**
+             * Ai Enabled
+             * @default true
+             */
+            ai_enabled: boolean;
+            /**
+             * Blocked Ref Types
+             * @default []
+             */
+            blocked_ref_types: string[];
+            /**
+             * Updated At
+             * @default null
+             */
+            updated_at: string | null;
+        };
+        /** NhaiOrgControlsSet */
+        NhaiOrgControlsSet: {
+            /**
+             * Ai Enabled
+             * @default true
+             */
+            ai_enabled: boolean;
+            /**
+             * Blocked Ref Types
+             * @default []
+             */
+            blocked_ref_types: string[];
         };
         /** NhaiOutcomeCount */
         NhaiOutcomeCount: {

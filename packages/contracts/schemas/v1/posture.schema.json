@@ -103,7 +103,7 @@
           "enum": [
             "wazuh_manager",
             "wazuh_indexer",
-            "ollama"
+            "nvidia_nim"
           ],
           "title": "Connector",
           "type": "string"

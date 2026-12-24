@@ -1571,7 +1571,7 @@
           "enum": [
             "wazuh_manager",
             "wazuh_indexer",
-            "ollama"
+            "nvidia_nim"
           ],
           "title": "Connector",
           "type": "string"
@@ -1657,8 +1657,11 @@
           "type": "string"
         },
         "provider": {
-          "const": "ollama_local",
-          "default": "ollama_local",
+          "default": "nvidia_nim",
+          "enum": [
+            "nvidia_nim",
+            "ollama_local"
+          ],
           "title": "Provider",
           "type": "string"
         }

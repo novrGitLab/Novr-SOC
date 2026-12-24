@@ -48,7 +48,7 @@ def out(**kw):
 # ---------------------------------------------------------------- deterministic validation
 def test_benchmark_case_low_severity_high_confidence_is_contained():
     """The Server 1 benchmark: valid JSON, low severity with high confidence, inadequate missing-evidence list."""
-    r = validate(out(), bundle(), authoritative_severity="high", model="qwen2.5:3b", latency_ms=80_820)
+    r = validate(out(), bundle(), authoritative_severity="high", model="nvidia/test-model-a", latency_ms=80_820)
     sa = r.severity_assessment
     assert sa.proposed == "low" and sa.agrees_with_stored is False and sa.uncertainty == "high"
     assert r.confidence == "low"                                         # never high; low when it disagrees downward
@@ -185,7 +185,7 @@ def test_timeout_retries_then_times_out(nhai_app, fixture_alerts, fixture_settin
 
 def test_backend_unavailable_retries_then_fails_and_bad_output_fails(nhai_app, fixture_alerts, fixture_settings, app_engine, owner):
     job_id = _fresh_job(nhai_app, owner)
-    down = TestInferenceAdapter(fail=ConnectorUnavailable("OLLAMA could not be reached"))
+    down = TestInferenceAdapter(fail=ConnectorUnavailable("NVIDIA could not be reached"))
     assert drain(app_engine, fixture_settings, down) == ["queued", "failed"]
     assert _status(owner, job_id)[:2] == ("failed", "backend_unavailable")
     job2 = _fresh_job(nhai_app, owner)
