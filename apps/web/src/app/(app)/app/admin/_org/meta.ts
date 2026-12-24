@@ -2,11 +2,11 @@
 import type { Schemas } from '@/foundation/api/client';
 import type { Tone } from '@/components/features/vms/ui';
 
-export type OrgTab = 'overview' | 'users' | 'assets' | 'integrations' | 'policies' | 'billing' | 'audit' | 'settings';
+export type OrgTab = 'overview' | 'users' | 'assets' | 'integrations' | 'policies' | 'audit' | 'settings';
 
 export const ORG_TABS: readonly (readonly [OrgTab, string])[] = [
     ['overview', 'Overview'], ['users', 'Users and teams'], ['assets', 'Assets, sites and networks'], ['integrations', 'Integrations'],
-    ['policies', 'Security policies'], ['billing', 'Billing and subscription'], ['audit', 'Audit activity'], ['settings', 'Settings'],
+    ['policies', 'Security policies'], ['audit', 'Audit activity'], ['settings', 'Settings'],
 ];
 
 /** Each onboarding step and where it is configured (a tab of the organization page). */
@@ -22,7 +22,7 @@ export const ONBOARDING_STEPS: Record<string, { label: string; tab: OrgTab; hint
     assets_inventoried: { label: 'Assets in the inventory', tab: 'assets', hint: 'Reconciled from Wazuh agents, sources or entered.' },
     sla_policies_set: { label: 'SLA policies', tab: 'policies', hint: 'Response and resolution targets per severity.' },
     response_policy_set: { label: 'SOAR response policy', tab: 'policies', hint: 'Which actions may be approved, on which groups.' },
-    subscription_set: { label: 'Plan and subscription', tab: 'billing', hint: 'A plan recorded (no payment is taken).' },
+    subscription_set: { label: 'Plan and subscription', tab: 'settings', hint: 'A plan recorded by platform staff (no payment is taken).' },
 };
 
 export const HEALTH: Record<Schemas['OrgIntegrations']['health'], { label: string; tone: Tone }> = {

@@ -55,7 +55,7 @@ export function PlatformPanel() {
                     value={inv && inv.source.state !== 'unconfigured' ? inv.items.length : null}
                     reason={!can('endpoints:read') ? NOT_IN_ROLE : inv?.source.state === 'unconfigured' ? 'No NovrSIEM connection is configured' : reasonOf(endpoints.error)}
                     hint={inv?.source.state === 'local_fixture' ? 'Local fixture data, not live telemetry' : inv ? `${inv.mapped_groups} agent group(s) mapped` : undefined}
-                    href={can('endpoints:read') ? '/app/endpoints' : undefined} />
+                    href={can('endpoints:read') ? '/app/assets' : undefined} />
                 <KpiCard label="New alerts" icon={Bell} loading={newAlerts.loading}
                     value={newAlerts.data ? newAlerts.data.total : null}
                     reason={!can('alerts:read') ? NOT_IN_ROLE : reasonOf(newAlerts.error)}

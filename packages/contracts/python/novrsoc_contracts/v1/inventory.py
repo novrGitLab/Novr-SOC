@@ -216,6 +216,17 @@ class AssetTrendPoint(Contract):
     resolved_findings: int = Field(ge=0)
 
 
+class StatusFact(Contract):
+    """One endpoint status fact. Connectivity, the Wazuh service, the indexer, data freshness and the vulnerability assessment are
+    separate facts with their own state; none is derived from another."""
+    key: Literal["endpoint_connectivity", "wazuh_service", "indexer_connectivity", "manager_connectivity", "data_freshness", "assessment_state"]
+    label: str
+    state: Literal["ok", "warning", "critical", "unknown"]
+    value: str
+    detail: str = ""
+    observed_at: datetime | None = None
+
+
 class WazuhAgentContext(Contract):
     """What the Wazuh connector reports for the asset's agent. `source` says where it came from (local fixture, live,
     unconfigured or unavailable). Wazuh vulnerability detection is a separate method from VMS scanning."""
@@ -228,6 +239,7 @@ class WazuhAgentContext(Contract):
     last_keepalive_at: datetime | None = None
     vulnerabilities: VulnerabilitySummary | None = None
     sca: ScaSummary | None = None
+    status_facts: list[StatusFact] = []
 
 
 class AssetDetail(Contract):

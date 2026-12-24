@@ -10,7 +10,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { ArrowLeft, Boxes } from 'lucide-react';
 import { PageHeader, PriorityBadge, SeverityBadge, Tag, Timeline, btn } from '@/components/features/vms/kit';
 import { ChartCard, Legend, TimeChart, type Series } from '@/components/features/vms/charts';
-import { Card, SectionTitle } from '@/components/features/vms/ui';
+import { Card, SectionTitle, StatusPill } from '@/components/features/vms/ui';
 import type { Schemas } from '@/foundation/api/client';
 import { assetsApi } from '@/foundation/api/modules';
 import { useSession } from '@/foundation/session/SessionProvider';
@@ -86,7 +86,7 @@ export default function AssetDetailPage() {
                             </ul>
                         </Card>
                         <Card>
-                            <SectionTitle title="Wazuh agent" />
+                            <SectionTitle title="Wazuh agent and monitoring status" hint="Connectivity, service, indexer, data freshness and assessment are separate facts" />
                             <div className="mt-3 space-y-2 text-xs" data-testid="asset-agent">
                                 {!d.wazuh ? <p className="text-foreground-muted">No Wazuh agent is linked to this asset: no host telemetry or configuration assessment.</p> : (
                                     <>
@@ -95,7 +95,15 @@ export default function AssetDetailPage() {
                                         <p>Groups: {d.wazuh.groups.map((g) => <Tag key={g}>{g}</Tag>)}</p>
                                         {d.wazuh.vulnerabilities && <p>Wazuh agent vulnerability detection: {d.wazuh.vulnerabilities.total ?? 'unavailable'} ({d.wazuh.vulnerabilities.critical ?? 0} critical, {d.wazuh.vulnerabilities.high ?? 0} high)</p>}
                                         {d.wazuh.sca?.policies.map((p) => <p key={p.policy_id}>SCA {p.name}: {p.score_percent}% ({p.failed} failed)</p>)}
-                                        <Link className="underline" href={`/app/endpoints/${d.wazuh.agent_id}`}>Endpoint details</Link>
+                                        {d.wazuh.status_facts.length > 0 && (
+                                            <ul className="mt-2 divide-y divide-border border border-border rounded-lg" data-testid="asset-status-facts">
+                                                {d.wazuh.status_facts.map((f) => (
+                                                    <li key={f.key} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5 px-3 py-2" data-fact={f.key} data-state={f.state}>
+                                                        <span className="font-semibold">{f.label}</span>
+                                                        <span className="flex items-center gap-2"><StatusPill tone={f.state === 'ok' ? 'good' : f.state === 'warning' ? 'warning' : f.state === 'critical' ? 'critical' : 'neutral'} label={f.value} /></span>
+                                                        {f.detail && <span className="basis-full text-foreground-muted wrap-any">{f.detail}</span>}
+                                                    </li>))}
+                                            </ul>)}
                                     </>
                                 )}
                             </div>

@@ -21152,6 +21152,67 @@
         "title": "Statement",
         "type": "object"
       },
+      "StatusFact": {
+        "additionalProperties": false,
+        "description": "One endpoint status fact. Connectivity, the Wazuh service, the indexer, data freshness and the vulnerability assessment are\nseparate facts with their own state; none is derived from another.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "endpoint_connectivity",
+              "wazuh_service",
+              "indexer_connectivity",
+              "manager_connectivity",
+              "data_freshness",
+              "assessment_state"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warning",
+              "critical",
+              "unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state",
+          "value"
+        ],
+        "title": "StatusFact",
+        "type": "object"
+      },
       "StepView": {
         "additionalProperties": false,
         "properties": {
@@ -24958,6 +25019,14 @@
               }
             ],
             "title": "Status"
+          },
+          "status_facts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StatusFact"
+            },
+            "title": "Status Facts",
+            "type": "array"
           },
           "vulnerabilities": {
             "anyOf": [

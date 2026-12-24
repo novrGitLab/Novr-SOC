@@ -48,7 +48,7 @@ export function ClientPortal() {
                 <Kpi icon={Bell} label="Security events (30 days)" value={data.alerts_30d}
                     sub={data.alerts_previous_30d || data.alerts_30d ? `${delta >= 0 ? '+' : ''}${delta} vs the previous 30 days` : 'No events recorded'} />
                 <Kpi icon={Monitor} label="Monitored endpoints" value={data.endpoints} sub={`${data.endpoints_active} reported in the last 24 hours`}
-                    href={can('endpoints:read') ? '/app/endpoints' : undefined} />
+                    href={can('endpoints:read') ? '/app/assets' : undefined} />
                 <Kpi icon={ShieldCheck} label="Open vulnerabilities" value={vulnTotal}
                     sub={`${vulns.critical ?? 0} critical, ${vulns.high ?? 0} high`} href={can('vms:read') ? '/app/vms/findings' : undefined} />
             </Grid>

@@ -19,7 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from app.assets import components as device_components, reconcile
+from app.assets import components as device_components, reconcile, status as endpoint_status
 from app.audit import service as audit
 from app.auth.deps import Principal, client_ip, require
 from app.connectors import registry
@@ -368,19 +368,31 @@ def resolve_conflict(conflict_id: uuid.UUID, body: ConflictResolve, request: Req
 
 
 # ---------------------------------------------------------------- one asset
-def _wazuh_context(conn: Connection, settings: Settings, org_id: uuid.UUID, agent_id: str) -> WazuhAgentContext:
+def _status_facts(conn: Connection, asset_id: uuid.UUID, manager, indexer, agent) -> list:
+    row = conn.execute(text("""SELECT (SELECT max(last_assessed_at) FROM novrsoc.vms_findings WHERE asset_id = :a AND source = 'wazuh_agent') AS assessed,
+                                      (SELECT last_seen_at FROM novrsoc.assets WHERE id = :a) AS seen"""), {"a": asset_id}).first()
+    return endpoint_status.build(manager=manager, indexer=indexer, agent_status=getattr(agent, "status", None),
+                                 agent_version=getattr(agent, "agent_version", None), last_keepalive_at=getattr(agent, "last_keepalive_at", None),
+                                 last_seen_at=row.seen if row else None, last_assessed_at=row.assessed if row else None,
+                                 manager_answered=agent is not None)
+
+
+def _wazuh_context(conn: Connection, settings: Settings, org_id: uuid.UUID, agent_id: str, asset_id: uuid.UUID | None = None) -> WazuhAgentContext:
     manager_state, indexer_state = registry.wazuh_states(settings)
     source = registry.wazuh(settings)
     if source is None or manager_state.state not in ("connected", "local_fixture"):
-        return WazuhAgentContext(source=manager_state, agent_id=agent_id)
+        return WazuhAgentContext(source=manager_state, agent_id=agent_id,
+                                 status_facts=_status_facts(conn, asset_id, manager_state, indexer_state, None) if asset_id else [])
     scope = org_scope(conn, org_id, settings.collection_groups)
     try:
         agent = source.get_agent(scope, agent_id)
     except ConnectorError as e:
-        return WazuhAgentContext(source=failed_state(manager_state, e), agent_id=agent_id)
+        return WazuhAgentContext(source=failed_state(manager_state, e), agent_id=agent_id,
+                                 status_facts=_status_facts(conn, asset_id, failed_state(manager_state, e), indexer_state, None) if asset_id else [])
     if agent is None:
         return WazuhAgentContext(source=manager_state.model_copy(update={"detail": "The agent is not (or no longer) in this organization's "
-                                                                                   "Wazuh agent groups."}), agent_id=agent_id)
+                                                                                   "Wazuh agent groups."}), agent_id=agent_id,
+                                 status_facts=_status_facts(conn, asset_id, manager_state, indexer_state, None) if asset_id else [])
     try:
         counts = source.vulnerability_counts(scope, agent_id) if indexer_state.state in ("connected", "local_fixture") else None
         vulns = (VulnerabilitySummary(source=indexer_state, total=sum(counts.values()), **counts) if counts is not None
@@ -394,7 +406,8 @@ def _wazuh_context(conn: Connection, settings: Settings, org_id: uuid.UUID, agen
     except ConnectorError as e:
         sca = ScaSummary(source=failed_state(manager_state, e))
     return WazuhAgentContext(source=manager_state, agent_id=agent_id, name=agent.name, status=agent.status, groups=list(agent.groups),
-                             agent_version=agent.agent_version, last_keepalive_at=agent.last_keepalive_at, vulnerabilities=vulns, sca=sca)
+                             agent_version=agent.agent_version, last_keepalive_at=agent.last_keepalive_at, vulnerabilities=vulns, sca=sca,
+                             status_facts=_status_facts(conn, asset_id, manager_state, indexer_state, agent) if asset_id else [])
 
 
 @router.get("/{asset_id}", response_model=AssetDetail, summary="One asset across SIEM, VMS, cases, SOAR and intelligence")
@@ -445,7 +458,7 @@ def detail(asset_id: uuid.UUID, p: Principal = Depends(require("assets:read")), 
     cnii = conn.execute(text("""SELECT c.sector, c.owning_unit, c.monitoring, c.status, a.reference FROM novrsoc.cnii_monitored_assets c
                                 JOIN novrsoc.cnii_authorizations a ON a.id = c.authorization_id WHERE c.asset_id = :a"""), {"a": asset_id}).first()
     return AssetDetail(asset=asset, identifiers=idents, services=services,
-                       wazuh=_wazuh_context(conn, settings, p.org_id, agent) if agent else None, detection_note=DETECTION_NOTE,
+                       wazuh=_wazuh_context(conn, settings, p.org_id, agent, asset_id) if agent else None, detection_note=DETECTION_NOTE,
                        findings=findings, alerts=alerts, cases=cases, soar_runs=runs, intel=intel, events=events, trend=trend,
                        nhai_jobs=jobs_for_subject(conn, "asset", str(asset_id)) if p.has("nhai:analyze") else [],
                        cnii={"sector": cnii.sector, "owning_unit": cnii.owning_unit, "monitoring": cnii.monitoring, "status": cnii.status,

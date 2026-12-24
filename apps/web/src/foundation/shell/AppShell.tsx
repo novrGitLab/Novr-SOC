@@ -46,7 +46,7 @@ function NotificationsBell() {
                 {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red text-white text-[10px] font-bold leading-4 text-center">{unread > 99 ? '99+' : unread}</span>}
             </button>
             {open && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-card border border-border rounded-xl shadow-xl z-50 p-2" role="dialog" aria-label="Notifications">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-card border border-border rounded-xl shadow-xl z-50 p-2" role="dialog" aria-label="Notifications">
                     <div className="flex items-center justify-between px-2 py-1">
                         <p className="text-xs font-bold">Notifications</p>
                         {unread > 0 && <button type="button" className="text-[11px] text-purple" onClick={() => void secopsApi.markRead(orgId).then(() => setTick((x) => x + 1))}>Mark all read</button>}

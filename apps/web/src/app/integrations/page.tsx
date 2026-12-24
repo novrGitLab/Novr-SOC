@@ -60,7 +60,7 @@ const CATEGORIES: { icon: string; title: string; desc: string; items: { label: s
         items: [
             { label: 'ThreatFox, URLhaus, Feodo Tracker (abuse.ch)', status: 'live' },
             { label: 'CISA Known Exploited Vulnerabilities catalogue', status: 'live' },
-            { label: 'MISP — read-only connector, live once credentialed', status: 'live' },
+            { label: 'MISP — read-only connector, active once credentialed', status: 'protocol' },
             { label: 'TAXII 2.1 exchange — outbound sharing to credentialed partners', status: 'live' },
             { label: 'Bring your own feed into the correlation layer', status: 'protocol' },
         ],

@@ -96,7 +96,6 @@ export const FOUNDATION_NAV: NavSection[] = [
         items: [
             live('admin', 'Organizations', 'admin', '/app/admin', 'users:manage'),
             live('admin-users', 'Users and teams', 'users', '/app/admin/users', 'users:manage'),
-            live('admin-billing', 'Billing', 'billing', '/app/admin/billing', 'billing:manage'),
             live('admin-analytics', 'Platform analytics', 'analytics', '/app/admin/analytics', 'platform:monitor'),
             live('admin-exports', 'Data exports', 'exports', '/app/admin/exports', 'exports:manage'),
             live('admin-agent-groups', 'Wazuh agent group mappings', 'wazuh', '/app/admin/agent-groups', 'endpoints:read'),

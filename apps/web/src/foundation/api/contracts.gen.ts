@@ -11748,6 +11748,37 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * StatusFact
+         * @description One endpoint status fact. Connectivity, the Wazuh service, the indexer, data freshness and the vulnerability assessment are
+         *     separate facts with their own state; none is derived from another.
+         */
+        StatusFact: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "endpoint_connectivity" | "wazuh_service" | "indexer_connectivity" | "manager_connectivity" | "data_freshness" | "assessment_state";
+            /** Label */
+            label: string;
+            /**
+             * Observed At
+             * @default null
+             */
+            observed_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "warning" | "critical" | "unknown";
+            /** Value */
+            value: string;
+        };
         /** StepView */
         StepView: {
             action: components["schemas"]["ActionType"];
@@ -13771,6 +13802,11 @@ export interface components {
              * @default null
              */
             status: string | null;
+            /**
+             * Status Facts
+             * @default []
+             */
+            status_facts: components["schemas"]["StatusFact"][];
             /** @default null */
             vulnerabilities: components["schemas"]["VulnerabilitySummary"] | null;
         };

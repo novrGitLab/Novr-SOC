@@ -68,7 +68,6 @@ export default function OrganizationPage() {
                             <IdentitiesPanel orgId={o.id} orgName={o.name} canManage={can('service_identities:manage')} />
                         </>);
                         case 'policies': return scoped(<PoliciesTab o={o} openAs={openAs} />);
-                        case 'billing': return <BillingTab o={o} />;
                         case 'audit': return scoped(<AuditTab o={o} />);
                         case 'settings': return <>{o.kind === 'client' && <PortalBrandingPanel orgId={o.id} orgName={o.name} />}<SettingsTab o={o} onChange={org.setData} /></>;
                     }
@@ -271,41 +270,6 @@ function PoliciesTab({ o, openAs }: { o: Org; openAs: (href: string) => void }) 
                 )}
             </Loaded>
         </>
-    );
-}
-
-function BillingTab({ o }: { o: Org }) {
-    const { orgId } = useSession();
-    const bill = useResource(useCallback(() => adminxApi.billing(orgId), [orgId]));
-    const [plan, setPlan] = useState('');
-    const [status, setStatus] = useState<Schemas['SubscriptionSet']['status']>('active');
-    const act = useAction();
-    return (
-        <Loaded title="Plan and subscription" hint="Administrative records only: no payment provider is configured and no payment is taken" data={bill.data} error={bill.error} reload={bill.reload}>
-            {(d) => {
-                const row = d.organizations.find((r) => r.org_id === o.id);
-                return (
-                    <>
-                        {act.notice}
-                        <dl className="grid sm:grid-cols-3 gap-3 text-xs">
-                            <div><dt className="text-foreground-muted">Plan</dt><dd className="font-semibold">{row?.plan_name ?? 'none recorded'}</dd></div>
-                            <div><dt className="text-foreground-muted">Status</dt><dd>{row?.status ?? '—'}{row?.renews_at ? ` · renews ${fmt(row.renews_at)}` : ''}</dd></div>
-                            <div><dt className="text-foreground-muted">Usage</dt><dd>{row ? `${row.users} user(s)${row.max_users ? ` of ${row.max_users}` : ''} · ${row.assets} asset(s)${row.max_assets ? ` of ${row.max_assets}` : ''}` : '—'}</dd></div>
-                        </dl>
-                        {row && row.over_limit.length > 0 && <p className="text-xs mt-2">Over the plan&apos;s limits: {row.over_limit.join(', ')}</p>}
-                        <div className="mt-3 flex flex-wrap items-end gap-2">
-                            <Field label="Plan"><select className={selectCls} value={plan} onChange={(e) => setPlan(e.target.value)}>
-                                <option value="">Choose…</option>{d.plans.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-                            <Field label="Status"><select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-                                {(['trial', 'active', 'past_due', 'cancelled'] as const).map((s) => <option key={s}>{s}</option>)}</select></Field>
-                            <button className={btn('primary')} disabled={act.busy || !plan} onClick={() => void act.run(() => adminxApi.setSubscription(orgId, { org_id: o.id, plan_id: plan, status, notes: '', renews_at: null }), 'Subscription recorded.')
-                                .then(() => bill.reload())}>Record subscription</button>
-                        </div>
-                        {d.plans.length === 0 && <p className="text-xs mt-2 text-foreground-muted">No plan exists yet: create one in <Link className="underline" href="/app/admin/billing">Billing</Link>.</p>}
-                    </>
-                );
-            }}
-        </Loaded>
     );
 }
 
