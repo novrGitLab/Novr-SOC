@@ -8,6 +8,12 @@
   * Secrets are write-only. Nothing returns a secret except decrypt_for_worker(), called only by the VMS worker
     route for the job that references the credential, and the connector worker for its own connector.
 
+Envelope encryption (migration 0042): a new or rotated credential gets its own random 256-bit data key (DEK). The secret is
+encrypted under the DEK, and the DEK is encrypted ("wrapped") under the installation key (the KEK), each with its own nonce and
+associated data. The database holds the wrapped DEK, never a key in the clear; rotating the installation key means re-wrapping
+32-byte DEKs, not re-encrypting every secret. Credentials stored before 0042 (envelope = false) are encrypted directly under the
+installation key and stay readable until their next rotation re-seals them.
+
 Key rotation: add the new key under a new id and re-encrypt (CLI), never edit ciphertext by hand.
 """
 from __future__ import annotations
@@ -62,9 +68,23 @@ def encrypt(settings: Settings, org_id: uuid.UUID, cred_id: uuid.UUID, purpose: 
     return nonce, AESGCM(_key(settings)).encrypt(nonce, secret.encode(), _aad(org_id, cred_id, purpose, version))
 
 
+def _dek_aad(org_id: uuid.UUID, cred_id: uuid.UUID, purpose: str, version: int) -> bytes:
+    return f"novrsoc-vault-dek|{org_id}|{cred_id}|{purpose}|v{version}".encode()
+
+
+def seal(settings: Settings, org_id: uuid.UUID, cred_id: uuid.UUID, purpose: str, version: int, secret: str) -> dict:
+    """Envelope-encrypt a secret: {nonce, ciphertext, wrapped_dek, dek_nonce}. The DEK exists only in this function's memory."""
+    dek, nonce, dek_nonce = AESGCM.generate_key(bit_length=256), os.urandom(12), os.urandom(12)
+    return {"nonce": nonce, "ciphertext": AESGCM(dek).encrypt(nonce, secret.encode(), _aad(org_id, cred_id, purpose, version)),
+            "dek_nonce": dek_nonce, "wrapped_dek": AESGCM(_key(settings)).encrypt(dek_nonce, dek, _dek_aad(org_id, cred_id, purpose, version))}
+
+
 def decrypt(settings: Settings, row) -> str:
     """Decrypt one credential_vault row (its own org_id, id, purpose and version are the associated data)."""
     if row.key_id != settings.vault_key_id:
         raise VaultUnconfigured(f"credential encrypted under key {row.key_id!r}, which this installation does not hold")
-    return AESGCM(_key(settings)).decrypt(bytes(row.nonce), bytes(row.ciphertext),
-                                          _aad(row.org_id, row.id, row.purpose, row.version)).decode()
+    aad = _aad(row.org_id, row.id, row.purpose, row.version)
+    if getattr(row, "envelope", False):
+        dek = AESGCM(_key(settings)).decrypt(bytes(row.dek_nonce), bytes(row.wrapped_dek), _dek_aad(row.org_id, row.id, row.purpose, row.version))
+        return AESGCM(dek).decrypt(bytes(row.nonce), bytes(row.ciphertext), aad).decode()
+    return AESGCM(_key(settings)).decrypt(bytes(row.nonce), bytes(row.ciphertext), aad).decode()

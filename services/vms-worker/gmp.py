@@ -179,7 +179,8 @@ class GmpClient:
     # Credentials for authenticated scans (GMP 22.4 create_credential). Types: up = username + password, usk = username +
     # SSH private key, snmp = SNMP community. Created per job under the job's name and deleted with its task and target.
     def create_credential(self, name: str, kind: str, login: str = "", password: str = "", private_key: str = "",
-                          community: str = "") -> ET.Element:
+                          community: str = "", auth_algorithm: str = "sha1", privacy_password: str = "",
+                          privacy_algorithm: str = "aes") -> ET.Element:
         body = _text("name", name) + _text("type", kind) + _text("allow_insecure", "0")
         if kind == "up":
             body += _text("login", login) + _text("password", password)
@@ -187,6 +188,10 @@ class GmpClient:
             body += _text("login", login) + _el("key", children=_text("private", private_key))
         elif kind == "snmp":
             body += _text("community", community) + _text("auth_algorithm", "sha1")
+        elif kind == "snmp_v3":
+            # GMP's credential type is `snmp`; v3 is a login, an authentication password and a privacy (encryption) password.
+            body = _text("name", name) + _text("type", "snmp") + _text("allow_insecure", "0") + _text("login", login) + _text("password", password) \
+                + _text("auth_algorithm", auth_algorithm) + _el("privacy", children=_text("algorithm", privacy_algorithm) + _text("password", privacy_password))
         else:
             raise ValueError(f"unsupported credential type {kind}")
         return self.send_command(_el("create_credential", children=body))

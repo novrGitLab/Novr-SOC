@@ -773,8 +773,11 @@ def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePr
         vlm_runs.advance(conn, settings, job, outcome, in_scope=in_scope, target_allowed=lambda t: _target_allowed(settings, t),
                          protected_check=lambda t: vpolicy.touches_protected(t, nets), max_targets=pol["max_targets_per_scan"] if pol else 32,
                          rate=pol["max_rate_pps"] if pol else None)
-        if outcome == "completed":
-            vlm_scoring.refresh_for_job(conn, job_id)
+    if outcome == "completed":   # the explained risk of what this scan reported (stored score untouched unless NOVRSOC_VLM_RISK_V2)
+        vlm_scoring.refresh_for_job(conn, job_id)
+    if job.credential_id is not None:   # what this scan proved about its credential (never the secret)
+        from app.vlm import credentials as vlm_credentials
+        vlm_credentials.record_outcome(conn, job, outcome)
     return _scan_view(r)
 
 

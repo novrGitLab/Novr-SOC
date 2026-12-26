@@ -1265,6 +1265,13 @@ def credential_args(name: str, cred: dict) -> dict:
         return {'name': name, 'kind': 'usk', 'login': cred['username'], 'private_key': cred['secret']}
     if kind == 'snmp':
         return {'name': name, 'kind': 'snmp', 'community': cred['secret']}
+    if kind == 'snmp_v3':
+        try:
+            d = json.loads(cred['secret'])
+            return {'name': name, 'kind': 'snmp_v3', 'login': cred['username'], 'password': d['auth_password'], 'auth_algorithm': d['auth_algorithm'],
+                    'privacy_password': d['privacy_password'], 'privacy_algorithm': d['privacy_algorithm']}
+        except (ValueError, KeyError, TypeError):
+            raise GreenboneError('the SNMPv3 credential is not in the expected form') from None
     if kind in ('ssh_password', 'smb', 'esxi'):
         return {'name': name, 'kind': 'up', 'login': cred['username'], 'password': cred['secret']}
     raise GreenboneError(f'unsupported credential kind {kind}')
