@@ -135,7 +135,7 @@ def correlate_kev(engine: Engine, settings: Settings, org, totals: dict) -> None
 
 def maintain_vlm(engine: Engine, settings: Settings, org, totals: dict) -> None:
     """VLM upkeep for one organization, in its own transaction: end risk acceptances that reached their expiry (the finding is open
-    again), and, when formula 2.0 is stored (NOVRSOC_VLM_RISK_V2), explain the next batch of open findings."""
+    again), and, when formula 2.0 is enabled (NOVRSOC_VLM_RISK_V2), explain (never rewrite) the next batch of open findings and advance a running risk run."""
     from app.vlm import remediation as vlm_rem, scoring as vlm_scoring
     try:
         with engine.begin() as conn:
@@ -143,6 +143,11 @@ def maintain_vlm(engine: Engine, settings: Settings, org, totals: dict) -> None:
             totals["acceptances_expired"] = totals.get("acceptances_expired", 0) + vlm_rem.expire_acceptances(conn)
             if settings.vlm_risk_v2:
                 totals["risk_explained"] = totals.get("risk_explained", 0) + vlm_scoring.refresh_stale_batch(conn, 500)
+            # A person-started risk run advances one batch per cycle (resumable; the run itself is the control).
+            running = conn.execute(text("SELECT id FROM novrsoc.vlm_risk_runs WHERE state = 'running' LIMIT 1")).first()
+            if running:
+                from app.vlm import risk_migration
+                totals["risk_run_scanned"] = totals.get("risk_run_scanned", 0) + risk_migration.step(conn, running.id)["scanned"]
     except Exception:
         totals["vlm_errors"] = totals.get("vlm_errors", 0) + 1
         log.exception("VLM upkeep failed for an organization")

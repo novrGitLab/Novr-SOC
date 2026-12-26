@@ -483,3 +483,54 @@ class VlmAuditList(Contract):
     items: list[VlmAuditRow]
     total: int
 
+
+# ---------------------------------------------------------------- controlled risk formula 2.0 migration
+class RiskRunStart(Contract):
+    mode: Literal["dry_run", "apply"]
+    batch_size: Annotated[int, Field(ge=50, le=2000)] = 500
+    note: Annotated[str, Field(max_length=500)] = ""
+    confirm: bool = Field(default=False, description="Required for apply: states that the dry-run comparison was reviewed")
+
+
+class RiskRunView(Contract):
+    id: uuid.UUID
+    mode: Literal["dry_run", "apply"]
+    formula: str
+    state: Literal["running", "completed", "failed", "cancelled", "restored"]
+    scanned: int
+    changed: int
+    batch_size: int
+    based_on: uuid.UUID | None = None
+    created_label: str = ""
+    created_at: datetime
+    finished_at: datetime | None = None
+    note: str = ""
+
+
+class RiskTransition(Contract):
+    from_priority: str = Field(alias="from")
+    to_priority: str = Field(alias="to")
+    count: int
+    avg_score_change: float
+
+
+class RiskMover(Contract):
+    finding_id: uuid.UUID
+    old_score: int
+    new_score: int
+    from_priority: str = Field(alias="from")
+    to_priority: str = Field(alias="to")
+
+
+class RiskRunSummary(RiskRunView):
+    """The before and after comparison of a run: priorities before, priorities after, every transition and the largest movers."""
+    before: dict[str, int]
+    after: dict[str, int]
+    transitions: list[RiskTransition]
+    priority_changed: int
+    largest_movers: list[RiskMover]
+    restored: int | None = None
+
+
+class RiskRunList(Contract):
+    items: list[RiskRunView]

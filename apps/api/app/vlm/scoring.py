@@ -1,7 +1,9 @@
 """Finding scoring and evidence: CVE intelligence lookup, formula 2.0 refresh, per-source evidence.
 
-Stored risk follows NOVRSOC_VLM_RISK_V2. With it off (the default) `refresh_*` only fills the explanation columns
-(`exploitability`, `risk_factors`) and never touches `risk_score` or `priority`, so priorities already in use do not move.
+Stored risk follows NOVRSOC_VLM_RISK_V2. With it off `refresh_*` only fills the explanation columns (`exploitability`,
+`risk_factors`) and never touches `risk_score` or `priority`. With it on, findings a scan has just reported are stored with formula 2.0
+and every changed score is first copied to `vlm_risk_history`. Findings that already exist are NOT bulk-rewritten here: the background
+batch only explains them; moving their stored score is a controlled, resumable run (`app.vlm.risk_migration`) that is dry-run first.
 """
 from __future__ import annotations
 
@@ -47,15 +49,18 @@ def explain_row(conn: Connection, f) -> dict:
     return out
 
 
-def refresh_findings(conn: Connection, where_sql: str, params: dict, limit: int = 500) -> int:
+def refresh_findings(conn: Connection, where_sql: str, params: dict, limit: int = 500, *, allow_apply: bool = True) -> int:
     """Recompute the explanation of open findings matching a FIXED where clause (callers pass constants only)."""
-    apply = get_settings().vlm_risk_v2
+    apply = get_settings().vlm_risk_v2 and allow_apply
     rows = conn.execute(text("SELECT * FROM novrsoc.vms_findings WHERE status NOT IN " + _CLOSED + " AND (" + where_sql + ") LIMIT :n"),  # nosec B608  # where_sql is a constant of this module's callers; values bound
                         {**params, "n": limit}).all()
     for f in rows:
         e = risk.explain(**_context(conn, f))
         factors = {"formula_version": risk.FORMULA, "base": e["base"], "factors": e["factors"], "missing": e["missing"], "epss": e["epss"]}
         if apply:
+            if (f.risk_score, f.priority) != (e["score"], e["priority"]):
+                conn.execute(text("""INSERT INTO novrsoc.vlm_risk_history (org_id, run_id, finding_id, old_score, old_priority, new_score, new_priority, applied)
+                                     VALUES (:o, NULL, :i, :os, :op, :ns, :np, true)"""), {"o": f.org_id, "i": f.id, "os": f.risk_score, "op": f.priority, "ns": e["score"], "np": e["priority"]})
             conn.execute(text("""UPDATE novrsoc.vms_findings SET exploitability = :x, risk_factors = CAST(:rf AS jsonb), risk_score = :s, priority = :p
                                  WHERE id = :i"""), {"x": e["exploitability"], "rf": json.dumps(factors), "s": e["score"], "p": e["priority"], "i": f.id})
             conn.execute(text("UPDATE novrsoc.vms_remediation_tasks SET priority = :p WHERE finding_id = :i AND status IN ('open', 'in_progress')"),
@@ -72,7 +77,7 @@ def refresh_for_job(conn: Connection, job_id: uuid.UUID) -> int:
 
 def refresh_stale_batch(conn: Connection, limit: int = 500) -> int:
     """Findings never explained (or explained before the current formula): the jobs worker calls this a batch at a time."""
-    return refresh_findings(conn, "coalesce(risk_factors->>'formula_version', '') <> :v", {"v": risk.FORMULA}, limit=limit)
+    return refresh_findings(conn, "coalesce(risk_factors->>'formula_version', '') <> :v", {"v": risk.FORMULA}, limit=limit, allow_apply=False)
 
 
 def record_evidence(conn: Connection, finding_id: uuid.UUID, *, source: str, engine: str, authenticated: bool, summary: str, detail: str,
