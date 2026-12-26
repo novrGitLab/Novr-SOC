@@ -14,6 +14,9 @@ const P = {
 export const reportsApi = {
     list: (orgId: string | null) => request<Schemas['ReportList']>(P.reports, { orgId }),
     detail: (orgId: string | null, id: string) => request<ReportDetail>(fillPath(P.report, { report_id: id }), { orgId }),
+    /** A report for an explicit period (the generation wizard). */
+    requestPeriod: (orgId: string | null, type: Schemas['ReportRequest']['type'], format: 'json' | 'csv', idempotencyKey: string, start: Date, end: Date) =>
+        request<ReportDetail>(P.reports, { method: 'POST', orgId, body: { idempotency_key: idempotencyKey, type, format, period_start: start.toISOString(), period_end: end.toISOString() } satisfies Schemas['ReportRequest'] }),
     requestSummary: (orgId: string | null, days: number, format: 'json' | 'csv', idempotencyKey: string,
                      type: Schemas['ReportRequest']['type'] = 'organization_summary') => {
         const end = new Date();
