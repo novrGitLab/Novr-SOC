@@ -11,6 +11,7 @@ import { StatusPill } from '@/components/features/vms/ui';
 import { vmsxApi } from '@/foundation/api/modules';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Loaded, fmt } from '@/foundation/ui/pilot';
+import { LifecycleOverview } from './_vlm/Lifecycle';
 import { useResource } from '@/foundation/ui/useResource';
 
 const SEV_TOKEN: Record<string, Token> = { critical: '--vz-sev-critical', high: '--vz-sev-high', medium: '--vz-sev-medium', low: '--vz-sev-low', info: '--vz-sev-info' };
@@ -26,6 +27,7 @@ export default function VmsOverviewPage() {
             <PageHeader title="Vulnerability management" icon={ShieldAlert}
                 description="Asset discovery and attack surface, scans inside approved scopes, findings with CVE intelligence and risk priority, remediation and verification by scan evidence. One shared asset inventory; no parallel VMS asset list." />
             {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {status.data.reason}</p>}
+            <LifecycleOverview />
             <div className="grid grid-cols-2 xl:grid-cols-6 gap-3" data-testid="vms-kpis">
                 {(['P1', 'P2', 'P3', 'P4'] as const).map((p) => <KpiCard key={p} label={`Open ${p}`} value={r ? (r.by_priority[p] ?? 0) : undefined} loading={!r && !report.error} reason="Report unavailable" href={`/app/vms/findings?priority=${p}`} />)}
                 <KpiCard label="Overdue remediation" value={r?.overdue_remediation} loading={!r && !report.error} reason="Report unavailable" href="/app/vms/remediation" tone={r?.overdue_remediation ? 'serious' : 'neutral'} />

@@ -108,6 +108,13 @@ class Settings(BaseSettings):
                             pattern=r"^https://")
     ti_epss_url: str = Field(default="https://api.first.org/data/v1/epss", pattern=r"^https://")
     vms_max_running_greenbone: int = Field(default=1, ge=1, le=8)
+    # VLM discovery engines (scope-bound, run by the separate tool-bearing worker image services/vlm-engines): Nmap network
+    # discovery and service identification, and Subfinder/dnsx/httpx external attack-surface discovery.
+    # Default on (owner decision 2026-12-26); with it off those activities are refused exactly as before and Greenbone stays the only scan activity.
+    vlm_discovery: bool = True
+    # Store formula 2.0 (explained risk: EPSS, exploitation, exposure, criticality, corroboration) as the finding score and priority.
+    # Default on (owner decision 2026-12-26). Off: the explanation is still shown beside the stored formula 1.0 value, and nothing already prioritized is moved.
+    vlm_risk_v2: bool = True
     # Wazuh agent groups that collect agents but never establish ownership (an agent's organization must come from a
     # group mapped to exactly one organization). Comma-separated; `default` is where Wazuh enrolls every new agent.
     wazuh_collection_groups: str = Field(default="default", pattern=r"^[A-Za-z0-9_.,-]{0,500}$")

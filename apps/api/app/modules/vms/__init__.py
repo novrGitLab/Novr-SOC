@@ -43,6 +43,7 @@ from app.core.errors import ApiError, forbidden, not_found
 from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
+from app.vlm import scoring as vlm_scoring
 from app.vms import lifecycle, policy as vpolicy
 from novrsoc_contracts.v1.operations import ComponentHeartbeat
 from novrsoc_contracts.v1.platform import AuditEvent, AuditEventList
@@ -85,9 +86,8 @@ def _target_allowed(settings: Settings, target: str) -> bool:
     if settings.vms_scanning == "local_test_targets":
         return _local_test_target(_kind(target), target)
     if settings.vms_scanning == "authorized_scopes":
-        if _kind(target) == "ip":
-            return vpolicy.production_scope_problem("ip", target) is None
-        return vpolicy.production_scope_problem("domain", target) is None
+        kind = _kind(target)
+        return vpolicy.production_scope_problem(kind, target) is None
     return False
 
 
@@ -107,11 +107,24 @@ def _kind(target: str) -> str:
         ipaddress.ip_address(target)
         return "ip"
     except ValueError:
-        return "domain"
+        pass
+    if "/" in target:   # a range target (VLM discovery activities only)
+        try:
+            ipaddress.ip_network(target, strict=False)
+            return "cidr"
+        except ValueError:
+            pass
+    return "domain"
 
 
 def in_scope(target: str, kind: str, value: str) -> bool:
     t = target.strip().lower()
+    if "/" in t and kind in ("ip", "cidr"):   # a range target is in scope only when it lies wholly inside the scope entry
+        try:
+            tn, sn = ipaddress.ip_network(t, strict=False), ipaddress.ip_network(value, strict=False)
+            return tn.version == sn.version and tn.subnet_of(sn)
+        except ValueError:
+            return False
     if kind == "ip":
         return t == value
     if kind == "cidr":
@@ -312,7 +325,7 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
     s = conn.execute(text("SELECT * FROM novrsoc.vms_scopes WHERE id = :i"), {"i": body.scope_id}).first()
     if s is None:
         raise not_found("Scope not found")
-    _require_greenbone(body.activity.value)
+    _require_greenbone(body.activity.value, settings)
     if s.valid_until <= _now() or body.activity.value not in s.allowed_activities:
         raise ApiError(409, "scope_not_valid", "The scope has expired or does not allow this activity")
     outside = [t for t in body.targets if not in_scope(t, s.kind, s.value)]
@@ -334,7 +347,7 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
             raise ApiError(409, "policy_disabled", "The organization's scan policy is not enabled (VMS > Scan policy)")
         if len(body.targets) > pol["max_targets_per_scan"]:
             raise ApiError(422, "too_many_targets", f"The scan policy allows at most {pol['max_targets_per_scan']} targets per scan")
-        refused = [t for t in body.targets if not _target_allowed(settings, t) or vpolicy.protected(t, pol["protected_networks"])]
+        refused = [t for t in body.targets if not _target_allowed(settings, t) or vpolicy.touches_protected(t, pol["protected_networks"])]
         if refused:
             raise ApiError(422, "target_protected", f"{len(refused)} target(s) are protected or not scannable", {"targets": refused[:20]})
         rate = pol["max_rate_pps"]
@@ -410,6 +423,11 @@ def transition(finding_id: uuid.UUID, body: FindingTransition, request: Request,
         raise not_found("Finding not found")
     if body.to_status not in MANUAL_TRANSITIONS[FindingStatus(f.status)]:
         raise ApiError(409, "conflict", f"A finding cannot move from {f.status} to {body.to_status.value} by hand")
+    if body.to_status.value == "risk_accepted":   # VLM governance: a risk is accepted by an approved, unexpired acceptance, not by one click
+        from app.vlm import remediation as vlm_rem
+        if not vlm_rem.has_approved_acceptance(conn, finding_id):
+            raise ApiError(409, "acceptance_required", "Accepting a risk needs an approved risk acceptance with a justification and an expiry "
+                                                        "(VMS > Remediation > Risk acceptance)")
     basis = {"risk_accepted": "risk_accepted", "false_positive": "false_positive"}.get(body.to_status.value)
     conn.execute(text("""UPDATE novrsoc.vms_findings SET status = :s,
                            resolution_basis = CASE WHEN CAST(:b AS text) IS NOT NULL THEN :b WHEN :s = 'open' THEN '' ELSE resolution_basis END,
@@ -493,12 +511,22 @@ def heartbeat(body: ComponentHeartbeat, request: Request, s: ServicePrincipal = 
     return Response(status_code=204)
 
 
-RETIRED_ACTIVITY = ("Nmap, Nuclei and discovery workers are retired: Greenbone performs network discovery, service identification "
-                    "and vulnerability assessment. Use the Greenbone assessment activity.")
+RETIRED_ACTIVITY = ("This scan activity is not enabled in this installation: Greenbone performs network discovery, service identification "
+                    "and vulnerability assessment. Use the Greenbone assessment activity, or enable the VLM discovery engines.")
 
 
-def _require_greenbone(activity: str) -> None:
-    if activity != "vuln_openvas":
+def enabled_activities(settings: Settings) -> list[str]:
+    """The scan activities this installation accepts. Greenbone is always the vulnerability authority; the VLM discovery
+    engines (Nmap, Subfinder/dnsx/httpx) are a separate switch that defaults to off. Nuclei is never accepted: it is not retained
+    (see the Nuclei audit decision)."""
+    acts = ["vuln_openvas"]
+    if settings.vlm_discovery:
+        acts += ["discovery", "ports"]
+    return acts
+
+
+def _require_greenbone(activity: str, settings: Settings) -> None:
+    if activity not in enabled_activities(settings):
         raise ApiError(422, "activity_retired", RETIRED_ACTIVITY)
 
 
@@ -532,17 +560,19 @@ def claim(request: Request, body: ScanClaimRequest | None = None, s: ServicePrin
     run_due_schedules(conn, settings)
     job = conn.execute(text("""SELECT j.*, s.kind, s.value, s.valid_until, s.allowed_activities FROM novrsoc.vms_scan_jobs j
                                JOIN novrsoc.vms_scopes s ON s.id = j.scope_id AND s.org_id = j.org_id
-                               WHERE j.state = 'queued' AND j.activity = 'vuln_openvas' AND :gb
+                               WHERE j.state = 'queued' AND j.activity = ANY(CAST(:enabled AS text[]))
+                                 AND (:gb OR j.activity <> 'vuln_openvas')
                                  AND (CAST(:acts AS text[]) IS NULL OR j.activity = ANY(CAST(:acts AS text[])))
                                ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1"""),
-                       {"gb": greenbone_free, "acts": [a.value for a in body.activities] if body and body.activities else None}).first()
-    if job is None and not greenbone_free:
+                       {"gb": greenbone_free, "enabled": enabled_activities(settings),
+                        "acts": [a.value for a in body.activities] if body and body.activities else None}).first()
+    if job is None and not greenbone_free and (body is None or not body.activities or any(a.value == "vuln_openvas" for a in body.activities)):
         return ScanClaimResult(job=None, reason="concurrency_limit")
     if job is None:
         return ScanClaimResult(job=None, reason="no_job")
     protected_nets = pol["protected_networks"] if pol else []
     if job.valid_until <= _now() or job.activity not in job.allowed_activities or \
-            not all(in_scope(t, job.kind, job.value) and _target_allowed(settings, t) and not vpolicy.protected(t, protected_nets)
+            not all(in_scope(t, job.kind, job.value) and _target_allowed(settings, t) and not vpolicy.touches_protected(t, protected_nets)
                     for t in job.targets):
         conn.execute(text("UPDATE novrsoc.vms_scan_jobs SET state = 'failed', error = 'scope re-check failed at claim', finished_at = now() WHERE id = :i"),
                      {"i": job.id})
@@ -633,6 +663,14 @@ def results(job_id: uuid.UUID, body: ScanResultBatch, request: Request, s: Servi
         if aid is not None:
             conn.execute(text("UPDATE novrsoc.vms_findings SET asset_id = :a WHERE id = :i AND asset_id IS DISTINCT FROM :a"),
                          {"a": aid, "i": r.id})
+        # Per-source evidence (VLM): what THIS scanner said, kept even when the finding is correlated with other sources'.
+        # "Authenticated" only when the job carried a credential AND Greenbone reports the check as a local (on-host) one.
+        vlm_scoring.record_evidence(
+            conn, r.id, source=job.activity, engine="greenbone" if job.activity == "vuln_openvas" else job.activity,
+            authenticated=bool(job.credential_id) and (o.detection_family or "").lower().startswith("local security"),
+            summary=(o.title or o.check_id or "")[:2000],
+            detail=(o.description or f"check {o.check_id or '-'} on {o.port or '-'}/{o.protocol or '-'}")[:4000],
+            job_id=job_id, solution=o.solution or "", qod=o.qod)
         if r.inserted:
             new += 1
             conn.execute(text("""INSERT INTO novrsoc.vms_remediation_tasks (org_id, finding_id, priority, due_at)
@@ -693,7 +731,7 @@ def worker_progress(job_id: uuid.UUID, body: WorkerProgress, request: Request, s
 
 @router.post("/worker/jobs/{job_id}/finish", response_model=VmsScanView, summary="VMS worker: finish a job (verifies fixed findings)")
 def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePrincipal = Depends(current_service),
-           conn: Connection = Depends(request_connection)) -> VmsScanView:
+           conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> VmsScanView:
     _worker(s, request, conn)
     job = _running_job(conn, s, job_id)
     if job.state != "running":
@@ -733,6 +771,18 @@ def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePr
     audit.record("VMS_SCAN_FINISHED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="vms_scan",
                  resource_id=str(job_id), request_id=request.state.request_id, ip=client_ip(request),
                  details={"outcome": outcome, "reported": body.outcome, "verified": verified, "targets_scanned": len(scanned)})
+    if job.vlm_run_id is not None:   # VLM run: release the stages waiting on this one, and refresh the explained risk of what it found
+        from app.vlm import runs as vlm_runs   # local import: the VLM layer builds on this module
+        pol = vpolicy.load(conn)[0] if _authorized(settings) else None
+        nets = pol["protected_networks"] if pol else []
+        vlm_runs.advance(conn, settings, job, outcome, in_scope=in_scope, target_allowed=lambda t: _target_allowed(settings, t),
+                         protected_check=lambda t: vpolicy.touches_protected(t, nets), max_targets=pol["max_targets_per_scan"] if pol else 32,
+                         rate=pol["max_rate_pps"] if pol else None)
+    if outcome == "completed":   # the explained risk of what this scan reported (stored score untouched unless NOVRSOC_VLM_RISK_V2)
+        vlm_scoring.refresh_for_job(conn, job_id)
+    if job.credential_id is not None:   # what this scan proved about its credential (never the secret)
+        from app.vlm import credentials as vlm_credentials
+        vlm_credentials.record_outcome(conn, job, outcome)
     return _scan_view(r)
 
 
@@ -922,7 +972,7 @@ def create_schedule(body: VmsScheduleCreate, request: Request, p: Principal = De
     s = conn.execute(text("SELECT * FROM novrsoc.vms_scopes WHERE id = :i"), {"i": body.scope_id}).first()
     if s is None:
         raise not_found("Scope not found")
-    _require_greenbone(body.activity.value)
+    _require_greenbone(body.activity.value, settings)
     if body.activity.value not in s.allowed_activities:
         raise ApiError(409, "scope_not_valid", "The scope does not allow this activity")
     outside = [t for t in body.targets if not in_scope(t, s.kind, s.value)]
@@ -1012,7 +1062,7 @@ def put_policy(body: VmsScanPolicyUpdate, request: Request, p: Principal = Depen
         raise ApiError(422, "policy_incomplete", "Enabling the scan policy needs an authorization reference and at least one scan window")
     if body.auto_enroll and not body.enabled:
         raise ApiError(422, "policy_incomplete", "Automatic enrollment needs an enabled policy")
-    _require_greenbone(body.enroll_activity.value)
+    _require_greenbone(body.enroll_activity.value, settings)
     before, configured = vpolicy.load(conn)
     conn.execute(text("""
         INSERT INTO novrsoc.vms_scan_policies (org_id, enabled, auto_enroll, enroll_activity, rescan_interval_days, protected_networks, windows,

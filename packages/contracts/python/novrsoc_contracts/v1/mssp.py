@@ -87,7 +87,7 @@ class SuppressionList(Contract):
 
 
 # ---------------------------------------------------------------- credential vault
-CredentialKind = Literal["ssh_password", "ssh_key", "smb", "esxi", "snmp", "api_key", "oauth_client"]
+CredentialKind = Literal["ssh_password", "ssh_key", "smb", "esxi", "snmp", "snmp_v3", "api_key", "oauth_client"]
 
 
 class CredentialCreate(Contract):

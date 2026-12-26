@@ -94,6 +94,16 @@ def protected(address: str, networks: list[str]) -> bool:
     return any(ip.version == n.version and ip in n for n in parse_networks(networks))
 
 
+def touches_protected(target: str, networks: list[str]) -> bool:
+    """True when an address OR a range target overlaps any protected network (a discovery range that merely contains a
+    protected network is refused whole, never trimmed)."""
+    try:
+        t = ipaddress.ip_network(target, strict=False)
+    except ValueError:
+        return False
+    return any(t.version == n.version and t.overlaps(n) for n in parse_networks(networks))
+
+
 # ---------------------------------------------------------------- scope rules per installation mode
 def production_scope_problem(kind: str, value: str) -> str | None:
     """Why a scope entry may not be approved in authorized_scopes mode (None = acceptable). Ranges are bounded, and

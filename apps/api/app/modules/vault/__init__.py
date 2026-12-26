@@ -28,7 +28,8 @@ MODULE = ModuleInfo(name="vault", workstream="B", prefix="/api/v1/vault",
 router = APIRouter(prefix="/api/v1/vault", tags=["vault"], responses=ERRORS)
 
 PERMISSION = {"vms_scan": "vms:scope", "connector": "service_identities:manage"}
-KINDS = {"vms_scan": {"ssh_password", "ssh_key", "smb", "esxi", "snmp"}, "connector": {"api_key", "oauth_client"}}
+KINDS = {"vms_scan": {"ssh_password", "ssh_key", "smb", "esxi", "snmp", "snmp_v3"}, "connector": {"api_key", "oauth_client"}}
+SNMP_V3_KEYS = {"auth_password", "auth_algorithm", "privacy_password", "privacy_algorithm"}
 _COLS = """id, purpose, kind, name, username, fingerprint, version, created_label, created_at, rotated_at, last_used_at, use_count,
            revoked_at"""
 
@@ -74,22 +75,37 @@ def create_credential(body: CredentialCreate, request: Request, p: Principal = D
     _require_vault(settings)
     if body.kind not in KINDS[body.purpose]:
         raise ApiError(422, "validation_error", f"A {body.purpose} credential is one of: {', '.join(sorted(KINDS[body.purpose]))}")
-    if body.kind in ("ssh_password", "ssh_key", "smb", "esxi") and not body.username.strip():
+    if body.kind in ("ssh_password", "ssh_key", "smb", "esxi", "snmp_v3") and not body.username.strip():
         raise ApiError(422, "validation_error", "This credential kind needs a username (use a least-privilege scan account)")
+    if body.kind == "snmp_v3":
+        _check_snmp_v3(body.secret)
     cid = uuid.uuid4()
-    nonce, ct = vault.encrypt(settings, p.org_id, cid, body.purpose, 1, body.secret)
+    sealed = vault.seal(settings, p.org_id, cid, body.purpose, 1, body.secret)
     try:
         with conn.begin_nested():
             r = conn.execute(text(f"""INSERT INTO novrsoc.credential_vault (id, org_id, purpose, kind, name, username, key_id, nonce, ciphertext,
-                                                                           fingerprint, created_by, created_label)
-                                      VALUES (:i, :o, :p, :k, :n, :u, :kid, :nonce, :ct, :fp, :by, :lbl) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
+                                                                           envelope, wrapped_dek, dek_nonce, fingerprint, created_by, created_label)
+                                      VALUES (:i, :o, :p, :k, :n, :u, :kid, :nonce, :ct, true, :wd, :dn, :fp, :by, :lbl) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
                              {"i": cid, "o": p.org_id, "p": body.purpose, "k": body.kind, "n": body.name, "u": body.username.strip(),
-                              "kid": settings.vault_key_id, "nonce": nonce, "ct": ct, "fp": vault.fingerprint(settings, body.secret),
-                              "by": p.user_id, "lbl": p.email}).one()
+                              "kid": settings.vault_key_id, "nonce": sealed["nonce"], "ct": sealed["ciphertext"], "wd": sealed["wrapped_dek"],
+                              "dn": sealed["dek_nonce"], "fp": vault.fingerprint(settings, body.secret), "by": p.user_id, "lbl": p.email}).one()
     except IntegrityError:
         raise ApiError(409, "conflict", "A credential with this name already exists") from None
     _audit(p, request, "VAULT_CREDENTIAL_CREATED", str(cid), {"purpose": body.purpose, "kind": body.kind, "name": body.name})
     return _view(r)
+
+
+def _check_snmp_v3(secret: str) -> None:
+    """SNMPv3 secrets are one JSON object: auth_password, auth_algorithm (md5|sha1), privacy_password, privacy_algorithm (aes|des)."""
+    import json
+    try:
+        d = json.loads(secret)
+    except ValueError:
+        d = None
+    if not isinstance(d, dict) or set(d) != SNMP_V3_KEYS or not all(isinstance(v, str) and v for v in d.values()) \
+            or d["auth_algorithm"] not in ("md5", "sha1") or d["privacy_algorithm"] not in ("aes", "des"):
+        raise ApiError(422, "validation_error", "An SNMPv3 secret is a JSON object with auth_password, auth_algorithm (md5|sha1), "
+                                                "privacy_password and privacy_algorithm (aes|des)")
 
 
 def _get(conn: Connection, cred_id: uuid.UUID):
@@ -108,11 +124,14 @@ def rotate_credential(cred_id: uuid.UUID, body: CredentialRotate, request: Reque
     if cur.revoked_at is not None:
         raise ApiError(409, "conflict", "A revoked credential cannot be rotated; create a new one")
     version = cur.version + 1
-    nonce, ct = vault.encrypt(settings, p.org_id, cur.id, cur.purpose, version, body.secret)
-    r = conn.execute(text(f"""UPDATE novrsoc.credential_vault SET nonce = :nonce, ciphertext = :ct, version = :v, key_id = :kid,
-                                fingerprint = :fp, rotated_at = now(), username = coalesce(:u, username)
+    if cur.kind == "snmp_v3":
+        _check_snmp_v3(body.secret)
+    sealed = vault.seal(settings, p.org_id, cur.id, cur.purpose, version, body.secret)
+    r = conn.execute(text(f"""UPDATE novrsoc.credential_vault SET nonce = :nonce, ciphertext = :ct, envelope = true, wrapped_dek = :wd, dek_nonce = :dn,
+                                version = :v, key_id = :kid, fingerprint = :fp, rotated_at = now(), username = coalesce(:u, username)
                               WHERE id = :i RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
-                     {"nonce": nonce, "ct": ct, "v": version, "kid": settings.vault_key_id, "fp": vault.fingerprint(settings, body.secret),
+                     {"nonce": sealed["nonce"], "ct": sealed["ciphertext"], "wd": sealed["wrapped_dek"], "dn": sealed["dek_nonce"], "v": version,
+                      "kid": settings.vault_key_id, "fp": vault.fingerprint(settings, body.secret),
                       "u": body.username.strip() if body.username is not None else None, "i": cur.id}).one()
     _audit(p, request, "VAULT_CREDENTIAL_ROTATED", str(cur.id), {"version": version})
     return _view(r)

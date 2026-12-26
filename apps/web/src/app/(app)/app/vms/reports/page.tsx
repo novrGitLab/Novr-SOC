@@ -10,7 +10,8 @@ import { vmsxApi } from '@/foundation/api/modules';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Loaded, fmt } from '@/foundation/ui/pilot';
 import { StateTag } from '@/foundation/ui/module';
-import { useResource } from '@/foundation/ui/useResource';
+import { useResource } from '@/foundation/ui/useResource';
+import { AuditTrail, LifecycleReport } from '../_vlm/Reports';
 
 export default function VmsReportsPage() {
     const { orgId, can } = useSession();
@@ -19,9 +20,11 @@ export default function VmsReportsPage() {
     const r = report.data;
     return (
         <>
-            <PageHeader title="VMS reporting and audit" icon={ClipboardCheck}
+            <PageHeader title="Reports and audit" icon={ClipboardCheck}
                 description="The current vulnerability report and the audit evidence behind it. Generate dated VMS reports (executive or technical) in the reporting centre."
                 actions={can('reports:manage') ? <Link className={btn('primary')} href="/app/reports">Generate a VMS report</Link> : undefined} />
+            <LifecycleReport />
+            <AuditTrail />
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <KpiCard label="Open findings" value={r ? Object.values(r.by_priority).reduce((a, b) => a + b, 0) : undefined} loading={!r && !report.error} reason="Unavailable" />
                 <KpiCard label="Overdue remediation" value={r?.overdue_remediation} loading={!r && !report.error} reason="Unavailable" />

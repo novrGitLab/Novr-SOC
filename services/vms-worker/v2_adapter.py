@@ -79,8 +79,8 @@ class Api:
         ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
         self.opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
 
-    def call(self, path: str, body: dict | None = None) -> tuple[int, dict]:
-        req = urllib.request.Request(f"{self.url}/api/v1/vms/worker{path}", method="POST",
+    def call(self, path: str, body: dict | None = None, prefix: str = "/api/v1/vms/worker") -> tuple[int, dict]:
+        req = urllib.request.Request(f"{self.url}{prefix}{path}", method="POST",
                                      data=json.dumps(body or {}).encode(),
                                      headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
         try:
@@ -252,7 +252,10 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
                     "protocol": f_.get("protocol") or "tcp", "check_id": f_.get("rule_id"), "title": (f_.get("title") or "")[:200],
                     "severity": f_.get("severity"), "cvss_v3": f_.get("cvss"),
                     "cves": [c for c in (f_.get("cve_ids") or []) if c.startswith("CVE-")][:50],
-                    "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
+                    "evidence_ref": f"greenbone:{scan.report_id or 'report'}",
+                    "description": (f_.get("description") or "")[:2000] or None, "solution": (f_.get("remediation") or "")[:2000] or None,
+                    "detection_family": ((f_.get("evidence") or {}).get("nvt_family") or "")[:80] or None,
+                    "qod": _qod((f_.get("evidence") or {}).get("qod"))})
     # Greenbone's own service identification (replaces the separate port-scan pass): one service observation per host and port.
     for svc in worker.openvas_services(xml, attribute=lambda ip, name: (ip or "") if (ip or "") in pinned else None):
         value, kind = pinned[svc["host"]]
@@ -270,6 +273,59 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
         obs.append({"kind": "host", "target": {"kind": kind, "value": v}, "title": f"{verdict}: {reason}"[:200],
                     "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
     return obs, outcome, why
+
+
+_GB_REPORTED = {"at": None}
+GB_REPORT_EVERY = 600.0
+
+
+def greenbone_layer_reports(r: dict) -> list[dict]:
+    """The engine layers one --greenbone-check result proves (nothing is assumed: a layer the check did not reach is not reported)."""
+    ver = str(r.get("gvmd_version") or "")[:80]
+    out = []
+    if ver:
+        out += [{"engine": "greenbone", "layer": "installed", "state": "ok", "detail": f"gvmd {ver} answered", "version": ver},
+                {"engine": "greenbone", "layer": "reachable", "state": "ok", "detail": "the gvmd session opened", "version": ver}]
+    else:
+        out += [{"engine": "greenbone", "layer": "reachable", "state": "fail", "detail": str(r.get("error") or "gvmd did not answer")[:300], "version": ""}]
+    if r.get("authenticated"):
+        out.append({"engine": "greenbone", "layer": "authenticated", "state": "ok", "detail": "the dedicated Greenbone user authenticated", "version": ver})
+    elif ver:
+        out.append({"engine": "greenbone", "layer": "authenticated", "state": "fail", "detail": str(r.get("error") or "authentication failed")[:300], "version": ver})
+    if r.get("authenticated"):
+        feeds = r.get("feeds") or []
+        stale = [f for f in feeds if f.get("status") == "warn" and "days old" in str(f.get("detail", ""))]
+        bad = [f for f in feeds if f.get("status") == "fail"]
+        if not r.get("scan_config_safe"):
+            out.append({"engine": "greenbone", "layer": "functional", "state": "fail", "detail": str(r.get("scan_config_detail") or "unsafe scan configuration")[:300], "version": ver})
+        elif bad:
+            out.append({"engine": "greenbone", "layer": "functional", "state": "fail", "detail": str(bad[0].get("detail"))[:300], "version": ver})
+        elif stale:
+            out.append({"engine": "greenbone", "layer": "functional", "state": "degraded",
+                        "detail": ("safe scan configuration; " + str(stale[0].get("detail")))[:300], "version": ver})
+        else:
+            out.append({"engine": "greenbone", "layer": "functional", "state": "ok", "detail": "safe scan configuration and feeds current", "version": ver})
+    return out
+
+
+def report_greenbone_layers(api: "Api", check=None, clock=time.monotonic) -> bool:
+    """Publish the Greenbone layers to the VLM engine matrix, at most every 10 minutes (read-only: nothing is scanned or created)."""
+    if _GB_REPORTED["at"] is not None and clock() - _GB_REPORTED["at"] < GB_REPORT_EVERY:
+        return False
+    _GB_REPORTED["at"] = clock()
+    reports = greenbone_layer_reports((check or greenbone_check)())
+    if not reports:
+        return False
+    status, _ = api.call("/engine-report", {"reports": reports}, prefix="/api/v1/vlm/worker")
+    return status == 204
+
+
+def _qod(v) -> int | None:
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return n if 0 <= n <= 100 else None
 
 
 def _pct(v) -> int | None:
@@ -336,6 +392,11 @@ def run_once(api: Api, engine: str, report: str | None, ports=DEFAULT_PORTS,
               if engine == "greenbone_gmp" and greenbone else "local test targets only")
     api.call("/heartbeat", {"sent_at": datetime.now(timezone.utc).isoformat(), "component_version": VERSION, "state": "ok",
                             "dependencies": [{"name": f"engine.{engine}", "state": "ok", "detail": detail[:300]}]})
+    if engine == "greenbone_gmp":
+        try:
+            report_greenbone_layers(api)
+        except Exception:  # noqa: BLE001  (a missed report is retried next cycle; it never stops claiming)
+            pass
     acts = ENGINE_ACTIVITIES.get(engine)   # only jobs this engine can run are handed out (production engines)
     status, claim = api.call("/claim", {"activities": list(acts)} if acts else None)
     if status != 200 or not claim.get("job"):

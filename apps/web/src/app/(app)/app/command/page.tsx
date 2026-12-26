@@ -16,6 +16,8 @@ import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, errorText, fmt } from '@/foundation/ui/pilot';
 import { StateTag, initialParam, selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
+import { BarList, ChartCard, Donut } from '@/components/features/vms/charts';
+import { ChartGrid } from '@/components/features/vms/analytics';
 
 type Rec = Schemas['CommandRecord'];
 type Posture = Schemas['OrgPosture'];
@@ -159,6 +161,21 @@ function Overview({ onPick }: { onPick: (org: string) => void }) {
                                 <p className="text-2xl font-bold" data-testid={`command-total-${k}`}>{nf.format(d.totals[k] ?? 0)}</p></Card>
                         ))}
                     </div>
+                    <p className="text-[11px] text-foreground-muted mt-3">Snapshot taken {fmt(d.generated_at)}; reload for a newer one. These figures are counts at that moment, not a live stream.</p>
+                    <div className="mt-2" data-testid="command-visuals"><ChartGrid>
+                        <ChartCard title="Organization posture" empty={d.organizations.length === 0 ? { title: 'No organizations in scope' } : null}>
+                            <Donut label="Organizations by posture" centerLabel="orgs" slices={(['critical', 'elevated', 'normal', 'no_data'] as const).map((k) => ({ key: k, label: POSTURE[k].label, value: d.organizations.filter((o) => o.posture === k).length,
+                                token: (k === 'critical' ? '--vz-sev-critical' : k === 'elevated' ? '--vz-warning' : k === 'normal' ? '--vz-good' : '--vz-neutral') as never }))} />
+                        </ChartCard>
+                        <ChartCard title="Critical and high alerts (24 h)" hint="By organization" empty={d.organizations.every((o) => !o.critical_alerts_24h && !o.high_alerts_24h) ? { title: 'No critical or high alerts in 24 hours' } : null}>
+                            <BarList label="Critical and high alerts by organization" items={[...d.organizations].sort((a, b) => (b.critical_alerts_24h + b.high_alerts_24h) - (a.critical_alerts_24h + a.high_alerts_24h)).slice(0, 8)
+                                .map((o) => ({ key: o.org.id, label: o.org.name, value: o.critical_alerts_24h + o.high_alerts_24h, token: '--vz-sev-high', note: `${o.critical_alerts_24h} critical · ${o.high_alerts_24h} high` }))} />
+                        </ChartCard>
+                        <ChartCard title="Operational workload" hint="Open cases, overdue remediation and pending approvals" empty={d.organizations.every((o) => !o.open_cases && !o.overdue_remediation && !o.soar_pending_approvals) ? { title: 'No open work' } : null}>
+                            <BarList label="Workload by organization" items={[...d.organizations].sort((a, b) => (b.open_cases + b.overdue_remediation + b.soar_pending_approvals) - (a.open_cases + a.overdue_remediation + a.soar_pending_approvals)).slice(0, 8)
+                                .map((o) => ({ key: o.org.id, label: o.org.name, value: o.open_cases + o.overdue_remediation + o.soar_pending_approvals, token: '--vz-prog-3', note: `${o.open_cases} cases · ${o.overdue_remediation} overdue · ${o.soar_pending_approvals} approvals` }))} />
+                        </ChartCard>
+                    </ChartGrid></div>
                     <Card className="mt-4">
                         <DataTable testid="command-organizations" rows={d.organizations} rowKey={(r) => r.org.id} empty="No organization in your scope." columns={[
                             { key: 'o', header: 'Organization', render: (r) => <button className="text-left underline-offset-2 hover:underline" onClick={() => onPick(r.org.id)}>

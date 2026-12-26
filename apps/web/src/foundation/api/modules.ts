@@ -153,6 +153,49 @@ export const vmsxApi = {
         post<Schemas['VmsEnrollmentView']>(fillPath(P.enrollExclusion, { asset_id: assetId }), o, { excluded, reason }),
 };
 
+const V = {
+    profiles: '/api/v1/vlm/profiles', plan: '/api/v1/vlm/scans/plan', runCreate: '/api/v1/vlm/scans', runs: '/api/v1/vlm/runs',
+    run: '/api/v1/vlm/runs/{run_id}', runCancel: '/api/v1/vlm/runs/{run_id}/cancel', discovered: '/api/v1/vlm/discovered', engines: '/api/v1/vlm/engines',
+    finding: '/api/v1/vlm/findings/{finding_id}', risk: '/api/v1/vlm/risk', riskRefresh: '/api/v1/vlm/risk/refresh',
+    board: '/api/v1/vlm/remediation/board', assign: '/api/v1/vlm/findings/{finding_id}/assign', approval: '/api/v1/vlm/findings/{finding_id}/approval',
+    approvalDecision: '/api/v1/vlm/findings/{finding_id}/approval/decision', fix: '/api/v1/vlm/findings/{finding_id}/fix',
+    acceptances: '/api/v1/vlm/acceptances', acceptance: '/api/v1/vlm/findings/{finding_id}/acceptance',
+    acceptanceDecision: '/api/v1/vlm/acceptances/{acceptance_id}/decision', acceptanceRevoke: '/api/v1/vlm/acceptances/{acceptance_id}/revoke',
+    bindings: '/api/v1/vlm/vault/bindings', bind: '/api/v1/vlm/vault/credentials/{cred_id}/bindings', unbind: '/api/v1/vlm/vault/credentials/{cred_id}/bindings/{scope_id}',
+    overview: '/api/v1/vlm/overview', asset: '/api/v1/vlm/assets/{asset_id}', report: '/api/v1/vlm/report', audit: '/api/v1/vlm/audit',
+} as const satisfies Record<string, ApiPath>;
+
+/** Vulnerability Lifecycle Management: guided scans, explained risk, remediation approvals, engines. The API enforces every permission. */
+export const vlmApi = {
+    overview: (o: O) => get<Schemas['VlmOverview']>(V.overview, o),
+    profiles: (o: O) => get<Schemas['ScanProfileList']>(V.profiles, o),
+    plan: (o: O, body: Schemas['ScanPlanRequest']) => post<Schemas['ScanPlan']>(V.plan, o, body),
+    createRun: (o: O, body: Schemas['ScanRunCreate']) => post<Schemas['ScanRunView']>(V.runCreate, o, body),
+    runs: (o: O) => get<Schemas['ScanRunList']>(V.runs, o),
+    run: (o: O, id: string) => get<Schemas['ScanRunView']>(fillPath(V.run, { run_id: id }), o),
+    cancelRun: (o: O, id: string) => post<Schemas['ScanRunView']>(fillPath(V.runCancel, { run_id: id }), o),
+    discovered: (o: O, decision?: string) => get<Schemas['DiscoveredHostList']>(V.discovered + queryString({ decision }), o),
+    engines: (o: O) => get<Schemas['EngineMatrix']>(V.engines, o),
+    finding: (o: O, id: string) => get<Schemas['VlmFindingDetail']>(fillPath(V.finding, { finding_id: id }), o),
+    risk: (o: O) => get<Schemas['RiskIntelOverview']>(V.risk, o),
+    refreshRisk: (o: O) => post<Schemas['RiskRefreshResult']>(V.riskRefresh, o),
+    board: (o: O, stage?: string) => get<Schemas['RemediationBoard']>(V.board + queryString({ stage }), o),
+    assign: (o: O, id: string, body: Schemas['RemediationAssign']) => post<unknown>(fillPath(V.assign, { finding_id: id }), o, body),
+    requestApproval: (o: O, id: string, note: string) => post<unknown>(fillPath(V.approval, { finding_id: id }), o, { note }),
+    decideApproval: (o: O, id: string, approve: boolean, note: string) => post<unknown>(fillPath(V.approvalDecision, { finding_id: id }), o, { approve, note }),
+    reportFix: (o: O, id: string, note: string) => post<unknown>(fillPath(V.fix, { finding_id: id }), o, { note }),
+    acceptances: (o: O, state?: string) => get<Schemas['RiskAcceptanceView'][]>(V.acceptances + queryString({ state }), o),
+    requestAcceptance: (o: O, id: string, body: Schemas['RiskAcceptanceRequest']) => post<Schemas['RiskAcceptanceView']>(fillPath(V.acceptance, { finding_id: id }), o, body),
+    decideAcceptance: (o: O, id: string, approve: boolean, note: string) => post<Schemas['RiskAcceptanceView']>(fillPath(V.acceptanceDecision, { acceptance_id: id }), o, { approve, note }),
+    revokeAcceptance: (o: O, id: string, note: string) => post<Schemas['RiskAcceptanceView']>(fillPath(V.acceptanceRevoke, { acceptance_id: id }), o, { approve: false, note }),
+    bindings: (o: O) => get<Schemas['CredentialBindingList']>(V.bindings, o),
+    bind: (o: O, credId: string, scopeId: string) => post<Schemas['CredentialBindingView']>(fillPath(V.bind, { cred_id: credId }), o, { scope_id: scopeId }),
+    unbind: (o: O, credId: string, scopeId: string) => del<unknown>(fillPath(V.unbind, { cred_id: credId, scope_id: scopeId }), o),
+    asset: (o: O, id: string) => get<Schemas['AssetVlmDetail']>(fillPath(V.asset, { asset_id: id }), o),
+    report: (o: O, windowDays = 30) => get<Schemas['VlmReport']>(V.report + queryString({ window_days: windowDays }), o),
+    audit: (o: O) => get<Schemas['VlmAuditList']>(V.audit, o),
+};
+
 export type CommandView = Schemas['CommandList']['view'];
 export type CommandQuery = { org?: string; q?: string; severity?: string; status?: string; since_hours?: number; sort?: 'recent' | 'severity'; limit?: number };
 

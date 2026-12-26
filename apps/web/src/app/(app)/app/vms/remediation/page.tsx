@@ -11,6 +11,7 @@ import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { StateTag, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
+import { AcceptancesPanel, RemediationBoard } from '../_vlm/Board';
 
 const STATUS = [['', 'All tasks'], ['open', 'Open'], ['in_progress', 'In progress'], ['done', 'Verified fixed'], ['cancelled', 'Cancelled']] as const;
 const WHO = [['', 'Anyone'], ['me', 'Assigned to me'], ['unassigned', 'Unassigned']] as const;
@@ -27,6 +28,8 @@ export default function RemediationPage() {
             <PageHeader title="Remediation and verification" icon={Wrench}
                 description="Remediation tasks are created with each new finding (due 2, 7, 30 or 90 days by priority). A fix is verified only by a later scan; request a retest from the finding." />
             {act.notice}
+            <RemediationBoard />
+            <AcceptancesPanel />
             <div className="flex flex-wrap gap-2"><Select label="Status" options={STATUS} value={status} onChange={setStatus} /><Select label="Assignment" options={WHO} value={who} onChange={setWho} /></div>
             <Loaded title="Tasks" hint={list.data ? `${list.data.overdue} overdue · ${Object.entries(list.data.by_status).map(([k, v]) => `${v} ${k.replace('_', ' ')}`).join(' · ')}` : undefined}
                 data={list.data} error={list.error} reload={list.reload} testid="remediation">

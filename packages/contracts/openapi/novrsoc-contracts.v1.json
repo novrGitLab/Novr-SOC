@@ -1442,6 +1442,34 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "portal"
       },
+      "AgentSilence": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "alerts_30d": {
+            "minimum": 0,
+            "title": "Alerts 30D",
+            "type": "integer"
+          },
+          "last_alert_at": {
+            "format": "date-time",
+            "title": "Last Alert At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_name",
+          "last_alert_at",
+          "alerts_30d"
+        ],
+        "title": "AgentSilence",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
       "AiActivityList": {
         "additionalProperties": false,
         "properties": {
@@ -1567,6 +1595,89 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soar"
+      },
+      "AlertAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Severity",
+            "type": "object"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "previous_total": {
+            "description": "Alerts in the equally long period before this one",
+            "title": "Previous Total",
+            "type": "integer"
+          },
+          "top_rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleCount"
+            },
+            "title": "Top Rules",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "total",
+          "trend",
+          "by_severity",
+          "by_status",
+          "top_rules",
+          "previous_total"
+        ],
+        "title": "AlertAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "AlertClassification": {
         "additionalProperties": false,
@@ -2171,6 +2282,121 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soar"
       },
+      "AnalyticsOverview": {
+        "additionalProperties": false,
+        "description": "What the caller may see, in one response: each section is present only with its permission; the others say not_permitted.",
+        "properties": {
+          "alerts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertAnalytics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "assets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetAnalytics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "cases": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaseAnalytics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "posture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PostureHistory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "soar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SoarAnalytics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "vulnerabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VulnerabilityAnalytics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "sections"
+        ],
+        "title": "AnalyticsOverview",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "ApprovalDecision": {
         "additionalProperties": false,
         "properties": {
@@ -2562,6 +2788,101 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "inventory"
+      },
+      "AssetAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_classification": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Classification",
+            "type": "object"
+          },
+          "by_criticality": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Criticality",
+            "type": "object"
+          },
+          "by_exposure": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Exposure",
+            "type": "object"
+          },
+          "by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Kind",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "discovered_trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Discovered Trend",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "never_seen_recently": {
+            "title": "Never Seen Recently",
+            "type": "integer"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "seen_last_7_days": {
+            "title": "Seen Last 7 Days",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "total",
+          "by_kind",
+          "by_exposure",
+          "by_criticality",
+          "by_classification",
+          "seen_last_7_days",
+          "never_seen_recently",
+          "discovered_trend"
+        ],
+        "title": "AssetAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "AssetCaseRef": {
         "additionalProperties": false,
@@ -3246,6 +3567,60 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "inventory"
       },
+      "AssetServiceRow": {
+        "additionalProperties": false,
+        "properties": {
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Seen At"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "product": {
+            "default": "",
+            "title": "Product",
+            "type": "string"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port",
+          "protocol"
+        ],
+        "title": "AssetServiceRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "AssetServiceView": {
         "additionalProperties": false,
         "properties": {
@@ -3902,6 +4277,116 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "inventory"
+      },
+      "AssetVlmDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "by_priority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Priority",
+            "type": "object"
+          },
+          "credentialed": {
+            "default": false,
+            "title": "Credentialed",
+            "type": "boolean"
+          },
+          "criticality": {
+            "title": "Criticality",
+            "type": "string"
+          },
+          "display_name": {
+            "maxLength": 200,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "enrollment": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Enrollment",
+            "type": "string"
+          },
+          "exposure": {
+            "title": "Exposure",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Scanned At"
+          },
+          "open_findings": {
+            "title": "Open Findings",
+            "type": "integer"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/AssetServiceRow"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "kind",
+          "criticality",
+          "exposure",
+          "addresses",
+          "sources",
+          "services",
+          "open_findings",
+          "by_priority",
+          "findings"
+        ],
+        "title": "AssetVlmDetail",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "AssignmentRequest": {
         "additionalProperties": false,
@@ -4810,6 +5295,96 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "administration"
       },
+      "BrandAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Severity",
+            "type": "object"
+          },
+          "by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Source",
+            "type": "object"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "findings": {
+            "title": "Findings",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "monitoring_runs_by_outcome": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Monitoring Runs By Outcome",
+            "type": "object"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          },
+          "watch_subjects_active": {
+            "title": "Watch Subjects Active",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "findings",
+          "trend",
+          "by_severity",
+          "by_status",
+          "by_source",
+          "watch_subjects_active",
+          "monitoring_runs_by_outcome"
+        ],
+        "title": "BrandAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "BrandAuditReport": {
         "additionalProperties": false,
         "properties": {
@@ -5259,6 +5834,111 @@
         ],
         "title": "Capability",
         "type": "string"
+      },
+      "CaseAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Severity",
+            "type": "object"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "median_resolution_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Median of closed_at - created_at over cases closed in the window",
+            "title": "Median Resolution Minutes"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "open_age_buckets": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Open Age Buckets",
+            "type": "object"
+          },
+          "open_now": {
+            "title": "Open Now",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "previous_opened": {
+            "title": "Previous Opened",
+            "type": "integer"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "opened",
+          "closed",
+          "open_now",
+          "trend",
+          "by_status",
+          "by_severity",
+          "open_age_buckets",
+          "previous_opened"
+        ],
+        "title": "CaseAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "CaseAssetCorrelation": {
         "additionalProperties": false,
@@ -6153,6 +6833,56 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soc"
       },
+      "ChannelList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelState"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ChannelList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "ChannelState": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "channel": {
+            "enum": [
+              "email",
+              "in_app"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "available"
+        ],
+        "title": "ChannelState",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
       "ChatCitation": {
         "additionalProperties": false,
         "properties": {
@@ -6663,6 +7393,105 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "platform"
+      },
+      "CniiAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "assets_by_sector": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Assets By Sector",
+            "type": "object"
+          },
+          "availability_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "up divided by up, degraded and down checks; not_run checks are excluded. Absent when no check ran.",
+            "title": "Availability Percent"
+          },
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_outcome": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Outcome",
+            "type": "object"
+          },
+          "checks": {
+            "title": "Checks",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "median_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Median Latency Ms"
+          },
+          "monitored_assets": {
+            "title": "Monitored Assets",
+            "type": "integer"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "monitored_assets",
+          "assets_by_sector",
+          "checks",
+          "trend",
+          "by_outcome"
+        ],
+        "title": "CniiAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "CniiAuthorizationCreate": {
         "additionalProperties": false,
@@ -9338,6 +10167,106 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "CredentialBindingCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_id"
+        ],
+        "title": "CredentialBindingCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "CredentialBindingList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CredentialBindingView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CredentialBindingList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "CredentialBindingView": {
+        "additionalProperties": false,
+        "properties": {
+          "credential_id": {
+            "format": "uuid",
+            "title": "Credential Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_test_detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Last Test Detail",
+            "type": "string"
+          },
+          "last_test_state": {
+            "enum": [
+              "untested",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Last Test State",
+            "type": "string"
+          },
+          "last_tested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Tested At"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "scope_label": {
+            "maxLength": 200,
+            "title": "Scope Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "credential_id",
+          "scope_id",
+          "scope_label",
+          "last_test_state"
+        ],
+        "title": "CredentialBindingView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "CredentialCreate": {
         "additionalProperties": false,
         "properties": {
@@ -9348,6 +10277,7 @@
               "smb",
               "esxi",
               "snmp",
+              "snmp_v3",
               "api_key",
               "oauth_client"
             ],
@@ -9554,6 +10484,7 @@
               "smb",
               "esxi",
               "snmp",
+              "snmp_v3",
               "api_key",
               "oauth_client"
             ],
@@ -10255,6 +11186,130 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "mssp"
       },
+      "DeliveryList": {
+        "additionalProperties": false,
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeliveryView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "by_status"
+        ],
+        "title": "DeliveryList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "DeliveryView": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "channel": {
+            "enum": [
+              "email",
+              "in_app"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Delivered At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "default": "",
+            "title": "Last Error",
+            "type": "string"
+          },
+          "next_attempt_at": {
+            "format": "date-time",
+            "title": "Next Attempt At",
+            "type": "string"
+          },
+          "recipient_label": {
+            "maxLength": 200,
+            "title": "Recipient Label",
+            "type": "string"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Schedule Id"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "sent",
+              "failed",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "report_id",
+          "recipient_label",
+          "channel",
+          "status",
+          "attempts",
+          "next_attempt_at",
+          "created_at"
+        ],
+        "title": "DeliveryView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
       "DependencyCheck": {
         "additionalProperties": false,
         "properties": {
@@ -10534,6 +11589,81 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "portal"
       },
+      "DiscoveredAck": {
+        "additionalProperties": false,
+        "properties": {
+          "pending_authorization": {
+            "title": "Pending Authorization",
+            "type": "integer"
+          },
+          "protected_network": {
+            "title": "Protected Network",
+            "type": "integer"
+          },
+          "received": {
+            "title": "Received",
+            "type": "integer"
+          },
+          "refused_out_of_scope": {
+            "title": "Refused Out Of Scope",
+            "type": "integer"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "integer"
+          },
+          "replayed": {
+            "default": false,
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "shared_address": {
+            "title": "Shared Address",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "received",
+          "registered",
+          "pending_authorization",
+          "protected_network",
+          "shared_address",
+          "refused_out_of_scope"
+        ],
+        "title": "DiscoveredAck",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "DiscoveredBatch": {
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "description": "Client-chosen key; a repeat with the same key returns the first result",
+            "maxLength": 128,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredHostObservation"
+            },
+            "maxItems": 500,
+            "title": "Hosts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batch_id",
+          "hosts"
+        ],
+        "title": "DiscoveredBatch",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vlm"
+      },
       "DiscoveredHost": {
         "additionalProperties": false,
         "properties": {
@@ -10589,6 +11719,279 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "collector"
+      },
+      "DiscoveredHostList": {
+        "additionalProperties": false,
+        "properties": {
+          "by_decision": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Decision",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredHostView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "by_decision"
+        ],
+        "title": "DiscoveredHostList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "DiscoveredHostObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Attributes",
+            "type": "object"
+          },
+          "host": {
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Host",
+            "type": "string"
+          },
+          "services": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredService"
+            },
+            "maxItems": 64,
+            "title": "Services",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "nmap",
+              "subfinder",
+              "dnsx",
+              "httpx"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "source"
+        ],
+        "title": "DiscoveredHostObservation",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vlm"
+      },
+      "DiscoveredHostView": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Addresses",
+            "type": "array"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Attributes",
+            "type": "object"
+          },
+          "decision": {
+            "enum": [
+              "registered",
+              "pending_authorization",
+              "protected_network",
+              "shared_address"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "host": {
+            "maxLength": 200,
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scope Id"
+          },
+          "source": {
+            "enum": [
+              "nmap",
+              "subfinder",
+              "dnsx",
+              "httpx",
+              "greenbone",
+              "wazuh"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "host",
+          "addresses",
+          "source",
+          "decision",
+          "reason",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "DiscoveredHostView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "DiscoveredService": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Port",
+            "type": "integer"
+          },
+          "product": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Product",
+            "type": "string"
+          },
+          "protocol": {
+            "default": "tcp",
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port"
+        ],
+        "title": "DiscoveredService",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vlm"
       },
       "DiscoveryReport": {
         "additionalProperties": false,
@@ -10855,6 +12258,109 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "protection"
+      },
+      "EmailAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "authentication_failures": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Authentication Failures",
+            "type": "object"
+          },
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_action": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Action",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "dmarc_failing": {
+            "title": "Dmarc Failing",
+            "type": "integer"
+          },
+          "dmarc_messages": {
+            "title": "Dmarc Messages",
+            "type": "integer"
+          },
+          "domains_by_policy": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Domains By Policy",
+            "type": "object"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "investigations_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Investigations By Status",
+            "type": "object"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "top_sender_domains": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Top Sender Domains",
+            "type": "object"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "events",
+          "trend",
+          "by_action",
+          "authentication_failures",
+          "top_sender_domains",
+          "investigations_by_status",
+          "dmarc_messages",
+          "dmarc_failing",
+          "domains_by_policy"
+        ],
+        "title": "EmailAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "EmailDomain": {
         "additionalProperties": false,
@@ -11712,6 +13218,221 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "endpoints"
       },
+      "EngineLayer": {
+        "additionalProperties": false,
+        "description": "One verification layer. `unknown` means nothing has reported it: the platform never fills a layer in by assumption.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "At"
+          },
+          "detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Detail",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "degraded",
+              "fail",
+              "unknown",
+              "not_applicable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "EngineLayer",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "EngineMatrix": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EngineRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "generated_at"
+        ],
+        "title": "EngineMatrix",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "EngineReport": {
+        "additionalProperties": false,
+        "description": "What a worker itself verified about an engine: one layer, with its plain detail (never a secret or a raw response).",
+        "properties": {
+          "detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Detail",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "nmap",
+              "subfinder",
+              "dnsx",
+              "httpx",
+              "greenbone",
+              "nuclei"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "layer": {
+            "enum": [
+              "installed",
+              "reachable",
+              "authenticated",
+              "functional"
+            ],
+            "title": "Layer",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "degraded",
+              "fail"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine",
+          "layer",
+          "state"
+        ],
+        "title": "EngineReport",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vlm"
+      },
+      "EngineReportBatch": {
+        "additionalProperties": false,
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/EngineReport"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "title": "EngineReportBatch",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "vlm"
+      },
+      "EngineRow": {
+        "additionalProperties": false,
+        "properties": {
+          "authenticated": {
+            "$ref": "#/components/schemas/EngineLayer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "end_to_end": {
+            "$ref": "#/components/schemas/EngineLayer"
+          },
+          "engine": {
+            "enum": [
+              "nmap",
+              "subfinder",
+              "dnsx",
+              "httpx",
+              "greenbone",
+              "wazuh",
+              "nuclei"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "functional": {
+            "$ref": "#/components/schemas/EngineLayer"
+          },
+          "installed": {
+            "$ref": "#/components/schemas/EngineLayer"
+          },
+          "reachable": {
+            "$ref": "#/components/schemas/EngineLayer"
+          },
+          "role": {
+            "maxLength": 200,
+            "title": "Role",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine",
+          "role",
+          "enabled",
+          "installed",
+          "reachable",
+          "authenticated",
+          "functional",
+          "end_to_end"
+        ],
+        "title": "EngineRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "EnrichRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12270,6 +13991,76 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "nhai"
+      },
+      "EvidenceView": {
+        "additionalProperties": false,
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "detail": {
+            "maxLength": 4000,
+            "title": "Detail",
+            "type": "string"
+          },
+          "engine": {
+            "maxLength": 200,
+            "title": "Engine",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "qod": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Qod"
+          },
+          "solution": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Solution",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 200,
+            "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 2000,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "engine",
+          "authenticated",
+          "summary",
+          "detail",
+          "observed_at"
+        ],
+        "title": "EvidenceView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "ExecutionMode": {
         "enum": [
@@ -13139,6 +14930,24 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
+      },
+      "FixReport": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "FixReport",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "GatewayKey": {
         "additionalProperties": false,
@@ -14106,6 +15915,48 @@
         "x-novrsoc-direction": "machine_outbound",
         "x-novrsoc-module": "collector"
       },
+      "HumanLayer": {
+        "additionalProperties": false,
+        "description": "What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.",
+        "properties": {
+          "affected": {
+            "maxLength": 200,
+            "title": "Affected",
+            "type": "string"
+          },
+          "headline": {
+            "maxLength": 200,
+            "title": "Headline",
+            "type": "string"
+          },
+          "urgency": {
+            "maxLength": 200,
+            "title": "Urgency",
+            "type": "string"
+          },
+          "what_to_do": {
+            "maxLength": 1200,
+            "title": "What To Do",
+            "type": "string"
+          },
+          "why_it_matters": {
+            "maxLength": 1200,
+            "title": "Why It Matters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "headline",
+          "why_it_matters",
+          "what_to_do",
+          "affected",
+          "urgency"
+        ],
+        "title": "HumanLayer",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "HumanReview": {
         "additionalProperties": false,
         "properties": {
@@ -14952,6 +16803,83 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "mssp"
       },
+      "IntelAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_confidence": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Confidence",
+            "type": "object"
+          },
+          "by_observable": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Observable",
+            "type": "object"
+          },
+          "by_verdict": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Verdict",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "matches",
+          "trend",
+          "by_verdict",
+          "by_observable",
+          "by_confidence"
+        ],
+        "title": "IntelAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "InvestigationAssistRequest": {
         "additionalProperties": false,
         "properties": {
@@ -15759,6 +17687,48 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "ai_gateway"
+      },
+      "LifecycleStage": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "discover",
+              "assess",
+              "validate",
+              "prioritize",
+              "remediate",
+              "verify",
+              "close"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "LifecycleStage",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "LogSourceCreate": {
         "additionalProperties": false,
@@ -16653,6 +18623,60 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "posture"
+      },
+      "MemberCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 200,
+            "title": "Email",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 200,
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "role"
+        ],
+        "title": "MemberCandidate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "MemberCandidateList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberCandidate"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MemberCandidateList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
       },
       "MembershipGrant": {
         "additionalProperties": false,
@@ -18221,6 +20245,37 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "secops"
       },
+      "NotificationPrefs": {
+        "additionalProperties": false,
+        "properties": {
+          "email_enabled": {
+            "default": true,
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
+          "in_app_enabled": {
+            "default": true,
+            "title": "In App Enabled",
+            "type": "boolean"
+          },
+          "muted_kinds": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Muted Kinds",
+            "type": "array"
+          }
+        },
+        "title": "NotificationPrefs",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "account"
+      },
       "NotificationView": {
         "additionalProperties": false,
         "properties": {
@@ -18346,6 +20401,33 @@
             "default": null,
             "title": "Cvss V3"
           },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "detection_family": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected",
+            "title": "Detection Family"
+          },
           "evidence_ref": {
             "anyOf": [
               {
@@ -18392,6 +20474,21 @@
             "default": null,
             "title": "Protocol"
           },
+          "qod": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Greenbone quality of detection",
+            "title": "Qod"
+          },
           "severity": {
             "anyOf": [
               {
@@ -18402,6 +20499,19 @@
               }
             ],
             "default": null
+          },
+          "solution": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Solution"
           },
           "target": {
             "$ref": "#/components/schemas/ScopeEntry"
@@ -19793,6 +21903,38 @@
         "title": "OutcomeStatus",
         "type": "string"
       },
+      "OverviewSection": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "not_permitted",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "state"
+        ],
+        "title": "OverviewSection",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "PasswordChangeRequest": {
         "additionalProperties": false,
         "description": "POST /api/v1/auth/password. The new password must differ from the current one; other sessions are revoked.",
@@ -19880,6 +22022,108 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "protection"
+      },
+      "PlannedStage": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "title": "Activity",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Detail",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "nmap",
+              "subfinder",
+              "dnsx",
+              "httpx",
+              "greenbone",
+              "wazuh",
+              "nuclei"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Job Id"
+          },
+          "key": {
+            "maxLength": 40,
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Reason",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started At"
+          },
+          "state": {
+            "enum": [
+              "planned",
+              "waiting",
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "skipped"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "engine",
+          "activity",
+          "state"
+        ],
+        "title": "PlannedStage",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "PlatformAnalytics": {
         "additionalProperties": false,
@@ -20065,6 +22309,32 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "platform"
+      },
+      "PlaybookCount": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "playbook": {
+            "title": "Playbook",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "playbook",
+          "runs",
+          "failed"
+        ],
+        "title": "PlaybookCount",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "PlaybookCreate": {
         "additionalProperties": false,
@@ -20912,6 +23182,135 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "posture"
       },
+      "PostureHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Latest score minus the earliest score in the window; absent unless both exist",
+            "title": "Change"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "latest_measures": {
+            "default": [],
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Latest Measures",
+            "type": "array"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PosturePoint"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "points"
+        ],
+        "title": "PostureHistory",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
+      "PosturePoint": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage_percent": {
+            "title": "Coverage Percent",
+            "type": "integer"
+          },
+          "gaps": {
+            "title": "Gaps",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "taken_on": {
+            "format": "date",
+            "title": "Taken On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taken_on",
+          "score",
+          "state",
+          "coverage_percent",
+          "gaps"
+        ],
+        "title": "PosturePoint",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "PostureScore": {
         "additionalProperties": false,
         "properties": {
@@ -21015,6 +23414,55 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "posture"
+      },
+      "ProfileStage": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "enum": [
+              "discovery",
+              "ports",
+              "vuln_openvas",
+              "vuln_nuclei",
+              "wazuh_snapshot"
+            ],
+            "title": "Activity",
+            "type": "string"
+          },
+          "engine": {
+            "enum": [
+              "nmap",
+              "subfinder",
+              "dnsx",
+              "httpx",
+              "greenbone",
+              "wazuh",
+              "nuclei"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 40,
+            "title": "Key",
+            "type": "string"
+          },
+          "purpose": {
+            "maxLength": 200,
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "engine",
+          "activity",
+          "purpose"
+        ],
+        "title": "ProfileStage",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "QuarantineSummary": {
         "additionalProperties": false,
@@ -21220,6 +23668,102 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "platform"
+      },
+      "RecipientAdd": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "default": "in_app",
+            "enum": [
+              "email",
+              "in_app"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "RecipientAdd",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "RecipientIn": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "default": "in_app",
+            "enum": [
+              "email",
+              "in_app"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "RecipientIn",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "RecipientView": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "enum": [
+              "email",
+              "in_app"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "display_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 200,
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "email",
+          "channel"
+        ],
+        "title": "RecipientView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
       },
       "Recommendation": {
         "additionalProperties": false,
@@ -22130,6 +24674,196 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "RemediationApprovalDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approve",
+          "note"
+        ],
+        "title": "RemediationApprovalDecision",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RemediationApprovalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "RemediationApprovalRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RemediationAssign": {
+        "additionalProperties": false,
+        "properties": {
+          "assignee_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Assignee Id"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "owner_label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Owner Label",
+            "type": "string"
+          }
+        },
+        "title": "RemediationAssign",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RemediationBoard": {
+        "additionalProperties": false,
+        "properties": {
+          "by_stage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Stage",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationBoardRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "by_stage",
+          "overdue"
+        ],
+        "title": "RemediationBoard",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RemediationBoardRow": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_state": {
+            "title": "Approval State",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "host": {
+            "maxLength": 200,
+            "title": "Host",
+            "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "owner_label": {
+            "default": "",
+            "title": "Owner Label",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "open",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "fix_reported",
+              "awaiting_verification",
+              "verified",
+              "closed",
+              "risk_accepted"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "finding_id",
+          "title",
+          "host",
+          "priority",
+          "stage",
+          "due_at",
+          "overdue",
+          "approval_state"
+        ],
+        "title": "RemediationBoardRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "RemediationTask": {
         "additionalProperties": false,
         "properties": {
@@ -22413,6 +25147,93 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
+      },
+      "ReportAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Type",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "deliveries_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Deliveries By Status",
+            "type": "object"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "reports": {
+            "title": "Reports",
+            "type": "integer"
+          },
+          "schedules_enabled": {
+            "title": "Schedules Enabled",
+            "type": "integer"
+          },
+          "schedules_failing": {
+            "title": "Schedules Failing",
+            "type": "integer"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "reports",
+          "trend",
+          "by_status",
+          "by_type",
+          "schedules_enabled",
+          "schedules_failing",
+          "deliveries_by_status"
+        ],
+        "title": "ReportAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "ReportArtifact": {
         "additionalProperties": false,
@@ -22992,6 +25813,60 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "RetentionRow": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "newest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Newest"
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Oldest"
+          },
+          "policy": {
+            "maxLength": 200,
+            "title": "Policy",
+            "type": "string"
+          },
+          "rows": {
+            "minimum": 0,
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "rows",
+          "policy"
+        ],
+        "title": "RetentionRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
       "RetentionStatus": {
         "additionalProperties": false,
         "description": "`disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge\nexists (DEC-12), whatever NOVRSOC_RETENTION_APPLY_ENABLED says.",
@@ -23212,6 +26087,148 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "RiskAcceptanceDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approve",
+          "note"
+        ],
+        "title": "RiskAcceptanceDecision",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskAcceptanceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "compensating_controls": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Compensating Controls",
+            "type": "string"
+          },
+          "justification": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Justification",
+            "type": "string"
+          },
+          "valid_days": {
+            "default": 90,
+            "maximum": 365,
+            "minimum": 1,
+            "title": "Valid Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "justification"
+        ],
+        "title": "RiskAcceptanceRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskAcceptanceView": {
+        "additionalProperties": false,
+        "properties": {
+          "compensating_controls": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Compensating Controls",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Decided At"
+          },
+          "decided_label": {
+            "default": "",
+            "title": "Decided Label",
+            "type": "string"
+          },
+          "decision_note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "justification": {
+            "maxLength": 2000,
+            "title": "Justification",
+            "type": "string"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_label": {
+            "default": "",
+            "title": "Requested Label",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "expired",
+              "revoked"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "finding_id",
+          "state",
+          "justification",
+          "requested_at",
+          "expires_at"
+        ],
+        "title": "RiskAcceptanceView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "RiskAssetRow": {
         "additionalProperties": false,
         "properties": {
@@ -23285,6 +26302,640 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "RiskExplanation": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "default": false,
+            "description": "True when the stored score and priority already come from this formula",
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "asset_criticality": {
+            "default": "medium",
+            "title": "Asset Criticality",
+            "type": "string"
+          },
+          "base": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Base",
+            "type": "integer"
+          },
+          "cvss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cvss"
+          },
+          "epss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Epss"
+          },
+          "exploitability": {
+            "default": "unknown",
+            "enum": [
+              "exploited_in_the_wild",
+              "public_exploit",
+              "no_known_exploit",
+              "unknown"
+            ],
+            "title": "Exploitability",
+            "type": "string"
+          },
+          "exposure": {
+            "default": "unknown",
+            "title": "Exposure",
+            "type": "string"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFactor"
+            },
+            "title": "Factors",
+            "type": "array"
+          },
+          "formula_version": {
+            "title": "Formula Version",
+            "type": "string"
+          },
+          "kev": {
+            "default": false,
+            "title": "Kev",
+            "type": "boolean"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "stored_priority": {
+            "default": "P4",
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Stored Priority",
+            "type": "string"
+          },
+          "stored_score": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Stored Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "priority",
+          "formula_version",
+          "base",
+          "factors"
+        ],
+        "title": "RiskExplanation",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskFactor": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 40,
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Note",
+            "type": "string"
+          },
+          "points": {
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Points",
+            "type": "integer"
+          },
+          "source": {
+            "maxLength": 200,
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 200,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "points",
+          "source"
+        ],
+        "title": "RiskFactor",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskIntelOverview": {
+        "additionalProperties": false,
+        "description": "The prioritization picture: stored risk, the explained (formula 2.0) risk of the findings that matter most, and how much of the\nintelligence the explanation needs is actually present.",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "by_stored_priority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Stored Priority",
+            "type": "object"
+          },
+          "caveats": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "cve_findings_open": {
+            "title": "Cve Findings Open",
+            "type": "integer"
+          },
+          "cve_findings_with_intel": {
+            "title": "Cve Findings With Intel",
+            "type": "integer"
+          },
+          "epss_high_open": {
+            "title": "Epss High Open",
+            "type": "integer"
+          },
+          "formula_version": {
+            "title": "Formula Version",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "internet_facing_open": {
+            "title": "Internet Facing Open",
+            "type": "integer"
+          },
+          "kev_open": {
+            "title": "Kev Open",
+            "type": "integer"
+          },
+          "open_total": {
+            "title": "Open Total",
+            "type": "integer"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/RiskTopRow"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "unexplained": {
+            "title": "Unexplained",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "formula_version",
+          "applied",
+          "open_total",
+          "by_stored_priority",
+          "kev_open",
+          "epss_high_open",
+          "internet_facing_open",
+          "cve_findings_open",
+          "cve_findings_with_intel",
+          "unexplained",
+          "top"
+        ],
+        "title": "RiskIntelOverview",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskMover": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "new_score": {
+            "title": "New Score",
+            "type": "integer"
+          },
+          "old_score": {
+            "title": "Old Score",
+            "type": "integer"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "old_score",
+          "new_score",
+          "from",
+          "to"
+        ],
+        "title": "RiskMover",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskRefreshResult": {
+        "additionalProperties": false,
+        "properties": {
+          "explained": {
+            "title": "Explained",
+            "type": "integer"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "explained",
+          "remaining"
+        ],
+        "title": "RiskRefreshResult",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskRunList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RiskRunView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RiskRunList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskRunStart": {
+        "additionalProperties": false,
+        "properties": {
+          "batch_size": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 50,
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "confirm": {
+            "default": false,
+            "description": "Required for apply: states that the dry-run comparison was reviewed",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "dry_run",
+              "apply"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "RiskRunStart",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskRunSummary": {
+        "additionalProperties": false,
+        "description": "The before and after comparison of a run: priorities before, priorities after, every transition and the largest movers.",
+        "properties": {
+          "after": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "After",
+            "type": "object"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Based On"
+          },
+          "batch_size": {
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "before": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Before",
+            "type": "object"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_label": {
+            "default": "",
+            "title": "Created Label",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "largest_movers": {
+            "items": {
+              "$ref": "#/components/schemas/RiskMover"
+            },
+            "title": "Largest Movers",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "dry_run",
+              "apply"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "priority_changed": {
+            "title": "Priority Changed",
+            "type": "integer"
+          },
+          "restored": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Restored"
+          },
+          "scanned": {
+            "title": "Scanned",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "restored"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/RiskTransition"
+            },
+            "title": "Transitions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "formula",
+          "state",
+          "scanned",
+          "changed",
+          "batch_size",
+          "created_at",
+          "before",
+          "after",
+          "transitions",
+          "priority_changed",
+          "largest_movers"
+        ],
+        "title": "RiskRunSummary",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskRunView": {
+        "additionalProperties": false,
+        "properties": {
+          "based_on": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Based On"
+          },
+          "batch_size": {
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_label": {
+            "default": "",
+            "title": "Created Label",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "dry_run",
+              "apply"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "scanned": {
+            "title": "Scanned",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "restored"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "formula",
+          "state",
+          "scanned",
+          "changed",
+          "batch_size",
+          "created_at"
+        ],
+        "title": "RiskRunView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "RiskScore": {
         "additionalProperties": false,
         "description": "Contextual 0-100 (legacy lib/riskScore.ts inputs). The formula version is part of the result.",
@@ -23351,6 +27002,143 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "RiskTopRow": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
+          "epss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Epss"
+          },
+          "explained_priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Explained Priority",
+            "type": "string"
+          },
+          "exploitability": {
+            "enum": [
+              "exploited_in_the_wild",
+              "public_exploit",
+              "no_known_exploit",
+              "unknown"
+            ],
+            "title": "Exploitability",
+            "type": "string"
+          },
+          "factors": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Factors",
+            "type": "array"
+          },
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "host": {
+            "maxLength": 200,
+            "title": "Host",
+            "type": "string"
+          },
+          "kev": {
+            "title": "Kev",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "stored_priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Stored Priority",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "title",
+          "host",
+          "score",
+          "stored_priority",
+          "explained_priority",
+          "exploitability",
+          "kev",
+          "factors"
+        ],
+        "title": "RiskTopRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "RiskTransition": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_score_change": {
+            "title": "Avg Score Change",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "count",
+          "avg_score_change"
+        ],
+        "title": "RiskTransition",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "RuleCatalogue": {
         "additionalProperties": false,
         "properties": {
@@ -23396,6 +27184,33 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "mssp"
+      },
+      "RuleCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "count"
+        ],
+        "title": "RuleCount",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
       },
       "RulePolicyUpsert": {
         "additionalProperties": false,
@@ -24360,6 +28175,211 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "ScanPlan": {
+        "additionalProperties": false,
+        "description": "What a request would do, resolved and checked, before anything is queued. `blockers` stop the request; `warnings` do not.",
+        "properties": {
+          "blockers": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "estimated_targets": {
+            "title": "Estimated Targets",
+            "type": "integer"
+          },
+          "profile": {
+            "enum": [
+              "quick_discovery",
+              "network_assessment",
+              "authenticated_assessment",
+              "deep_assessment",
+              "endpoint_intelligence",
+              "full_assessment"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "runnable": {
+            "title": "Runnable",
+            "type": "boolean"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "stages",
+          "targets",
+          "blockers",
+          "warnings",
+          "estimated_targets",
+          "runnable"
+        ],
+        "title": "ScanPlan",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "ScanPlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "credential_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Credential Ids",
+            "type": "array"
+          },
+          "profile": {
+            "enum": [
+              "quick_discovery",
+              "network_assessment",
+              "authenticated_assessment",
+              "deep_assessment",
+              "endpoint_intelligence",
+              "full_assessment"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "maxLength": 253,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "scope_id",
+          "targets"
+        ],
+        "title": "ScanPlanRequest",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "ScanProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "key": {
+            "enum": [
+              "quick_discovery",
+              "network_assessment",
+              "authenticated_assessment",
+              "deep_assessment",
+              "endpoint_intelligence",
+              "full_assessment"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "needs_credential": {
+            "default": false,
+            "title": "Needs Credential",
+            "type": "boolean"
+          },
+          "sends_network_traffic": {
+            "default": true,
+            "title": "Sends Network Traffic",
+            "type": "boolean"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "summary": {
+            "maxLength": 400,
+            "title": "Summary",
+            "type": "string"
+          },
+          "unavailable_reason": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Unavailable Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "summary",
+          "stages",
+          "available"
+        ],
+        "title": "ScanProfile",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "ScanProfileList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScanProfile"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ScanProfileList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "ScanResultBatch": {
         "additionalProperties": false,
         "description": "Worker -> API. No org field: the job (and so the organisation) comes from job_id + worker identity.",
@@ -24410,6 +28430,190 @@
         "type": "object",
         "x-novrsoc-direction": "machine_inbound",
         "x-novrsoc-module": "vms"
+      },
+      "ScanRunCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "credential_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Credential Ids",
+            "type": "array"
+          },
+          "idempotency_key": {
+            "description": "Client-chosen key; a repeat with the same key returns the first result",
+            "maxLength": 128,
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "quick_discovery",
+              "network_assessment",
+              "authenticated_assessment",
+              "deep_assessment",
+              "endpoint_intelligence",
+              "full_assessment"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "maxLength": 253,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "profile",
+          "scope_id",
+          "targets"
+        ],
+        "title": "ScanRunCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "ScanRunList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScanRunView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ScanRunList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "ScanRunView": {
+        "additionalProperties": false,
+        "properties": {
+          "authenticated": {
+            "default": false,
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "findings_found": {
+            "default": 0,
+            "title": "Findings Found",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "hosts_discovered": {
+            "default": 0,
+            "title": "Hosts Discovered",
+            "type": "integer"
+          },
+          "profile": {
+            "enum": [
+              "quick_discovery",
+              "network_assessment",
+              "authenticated_assessment",
+              "deep_assessment",
+              "endpoint_intelligence",
+              "full_assessment"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "requested_label": {
+            "default": "",
+            "title": "Requested Label",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scope_id": {
+            "format": "uuid",
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled",
+              "partial"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "profile",
+          "state",
+          "scope_id",
+          "targets",
+          "stages",
+          "created_at"
+        ],
+        "title": "ScanRunView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "ScanStage": {
         "additionalProperties": false,
@@ -24510,6 +28714,296 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
+      },
+      "ScheduleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "first_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Defaults to the next whole hour; must not be in the past",
+            "title": "First Run At"
+          },
+          "format": {
+            "default": "json",
+            "enum": [
+              "json",
+              "csv"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "period_days": {
+            "default": 30,
+            "maximum": 366,
+            "minimum": 1,
+            "title": "Period Days",
+            "type": "integer"
+          },
+          "recipients": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RecipientIn"
+            },
+            "maxItems": 25,
+            "title": "Recipients",
+            "type": "array"
+          },
+          "recurrence": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Recurrence",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ReportType"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "recurrence"
+        ],
+        "title": "ScheduleCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "ScheduleList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ScheduleList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "ScheduleUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Enabled"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "json",
+                  "csv"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Format"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "period_days": {
+            "anyOf": [
+              {
+                "maximum": 366,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Period Days"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Recurrence"
+          }
+        },
+        "title": "ScheduleUpdate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
+      },
+      "ScheduleView": {
+        "additionalProperties": false,
+        "properties": {
+          "consecutive_failures": {
+            "default": 0,
+            "title": "Consecutive Failures",
+            "type": "integer"
+          },
+          "created_label": {
+            "default": "",
+            "title": "Created Label",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "default": "",
+            "title": "Last Error",
+            "type": "string"
+          },
+          "last_report_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Report Id"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Run At"
+          },
+          "last_status": {
+            "enum": [
+              "never",
+              "generated",
+              "failed"
+            ],
+            "title": "Last Status",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "next_run_at": {
+            "format": "date-time",
+            "title": "Next Run At",
+            "type": "string"
+          },
+          "period_days": {
+            "title": "Period Days",
+            "type": "integer"
+          },
+          "recipients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientView"
+            },
+            "title": "Recipients",
+            "type": "array"
+          },
+          "recurrence": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Recurrence",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "period_days",
+          "format",
+          "recurrence",
+          "next_run_at",
+          "enabled",
+          "last_status",
+          "recipients"
+        ],
+        "title": "ScheduleView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "reporting"
       },
       "ScopeApproval": {
         "additionalProperties": false,
@@ -24635,6 +29129,75 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
+      },
+      "SecurityEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Details",
+            "type": "object"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ip"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "action",
+          "outcome"
+        ],
+        "title": "SecurityEvent",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "account"
+      },
+      "SecurityHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEvent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit"
+        ],
+        "title": "SecurityHistory",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "account"
       },
       "ServiceIdentityCreate": {
         "additionalProperties": false,
@@ -25034,6 +29597,83 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "platform"
       },
+      "SessionList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "description": "What a session record holds. Device and address are not recorded, so none is shown.",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "note"
+        ],
+        "title": "SessionList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "account"
+      },
+      "SessionView": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current": {
+            "description": "True for the session making this request",
+            "title": "Current",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "expires_at",
+          "current"
+        ],
+        "title": "SessionView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "account"
+      },
+      "SessionsRevoked": {
+        "additionalProperties": false,
+        "properties": {
+          "revoked": {
+            "minimum": 0,
+            "title": "Revoked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revoked"
+        ],
+        "title": "SessionsRevoked",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "account"
+      },
       "Severity": {
         "enum": [
           "info",
@@ -25108,6 +29748,555 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "nhai"
+      },
+      "SiemCorrelation": {
+        "additionalProperties": false,
+        "properties": {
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "one_address_many_hosts": {
+            "items": {
+              "$ref": "#/components/schemas/SiemCorrelationGroup"
+            },
+            "title": "One Address Many Hosts",
+            "type": "array"
+          },
+          "one_host_many_rules": {
+            "items": {
+              "$ref": "#/components/schemas/SiemCorrelationGroup"
+            },
+            "title": "One Host Many Rules",
+            "type": "array"
+          },
+          "same_rule_many_hosts": {
+            "items": {
+              "$ref": "#/components/schemas/SiemCorrelationGroup"
+            },
+            "title": "Same Rule Many Hosts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hours",
+          "same_rule_many_hosts",
+          "one_host_many_rules",
+          "one_address_many_hosts"
+        ],
+        "title": "SiemCorrelation",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemCorrelationGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "minimum": 0,
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "distinct": {
+            "description": "Distinct hosts, rules or addresses involved",
+            "minimum": 0,
+            "title": "Distinct",
+            "type": "integer"
+          },
+          "first_seen": {
+            "format": "date-time",
+            "title": "First Seen",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Label",
+            "type": "string"
+          },
+          "last_seen": {
+            "format": "date-time",
+            "title": "Last Seen",
+            "type": "string"
+          },
+          "max_severity": {
+            "title": "Max Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "alerts",
+          "distinct",
+          "first_seen",
+          "last_seen",
+          "max_severity"
+        ],
+        "title": "SiemCorrelationGroup",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_name": {
+            "default": "",
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "log_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Log Source Id"
+          },
+          "mitre_techniques": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Mitre Techniques",
+            "type": "array"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "rule_description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Rule Description",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_level": {
+            "title": "Rule Level",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "src_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Src Ip"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "observed_at",
+          "rule_id",
+          "rule_level",
+          "severity",
+          "status"
+        ],
+        "title": "SiemEvent",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemEventDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_groups": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agent Groups",
+            "type": "array"
+          },
+          "agent_id": {
+            "default": "",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_name": {
+            "default": "",
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "log_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Log Source Id"
+          },
+          "mitre_techniques": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Mitre Techniques",
+            "type": "array"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Raw",
+            "type": "object"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "rule_description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Rule Description",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_level": {
+            "title": "Rule Level",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "src_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Src Ip"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "observed_at",
+          "rule_id",
+          "rule_level",
+          "severity",
+          "status",
+          "received_at"
+        ],
+        "title": "SiemEventDetail",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemEventPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiemEvent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pass back as `cursor` for the next page; absent on the last page",
+            "title": "Next Cursor"
+          },
+          "scope": {
+            "default": "Stored alerts in this organization. Raw log search over the Wazuh indexer is not exposed here.",
+            "maxLength": 200,
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SiemEventPage",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemRetention": {
+        "additionalProperties": false,
+        "properties": {
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionRow"
+            },
+            "title": "Datasets",
+            "type": "array"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "storage_bytes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Whole-table sizes across all organizations. Platform administrators only.",
+            "title": "Storage Bytes"
+          }
+        },
+        "required": [
+          "datasets"
+        ],
+        "title": "SiemRetention",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemRule": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "description": "Stored alerts for this rule in the window",
+            "minimum": 0,
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "incident_group": {
+            "title": "Incident Group",
+            "type": "string"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Seen"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "threshold_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threshold Count"
+          },
+          "threshold_window_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threshold Window Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rule_id",
+          "title",
+          "classification",
+          "incident_group",
+          "enabled",
+          "verified",
+          "alerts"
+        ],
+        "title": "SiemRule",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemRuleList": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiemRule"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "management": {
+            "default": "Policies are changed through the SOAR rules routes; this view is read-only.",
+            "maxLength": 200,
+            "title": "Management",
+            "type": "string"
+          },
+          "unmanaged": {
+            "description": "Rules that fired in the window and have no detection policy",
+            "items": {
+              "$ref": "#/components/schemas/UnmanagedRule"
+            },
+            "title": "Unmanaged",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "items",
+          "unmanaged"
+        ],
+        "title": "SiemRuleList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
+      },
+      "SiemSourceHealth": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "quietest_agents": {
+            "description": "Hosts with alerts in 30 days whose latest alert is oldest. Silence is not proof of failure: a quiet host may simply have nothing to report.",
+            "items": {
+              "$ref": "#/components/schemas/AgentSilence"
+            },
+            "title": "Quietest Agents",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceHealthRow"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "thresholds": {
+            "default": "healthy: event within 24 hours; stale: within 7 days; silent: older; never_seen: none recorded.",
+            "maxLength": 200,
+            "title": "Thresholds",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "counts",
+          "quietest_agents"
+        ],
+        "title": "SiemSourceHealth",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
       },
       "Site": {
         "additionalProperties": false,
@@ -25693,6 +30882,101 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "insights"
       },
+      "SoarAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "awaiting_approval": {
+            "title": "Awaiting Approval",
+            "type": "integer"
+          },
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_mode": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Mode",
+            "type": "object"
+          },
+          "by_state": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By State",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "median_elapsed_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Median of updated_at - created_at over runs that reached succeeded or failed",
+            "title": "Median Elapsed Minutes"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "top_playbooks": {
+            "items": {
+              "$ref": "#/components/schemas/PlaybookCount"
+            },
+            "title": "Top Playbooks",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "total",
+          "trend",
+          "by_state",
+          "by_mode",
+          "top_playbooks",
+          "awaiting_approval"
+        ],
+        "title": "SoarAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "SoarAuditEvent": {
         "additionalProperties": false,
         "description": "Every state change of a run, approval or step is also an audit_events row with these actions.",
@@ -26271,6 +31555,75 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "collector"
+      },
+      "SourceHealthRow": {
+        "additionalProperties": false,
+        "properties": {
+          "device_type": {
+            "title": "Device Type",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "event_count": {
+            "minimum": 0,
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "health": {
+            "enum": [
+              "healthy",
+              "stale",
+              "silent",
+              "never_seen",
+              "disabled",
+              "retired"
+            ],
+            "title": "Health",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Event At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "device_type",
+          "health",
+          "enabled",
+          "event_count"
+        ],
+        "title": "SourceHealthRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
       },
       "SourceList": {
         "additionalProperties": false,
@@ -27929,6 +33282,94 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "administration"
       },
+      "TechnicalLayer": {
+        "additionalProperties": false,
+        "properties": {
+          "authenticated_confirmation": {
+            "title": "Authenticated Confirmation",
+            "type": "boolean"
+          },
+          "check_ids": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Check Ids",
+            "type": "array"
+          },
+          "cves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cves",
+            "type": "array"
+          },
+          "detection_state": {
+            "title": "Detection State",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "occurrences": {
+            "title": "Occurrences",
+            "type": "integer"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Port"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Protocol"
+          },
+          "sources": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "check_ids",
+          "cves",
+          "sources",
+          "authenticated_confirmation",
+          "detection_state",
+          "first_seen_at",
+          "last_seen_at",
+          "occurrences"
+        ],
+        "title": "TechnicalLayer",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "TelemetryAck": {
         "additionalProperties": false,
         "properties": {
@@ -28634,6 +34075,40 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "mssp"
       },
+      "TimelineEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Actor",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "at"
+        ],
+        "title": "TimelineEvent",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
       "Timestamped": {
         "additionalProperties": false,
         "properties": {
@@ -28662,6 +34137,31 @@
         "title": "Tlp",
         "type": "string"
       },
+      "TrendBucket": {
+        "additionalProperties": false,
+        "properties": {
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "period_start",
+          "values"
+        ],
+        "title": "TrendBucket",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "TrendPoint": {
         "additionalProperties": false,
         "properties": {
@@ -28686,6 +34186,34 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "posture"
+      },
+      "UnmanagedRule": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "minimum": 0,
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "alerts"
+        ],
+        "title": "UnmanagedRule",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "siem"
       },
       "UsageEvent": {
         "additionalProperties": false,
@@ -29105,6 +34633,411 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
+      },
+      "VlmAuditList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VlmAuditRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "VlmAuditList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "VlmAuditRow": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "maxLength": 200,
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "maxLength": 200,
+            "title": "Actor",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "outcome": {
+            "maxLength": 200,
+            "title": "Outcome",
+            "type": "string"
+          },
+          "resource_id": {
+            "maxLength": 200,
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "resource_type": {
+            "maxLength": 200,
+            "title": "Resource Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "action",
+          "actor",
+          "resource_type",
+          "resource_id",
+          "outcome"
+        ],
+        "title": "VlmAuditRow",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "VlmFindingDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "acceptance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskAcceptanceView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "approval_state": {
+            "default": "not_required",
+            "title": "Approval State",
+            "type": "string"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Asset Id"
+          },
+          "asset_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Asset Name",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Due At"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceView"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "host": {
+            "maxLength": 200,
+            "title": "Host",
+            "type": "string"
+          },
+          "human": {
+            "$ref": "#/components/schemas/HumanLayer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "owner_label": {
+            "default": "",
+            "title": "Owner Label",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/RiskExplanation"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Task Id"
+          },
+          "technical": {
+            "$ref": "#/components/schemas/TechnicalLayer"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "host",
+          "severity",
+          "status",
+          "priority",
+          "human",
+          "technical",
+          "risk",
+          "evidence",
+          "timeline"
+        ],
+        "title": "VlmFindingDetail",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "VlmOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "caveats": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "discovered_pending_authorization": {
+            "title": "Discovered Pending Authorization",
+            "type": "integer"
+          },
+          "engines_ready": {
+            "title": "Engines Ready",
+            "type": "integer"
+          },
+          "engines_total": {
+            "title": "Engines Total",
+            "type": "integer"
+          },
+          "exploited": {
+            "title": "Exploited",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "kev_open": {
+            "title": "Kev Open",
+            "type": "integer"
+          },
+          "last_scan_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Scan At"
+          },
+          "open_by_priority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Open By Priority",
+            "type": "object"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "pending_acceptances": {
+            "title": "Pending Acceptances",
+            "type": "integer"
+          },
+          "pending_approvals": {
+            "title": "Pending Approvals",
+            "type": "integer"
+          },
+          "scanning": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "title": "Scanning",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/LifecycleStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "scanning",
+          "stages",
+          "open_by_priority",
+          "exploited",
+          "kev_open",
+          "overdue",
+          "pending_acceptances",
+          "pending_approvals",
+          "discovered_pending_authorization",
+          "engines_ready",
+          "engines_total"
+        ],
+        "title": "VlmOverview",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "VlmReport": {
+        "additionalProperties": false,
+        "properties": {
+          "caveats": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/VlmReportSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "window_days",
+          "sections"
+        ],
+        "title": "VlmReport",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
+      },
+      "VlmReportSection": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "rows"
+        ],
+        "title": "VlmReportSection",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vlm"
       },
       "VmsAssessmentCreate": {
         "additionalProperties": false,
@@ -30914,6 +36847,103 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
       },
+      "VulnerabilityAnalytics": {
+        "additionalProperties": false,
+        "properties": {
+          "age_buckets": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Age Buckets",
+            "type": "object"
+          },
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "median_days_to_fix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Median Days To Fix"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "open_total": {
+            "title": "Open Total",
+            "type": "integer"
+          },
+          "overdue_remediation": {
+            "title": "Overdue Remediation",
+            "type": "integer"
+          },
+          "severity_by_priority": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Severity By Priority",
+            "type": "object"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendBucket"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at",
+          "open_total",
+          "trend",
+          "by_status",
+          "severity_by_priority",
+          "age_buckets",
+          "overdue_remediation"
+        ],
+        "title": "VulnerabilityAnalytics",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "VulnerabilitySummary": {
         "additionalProperties": false,
         "properties": {
@@ -31545,6 +37575,46 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "soc"
       },
+      "Window": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "generated_at"
+        ],
+        "title": "Window",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "analytics"
+      },
       "WorkerCredential": {
         "additionalProperties": false,
         "description": "Sent only to the VMS worker that holds the claimed job referencing this credential (same organization).",
@@ -31561,6 +37631,7 @@
               "smb",
               "esxi",
               "snmp",
+              "snmp_v3",
               "api_key",
               "oauth_client"
             ],

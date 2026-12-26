@@ -315,31 +315,39 @@ BUILDERS = {
 SUPPORTED_TYPES = set(BUILDERS)
 
 
-@router.post("", response_model=ReportDetail, status_code=201, summary="Request a report (idempotent per key)")
-def request_report(body: ReportRequest, request: Request, p: Principal = Depends(require("reports:manage")),
-                   conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ReportDetail:
-    if body.type not in SUPPORTED_TYPES:
-        raise ApiError(422, "report_type_unavailable", f"Report type {body.type.value} is not available yet")
-    if body.format not in SUPPORTED_FORMATS:
+def create_report(conn: Connection, p: Principal, settings: Settings, *, type: ReportType, format: str, start: datetime, end: datetime, key: str,
+                  request_id: str = "", ip: str | None = None):
+    """Generate and store one report (idempotent per organization and key). The ONE generation path: the API route and the report scheduler
+    both call it, so a scheduled report is exactly a requested report."""
+    if type not in SUPPORTED_TYPES:
+        raise ApiError(422, "report_type_unavailable", f"Report type {type.value} is not available yet")
+    if format not in SUPPORTED_FORMATS:
         raise ApiError(422, "format_unavailable", "Only JSON and CSV reports are available in this release")
     existing = conn.execute(text(f"SELECT {_COLS} FROM novrsoc.report_requests WHERE idempotency_key = :k"),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
-                            {"k": body.idempotency_key}).first()
+                            {"k": key}).first()
     if existing:
-        return _detail(existing)
-    sections = BUILDERS[body.type](conn, p, settings, body.period_start, body.period_end)
-    content = {"type": body.type.value, "period_start": body.period_start.isoformat(), "period_end": body.period_end.isoformat(),
+        return existing
+    sections = BUILDERS[type](conn, p, settings, start, end)
+    content = {"type": type.value, "period_start": start.isoformat(), "period_end": end.isoformat(),
                "generated_at": datetime.now(timezone.utc).isoformat(), "sections": [s.model_dump() for s in sections]}
     canonical = json.dumps(content, sort_keys=True, default=str)
     r = conn.execute(text(f"""
         INSERT INTO novrsoc.report_requests (org_id, report_type, idempotency_key, period_start, period_end, format, status,
                                              requested_by, completed_at, data_states, content, sha256)
         VALUES (:o, :t, :k, :s, :e, :f, 'ready', :u, now(), CAST(:ds AS jsonb), CAST(:c AS jsonb), :h) RETURNING {_COLS}"""),  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
-        {"o": p.org_id, "t": body.type.value, "k": body.idempotency_key, "s": body.period_start, "e": body.period_end,
-         "f": body.format, "u": p.user_id, "ds": json.dumps({s.key: s.state for s in sections}), "c": canonical,
+        {"o": p.org_id, "t": type.value, "k": key, "s": start, "e": end,
+         "f": format, "u": p.user_id, "ds": json.dumps({s.key: s.state for s in sections}), "c": canonical,
          "h": hashlib.sha256(canonical.encode()).hexdigest()}).one()
     audit.record("REPORT_REQUESTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email,
-                 resource_type="report", resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request),
-                 details={"type": body.type.value})
+                 resource_type="report", resource_id=str(r.id), request_id=request_id, ip=ip, details={"type": type.value})
+    return r
+
+
+@router.post("", response_model=ReportDetail, status_code=201, summary="Request a report (idempotent per key)")
+def request_report(body: ReportRequest, request: Request, p: Principal = Depends(require("reports:manage")),
+                   conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ReportDetail:
+    r = create_report(conn, p, settings, type=body.type, format=body.format, start=body.period_start, end=body.period_end, key=body.idempotency_key,
+                      request_id=request.state.request_id, ip=client_ip(request))
     return _detail(r)
 
 
@@ -347,6 +355,9 @@ def _detail(r) -> ReportDetail:
     content = r.content or {}
     return ReportDetail(**_artifact(r).model_dump(), failure_reason=r.failure_reason,
                         sections=[ReportSection(**s) for s in content.get("sections", [])])
+
+
+from app.modules.reports import schedules  # noqa: E402,F401  (registers the schedule routes BEFORE "/{report_id}", so "schedules" is never read as an id)
 
 
 @router.get("", response_model=ReportList, summary="Report history of the active organization")

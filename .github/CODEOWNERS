@@ -18,6 +18,7 @@
 /apps/api/app/modules/vms/                          @novrsoc/ws-b-vms-greenbone
 /apps/api/tests/modules/vms/                        @novrsoc/ws-b-vms-greenbone
 /services/vms-worker/                               @novrsoc/ws-b-vms-greenbone
+/services/vlm-engines/                             @novrsoc/ws-b-vms-greenbone
 /packages/contracts/python/novrsoc_contracts/v1/vms.py         @novrsoc/ws-b-vms-greenbone
 /packages/contracts/fixtures/vms/                   @novrsoc/ws-b-vms-greenbone
 

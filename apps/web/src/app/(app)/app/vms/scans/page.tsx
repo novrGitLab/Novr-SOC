@@ -9,7 +9,7 @@ import { ScanSearch } from 'lucide-react';
 import { PageHeader, Tag, btn } from '@/components/features/vms/kit';
 import { Card, SectionTitle } from '@/components/features/vms/ui';
 import { StatusPill } from '@/components/features/vms/ui';
-import { assetsApi, vmsxApi } from '@/foundation/api/modules';
+import { assetsApi, vlmApi, vmsxApi } from '@/foundation/api/modules';
 import { newIdempotencyKey } from '@/foundation/api/paths';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
@@ -17,6 +17,8 @@ import { StateTag, selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
 import { useOpenParam } from '@/components/features/vms/kit';
 import { ScanDetail } from './ScanDetail';
+import { NewScan } from '../_vlm/NewScan';
+import { RunsTable } from '../_vlm/RunsPanel';
 import { VaultPanel, useScanCredentials } from './VaultPanel';
 
 type Activity = 'vuln_openvas';
@@ -34,6 +36,7 @@ export default function ScansPage() {
     const [run, setRun] = useState({ assetIds: [] as string[], targets: '', profile: 'standard' as 'discovery' | 'standard' | 'full' });
     const [scope, setScope] = useState({ kind: 'domain' as 'ip' | 'cidr' | 'domain', value: '', ref: '', days: 30 });
     const [sch, setSch] = useState({ scopeId: '', name: '', targets: '', activity: 'vuln_openvas' as Activity, cadence: 'weekly' as 'daily' | 'weekly' | 'monthly' });
+    const runs = useResource(useCallback(() => vlmApi.runs(orgId), [orgId]));
     const creds = useScanCredentials();
     const act = useAction();
     const all = () => { policy.reload(); scopes.reload(); scans.reload(); schedules.reload(); };
@@ -69,6 +72,10 @@ export default function ScansPage() {
                 description="Greenbone assessments of your network: hosts, open ports, services and vulnerabilities. One standing authorization covers your private networks; protected networks, rate limits, scan windows and the audit trail still apply to every scan." />
             {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {status.data.reason}</p>}
             {act.notice}
+            <NewScan />
+            <Loaded title="Scan runs" hint="Profile-based runs, newest first" data={runs.data} error={runs.error} reload={runs.reload} testid="vlm-runs-panel">
+                {(d) => <RunsTable runs={d.items} />}
+            </Loaded>
             <Loaded title="Scanning authorization" data={policy.data} error={policy.error} reload={policy.reload} testid="vms-authorization">
                 {(p) => p.standing_active ? (
                     <div className="text-sm flex flex-wrap items-center gap-3">
