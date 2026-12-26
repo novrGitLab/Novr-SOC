@@ -19,7 +19,7 @@ import { ApiErrorState } from '@/foundation/ui/states';
 import { useResource } from '@/foundation/ui/useResource';
 import { rows as trendRows } from '../_overview/shared';
 import { reportsApi } from './api';
-import { PERIODS, TEMPLATES, reportHref, type ReportTypeKey } from './_ui/catalog';
+import { PERIODS, TEMPLATES, type ReportTypeKey } from './_ui/catalog';
 
 const VULN: Series[] = [{ key: 'new', label: 'New findings', token: '--vz-sev-high' }, { key: 'resolved', label: 'Verified fixed', token: '--vz-good' }];
 const INC: Series[] = [{ key: 'opened', label: 'Cases opened', token: '--vz-prog-3' }, { key: 'resolved', label: 'Cases resolved', token: '--vz-good' },
@@ -64,9 +64,10 @@ export default function ReportsOverviewPage() {
         const met = rs.reduce((n, r) => n + r.response_met + r.resolution_met, 0); const br = rs.reduce((n, r) => n + r.response_breached + r.resolution_breached, 0);
         return { met, br, pct: met + br > 0 ? Math.round((100 * met) / (met + br)) : null };
     }, [sla.data]);
+    const [renderedAt] = useState(() => Date.now());    // fixed for the page's lifetime: the 'last N days' cut-off must not move on re-render
     const repWeekly = useMemo(() => {
         const m = new Map<string, { day: string; generated: number; failed: number; pending: number }>();
-        const since = Date.now() - Number(days) * 86_400_000;
+        const since = renderedAt - Number(days) * 86_400_000;
         for (const r of reports.data?.items ?? []) {
             if (new Date(r.created_at).getTime() < since) continue;
             const d = new Date(r.created_at); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); const day = d.toISOString().slice(0, 10);
@@ -75,7 +76,7 @@ export default function ReportsOverviewPage() {
             m.set(day, row);
         }
         return [...m.values()].sort((a, b) => a.day.localeCompare(b.day));
-    }, [reports.data, days]);
+    }, [reports.data, days, renderedAt]);
 
     return (
         <>

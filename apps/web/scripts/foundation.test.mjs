@@ -26,8 +26,8 @@ test('final navigation: no planned links; CNII needs cnii:read (designation enfo
     }
     const hrefs = nav.liveHrefs();
     assert.equal(new Set(hrefs).size, hrefs.length, 'no duplicate top-level entries');
-    assert.deepEqual(nav.FOUNDATION_NAV.map((s) => s.title), ['Workspace', 'Security operations', 'Vulnerability management',
-        'NHAAI threat intelligence', 'Protection', 'Assets', 'Assistant and continuity', 'Clients and administration']);
+    assert.deepEqual(nav.FOUNDATION_NAV.map((s) => s.title), ['Workspace', 'Security operations', 'SIEM and SOAR',
+        'Vulnerability lifecycle management', 'Threat intelligence', 'Protection', 'Assets and integrations', 'Assistant and continuity', 'Administration']);
     assert.ok(hrefs.includes('/app/soar/approvals'), 'approvals are a direct entry of the SIEM and SOAR group');
     assert.equal(hrefs[0], '/app', 'the executive overview is the landing page');
 });

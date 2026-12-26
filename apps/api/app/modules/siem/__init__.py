@@ -22,6 +22,7 @@ from novrsoc_contracts.v1.siem import (AgentSilence, SiemCorrelationGroup, Reten
 MODULE = ModuleInfo(name="siem", workstream="G", prefix="/api/v1/siem", summary="Search, rule activity, correlation, source health and retention over stored alerts")
 router = APIRouter(prefix="/api/v1/siem", tags=["siem"], responses=ERRORS)
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 SEVERITIES = ("critical", "high", "medium", "low")
 _RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 
@@ -74,8 +75,8 @@ def events(q: str = Query("", max_length=200, description="Text in the rule desc
         where.append("log_source_id = :ls"); args["ls"] = log_source_id
     if cursor:
         try:
-            ts, cid = cursor.split("|", 1)
-            args["c_ts"], args["c_id"] = datetime.fromisoformat(ts), uuid.UUID(cid)
+            ts, cid = cursor.split("_", 1)
+            args["c_ts"], args["c_id"] = _EPOCH + timedelta(microseconds=int(ts)), uuid.UUID(cid)
         except (ValueError, TypeError):
             raise ApiError(422, "validation_error", "Invalid cursor") from None
         where.append("(observed_at, id) < (:c_ts, :c_id)")
@@ -83,7 +84,7 @@ def events(q: str = Query("", max_length=200, description="Text in the rule desc
     rows = conn.execute(text(sql), args).all()
     more = len(rows) > limit
     rows = rows[:limit]
-    nxt = f"{rows[-1].observed_at.isoformat()}|{rows[-1].id}" if more and rows else None
+    nxt = f"{(rows[-1].observed_at - _EPOCH) // timedelta(microseconds=1)}_{rows[-1].id}" if more and rows else None   # URL-safe: no "+" or ":"
     return SiemEventPage(items=[_event(r) for r in rows], next_cursor=nxt)
 
 

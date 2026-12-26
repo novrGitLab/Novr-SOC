@@ -60,13 +60,14 @@ def upgrade() -> None:
       UNIQUE (schedule_id, user_id, channel)
     );
 
-    CREATE FUNCTION novrsoc.report_recipient_member() RETURNS trigger LANGUAGE plpgsql AS $$
+    CREATE FUNCTION novrsoc.report_recipient_member() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = novrsoc, pg_temp AS $$
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM novrsoc.memberships m WHERE m.user_id = NEW.user_id AND m.org_id = NEW.org_id) THEN
         RAISE EXCEPTION 'report recipient is not a member of the organization' USING ERRCODE = '23514';
       END IF;
       RETURN NEW;
     END $$;
+    REVOKE ALL ON FUNCTION novrsoc.report_recipient_member() FROM PUBLIC;  -- a trigger function: never callable by the API role
     CREATE TRIGGER report_recipient_member BEFORE INSERT OR UPDATE ON novrsoc.report_recipients
       FOR EACH ROW EXECUTE FUNCTION novrsoc.report_recipient_member();
 

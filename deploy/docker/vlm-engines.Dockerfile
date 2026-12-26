@@ -38,12 +38,15 @@ WORKDIR /srv/vlm-engines
 COPY services/vms-worker/requirements.lock requirements.lock
 RUN pip install --no-deps -r requirements.lock && pip check
 COPY services/vms-worker/v2_adapter.py services/vms-worker/worker.py services/vms-worker/gmp.py services/vlm-engines/vlm_engines.py ./
-RUN python -m compileall -q . && nmap --version | head -1 && subfinder -version 2>&1 | head -1
+RUN python -m compileall -q . && nmap --version | head -1 && HOME=/tmp subfinder -version 2>&1 | tail -1
 
 ARG NOVRSOC_GIT_SHA=unknown
 LABEL org.opencontainers.image.title="novrsoc-vlm-engines" org.opencontainers.image.revision="${NOVRSOC_GIT_SHA}" \
       org.opencontainers.image.description="NovrSOC VLM discovery engines: Nmap, Subfinder, dnsx, httpx (scope-bound, unprivileged)"
 ENV NOVRSOC_GIT_SHA=${NOVRSOC_GIT_SHA}
+# The service user has no home directory. The ProjectDiscovery tools write a config directory under $HOME and exit with an error without one
+# (subfinder -version fails), so point HOME at the writable tmpfs the compose file mounts on /tmp.
+ENV HOME=/tmp
 
 USER novrsoc-vlm:novrsoc-vlm
 CMD ["python", "vlm_engines.py"]

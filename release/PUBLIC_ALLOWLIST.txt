@@ -170,6 +170,10 @@ apps/api/tests/modules/admin/test_identity_kinds.py
 apps/api/tests/modules/admin/test_org_management.py
 apps/api/tests/modules/assets/test_assets.py
 apps/api/tests/modules/assets/test_identifier_conflicts.py
+apps/api/tests/modules/backend_completion/conftest.py
+apps/api/tests/modules/backend_completion/test_analytics_account_siem.py
+apps/api/tests/modules/backend_completion/test_reporting_delivery.py
+apps/api/tests/modules/backend_completion/test_risk_runs.py
 apps/api/tests/modules/chat/test_chat.py
 apps/api/tests/modules/chat/test_team_presence.py
 apps/api/tests/modules/cnii/test_cnii_monitoring.py
@@ -231,6 +235,7 @@ apps/api/tests/test_database_isolation.py
 apps/api/tests/test_endpoint_status.py
 apps/api/tests/test_mfa.py
 apps/api/tests/test_migrations.py
+apps/api/tests/test_migrations_0042_0043.py
 apps/api/tests/test_migrations_v2.py
 apps/api/tests/test_migrations_v3.py
 apps/api/tests/test_nim.py

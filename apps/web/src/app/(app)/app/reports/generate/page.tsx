@@ -81,7 +81,7 @@ export default function GeneratePage() {
                 {step === 3 && t && (
                     <div className="space-y-2"><SectionTitle title="What this template includes" />
                         <p className="text-sm">{t.summary} Its sections are fixed by the template; each one is shown with the state of its source (available, no records, not configured or not permitted for your role).</p>
-                        <p className="text-xs text-foreground-muted">Charts on the report page are drawn from the sections' own figures. Choosing individual metrics, chart layout or recipients is not supported by the report API yet.</p>
+                        <p className="text-xs text-foreground-muted">Charts on the report page are drawn from the sections&apos; own figures. Choosing individual metrics, chart layout or recipients is not supported by the report API yet.</p>
                         <Select label="Download format" options={FORMATS} value={format} onChange={setFormat} />
                     </div>
                 )}

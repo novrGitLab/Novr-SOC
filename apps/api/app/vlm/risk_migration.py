@@ -56,7 +56,7 @@ def step(conn: Connection, run_id: uuid.UUID) -> dict:
     run = _run(conn, run_id)
     if run.state != "running":
         return _view(run)
-    rows = conn.execute(text("SELECT * FROM novrsoc.vms_findings WHERE status NOT IN " + _OPEN + " AND (:c IS NULL OR id > CAST(:c AS uuid)) ORDER BY id LIMIT :n"),  # nosec B608  # _OPEN is a module constant; values bound
+    rows = conn.execute(text("SELECT * FROM novrsoc.vms_findings WHERE status NOT IN " + _OPEN + " AND (CAST(:c AS uuid) IS NULL OR id > CAST(:c AS uuid)) ORDER BY id LIMIT :n"),  # nosec B608  # _OPEN is a module constant; values bound
                         {"c": str(run.cursor_id) if run.cursor_id else None, "n": run.batch_size}).all()
     apply = run.mode == "apply"
     changed = 0

@@ -34,7 +34,7 @@ def intel_for(conn: Connection, cves: list[str]) -> tuple[bool, float | None, bo
 
 def _context(conn: Connection, f) -> dict:
     a = conn.execute(text("SELECT criticality, exposure FROM novrsoc.assets WHERE id = :i"), {"i": f.asset_id}).first() if f.asset_id else None
-    sources = conn.execute(text("""SELECT count(DISTINCT source) FROM novrsoc.vms_findings WHERE group_key = :g AND status NOT IN """ + _CLOSED),
+    sources = conn.execute(text("""SELECT count(DISTINCT source) FROM novrsoc.vms_findings WHERE group_key = :g AND status NOT IN """ + _CLOSED),  # nosec B608 - _CLOSED is a module constant
                            {"g": f.group_key}).scalar() or 1
     kev, epss, known = intel_for(conn, list(f.cves or []))
     return {"severity": f.severity, "cvss": float(f.cvss) if f.cvss is not None else None, "epss": epss, "kev": kev,
