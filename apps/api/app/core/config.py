@@ -112,8 +112,9 @@ class Settings(BaseSettings):
     # discovery and service identification, and Subfinder/dnsx/httpx external attack-surface discovery. Off by default: with
     # it off those activities are refused exactly as before and Greenbone stays the only scan activity.
     vlm_discovery: bool = False
-    # Nuclei (web template checks). Off until the audit in docs/vlm/NUCLEI_AUDIT.md is accepted by the platform owner.
-    vlm_nuclei: bool = False
+    # Store formula 2.0 (explained risk: EPSS, exploitation, exposure, criticality, corroboration) as the finding score and priority.
+    # Off: the explanation is still shown beside the stored formula 1.0 value, and nothing already prioritized is moved.
+    vlm_risk_v2: bool = False
     # Wazuh agent groups that collect agents but never establish ownership (an agent's organization must come from a
     # group mapped to exactly one organization). Comma-separated; `default` is where Wazuh enrolls every new agent.
     wazuh_collection_groups: str = Field(default="default", pattern=r"^[A-Za-z0-9_.,-]{0,500}$")

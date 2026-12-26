@@ -207,6 +207,12 @@ class Observation(Contract):
     cvss_v3: Annotated[float, Field(ge=0, le=10)] | None = None
     cves: list[CVE] = []
     evidence_ref: Annotated[str, Field(max_length=200)] | None = None
+    # Additive (VLM): what the scanner itself said, kept as per-source evidence. All optional; older workers omit them.
+    description: Annotated[str, Field(max_length=2000)] | None = None
+    solution: Annotated[str, Field(max_length=2000)] | None = None
+    detection_family: Annotated[str, Field(max_length=80)] | None = Field(
+        default=None, description="Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected")
+    qod: Annotated[int, Field(ge=0, le=100)] | None = Field(default=None, description="Greenbone quality of detection")
 
 
 class ScanResultBatch(MachineInbound):

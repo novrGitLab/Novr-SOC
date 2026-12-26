@@ -2,9 +2,11 @@
 
 Nothing here replaces the VMS: scopes, scan jobs, findings, remediation tasks and the credential vault stay the canonical tables.
 
-* `vms_scan_jobs`: `vlm_profile` (the guided profile A-F), `vlm_plan` (the ordered engine stages that profile resolved to, with
-  the reason a stage was skipped), `credential_ids` (every vault credential the plan may use; `credential_id` stays for the
-  Greenbone task).
+* `vlm_scan_runs`: one guided scan request (profile A-F). Its `plan` is the ordered stages the profile resolved to, with the
+  reason any stage was skipped. A run needs its own row because a profile may create several scan jobs (discovery, then
+  Greenbone) or none (endpoint intelligence).
+* `vms_scan_jobs`: `vlm_run_id` and `vlm_stage` tie a job to the run stage it executes; `credential_id` stays the Greenbone
+  task's credential.
 * `vms_findings`: `exploitability` (a class derived from CISA KEV, a public-exploit signal or neither, never invented),
   `risk_factors` (the explanation of the risk score: each factor, its weight and its source), `authenticated_confirmation`.
 * `vms_remediation_tasks`: an owner, an approval state and the verification that closed it.
@@ -39,17 +41,35 @@ depends_on = None
 
 KINDS_NEW = "'ssh_password', 'ssh_key', 'smb', 'esxi', 'snmp', 'snmp_v3', 'api_key', 'oauth_client'"
 KINDS_OLD = "'ssh_password', 'ssh_key', 'smb', 'esxi', 'snmp', 'api_key', 'oauth_client'"
-TENANT_TABLES = ("vlm_discovered_hosts", "vlm_finding_evidence", "vlm_risk_acceptances", "vlm_remediation_events",
+TENANT_TABLES = ("vlm_scan_runs", "vlm_discovered_hosts", "vlm_finding_evidence", "vlm_risk_acceptances", "vlm_remediation_events",
                  "vlm_credential_bindings", "vlm_engine_reports")
 
 
 def upgrade() -> None:
     op.execute(f"""
+    CREATE TABLE novrsoc.vlm_scan_runs (
+      id               uuid PRIMARY KEY,
+      org_id           uuid NOT NULL REFERENCES novrsoc.organizations(id) ON DELETE CASCADE,
+      idempotency_key  text NOT NULL CHECK (length(idempotency_key) BETWEEN 16 AND 128),
+      profile          text NOT NULL CHECK (profile IN ('quick_discovery', 'network_assessment', 'authenticated_assessment',
+                                                        'deep_assessment', 'endpoint_intelligence', 'full_assessment')),
+      scope_id         uuid NOT NULL,
+      targets          text[] NOT NULL,
+      credential_ids   uuid[] NOT NULL DEFAULT '{{}}',
+      plan             jsonb NOT NULL CHECK (jsonb_typeof(plan) = 'array'),
+      requested_by     uuid REFERENCES novrsoc.users(id) ON DELETE SET NULL,
+      requested_label  text NOT NULL DEFAULT '',
+      created_at       timestamptz NOT NULL DEFAULT now(),
+      finished_at      timestamptz,
+      UNIQUE (org_id, idempotency_key), UNIQUE (id, org_id),
+      FOREIGN KEY (scope_id, org_id) REFERENCES novrsoc.vms_scopes (id, org_id));
+    CREATE INDEX vlm_scan_runs_recent ON novrsoc.vlm_scan_runs (org_id, created_at DESC);
+
     ALTER TABLE novrsoc.vms_scan_jobs
-      ADD COLUMN vlm_profile text CHECK (vlm_profile IS NULL OR vlm_profile IN
-        ('quick_discovery', 'network_assessment', 'authenticated_assessment', 'deep_assessment', 'endpoint_intelligence', 'full_assessment')),
-      ADD COLUMN vlm_plan jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(vlm_plan) = 'array'),
-      ADD COLUMN credential_ids uuid[] NOT NULL DEFAULT '{{}}';
+      ADD COLUMN vlm_run_id uuid,
+      ADD COLUMN vlm_stage text CHECK (vlm_stage IS NULL OR length(vlm_stage) <= 40),
+      ADD CONSTRAINT vms_scan_jobs_vlm_run FOREIGN KEY (vlm_run_id, org_id) REFERENCES novrsoc.vlm_scan_runs (id, org_id);
+    CREATE INDEX vms_scan_jobs_vlm_run ON novrsoc.vms_scan_jobs (vlm_run_id) WHERE vlm_run_id IS NOT NULL;
 
     ALTER TABLE novrsoc.vms_findings
       ADD COLUMN exploitability text NOT NULL DEFAULT 'unknown'
@@ -102,6 +122,8 @@ def upgrade() -> None:
       authenticated  boolean NOT NULL DEFAULT false,
       summary        text NOT NULL DEFAULT '' CHECK (length(summary) <= 2000),
       detail         text NOT NULL DEFAULT '' CHECK (length(detail) <= 4000),
+      solution       text NOT NULL DEFAULT '' CHECK (length(solution) <= 2000),
+      qod            integer CHECK (qod IS NULL OR qod BETWEEN 0 AND 100),
       evidence_hash  text NOT NULL CHECK (length(evidence_hash) = 64),
       job_id         uuid,
       observed_at    timestamptz NOT NULL DEFAULT now(),
@@ -161,7 +183,7 @@ def upgrade() -> None:
       org_id       uuid NOT NULL REFERENCES novrsoc.organizations(id) ON DELETE CASCADE,
       engine       text NOT NULL CHECK (engine IN ('nmap', 'subfinder', 'dnsx', 'httpx', 'greenbone', 'nuclei')),
       layer        text NOT NULL CHECK (layer IN ('installed', 'reachable', 'authenticated', 'functional')),
-      state        text NOT NULL CHECK (state IN ('ok', 'fail')),
+      state        text NOT NULL CHECK (state IN ('ok', 'degraded', 'fail')),
       detail       text NOT NULL DEFAULT '' CHECK (length(detail) <= 300),
       version      text NOT NULL DEFAULT '' CHECK (length(version) <= 80),
       reported_by  uuid REFERENCES novrsoc.service_identities(id) ON DELETE SET NULL,
@@ -193,5 +215,6 @@ def downgrade() -> None:
     ALTER TABLE novrsoc.vms_remediation_tasks DROP COLUMN completed_at, DROP COLUMN approved_at, DROP COLUMN approved_by,
       DROP COLUMN approval_state, DROP COLUMN owner_label;
     ALTER TABLE novrsoc.vms_findings DROP COLUMN authenticated_confirmation, DROP COLUMN risk_factors, DROP COLUMN exploitability;
-    ALTER TABLE novrsoc.vms_scan_jobs DROP COLUMN credential_ids, DROP COLUMN vlm_plan, DROP COLUMN vlm_profile;
+    ALTER TABLE novrsoc.vms_scan_jobs DROP CONSTRAINT vms_scan_jobs_vlm_run, DROP COLUMN vlm_stage, DROP COLUMN vlm_run_id;
+    DROP TABLE IF EXISTS novrsoc.vlm_scan_runs;
     """)

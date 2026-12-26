@@ -43,6 +43,7 @@ from app.core.errors import ApiError, forbidden, not_found
 from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
+from app.vlm import scoring as vlm_scoring
 from app.vms import lifecycle, policy as vpolicy
 from novrsoc_contracts.v1.operations import ComponentHeartbeat
 from novrsoc_contracts.v1.platform import AuditEvent, AuditEventList
@@ -511,12 +512,11 @@ RETIRED_ACTIVITY = ("This scan activity is not enabled in this installation: Gre
 
 def enabled_activities(settings: Settings) -> list[str]:
     """The scan activities this installation accepts. Greenbone is always the vulnerability authority; the VLM discovery
-    engines (Nmap, Subfinder/dnsx/httpx) and Nuclei are separate switches that default to off."""
+    engines (Nmap, Subfinder/dnsx/httpx) are a separate switch that defaults to off. Nuclei is never accepted: it is not retained
+    (docs/vlm/NUCLEI_AUDIT.md)."""
     acts = ["vuln_openvas"]
     if settings.vlm_discovery:
         acts += ["discovery", "ports"]
-    if settings.vlm_nuclei:
-        acts.append("vuln_nuclei")
     return acts
 
 
@@ -658,6 +658,14 @@ def results(job_id: uuid.UUID, body: ScanResultBatch, request: Request, s: Servi
         if aid is not None:
             conn.execute(text("UPDATE novrsoc.vms_findings SET asset_id = :a WHERE id = :i AND asset_id IS DISTINCT FROM :a"),
                          {"a": aid, "i": r.id})
+        # Per-source evidence (VLM): what THIS scanner said, kept even when the finding is correlated with other sources'.
+        # "Authenticated" only when the job carried a credential AND Greenbone reports the check as a local (on-host) one.
+        vlm_scoring.record_evidence(
+            conn, r.id, source=job.activity, engine="greenbone" if job.activity == "vuln_openvas" else job.activity,
+            authenticated=bool(job.credential_id) and (o.detection_family or "").lower().startswith("local security"),
+            summary=(o.title or o.check_id or "")[:2000],
+            detail=(o.description or f"check {o.check_id or '-'} on {o.port or '-'}/{o.protocol or '-'}")[:4000],
+            job_id=job_id, solution=o.solution or "", qod=o.qod)
         if r.inserted:
             new += 1
             conn.execute(text("""INSERT INTO novrsoc.vms_remediation_tasks (org_id, finding_id, priority, due_at)
@@ -718,7 +726,7 @@ def worker_progress(job_id: uuid.UUID, body: WorkerProgress, request: Request, s
 
 @router.post("/worker/jobs/{job_id}/finish", response_model=VmsScanView, summary="VMS worker: finish a job (verifies fixed findings)")
 def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePrincipal = Depends(current_service),
-           conn: Connection = Depends(request_connection)) -> VmsScanView:
+           conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> VmsScanView:
     _worker(s, request, conn)
     job = _running_job(conn, s, job_id)
     if job.state != "running":
@@ -758,6 +766,15 @@ def finish(job_id: uuid.UUID, body: WorkerFinish, request: Request, s: ServicePr
     audit.record("VMS_SCAN_FINISHED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="vms_scan",
                  resource_id=str(job_id), request_id=request.state.request_id, ip=client_ip(request),
                  details={"outcome": outcome, "reported": body.outcome, "verified": verified, "targets_scanned": len(scanned)})
+    if job.vlm_run_id is not None:   # VLM run: release the stages waiting on this one, and refresh the explained risk of what it found
+        from app.vlm import runs as vlm_runs   # local import: the VLM layer builds on this module
+        pol = vpolicy.load(conn)[0] if _authorized(settings) else None
+        nets = pol["protected_networks"] if pol else []
+        vlm_runs.advance(conn, settings, job, outcome, in_scope=in_scope, target_allowed=lambda t: _target_allowed(settings, t),
+                         protected_check=lambda t: vpolicy.touches_protected(t, nets), max_targets=pol["max_targets_per_scan"] if pol else 32,
+                         rate=pol["max_rate_pps"] if pol else None)
+        if outcome == "completed":
+            vlm_scoring.refresh_for_job(conn, job_id)
     return _scan_view(r)
 
 

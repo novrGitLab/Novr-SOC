@@ -1,0 +1,44 @@
+# VLM discovery engines worker (Nmap, Subfinder, dnsx, httpx). An OVERRIDE for the Server 2 stack: not part of compose.yaml, never
+# started by `up` (profile "vlm"), and inert unless the API runs with NOVRSOC_VLM_DISCOVERY=true.
+#
+#   docker compose -f compose.yaml -f compose.vlm-engines.yaml --profile vlm up -d vlm-engines
+#
+# NETWORK: a discovery engine must reach what it discovers, so it cannot sit on the internal `vms` network alone. It joins `vms` (to
+# reach the API) and `vlm-egress` (outbound to the networks it is allowed to probe). Which networks those are is the owner's
+# deployment decision, declared in VMS_ALLOWED_NETWORKS and enforced by the host firewall: this file changes no firewall rule, and
+# starting it is an operation that needs the owner's approval. Private ranges overlap between clients, so a worker scans only the
+# networks it declares, for the organizations whose tokens it holds.
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options: {max-size: "20m", max-file: "5"}
+
+services:
+  vlm-engines:
+    <<: *hardening
+    image: novrsoc-vlm-engines:${NOVRSOC_VLM_IMAGE_TAG:?set NOVRSOC_VLM_IMAGE_TAG to the built novrsoc-vlm-engines tag}
+    profiles: [vlm]
+    restart: unless-stopped
+    environment:
+      NOVRSOC_API_URL: http://api:8000
+      NOVRSOC_API_TRANSPORT: compose-internal
+      NOVRSOC_VMS_TOKEN_DIR: /run/novrsoc-vms
+      VMS_ALLOWED_NETWORKS: ${VLM_ALLOWED_NETWORKS:?list the networks this worker has a route to (comma CIDRs)}
+      VLM_NMAP_MAX_RATE: ${VLM_NMAP_MAX_RATE:-100}
+    volumes:
+      - ${NOVRSOC_CONFIG_DIR:-/etc/novrsoc-v2}/vms:/run/novrsoc-vms:ro
+    networks: [vms, vlm-egress]
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 512m
+    cpus: 1.0
+
+networks:
+  vms:
+    internal: true
+  vlm-egress:
+    ipam:
+      config: [{subnet: "${NOVRSOC_VLM_EGRESS_SUBNET:-172.30.14.0/24}"}]

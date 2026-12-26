@@ -5,7 +5,7 @@ A profile is a recipe of stages. A stage is one engine doing one job:
   subfinder + dnsx + httpx  external attack-surface discovery for domains (activity `discovery`)
   greenbone   vulnerability assessment, unauthenticated or authenticated (activity `vuln_openvas`): the vulnerability authority
   wazuh       endpoint intelligence: the agents' own vulnerability inventory, read from the Wazuh snapshot (no network traffic)
-  nuclei      web template checks (activity `vuln_nuclei`): off until the platform owner accepts docs/vlm/NUCLEI_AUDIT.md
+  nuclei      web template checks (activity `vuln_nuclei`): audited and not retained, see docs/vlm/NUCLEI_AUDIT.md; always skipped
 
 Discovery engines never decide authorization. A plan only names which stages a request would run and why a stage is skipped.
 """
@@ -95,7 +95,8 @@ def catalog(caps: Capabilities) -> list[dict]:
 def _template(key: str, caps: Capabilities) -> list[Stage]:
     s: list[Stage] = []
     if key in ("quick_discovery", "network_assessment", "deep_assessment", "full_assessment"):
-        s.append(Stage("discover_network", "nmap", "ports", reason="Find live hosts and identify their services (TCP connect)"))
+        s.append(Stage("discover_network", "nmap", "ports", profile=GREENBONE_PROFILE.get(key, "standard"),
+                       reason="Find live hosts and identify their services (TCP connect)"))
         s.append(Stage("discover_external", "subfinder", "discovery", reason="Find subdomains, resolve them and probe web services (subfinder, dnsx, httpx)"))
     if key == "quick_discovery" and not caps.discovery_engines:
         s.append(Stage("greenbone_discovery", "greenbone", "vuln_openvas", profile="discovery", reason="Greenbone host, port and service discovery"))
@@ -156,7 +157,7 @@ def resolve(profile: str, targets: list[str], credential_ids: list, caps: Capabi
                     st.depends_on = None
         elif st.activity == "vuln_nuclei":
             if not caps.nuclei:
-                st.state, st.reason = "skipped", "Nuclei is not enabled: see docs/vlm/NUCLEI_AUDIT.md"
+                st.state, st.reason = "skipped", "Nuclei is not retained: it showed no coverage Greenbone does not already provide (docs/vlm/NUCLEI_AUDIT.md)"
             elif not names:
                 st.state, st.reason = "skipped", "Nuclei checks web targets by name only"
             else:

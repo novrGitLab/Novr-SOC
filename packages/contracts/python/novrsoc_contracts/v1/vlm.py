@@ -125,10 +125,19 @@ class DiscoveredHostList(Contract):
     by_decision: dict[str, int]
 
 
+class DiscoveredService(MachineInbound):
+    port: Annotated[int, Field(ge=1, le=65535)]
+    protocol: Literal["tcp", "udp"] = "tcp"
+    name: Annotated[str, Field(max_length=80)] = ""
+    product: Annotated[str, Field(max_length=120)] = ""
+    version: Annotated[str, Field(max_length=80)] = ""
+
+
 class DiscoveredHostObservation(MachineInbound):
     host: Annotated[str, Field(min_length=1, max_length=253)]
     addresses: Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=16)] = []
     source: Literal["nmap", "subfinder", "dnsx", "httpx"]
+    services: Annotated[list[DiscoveredService], Field(max_length=64)] = []
     attributes: dict[str, str | int | bool | list[str]] = {}
 
 
@@ -150,7 +159,7 @@ class DiscoveredAck(Contract):
 # ---------------------------------------------------------------- engines
 class EngineLayer(Contract):
     """One verification layer. `unknown` means nothing has reported it: the platform never fills a layer in by assumption."""
-    state: Literal["ok", "fail", "unknown", "not_applicable"]
+    state: Literal["ok", "degraded", "fail", "unknown", "not_applicable"]
     detail: ShortText = ""
     at: datetime | None = None
 
@@ -165,6 +174,19 @@ class EngineRow(Contract):
     authenticated: EngineLayer
     functional: EngineLayer
     end_to_end: EngineLayer
+
+
+class EngineReport(MachineInbound):
+    """What a worker itself verified about an engine: one layer, with its plain detail (never a secret or a raw response)."""
+    engine: Literal["nmap", "subfinder", "dnsx", "httpx", "greenbone", "nuclei"]
+    layer: Literal["installed", "reachable", "authenticated", "functional"]
+    state: Literal["ok", "degraded", "fail"]
+    detail: ShortText = ""
+    version: Annotated[str, Field(max_length=80)] = ""
+
+
+class EngineReportBatch(MachineInbound):
+    reports: Annotated[list[EngineReport], Field(min_length=1, max_length=40)]
 
 
 class EngineMatrix(Contract):
@@ -196,6 +218,9 @@ class RiskExplanation(Contract):
     asset_criticality: str = "medium"
     exposure: str = "unknown"
     missing: list[ShortText] = []
+    stored_score: Annotated[int, Field(ge=0, le=100)] = 0
+    stored_priority: Literal["P1", "P2", "P3", "P4"] = "P4"
+    applied: bool = Field(default=False, description="True when the stored score and priority already come from this formula")
 
 
 class EvidenceView(Contract):
@@ -205,6 +230,8 @@ class EvidenceView(Contract):
     authenticated: bool
     summary: Annotated[str, Field(max_length=2000)]
     detail: Annotated[str, Field(max_length=4000)]
+    solution: Annotated[str, Field(max_length=2000)] = ""
+    qod: int | None = None
     observed_at: datetime
 
 
