@@ -11,6 +11,7 @@ apps/api/README.md
 apps/api/app/__init__.py
 apps/api/app/ai_gateway/__init__.py
 apps/api/app/ai_gateway/core.py
+apps/api/app/analytics/__init__.py
 apps/api/app/assets/__init__.py
 apps/api/app/assets/components.py
 apps/api/app/assets/reconcile.py
@@ -69,6 +70,7 @@ apps/api/app/jobs.py
 apps/api/app/main.py
 apps/api/app/modules/__init__.py
 apps/api/app/modules/admin/__init__.py
+apps/api/app/modules/analytics/__init__.py
 apps/api/app/modules/assets/__init__.py
 apps/api/app/modules/chat/__init__.py
 apps/api/app/modules/cnii/__init__.py
@@ -90,7 +92,9 @@ apps/api/app/modules/posture/__init__.py
 apps/api/app/modules/presence/__init__.py
 apps/api/app/modules/protection/__init__.py
 apps/api/app/modules/reports/__init__.py
+apps/api/app/modules/reports/schedules.py
 apps/api/app/modules/secops/__init__.py
+apps/api/app/modules/siem/__init__.py
 apps/api/app/modules/soar/__init__.py
 apps/api/app/modules/soc/__init__.py
 apps/api/app/modules/soc/service.py
@@ -99,6 +103,7 @@ apps/api/app/modules/vlm/__init__.py
 apps/api/app/modules/vlm/common.py
 apps/api/app/modules/vlm/findings_api.py
 apps/api/app/modules/vlm/remediation_api.py
+apps/api/app/modules/vlm/risk_runs_api.py
 apps/api/app/modules/vlm/scans.py
 apps/api/app/modules/vlm/vault_api.py
 apps/api/app/modules/vlm/views_api.py
@@ -122,8 +127,10 @@ apps/api/app/protection/engine.py
 apps/api/app/protection/fixtures/registered_lookalikes.json
 apps/api/app/protection/live.py
 apps/api/app/protection/ops.py
+apps/api/app/reporting/__init__.py
 apps/api/app/routers/__init__.py
 apps/api/app/routers/_responses.py
+apps/api/app/routers/account.py
 apps/api/app/routers/auth.py
 apps/api/app/routers/platform.py
 apps/api/app/routers/tenant.py
@@ -142,6 +149,7 @@ apps/api/app/vlm/humanize.py
 apps/api/app/vlm/profiles.py
 apps/api/app/vlm/remediation.py
 apps/api/app/vlm/risk.py
+apps/api/app/vlm/risk_migration.py
 apps/api/app/vlm/runs.py
 apps/api/app/vlm/scoring.py
 apps/api/app/vms/__init__.py
@@ -265,6 +273,7 @@ apps/web/src/app/(app)/app/admin/_org/meta.ts
 apps/web/src/app/(app)/app/admin/agent-groups/page.tsx
 apps/web/src/app/(app)/app/admin/analytics/page.tsx
 apps/web/src/app/(app)/app/admin/api.ts
+apps/web/src/app/(app)/app/admin/billing/page.tsx
 apps/web/src/app/(app)/app/admin/exports/page.tsx
 apps/web/src/app/(app)/app/admin/health/page.tsx
 apps/web/src/app/(app)/app/admin/organizations/[id]/page.tsx
@@ -321,9 +330,17 @@ apps/web/src/app/(app)/app/posture/page.tsx
 apps/web/src/app/(app)/app/protection/api.ts
 apps/web/src/app/(app)/app/recovery/page.tsx
 apps/web/src/app/(app)/app/reports/[id]/page.tsx
+apps/web/src/app/(app)/app/reports/_ui/catalog.ts
 apps/web/src/app/(app)/app/reports/api.ts
+apps/web/src/app/(app)/app/reports/delivery/page.tsx
+apps/web/src/app/(app)/app/reports/generate/page.tsx
+apps/web/src/app/(app)/app/reports/layout.tsx
+apps/web/src/app/(app)/app/reports/library/page.tsx
 apps/web/src/app/(app)/app/reports/page.tsx
+apps/web/src/app/(app)/app/reports/schedules/page.tsx
+apps/web/src/app/(app)/app/reports/templates/page.tsx
 apps/web/src/app/(app)/app/secops/page.tsx
+apps/web/src/app/(app)/app/siem/page.tsx
 apps/web/src/app/(app)/app/sites/[id]/page.tsx
 apps/web/src/app/(app)/app/sites/layout.tsx
 apps/web/src/app/(app)/app/sites/page.tsx
@@ -393,6 +410,7 @@ apps/web/src/app/trust/page.tsx
 apps/web/src/app/vms/page.tsx
 apps/web/src/components/auth/AuthField.tsx
 apps/web/src/components/features/vms/RecordOverlay.tsx
+apps/web/src/components/features/vms/analytics.tsx
 apps/web/src/components/features/vms/charts.tsx
 apps/web/src/components/features/vms/kit.tsx
 apps/web/src/components/features/vms/ui.tsx
@@ -417,6 +435,8 @@ apps/web/src/foundation/api/platform.ts
 apps/web/src/foundation/api/schema.gen.ts
 apps/web/src/foundation/navigation.ts
 apps/web/src/foundation/portal/portal.tsx
+apps/web/src/foundation/session/AccountSecurity.tsx
+apps/web/src/foundation/session/MfaPanel.tsx
 apps/web/src/foundation/session/PasswordChange.tsx
 apps/web/src/foundation/session/SessionProvider.tsx
 apps/web/src/foundation/session/presence.ts
@@ -442,6 +462,7 @@ deploy/dev/compose.yaml
 deploy/dev/postgres/init/01-roles.sh
 deploy/docker/api.Dockerfile
 deploy/docker/vlm-engines.Dockerfile
+deploy/docker/vlm-engines.checksums
 deploy/docker/vms-worker.Dockerfile
 deploy/docker/web.Dockerfile
 deploy/server1/bridge.json.example
@@ -471,6 +492,7 @@ deploy/server2/novrsoc-nvd@.timer
 deploy/server2/postgres-init/01-roles.sh
 deploy/server2/postgres-init/02-nhai-role.sh
 deploy/server2/vms-greenbone.env.example
+deploy/vlm/RUNBOOK.md
 docs/public/ARCHITECTURE.md
 docs/public/CTI_PLATFORM.md
 docs/public/CTI_PROVIDERS.md
@@ -493,8 +515,10 @@ packages/contracts/pyproject.toml
 packages/contracts/python/novrsoc_contracts/__init__.py
 packages/contracts/python/novrsoc_contracts/stix21.py
 packages/contracts/python/novrsoc_contracts/v1/__init__.py
+packages/contracts/python/novrsoc_contracts/v1/account.py
 packages/contracts/python/novrsoc_contracts/v1/administration.py
 packages/contracts/python/novrsoc_contracts/v1/ai_gateway.py
+packages/contracts/python/novrsoc_contracts/v1/analytics.py
 packages/contracts/python/novrsoc_contracts/v1/chat.py
 packages/contracts/python/novrsoc_contracts/v1/collector.py
 packages/contracts/python/novrsoc_contracts/v1/command.py
@@ -511,14 +535,18 @@ packages/contracts/python/novrsoc_contracts/v1/platform.py
 packages/contracts/python/novrsoc_contracts/v1/portal.py
 packages/contracts/python/novrsoc_contracts/v1/posture.py
 packages/contracts/python/novrsoc_contracts/v1/protection.py
+packages/contracts/python/novrsoc_contracts/v1/reporting.py
 packages/contracts/python/novrsoc_contracts/v1/secops.py
+packages/contracts/python/novrsoc_contracts/v1/siem.py
 packages/contracts/python/novrsoc_contracts/v1/soar.py
 packages/contracts/python/novrsoc_contracts/v1/soc.py
 packages/contracts/python/novrsoc_contracts/v1/sources.py
 packages/contracts/python/novrsoc_contracts/v1/vlm.py
 packages/contracts/python/novrsoc_contracts/v1/vms.py
+packages/contracts/schemas/v1/account.schema.json
 packages/contracts/schemas/v1/administration.schema.json
 packages/contracts/schemas/v1/ai_gateway.schema.json
+packages/contracts/schemas/v1/analytics.schema.json
 packages/contracts/schemas/v1/chat.schema.json
 packages/contracts/schemas/v1/collector.schema.json
 packages/contracts/schemas/v1/command.schema.json
@@ -537,7 +565,9 @@ packages/contracts/schemas/v1/platform.schema.json
 packages/contracts/schemas/v1/portal.schema.json
 packages/contracts/schemas/v1/posture.schema.json
 packages/contracts/schemas/v1/protection.schema.json
+packages/contracts/schemas/v1/reporting.schema.json
 packages/contracts/schemas/v1/secops.schema.json
+packages/contracts/schemas/v1/siem.schema.json
 packages/contracts/schemas/v1/soar.schema.json
 packages/contracts/schemas/v1/soc.schema.json
 packages/contracts/schemas/v1/sources.schema.json
@@ -594,6 +624,7 @@ packages/db/migrations/versions/0039_email_investigations.py
 packages/db/migrations/versions/0040_brand_protection_lifecycle.py
 packages/db/migrations/versions/0041_ti_enrichment.py
 packages/db/migrations/versions/0042_vlm_core.py
+packages/db/migrations/versions/0043_backend_completion.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

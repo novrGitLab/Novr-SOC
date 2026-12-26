@@ -1,0 +1,173 @@
+{
+  "$defs": {
+    "NotificationPrefs": {
+      "additionalProperties": false,
+      "properties": {
+        "email_enabled": {
+          "default": true,
+          "title": "Email Enabled",
+          "type": "boolean"
+        },
+        "in_app_enabled": {
+          "default": true,
+          "title": "In App Enabled",
+          "type": "boolean"
+        },
+        "muted_kinds": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Muted Kinds",
+          "type": "array"
+        }
+      },
+      "title": "NotificationPrefs",
+      "type": "object"
+    },
+    "SecurityEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Details",
+          "type": "object"
+        },
+        "ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ip"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "occurred_at",
+        "action",
+        "outcome"
+      ],
+      "title": "SecurityEvent",
+      "type": "object"
+    },
+    "SecurityHistory": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SecurityEvent"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "limit": {
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "limit"
+      ],
+      "title": "SecurityHistory",
+      "type": "object"
+    },
+    "SessionList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SessionView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "note": {
+          "description": "What a session record holds. Device and address are not recorded, so none is shown.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "note"
+      ],
+      "title": "SessionList",
+      "type": "object"
+    },
+    "SessionView": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "current": {
+          "description": "True for the session making this request",
+          "title": "Current",
+          "type": "boolean"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "created_at",
+        "expires_at",
+        "current"
+      ],
+      "title": "SessionView",
+      "type": "object"
+    },
+    "SessionsRevoked": {
+      "additionalProperties": false,
+      "properties": {
+        "revoked": {
+          "minimum": 0,
+          "title": "Revoked",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revoked"
+      ],
+      "title": "SessionsRevoked",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/account.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: account",
+  "version": "1.0.0"
+}

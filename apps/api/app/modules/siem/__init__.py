@@ -15,7 +15,7 @@ from app.core.errors import ApiError
 from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.siem import (AgentSilence, CorrelationGroup, RetentionRow, SiemCorrelation, SiemEvent, SiemEventDetail,
+from novrsoc_contracts.v1.siem import (AgentSilence, SiemCorrelationGroup, RetentionRow, SiemCorrelation, SiemEvent, SiemEventDetail,
                                        SiemEventPage, SiemRetention, SiemRule, SiemRuleList, SiemSourceHealth, SourceHealthRow,
                                        UnmanagedRule)
 
@@ -114,14 +114,14 @@ def rules(days: int = Query(30, ge=1, le=90), p: Principal = Depends(require("al
     return SiemRuleList(days=days, items=items, unmanaged=[UnmanagedRule(rule_id=c.rule_id, description=(c.d or "")[:300], alerts=int(c.n)) for c in un])
 
 
-def _groups(conn: Connection, since: datetime, key_sql: str, label_sql: str, distinct_sql: str, having: int, extra: str = "") -> list[CorrelationGroup]:
+def _groups(conn: Connection, since: datetime, key_sql: str, label_sql: str, distinct_sql: str, having: int, extra: str = "") -> list[SiemCorrelationGroup]:
     rows = conn.execute(text(f"""
         SELECT {key_sql} AS k, max({label_sql}) AS label, count(*) AS n, count(DISTINCT {distinct_sql}) AS d, min(observed_at) AS first_seen,
                max(observed_at) AS last_seen, max(CASE severity WHEN 'critical' THEN 4 WHEN 'high' THEN 3 WHEN 'medium' THEN 2 ELSE 1 END) AS sev
           FROM novrsoc.alerts WHERE observed_at >= :s {extra} GROUP BY 1 HAVING count(DISTINCT {distinct_sql}) >= :h
          ORDER BY d DESC, n DESC LIMIT 20"""), {"s": since, "h": having}).all()  # nosec B608 - constants only
     inv = {v: k for k, v in _RANK.items()}
-    return [CorrelationGroup(key=str(r.k), label=(r.label or "")[:300], alerts=int(r.n), distinct=int(r.d), first_seen=r.first_seen,
+    return [SiemCorrelationGroup(key=str(r.k), label=(r.label or "")[:300], alerts=int(r.n), distinct=int(r.d), first_seen=r.first_seen,
                              last_seen=r.last_seen, max_severity=inv.get(int(r.sev), "low")) for r in rows]
 
 

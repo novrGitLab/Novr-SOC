@@ -1684,6 +1684,41 @@
       "title": "RiskIntelOverview",
       "type": "object"
     },
+    "RiskMover": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_id": {
+          "format": "uuid",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "new_score": {
+          "title": "New Score",
+          "type": "integer"
+        },
+        "old_score": {
+          "title": "Old Score",
+          "type": "integer"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "old_score",
+        "new_score",
+        "from",
+        "to"
+      ],
+      "title": "RiskMover",
+      "type": "object"
+    },
     "RiskRefreshResult": {
       "additionalProperties": false,
       "properties": {
@@ -1701,6 +1736,306 @@
         "remaining"
       ],
       "title": "RiskRefreshResult",
+      "type": "object"
+    },
+    "RiskRunList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RiskRunView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "RiskRunList",
+      "type": "object"
+    },
+    "RiskRunStart": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 500,
+          "maximum": 2000,
+          "minimum": 50,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "confirm": {
+          "default": false,
+          "description": "Required for apply: states that the dry-run comparison was reviewed",
+          "title": "Confirm",
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "dry_run",
+            "apply"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "RiskRunStart",
+      "type": "object"
+    },
+    "RiskRunSummary": {
+      "additionalProperties": false,
+      "description": "The before and after comparison of a run: priorities before, priorities after, every transition and the largest movers.",
+      "properties": {
+        "after": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "After",
+          "type": "object"
+        },
+        "based_on": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Based On"
+        },
+        "batch_size": {
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "before": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Before",
+          "type": "object"
+        },
+        "changed": {
+          "title": "Changed",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_label": {
+          "default": "",
+          "title": "Created Label",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "formula": {
+          "title": "Formula",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "largest_movers": {
+          "items": {
+            "$ref": "#/$defs/RiskMover"
+          },
+          "title": "Largest Movers",
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "dry_run",
+            "apply"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "priority_changed": {
+          "title": "Priority Changed",
+          "type": "integer"
+        },
+        "restored": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Restored"
+        },
+        "scanned": {
+          "title": "Scanned",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "completed",
+            "failed",
+            "cancelled",
+            "restored"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "transitions": {
+          "items": {
+            "$ref": "#/$defs/RiskTransition"
+          },
+          "title": "Transitions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "mode",
+        "formula",
+        "state",
+        "scanned",
+        "changed",
+        "batch_size",
+        "created_at",
+        "before",
+        "after",
+        "transitions",
+        "priority_changed",
+        "largest_movers"
+      ],
+      "title": "RiskRunSummary",
+      "type": "object"
+    },
+    "RiskRunView": {
+      "additionalProperties": false,
+      "properties": {
+        "based_on": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Based On"
+        },
+        "batch_size": {
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "changed": {
+          "title": "Changed",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_label": {
+          "default": "",
+          "title": "Created Label",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "formula": {
+          "title": "Formula",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "dry_run",
+            "apply"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "scanned": {
+          "title": "Scanned",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "completed",
+            "failed",
+            "cancelled",
+            "restored"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "mode",
+        "formula",
+        "state",
+        "scanned",
+        "changed",
+        "batch_size",
+        "created_at"
+      ],
+      "title": "RiskRunView",
       "type": "object"
     },
     "RiskTopRow": {
@@ -1805,6 +2140,35 @@
         "factors"
       ],
       "title": "RiskTopRow",
+      "type": "object"
+    },
+    "RiskTransition": {
+      "additionalProperties": false,
+      "properties": {
+        "avg_score_change": {
+          "title": "Avg Score Change",
+          "type": "number"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "count",
+        "avg_score_change"
+      ],
+      "title": "RiskTransition",
       "type": "object"
     },
     "ScanPlan": {

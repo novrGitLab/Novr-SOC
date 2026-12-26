@@ -67,7 +67,7 @@ class UnmanagedRule(Contract):
 SiemRuleList.model_rebuild()
 
 
-class CorrelationGroup(Contract):
+class SiemCorrelationGroup(Contract):
     key: ShortText
     label: Annotated[str, Field(max_length=300)] = ""
     alerts: int = Field(ge=0)
@@ -79,9 +79,9 @@ class CorrelationGroup(Contract):
 
 class SiemCorrelation(Contract):
     hours: int
-    same_rule_many_hosts: list[CorrelationGroup]
-    one_host_many_rules: list[CorrelationGroup]
-    one_address_many_hosts: list[CorrelationGroup]
+    same_rule_many_hosts: list[SiemCorrelationGroup]
+    one_host_many_rules: list[SiemCorrelationGroup]
+    one_address_many_hosts: list[SiemCorrelationGroup]
     notes: list[ShortText] = []
 
 

@@ -45,3 +45,18 @@ export const reportsApi = {
         return { filename, type: res.headers.get('content-type') ?? 'application/octet-stream', text: await res.text() };
     },
 };
+
+/** Report schedules, recipients and delivery (same organization only; the API refuses anyone else). */
+export const schedulesApi = {
+    list: (orgId: string | null) => request<Schemas['ScheduleList']>('/api/v1/reports/schedules', { orgId }),
+    candidates: (orgId: string | null) => request<Schemas['MemberCandidateList']>('/api/v1/reports/schedules/candidates', { orgId }),
+    channels: (orgId: string | null) => request<Schemas['ChannelList']>('/api/v1/reports/schedules/channels', { orgId }),
+    create: (orgId: string | null, body: Schemas['ScheduleCreate']) => request<Schemas['ScheduleView']>('/api/v1/reports/schedules', { method: 'POST', orgId, body }),
+    update: (orgId: string | null, id: string, body: Schemas['ScheduleUpdate']) => request<Schemas['ScheduleView']>(`/api/v1/reports/schedules/${id}`, { method: 'PATCH', orgId, body }),
+    remove: (orgId: string | null, id: string) => request<unknown>(`/api/v1/reports/schedules/${id}`, { method: 'DELETE', orgId }),
+    runNow: (orgId: string | null, id: string) => request<Schemas['ScheduleView']>(`/api/v1/reports/schedules/${id}/run`, { method: 'POST', orgId }),
+    addRecipient: (orgId: string | null, id: string, body: Schemas['RecipientAdd']) => request<Schemas['ScheduleView']>(`/api/v1/reports/schedules/${id}/recipients`, { method: 'POST', orgId, body }),
+    removeRecipient: (orgId: string | null, id: string, rid: string) => request<unknown>(`/api/v1/reports/schedules/${id}/recipients/${rid}`, { method: 'DELETE', orgId }),
+    deliveries: (orgId: string | null) => request<Schemas['DeliveryList']>('/api/v1/reports/deliveries', { orgId }),
+    retry: (orgId: string | null, id: string) => request<Schemas['DeliveryView']>(`/api/v1/reports/deliveries/${id}/retry`, { method: 'POST', orgId }),
+};

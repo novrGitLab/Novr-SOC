@@ -1,0 +1,1297 @@
+{
+  "$defs": {
+    "AlertAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Severity",
+          "type": "object"
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Status",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "previous_total": {
+          "description": "Alerts in the equally long period before this one",
+          "title": "Previous Total",
+          "type": "integer"
+        },
+        "top_rules": {
+          "items": {
+            "$ref": "#/$defs/RuleCount"
+          },
+          "title": "Top Rules",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "total",
+        "trend",
+        "by_severity",
+        "by_status",
+        "top_rules",
+        "previous_total"
+      ],
+      "title": "AlertAnalytics",
+      "type": "object"
+    },
+    "AnalyticsOverview": {
+      "additionalProperties": false,
+      "description": "What the caller may see, in one response: each section is present only with its permission; the others say not_permitted.",
+      "properties": {
+        "alerts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AlertAnalytics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "assets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetAnalytics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "cases": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaseAnalytics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "posture": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PostureHistory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/OverviewSection"
+          },
+          "title": "Sections",
+          "type": "array"
+        },
+        "soar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SoarAnalytics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "vulnerabilities": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VulnerabilityAnalytics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "sections"
+      ],
+      "title": "AnalyticsOverview",
+      "type": "object"
+    },
+    "AssetAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_classification": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Classification",
+          "type": "object"
+        },
+        "by_criticality": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Criticality",
+          "type": "object"
+        },
+        "by_exposure": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Exposure",
+          "type": "object"
+        },
+        "by_kind": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Kind",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "discovered_trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Discovered Trend",
+          "type": "array"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "never_seen_recently": {
+          "title": "Never Seen Recently",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "seen_last_7_days": {
+          "title": "Seen Last 7 Days",
+          "type": "integer"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "total",
+        "by_kind",
+        "by_exposure",
+        "by_criticality",
+        "by_classification",
+        "seen_last_7_days",
+        "never_seen_recently",
+        "discovered_trend"
+      ],
+      "title": "AssetAnalytics",
+      "type": "object"
+    },
+    "BrandAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Severity",
+          "type": "object"
+        },
+        "by_source": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Source",
+          "type": "object"
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Status",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "findings": {
+          "title": "Findings",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "monitoring_runs_by_outcome": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Monitoring Runs By Outcome",
+          "type": "object"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        },
+        "watch_subjects_active": {
+          "title": "Watch Subjects Active",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "findings",
+        "trend",
+        "by_severity",
+        "by_status",
+        "by_source",
+        "watch_subjects_active",
+        "monitoring_runs_by_outcome"
+      ],
+      "title": "BrandAnalytics",
+      "type": "object"
+    },
+    "CaseAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Severity",
+          "type": "object"
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Status",
+          "type": "object"
+        },
+        "closed": {
+          "title": "Closed",
+          "type": "integer"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "median_resolution_minutes": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Median of closed_at - created_at over cases closed in the window",
+          "title": "Median Resolution Minutes"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "open_age_buckets": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Open Age Buckets",
+          "type": "object"
+        },
+        "open_now": {
+          "title": "Open Now",
+          "type": "integer"
+        },
+        "opened": {
+          "title": "Opened",
+          "type": "integer"
+        },
+        "previous_opened": {
+          "title": "Previous Opened",
+          "type": "integer"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "opened",
+        "closed",
+        "open_now",
+        "trend",
+        "by_status",
+        "by_severity",
+        "open_age_buckets",
+        "previous_opened"
+      ],
+      "title": "CaseAnalytics",
+      "type": "object"
+    },
+    "CniiAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "assets_by_sector": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Assets By Sector",
+          "type": "object"
+        },
+        "availability_percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "up divided by up, degraded and down checks; not_run checks are excluded. Absent when no check ran.",
+          "title": "Availability Percent"
+        },
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_outcome": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Outcome",
+          "type": "object"
+        },
+        "checks": {
+          "title": "Checks",
+          "type": "integer"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "median_latency_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Median Latency Ms"
+        },
+        "monitored_assets": {
+          "title": "Monitored Assets",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "monitored_assets",
+        "assets_by_sector",
+        "checks",
+        "trend",
+        "by_outcome"
+      ],
+      "title": "CniiAnalytics",
+      "type": "object"
+    },
+    "EmailAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "authentication_failures": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Authentication Failures",
+          "type": "object"
+        },
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_action": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Action",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "dmarc_failing": {
+          "title": "Dmarc Failing",
+          "type": "integer"
+        },
+        "dmarc_messages": {
+          "title": "Dmarc Messages",
+          "type": "integer"
+        },
+        "domains_by_policy": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Domains By Policy",
+          "type": "object"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "investigations_by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Investigations By Status",
+          "type": "object"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "top_sender_domains": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Top Sender Domains",
+          "type": "object"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "events",
+        "trend",
+        "by_action",
+        "authentication_failures",
+        "top_sender_domains",
+        "investigations_by_status",
+        "dmarc_messages",
+        "dmarc_failing",
+        "domains_by_policy"
+      ],
+      "title": "EmailAnalytics",
+      "type": "object"
+    },
+    "IntelAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_confidence": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Confidence",
+          "type": "object"
+        },
+        "by_observable": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Observable",
+          "type": "object"
+        },
+        "by_verdict": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Verdict",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "matches": {
+          "title": "Matches",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "matches",
+        "trend",
+        "by_verdict",
+        "by_observable",
+        "by_confidence"
+      ],
+      "title": "IntelAnalytics",
+      "type": "object"
+    },
+    "OverviewSection": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "not_permitted",
+            "error"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "state"
+      ],
+      "title": "OverviewSection",
+      "type": "object"
+    },
+    "PlaybookCount": {
+      "additionalProperties": false,
+      "properties": {
+        "failed": {
+          "title": "Failed",
+          "type": "integer"
+        },
+        "playbook": {
+          "title": "Playbook",
+          "type": "string"
+        },
+        "runs": {
+          "title": "Runs",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "playbook",
+        "runs",
+        "failed"
+      ],
+      "title": "PlaybookCount",
+      "type": "object"
+    },
+    "PostureHistory": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "change": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Latest score minus the earliest score in the window; absent unless both exist",
+          "title": "Change"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "latest_measures": {
+          "default": [],
+          "items": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "title": "Latest Measures",
+          "type": "array"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/PosturePoint"
+          },
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "points"
+      ],
+      "title": "PostureHistory",
+      "type": "object"
+    },
+    "PosturePoint": {
+      "additionalProperties": false,
+      "properties": {
+        "coverage_percent": {
+          "title": "Coverage Percent",
+          "type": "integer"
+        },
+        "gaps": {
+          "title": "Gaps",
+          "type": "integer"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "taken_on": {
+          "format": "date",
+          "title": "Taken On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "taken_on",
+        "score",
+        "state",
+        "coverage_percent",
+        "gaps"
+      ],
+      "title": "PosturePoint",
+      "type": "object"
+    },
+    "ReportAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Status",
+          "type": "object"
+        },
+        "by_type": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Type",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "deliveries_by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Deliveries By Status",
+          "type": "object"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "reports": {
+          "title": "Reports",
+          "type": "integer"
+        },
+        "schedules_enabled": {
+          "title": "Schedules Enabled",
+          "type": "integer"
+        },
+        "schedules_failing": {
+          "title": "Schedules Failing",
+          "type": "integer"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "reports",
+        "trend",
+        "by_status",
+        "by_type",
+        "schedules_enabled",
+        "schedules_failing",
+        "deliveries_by_status"
+      ],
+      "title": "ReportAnalytics",
+      "type": "object"
+    },
+    "RuleCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "count"
+      ],
+      "title": "RuleCount",
+      "type": "object"
+    },
+    "SoarAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "awaiting_approval": {
+          "title": "Awaiting Approval",
+          "type": "integer"
+        },
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_mode": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Mode",
+          "type": "object"
+        },
+        "by_state": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By State",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "median_elapsed_minutes": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Median of updated_at - created_at over runs that reached succeeded or failed",
+          "title": "Median Elapsed Minutes"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "top_playbooks": {
+          "items": {
+            "$ref": "#/$defs/PlaybookCount"
+          },
+          "title": "Top Playbooks",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "total",
+        "trend",
+        "by_state",
+        "by_mode",
+        "top_playbooks",
+        "awaiting_approval"
+      ],
+      "title": "SoarAnalytics",
+      "type": "object"
+    },
+    "TrendBucket": {
+      "additionalProperties": false,
+      "properties": {
+        "period_start": {
+          "format": "date",
+          "title": "Period Start",
+          "type": "string"
+        },
+        "values": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "period_start",
+        "values"
+      ],
+      "title": "TrendBucket",
+      "type": "object"
+    },
+    "VulnerabilityAnalytics": {
+      "additionalProperties": false,
+      "properties": {
+        "age_buckets": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Age Buckets",
+          "type": "object"
+        },
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Status",
+          "type": "object"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "median_days_to_fix": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Median Days To Fix"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "open_total": {
+          "title": "Open Total",
+          "type": "integer"
+        },
+        "overdue_remediation": {
+          "title": "Overdue Remediation",
+          "type": "integer"
+        },
+        "severity_by_priority": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "title": "Severity By Priority",
+          "type": "object"
+        },
+        "trend": {
+          "items": {
+            "$ref": "#/$defs/TrendBucket"
+          },
+          "title": "Trend",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at",
+        "open_total",
+        "trend",
+        "by_status",
+        "severity_by_priority",
+        "age_buckets",
+        "overdue_remediation"
+      ],
+      "title": "VulnerabilityAnalytics",
+      "type": "object"
+    },
+    "Window": {
+      "additionalProperties": false,
+      "properties": {
+        "bucket": {
+          "enum": [
+            "day",
+            "week"
+          ],
+          "title": "Bucket",
+          "type": "string"
+        },
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "bucket",
+        "generated_at"
+      ],
+      "title": "Window",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/analytics.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: analytics",
+  "version": "1.0.0"
+}

@@ -4,6 +4,7 @@ import { KeyRound } from 'lucide-react';
 import { PageHeader } from '@/components/features/vms/kit';
 import { Card, SectionTitle } from '@/components/features/vms/ui';
 import { MfaPanel } from '@/foundation/session/MfaPanel';
+import { AccountSecurity } from '@/foundation/session/AccountSecurity';
 import { PasswordChangeForm } from '@/foundation/session/PasswordChange';
 import { useSession } from '@/foundation/session/SessionProvider';
 
@@ -22,6 +23,7 @@ export default function AccountPage() {
             </Card>
             <PasswordChangeForm />
             <MfaPanel />
+            <AccountSecurity />
             <Card>
                 <SectionTitle title="Sessions and activity" />
                 <p className="mt-3 text-sm">Changing your password signs out your other sessions. A list of active sessions, a separate sign-out of other devices, notification preferences and a personal security history are not available yet: the API has no endpoints for them.</p>
