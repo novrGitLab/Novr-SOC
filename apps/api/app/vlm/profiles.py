@@ -5,7 +5,7 @@ A profile is a recipe of stages. A stage is one engine doing one job:
   subfinder + dnsx + httpx  external attack-surface discovery for domains (activity `discovery`)
   greenbone   vulnerability assessment, unauthenticated or authenticated (activity `vuln_openvas`): the vulnerability authority
   wazuh       endpoint intelligence: the agents' own vulnerability inventory, read from the Wazuh snapshot (no network traffic)
-  nuclei      web template checks (activity `vuln_nuclei`): audited and not retained, see docs/vlm/NUCLEI_AUDIT.md; always skipped
+  nuclei      web template checks (activity `vuln_nuclei`): audited and not retained, see the Nuclei audit decision; always skipped
 
 Discovery engines never decide authorization. A plan only names which stages a request would run and why a stage is skipped.
 """
@@ -157,7 +157,7 @@ def resolve(profile: str, targets: list[str], credential_ids: list, caps: Capabi
                     st.depends_on = None
         elif st.activity == "vuln_nuclei":
             if not caps.nuclei:
-                st.state, st.reason = "skipped", "Nuclei is not retained: it showed no coverage Greenbone does not already provide (docs/vlm/NUCLEI_AUDIT.md)"
+                st.state, st.reason = "skipped", "Nuclei is not retained: it showed no coverage Greenbone does not already provide (see the Nuclei audit decision)"
             elif not names:
                 st.state, st.reason = "skipped", "Nuclei checks web targets by name only"
             else:

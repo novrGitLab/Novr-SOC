@@ -25,7 +25,7 @@ ENGINES: dict[str, tuple[str, str | None]] = {
     "dnsx": ("External attack surface: DNS resolution", "discovery"),
     "httpx": ("External attack surface: live web service probing", "discovery"),
     "wazuh": ("Endpoint intelligence: agent vulnerability inventory", None),
-    "nuclei": ("Web template checks: audited and not retained (docs/vlm/NUCLEI_AUDIT.md)", "vuln_nuclei"),
+    "nuclei": ("Web template checks: audited and not retained (see the Nuclei audit decision)", "vuln_nuclei"),
 }
 LAYERS = ("installed", "reachable", "authenticated", "functional")
 UNKNOWN = {"state": "unknown", "detail": "Not reported by any worker yet", "at": None}

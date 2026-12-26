@@ -518,7 +518,7 @@ RETIRED_ACTIVITY = ("This scan activity is not enabled in this installation: Gre
 def enabled_activities(settings: Settings) -> list[str]:
     """The scan activities this installation accepts. Greenbone is always the vulnerability authority; the VLM discovery
     engines (Nmap, Subfinder/dnsx/httpx) are a separate switch that defaults to off. Nuclei is never accepted: it is not retained
-    (docs/vlm/NUCLEI_AUDIT.md)."""
+    (see the Nuclei audit decision)."""
     acts = ["vuln_openvas"]
     if settings.vlm_discovery:
         acts += ["discovery", "ports"]
