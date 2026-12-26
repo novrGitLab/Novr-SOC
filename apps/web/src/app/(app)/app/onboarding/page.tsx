@@ -1,6 +1,6 @@
 'use client';
 
-// Guided onboarding of the active organization: NovrAgent on endpoints (one-hour installer commands for Windows, Linux
+// Guided onboarding of the active organization: Wazuh agent on endpoints (one-hour installer commands for Windows, Linux
 // and macOS), network devices over syslog (device guides, sender registration verified by NovrSOC), and progress:
 // agent installation status, telemetry received, assets in the inventory shared with vulnerability management.
 import Link from 'next/link';
@@ -19,7 +19,7 @@ import { GUIDES } from './guides';
 
 type Os = Schemas['InstallerRequest']['os'];
 const OS: readonly (readonly [Os, string])[] = [['windows', 'Windows'], ['linux', 'Linux'], ['macos', 'macOS']];
-const AGENT_STATE: Record<string, string> = { connected: 'Live', local_fixture: 'Local test data', unconfigured: 'Not connected yet',
+const AGENT_STATE: Record<string, string> = { connected: 'Manager reachable', local_fixture: 'Local test data', unconfigured: 'Not connected yet',
                                               unavailable: 'Temporarily unavailable', error: 'Error' };
 
 export default function OnboardingPage() {
@@ -35,11 +35,11 @@ export default function OnboardingPage() {
                 {(d) => (
                     <>
                         <Progress d={d} />
-                        <div className="grid gap-4 xl:grid-cols-2">
+                        <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
                             <Agents key={orgId ?? 'none'} d={d} canManage={can('endpoints:manage')} onIssued={tickets.reload} />
                             <Telemetry d={d} />
                         </div>
-                        <div className="grid gap-4 xl:grid-cols-2">
+                        <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
                             <Tickets list={tickets} canManage={can('endpoints:manage')} />
                             <AssetSync s={d.asset_sync} />
                         </div>
@@ -84,23 +84,23 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
     const a = d.agents;
     return (
         <Card>
-            <h2 className="font-bold flex items-center gap-2 mb-1"><TerminalSquare className="w-4 h-4" aria-hidden />Endpoints: install NovrAgent</h2>
+            <h2 className="font-bold flex items-center gap-2 mb-1"><TerminalSquare className="w-4 h-4" aria-hidden />Endpoints: install Wazuh agent</h2>
             <p className="text-xs text-foreground-muted mb-3">
                 Agent data: {AGENT_STATE[a.state] ?? a.state} · {nf.format(a.total)} installed · {a.active} active · {a.disconnected} disconnected
                 {a.never_connected ? ` · ${a.never_connected} never connected` : ''}</p>
             {d.enrollment && (
                 <p className="text-xs text-foreground-muted mb-3" data-testid="enrollment-info">
                     NovrSOC registers each endpoint itself, in this organization&apos;s agent group; no password is used.
-                    {d.enrollment.manager_version && ` NovrSIEM ${d.enrollment.manager_version}`}{d.enrollment.agent_version && ` · NovrAgent ${d.enrollment.agent_version}`}
+                    {d.enrollment.manager_version && ` NovrSIEM ${d.enrollment.manager_version}`}{d.enrollment.agent_version && ` · Wazuh agent ${d.enrollment.agent_version}`}
                     {` · ${d.enrollment.enrolled_agents} enrolled · ${d.enrollment.open_tickets} open command(s)`}</p>
             )}
             {!d.installer_available ? <p className="text-sm" data-testid="installer-unavailable">{d.installer_reason}</p> : (
                 <>
                     {canManage && <div className="mb-5 space-y-2">
-                        <Field label="Device assessment"><select className={selectCls} value={network ? 'network' : 'agent'}
+                        <Field label="What to request"><select className={selectCls} value={network ? 'network' : 'agent'}
                             onChange={(e) => { setNetwork(e.target.value === 'network'); setLink(null); }}>
-                            <option value="agent">Agent assessment</option>
-                            {can('vms:scan') && <option value="network">Agent assessment + request network scan</option>}
+                            <option value="agent">Wazuh agent only</option>
+                            {can('vms:scan') && <option value="network">Wazuh agent + request a Greenbone network assessment</option>}
                         </select></Field>
                         {network && <p className="text-xs">The scan team needs a route to this device and an approved scan scope.</p>}
                         <button className={btn('primary')} disabled={act.busy}
@@ -112,7 +112,7 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
                             <button className={btn('secondary')} onClick={() => void navigator.clipboard?.writeText(link.url)
                                 .then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</button></div>}
                     </div>}
-                    <div role="tablist" aria-label="Operating system" className="flex gap-1 mb-3">
+                    <div role="tablist" aria-label="Operating system" className="flex flex-wrap gap-1 mb-3">
                         {OS.map(([k, label]) => <button key={k} role="tab" aria-selected={os === k} className={btn(os === k ? 'primary' : 'secondary')}
                             onClick={() => { setOs(k); setCmd(null); }}>{label}</button>)}
                     </div>
@@ -129,11 +129,15 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
                             {cmd && (
                                 <div className="mt-3 space-y-2" data-testid="installer-command">
                                     <p className="text-xs">Run in {cmd.run_as}. Valid until {fmt(cmd.expires_at)}.</p>
-                                    <div className="flex items-start gap-2">
-                                        <pre className="flex-1 text-[11px] font-mono whitespace-pre-wrap break-all bg-card-muted border border-border rounded-lg p-2">{cmd.command}</pre>
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <button className={btn('secondary')} aria-label="Copy the command"
-                                            onClick={() => void navigator.clipboard?.writeText(cmd.command).then(() => setCopied(true))}><Copy className="w-3.5 h-3.5" aria-hidden />{copied ? 'Copied' : 'Copy'}</button>
+                                            onClick={() => void navigator.clipboard?.writeText(cmd.command).then(() => setCopied(true))}><Copy className="w-3.5 h-3.5" aria-hidden />{copied ? 'Copied' : 'Copy command'}</button>
+                                        <span className="text-[11px] text-foreground-muted">The command carries a one-time enrollment ticket. Treat it like a password.</span>
                                     </div>
+                                    <details className="group rounded-lg border border-border bg-card-muted">
+                                        <summary className="cursor-pointer select-none px-3 py-2 text-xs font-semibold">Show the command</summary>
+                                        <pre className="m-0 max-h-40 overflow-auto px-3 pb-3 text-[11px] font-mono whitespace-pre-wrap break-all">{cmd.command}</pre>
+                                    </details>
                                     <ul className="text-[11px] text-foreground-muted list-disc ml-4">{cmd.notes.map((n) => <li key={n}>{n}</li>)}</ul>
                                 </div>
                             )}
@@ -141,7 +145,7 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
                     ) : <p className="text-xs text-foreground-muted">An organization administrator generates installer commands.</p>}
                 </>
             )}
-            <Link href="/app/endpoints" className="text-xs underline mt-3 inline-block">See every endpoint</Link>
+            <Link href="/app/assets" className="text-xs underline mt-3 inline-block">See every endpoint in the asset inventory</Link>
         </Card>
     );
 }
@@ -177,10 +181,12 @@ function Tickets({ list, canManage }: { list: { data: TicketList | undefined; er
 function AssetSync({ s }: { s: Schemas['TenantOnboarding']['asset_sync'] }) {
     return (
         <Card>
-            <h2 className="font-bold mb-2">Asset inventory sync</h2>
+            <h2 className="font-bold mb-2">Wazuh asset and vulnerability sync</h2>
             {!s ? <p className="text-sm text-foreground-muted">Not available.</p> : (
                 <dl className="grid grid-cols-2 gap-3 text-sm" data-testid="asset-sync">
-                    <div><dt className="text-[11px] text-foreground-muted">Schedule</dt><dd>{s.interval_minutes ? `Every ${s.interval_minutes} minutes` : 'On demand only'}</dd></div>
+                    <div><dt className="text-[11px] text-foreground-muted">Schedule</dt><dd>Automatic, every {s.interval_minutes} minutes</dd></div>
+                    <div><dt className="text-[11px] text-foreground-muted">Data freshness</dt><dd>{s.stale ? <StatusPill tone="warning" label="stale" /> : <StatusPill tone="good" label="current" />}
+                        <span className="block text-[11px] text-foreground-muted">Last success {fmt(s.last_success_at)}{s.failures_since_success > 0 ? ` · ${s.failures_since_success} failed run(s) since` : ''}{s.last_duration_ms != null ? ` · last run ${(s.last_duration_ms / 1000).toFixed(1)} s` : ''}</span></dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Next run</dt><dd>{fmt(s.next_due_at)}</dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Last run</dt><dd>{fmt(s.last_run_at)}</dd></div>
                     <div><dt className="text-[11px] text-foreground-muted">Outcome</dt><dd>{s.last_outcome ? <StatusPill tone={s.last_outcome === 'completed' ? 'good' : 'warning'} label={s.last_outcome.replace('_', ' ')} /> : '—'}

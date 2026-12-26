@@ -80,11 +80,27 @@ class WatchSubject(Contract):
     value: Annotated[str, Field(min_length=2, max_length=200)]
     active: bool = True
     created_at: datetime
+    status: Literal["active", "paused", "retired"] = "active"
+    owner_label: str = ""
+    platform: str = ""
+    watchlist: str = ""
+    notes: str = ""
+
+
+class WatchSubjectUpdate(Contract):
+    """Lifecycle and ownership of a subject. `take_ownership` makes the caller the owner."""
+    status: Literal["active", "paused", "retired"] | None = None
+    watchlist: Annotated[str, Field(max_length=80)] | None = None
+    notes: Annotated[str, Field(max_length=1000)] | None = None
+    take_ownership: bool = False
 
 
 class WatchSubjectCreate(Contract):
     type: WatchSubjectType
     value: Annotated[str, Field(min_length=2, max_length=200)]
+    platform: Annotated[str, Field(max_length=40, pattern=r"^[a-z0-9_.-]*$")] = ""
+    watchlist: Annotated[str, Field(max_length=80)] = ""
+    notes: Annotated[str, Field(max_length=1000)] = ""
     consent_reference: Annotated[str, Field(min_length=3, max_length=200)] | None = Field(
         default=None, description="Required for EXECUTIVE subjects (personal data, NDPA)")
 
@@ -98,6 +114,10 @@ class BrandFinding(Contract):
     severity: Severity
     status: Literal["new", "triaged", "actioned", "dismissed"]
     observed_at: datetime
+    first_observed_at: datetime | None = None
+    classification: Literal["lead", "confirmed_impersonation", "not_impersonation"] = "lead"
+    classification_note: str = ""
+    classified_at: datetime | None = None
 
 
 class MonitoringRun(Contract):
@@ -105,8 +125,9 @@ class MonitoringRun(Contract):
     subject_id: uuid.UUID
     started_at: datetime
     finished_at: datetime | None = None
-    outcome: Literal["completed", "source_unconfigured", "rate_limited", "failed"] | None = None
+    outcome: Literal["completed", "partial", "source_unconfigured", "rate_limited", "timeout", "source_unavailable", "failed"] | None = None
     new_findings: int = Field(ge=0, default=0)
+    source_results: list[dict] = []
 
 
 # ---------------------------------------------------------------- Phase 6 pilot (additive): API views
@@ -157,6 +178,12 @@ class BrandFindingList(Contract):
     items: list[BrandFindingView]
 
 
+class BrandFindingClassify(Contract):
+    """A similar name is a lead. Confirming impersonation needs the evidence the analyst relied on."""
+    classification: Literal["confirmed_impersonation", "not_impersonation"]
+    note: Annotated[str, Field(min_length=3, max_length=2000)]
+
+
 class BrandFindingTriage(Contract):
     status: Literal["triaged", "actioned", "dismissed"]
     note: Annotated[str, Field(max_length=2000)] = ""
@@ -164,3 +191,78 @@ class BrandFindingTriage(Contract):
 
 class MonitoringRunList(Contract):
     items: list[MonitoringRun]
+
+
+# ---------------------------------------------------------------- Email Security: cross-message investigations (Phase 6B)
+InvestigationKind = Literal["phishing_domain", "dmarc_source", "shared_url_domain"]
+LookupOutcome = Literal["confirmed", "no_result", "timeout", "unavailable"]
+
+
+class EmailInvestigation(Contract):
+    id: uuid.UUID
+    kind: InvestigationKind
+    correlation_key: str
+    title: str
+    status: Literal["open", "confirmed", "dismissed", "closed"]
+    case_id: uuid.UUID | None = None
+    message_count: int
+    recipient_count: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+
+
+class EmailInvestigationList(Contract):
+    items: list[EmailInvestigation]
+
+
+class InvestigationMessage(Contract):
+    """One stored message: each recipient keeps their own evidence, alert and case link."""
+    event_id: uuid.UUID
+    recipient: str
+    sender: str
+    subject: str
+    received_at: datetime
+    risk: str
+    action: str
+    alert_id: uuid.UUID | None = None
+    case_id: uuid.UUID | None = None
+
+
+class InvestigationTimelineEntry(Contract):
+    kind: Literal["opened", "message_added", "case_linked", "status_changed", "note"]
+    occurred_at: datetime
+    actor: str
+    detail: dict = {}
+
+
+class InvestigationLookup(Contract):
+    event_id: uuid.UUID
+    kind: InvestigationKind
+    subject: str
+    outcome: LookupOutcome
+    detail: str = ""
+
+
+class InvestigationProviderState(Contract):
+    provider: str
+    status: str
+    last_success_at: datetime | None = None
+    last_error: str = ""
+
+
+class EmailInvestigationDetail(EmailInvestigation):
+    messages: list[InvestigationMessage]
+    timeline: list[InvestigationTimelineEntry]
+    lookups: list[InvestigationLookup]
+    providers: list[InvestigationProviderState]
+
+
+class InvestigationStatusSet(Contract):
+    status: Literal["open", "confirmed", "dismissed", "closed"]
+    note: Annotated[str, Field(max_length=2000)] = ""
+
+
+class CorrelationRunResult(Contract):
+    correlated: int
+    joined: int
+    failed: int

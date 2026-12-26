@@ -11,11 +11,11 @@ from app.connectors.base import ConnectorRejected, ConnectorTimeout, ConnectorUn
 from app.connectors.inference_errors import (AUTH_FAILED, BAD_RESPONSE, REFUSED, TIMEOUT, UNAVAILABLE, ProviderFailure,
                                              classify_exception, classify_http_status, failure_from)
 from app.connectors.provider_policy import (REGISTRY, ProviderInfo, RetryPolicy, call_with_policy, estimate_cost_usd,
-                                            fallback_allowed, require_usable)
+                                            require_usable)
 from app.nhai import usage
 from app.nhai.egress import mask_identifiers
 
-LOCAL = REGISTRY["ollama"]
+PROVIDER = REGISTRY["nim"]
 EXTERNAL = ProviderInfo("example_external", "external", True, True, "test double: not a registered provider")
 
 
@@ -25,14 +25,17 @@ def no_sleep(_s):
 
 # ---- registry ------------------------------------------------------------------------------------------------------
 def test_registry_holds_only_backends_that_exist():
-    assert set(REGISTRY) == {"ollama", "nim", "test_adapter"}
+    assert set(REGISTRY) == {"nim", "test_adapter"}
     external = [i.name for i in REGISTRY.values() if i.kind == "external"]
     assert external == ["nim"]                                             # DEC-1: the one selected hosted provider, nothing else
     assert all(i.implemented for i in REGISTRY.values())
 
 
 def test_require_usable_fails_closed():
-    assert require_usable("ollama", "production").kind == "local"
+    assert require_usable("nim", "production").kind == "external"
+    for gone in ("ollama", "ollama_local"):
+        with pytest.raises(ProviderFailure):
+            require_usable(gone, "development")
     assert require_usable("test_adapter", "test").kind == "development"
     for name, env in (("test_adapter", "production"), ("test_adapter", "staging"), ("openai", "production"), ("", "test")):
         with pytest.raises(ProviderFailure) as e:
@@ -53,7 +56,7 @@ def test_a_failure_never_carries_provider_text():
     assert str(f) == UNAVAILABLE and "secret" not in f.user_message and "abc123" not in repr(f)
 
 
-# ---- retry and fallback --------------------------------------------------------------------------------------------
+# ---- retry (no fallback) --------------------------------------------------------------------------------------------
 def test_retry_policy_delays_are_exponential_and_capped():
     p = RetryPolicy(max_attempts=5, base_delay_seconds=1, max_delay_seconds=4)
     assert [p.delay(n) for n in (1, 2, 3, 4)] == [1, 2, 4, 4]
@@ -67,8 +70,8 @@ def test_retryable_failure_is_retried_then_succeeds():
         if len(calls) < 2:
             raise ConnectorTimeout("slow")
         return "ok"
-    result, outcome = call_with_policy((LOCAL, flaky), retry=RetryPolicy(max_attempts=3), sleep=no_sleep)
-    assert result == "ok" and len(calls) == 2 and outcome.failures == [("ollama", TIMEOUT)] and not outcome.used_fallback
+    result, outcome = call_with_policy((PROVIDER, flaky), retry=RetryPolicy(max_attempts=3), sleep=no_sleep)
+    assert result == "ok" and len(calls) == 2 and outcome.failures == [("nim", TIMEOUT)]
 
 
 def test_a_non_retryable_failure_is_not_retried():
@@ -78,39 +81,21 @@ def test_a_non_retryable_failure_is_not_retried():
         calls.append(1)
         raise ProviderFailure(REFUSED)
     with pytest.raises(ProviderFailure) as e:
-        call_with_policy((LOCAL, refused), retry=RetryPolicy(max_attempts=5), sleep=no_sleep)
+        call_with_policy((PROVIDER, refused), retry=RetryPolicy(max_attempts=5), sleep=no_sleep)
     assert e.value.code == REFUSED and len(calls) == 1
 
 
-def test_external_falls_back_to_local_on_provider_trouble():
+def test_there_is_no_fallback_the_last_failure_is_raised():
+    calls = []
+
     def down():
+        calls.append(1)
         raise ConnectorUnavailable("503")
-    result, outcome = call_with_policy((EXTERNAL, down), fallback=(LOCAL, lambda: "local answer"),
-                                       retry=RetryPolicy(max_attempts=2), sleep=no_sleep)
-    assert result == "local answer" and outcome.used_fallback and outcome.provider == "ollama"
-    assert [c for _, c in outcome.failures] == [UNAVAILABLE, UNAVAILABLE]
-
-
-def test_content_failures_never_fall_back():
-    def bad():
-        raise ProviderFailure(BAD_RESPONSE)
-    called = []
-    with pytest.raises(ProviderFailure):
-        call_with_policy((EXTERNAL, bad), fallback=(LOCAL, lambda: called.append(1)), sleep=no_sleep)
-    assert called == []
-
-
-def test_local_never_falls_back_to_external():
-    assert fallback_allowed(EXTERNAL, LOCAL) is True
-    assert fallback_allowed(LOCAL, EXTERNAL) is False
-    assert fallback_allowed(LOCAL, LOCAL) is False
-    called = []
-
-    def down():
-        raise ConnectorUnavailable("down")
-    with pytest.raises(ProviderFailure):
-        call_with_policy((LOCAL, down), fallback=(EXTERNAL, lambda: called.append(1)), retry=RetryPolicy(max_attempts=1), sleep=no_sleep)
-    assert called == []
+    with pytest.raises(ProviderFailure) as e:
+        call_with_policy((PROVIDER, down), retry=RetryPolicy(max_attempts=2), sleep=no_sleep)
+    assert e.value.code == UNAVAILABLE and len(calls) == 2
+    with pytest.raises(TypeError):
+        call_with_policy((PROVIDER, down), fallback=(EXTERNAL, lambda: "x"), sleep=no_sleep)      # the parameter no longer exists
 
 
 def test_failure_hook_receives_codes_only():
@@ -119,13 +104,14 @@ def test_failure_hook_receives_codes_only():
     def down():
         raise ConnectorUnavailable("host 10.1.2.3 refused: token=abc")
     with pytest.raises(ProviderFailure):
-        call_with_policy((LOCAL, down), retry=RetryPolicy(max_attempts=2), sleep=no_sleep, on_failure=lambda p, c, n: seen.append((p, c, n)))
-    assert seen == [("ollama", UNAVAILABLE, 1), ("ollama", UNAVAILABLE, 2)]
+        call_with_policy((PROVIDER, down), retry=RetryPolicy(max_attempts=2), sleep=no_sleep, on_failure=lambda p, c, n: seen.append((p, c, n)))
+    assert seen == [("nim", UNAVAILABLE, 1), ("nim", UNAVAILABLE, 2)]
 
 
 # ---- cost ----------------------------------------------------------------------------------------------------------
-def test_cost_is_zero_locally_and_unknown_when_no_price_is_recorded():
-    assert estimate_cost_usd("ollama", 1000, 500) == Decimal(0)
+def test_cost_is_zero_for_the_development_adapter_and_unknown_when_no_price_is_recorded():
+    assert estimate_cost_usd("test_adapter", 1000, 500) == Decimal(0)
+    assert estimate_cost_usd("nim", 1000, 500) is None
     assert estimate_cost_usd("some_external", 1000, 500) is None
 
 

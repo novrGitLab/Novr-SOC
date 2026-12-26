@@ -1,8 +1,10 @@
-"""Outbound-data allow-listing for NHAAI (NOVR INTELLIGENCE) inference through an EXTERNAL provider.
+"""Outbound-data controls for NHAAI (NOVR INTELLIGENCE). NVIDIA is the only inference provider, so EVERY AI request goes through this module.
 
-Default is DENY. Until management approves the data categories (DEC-2), `nhai_external_allowed_ref_types` is empty and
-no evidence item leaves the platform. The local Ollama fallback is not subject to this filter, because it runs on
-infrastructure the organisation already trusts with the same evidence.
+The approved evidence categories (DEFAULT_APPROVED_REF_TYPES) are alerts, indicators and threat intelligence, vulnerability findings,
+asset metadata, posture summaries and chat questions. Each organization can only NARROW what is sent (ai_org_controls: switch AI off,
+or block evidence types); nothing widens the platform's list except NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES set by the operator.
+Passwords, API keys, device credentials, private keys and raw secrets are never sent: credential, session and identity reference
+types are never allowed, excerpts are redacted, and an excerpt that still carries a secret marker is dropped.
 
 Rules applied to each evidence item, in order:
   1. Its reference type must be on the approved allow-list (an empty list denies everything).
@@ -25,6 +27,16 @@ from dataclasses import dataclass, field
 from novrsoc_contracts.v1.nhai import ContextBundle, EvidenceItem
 
 from app.core.redact import redact_string
+
+# The evidence categories approved for NVIDIA (the operator can replace this list; an organization can only remove from it).
+DEFAULT_APPROVED_REF_TYPES = frozenset({
+    "alert", "alert_log", "correlation", "observables",                       # alerts
+    "ti_match", "ti_matches", "cve_intel", "actor_links",                     # indicators and threat intelligence
+    "vms_finding", "vms_findings", "remediation_task",                        # vulnerability findings
+    "asset", "assets", "asset_identifiers", "asset_services",                 # asset metadata
+    "organization_summary", "analysis_scope",                                 # posture
+    "chat_question",                                                          # chat
+})
 
 # Never sent to an external provider, whatever the allow-list says.
 NEVER_EXTERNAL_REF_TYPES = frozenset({"user", "credential", "session", "secret", "identity", "api_key", "vault"})
@@ -103,27 +115,34 @@ def mask_identifiers(text: str) -> tuple[str, int]:
     return CARD_CANDIDATE.sub(card, text), count
 
 
-def policy_from_settings(settings) -> EgressPolicy:
+def policy_from_settings(settings, org_blocked_ref_types=()) -> EgressPolicy:
     raw = getattr(settings, "nhai_external_allowed_ref_types", "") or ""
-    allowed = frozenset(t.strip().lower() for t in raw.split(",") if t.strip())
-    return EgressPolicy(allowed_ref_types=allowed)
+    allowed = frozenset(t.strip().lower() for t in raw.split(",") if t.strip()) or DEFAULT_APPROVED_REF_TYPES
+    blocked = frozenset(str(t).strip().lower() for t in (org_blocked_ref_types or ()))
+    return EgressPolicy(allowed_ref_types=allowed - blocked)
 
 
 class ExternalProcessingDisabled(RuntimeError):
-    """No evidence may leave the platform: the external gate is off, or no evidence type is approved."""
+    """No evidence may be sent: the platform switch is off, the organization turned AI off, or no evidence type passes."""
+
+    def __init__(self, code: str = "external_disabled"):
+        super().__init__(code)
+        self.code = code
 
 
-def prepare_for_external(bundle: ContextBundle, settings) -> tuple[ContextBundle, EgressReport]:
-    """THE ONLY sanctioned path from an investigation bundle to an external provider.
+def prepare_for_external(bundle: ContextBundle, settings, org_controls: dict | None = None) -> tuple[ContextBundle, EgressReport]:
+    """THE ONLY sanctioned path from an investigation bundle to NVIDIA.
 
-    An external backend must call this before building any request. It refuses (raises) unless the external gate
-    (NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED, DEC-1) is on and at least one non-sensitive evidence type is approved
-    (DEC-2). It then filters, redacts and limits the bundle. If nothing passes, it raises rather than sending an empty
-    bundle, so the job fails closed with `external_disabled`.
+    It refuses (raises) when the platform switch (NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED) is off, when the organization turned AI
+    off (`org_controls["ai_enabled"] is False`: code `ai_disabled_for_org`), or when no evidence type passes. Otherwise it filters,
+    redacts and limits the bundle. It never sends an empty bundle: the job fails closed with `external_disabled`.
     """
     if not getattr(settings, "nhai_external_provider_enabled", False):
         raise ExternalProcessingDisabled("external_disabled")
-    policy = policy_from_settings(settings)
+    controls = org_controls or {}
+    if controls.get("ai_enabled") is False:
+        raise ExternalProcessingDisabled("ai_disabled_for_org")
+    policy = policy_from_settings(settings, controls.get("blocked_ref_types") or ())
     if not policy.allows_anything:
         raise ExternalProcessingDisabled("external_disabled")
     filtered, report = filter_bundle(bundle, policy)

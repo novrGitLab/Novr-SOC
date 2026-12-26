@@ -20,7 +20,7 @@ SourceState = Literal["unconfigured", "local_fixture", "connected", "unavailable
 
 class ConnectorState(Contract):
     """State of one internal connector, as established by the API. Never claims a connection it has not made."""
-    connector: Literal["wazuh_manager", "wazuh_indexer", "ollama"]
+    connector: Literal["wazuh_manager", "wazuh_indexer", "nvidia_nim"]
     state: SourceState
     detail: Annotated[str, Field(max_length=300)] = ""
     checked_at: datetime | None = Field(default=None, description="When reachability was last checked; null = never")

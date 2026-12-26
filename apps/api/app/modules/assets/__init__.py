@@ -1,11 +1,10 @@
-"""Unified asset inventory (consolidation; workstream C): canonical assets, reconciliation, detail, collectors.
+"""Unified asset inventory (consolidation; workstream C): canonical assets, reconciliation, detail.
 
 One asset, one identity: Wazuh agents, VMS hosts, email domains and manual entries reconcile to the same record
 (app/assets/reconcile.py). Asset detail brings together the Wazuh agent (through the configured connector, labelled
 with its source state), VMS findings, alerts, cases, SOAR runs, Threat Insights matches, history, trends and NHAAI
-summaries. Wazuh vulnerability detection is shown NEXT TO VMS findings and never merged into them.
-Collectors: a Wazuh sync reads the configured connector (fixture or live, read-only); active network discovery and
-cloud inventory are configuration only in this release: nothing scans or calls a cloud API.
+summaries. Wazuh (endpoint) and Greenbone (network) findings are one list with their own source attribution.
+The Wazuh sync reads the configured connector (fixture or live, read-only) every 15 minutes and on demand.
 """
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from app.assets import components as device_components, reconcile
+from app.assets import components as device_components, reconcile, status as endpoint_status
 from app.audit import service as audit
 from app.auth.deps import Principal, client_ip, require
 from app.connectors import registry
@@ -31,28 +30,20 @@ from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.modules.endpoints import failed_state, org_scope, os_view
 from app.routers._responses import ERRORS
+from app.vms import lifecycle
 from novrsoc_contracts.v1.endpoints import ScaPolicySummaryView, ScaSummary, VulnerabilitySummary
 from novrsoc_contracts.v1.inventory import (AssetAlertRef, AssetCaseRef, AssetCreate, AssetDetail, AssetEventView, AssetFindingRef,
                                             AssetIdentifierView, AssetIntelRef, AssetList, AssetMerge, AssetMonitoring, AssetRetire,
-                                            AssetServiceView, AssetSoarRef, AssetSummary, AssetTrendPoint, AssetUpdate, CollectorCreate,
-                                            CollectorList, CollectorUpdate, CollectorView, ConflictList, ConflictView, SyncRunList,
+                                            AssetServiceView, AssetSoarRef, AssetSummary, AssetTrendPoint, AssetUpdate, ConflictList, ConflictResolve, ConflictView, SyncRunList,
                                             SyncRunView, WazuhAgentContext)
 
 MODULE = ModuleInfo(name="assets", workstream="C", prefix="/api/v1/assets",
-                    summary="Unified asset inventory: canonical identities, reconciliation, detail, collectors")
+                    summary="Unified asset inventory: canonical identities, reconciliation, detail")
 router = APIRouter(prefix="/api/v1/assets", tags=["assets"], responses=ERRORS)
 
 OPEN_FINDING = "('verified', 'risk_accepted')"
-DETECTION_NOTE = ("NovrAgent reports software vulnerabilities from endpoint inventory. VMS records the asset, finding source "
-                  "and remediation task. Network scans provide separate evidence for the same asset.")
-EXECUTION = {
-    "wazuh_sync": "Reads agents from the configured NovrSIEM connector (read-only) and reconciles them. Runs on demand.",
-    "network_discovery": "Configuration only. Active network discovery is not authorized in this release; nothing scans.",
-    "cloud_inventory": "Configuration only. No cloud inventory adapter is configured; nothing is called.",
-    "manual_import": "Imports the rows an analyst uploads through the inventory import.",
-}
-
-
+DETECTION_NOTE = ("Wazuh reports software vulnerabilities from the endpoint's own inventory. VMS records the asset, finding source "
+                  "and remediation task. Greenbone network scans provide separate evidence for the same asset.")
 def _audit(p: Principal, request: Request, action: str, rid: str, details: dict | None = None) -> None:
     audit.record(action, "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="asset", resource_id=rid,
                  request_id=request.state.request_id, ip=client_ip(request), details=details or {})
@@ -187,15 +178,22 @@ def import_assets(body: list[AssetCreate], request: Request, p: Principal = Depe
 def _run(r) -> SyncRunView:
     return SyncRunView(id=r.id, source=r.source, source_state=r.source_state, started_at=r.started_at, finished_at=r.finished_at,
                        outcome=r.outcome, observed=r.observed, created=r.created, updated=r.updated, conflicts=r.conflicts,
-                       detail=r.detail, requested_label=r.requested_label)
+                       detail=r.detail, requested_label=r.requested_label,
+                       duration_ms=int((r.finished_at - r.started_at).total_seconds() * 1000) if r.finished_at else None)
 
 
 def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: str):
     """Reconcile the organization's Wazuh agents into the inventory. Returns the sync run row."""
     manager_state = registry.wazuh_states(settings)[0]
     source = registry.wazuh(settings)
+    # One sync per organization at a time (a manual click during the scheduled run must not double-process findings).
+    if not conn.execute(text("SELECT pg_try_advisory_xact_lock(hashtextextended('wazuh_sync:' || CAST(:o AS text), 0))"), {"o": org_id}).scalar():
+        return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, detail, requested_label)
+                                    VALUES (:o, 'wazuh', :st, clock_timestamp(), 'failed', 'Another sync of this organization is already running.', :l)
+                                    RETURNING *"""), {"o": org_id, "st": manager_state.state, "l": label}).one()
     counts = {"observed": 0, "created": 0, "updated": 0, "conflicts": 0}
     outcome, detail = "completed", ""
+    skipped_foreign = 0
     if source is None:
         outcome, detail = "source_unconfigured", "No NovrSIEM connection is configured; nothing was read."
     elif manager_state.state not in ("connected", "local_fixture"):
@@ -204,8 +202,15 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
         try:
             scope = org_scope(conn, org_id, settings.collection_groups)
             seen_agents: set[str] = set()
+            active_agents: set[str] = set()
             listed = source.list_agents(scope)
             for agent in listed:
+                # One Wazuh manager numbers its agents globally: an agent id already bound by ANOTHER organization is never
+                # imported here (it would read that organization's endpoint). Only a boolean crosses the tenant boundary.
+                if manager_state.state == "connected" and conn.execute(
+                        text("SELECT novrsoc.wazuh_agent_bound_elsewhere(:o, :a)"), {"o": org_id, "a": agent.agent_id}).scalar():
+                    skipped_foreign += 1
+                    continue
                 raw = source.raw_agent(agent.agent_id) or {}
                 os = os_view(raw.get("os"))
                 ip = raw.get("ip") if raw.get("ip") and raw.get("ip") != "any" else None
@@ -216,9 +221,12 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
                                 "os_platform": os.platform, "os_name": os.name, "os_version": os.version}), label)
                 conn.execute(text("UPDATE novrsoc.alerts SET asset_id = :a WHERE agent_id = :g AND asset_id IS NULL"),
                              {"a": out.asset_id, "g": agent.agent_id})   # link earlier alerts of this agent
-                device_components.apply_wazuh_status(conn, agent.agent_id, api_status=agent.status, last_keepalive=agent.last_keepalive_at,
-                                        version=agent.agent_version or "")      # the MANAGER's own status and keep-alive, never the local service state
+                device_components.apply_wazuh_status(conn, out.asset_id, agent.agent_id, api_status=agent.status,
+                                                     last_keepalive=agent.last_keepalive_at, version=agent.agent_version or "",
+                                                     platform=os.platform or "")      # the MANAGER's own status and keep-alive, never the local service state
                 seen_agents.add(agent.agent_id)
+                if agent.status == "active":
+                    active_agents.add(agent.agent_id)
                 counts["observed"] += 1
                 counts["created"] += out.created
                 counts["updated"] += not out.created
@@ -228,19 +236,26 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
             if manager_state.state == "local_fixture":
                 detail = "Local fixture data (development); not live telemetry."
             elif hasattr(source, "agent_vulnerabilities"):
-                n = ingest_agent_vulnerabilities(conn, source, scope)
-                detail = f"Agent-assisted assessment: {n} vulnerability finding(s) from the NovrAgent inventory." if n is not None else \
-                    "Agent-assisted assessment unavailable: vulnerability detection is not enabled on the NovrSIEM manager."
+                life: dict = {}
+                n = ingest_agent_vulnerabilities(conn, source, scope, active_agents, life)
+                detail = (f"Wazuh vulnerability detection: {n} finding(s) observed; {life.get('not_detected', 0)} no longer detected, "
+                          f"{life.get('verified', 0)} verified, {life.get('not_assessed', 0)} not assessed."
+                          + (f" Lifecycle skipped for {life['skipped']} finding(s): the snapshot was empty." if life.get("skipped") else "")
+                          ) if n is not None else \
+                    "Wazuh vulnerability detection unavailable: it is not enabled on the NovrSIEM manager."
         except ConnectorError as e:
             outcome, detail = "source_unavailable", failed_state(manager_state, e).detail
+    if skipped_foreign:
+        detail = f"{skipped_foreign} agent(s) bound to another organization were not imported. {detail}".strip()
     return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, observed, created,
                                                                      updated, conflicts, detail, requested_label)
-                                VALUES (:o, 'wazuh', :st, now(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),
+                                VALUES (:o, 'wazuh', :st, clock_timestamp(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),
                         {"o": org_id, "st": manager_state.state, "oc": outcome, "n": counts["observed"], "c": counts["created"],
                          "u": counts["updated"], "x": counts["conflicts"], "d": detail, "l": label}).one()
 
 
-def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
+def ingest_agent_vulnerabilities(conn: Connection, source, scope, active_agents: set[str] | None = None,
+                               lifecycle_out: dict | None = None) -> int | None:
     """Agent-assisted VMS assessment: Wazuh's own vulnerability inventory of the organization's agents becomes VMS findings
     (source wazuh_agent, one per agent + CVE + package). Nothing is scanned; only what the agent's inventory reports."""
     from app.modules.vms import DUE_DAYS, risk as vms_risk
@@ -251,6 +266,7 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
     if docs is None:
         return None
     n = 0
+    reported_assets: set = set()
     for d in docs:
         v, pkg, agent = d.get("vulnerability") or {}, d.get("package") or {}, d.get("agent") or {}
         cve = str(v.get("id") or "")
@@ -269,11 +285,15 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
         score, priority = vms_risk(sev, cvss)
         title = f"{cve} in {pkg.get('name', 'a package')} {pkg.get('version', '')}".strip()[:300]
         finding_id = conn.execute(text("""
-            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source, asset_id)
-            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent', :asset)
+            INSERT INTO novrsoc.vms_findings (org_id, dedupe_key, host, check_id, title, severity, cvss, cves, priority, risk_score, source, asset_id,
+                                              last_assessed_at)
+            VALUES (novrsoc.app_org(), :k, :h, :c, :t, :sev, :cvss, :cves, :pri, :score, 'wazuh_agent', :asset, now())
             ON CONFLICT (org_id, dedupe_key) DO UPDATE SET last_seen_at = now(), severity = EXCLUDED.severity, cvss = EXCLUDED.cvss,
               risk_score = EXCLUDED.risk_score, priority = EXCLUDED.priority, asset_id = EXCLUDED.asset_id,
               title = EXCLUDED.title, host = EXCLUDED.host,
+              detection_state = 'detected', not_detected_since = NULL, missed_observations = 0, last_assessed_at = now(),
+              resolved_at = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN NULL ELSE vms_findings.resolved_at END,
+              resolution_basis = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN '' ELSE vms_findings.resolution_basis END,
               status = CASE WHEN vms_findings.status IN ('fixed_pending_verification', 'verified') THEN 'reopened' ELSE vms_findings.status END RETURNING id"""),
             {"k": f"wazuh_agent:{agent.get('id')}:{cve}:{pkg.get('name', '')}", "h": asset.host[:253], "asset": asset.id, "c": cve, "t": title, "sev": sev,
              "cvss": cvss, "cves": [cve] if cve.startswith("CVE-") else [], "pri": priority, "score": score.score}).scalar_one()
@@ -284,7 +304,14 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
               due_at = CASE WHEN vms_remediation_tasks.status = 'done' THEN EXCLUDED.due_at ELSE vms_remediation_tasks.due_at END
             WHERE vms_remediation_tasks.priority <> EXCLUDED.priority OR vms_remediation_tasks.status = 'done'"""),
             {"id": finding_id, "priority": priority, "due": datetime.now(timezone.utc) + timedelta(days=DUE_DAYS[priority])})
+        reported_assets.add(asset.id)
         n += 1
+    # Source-scoped lifecycle: this snapshot is COMPLETE (the connector raises on an incomplete one), so what Wazuh no longer lists
+    # for an actively reporting agent is "not detected"; assets whose agent was not active are only marked "not assessed".
+    active = [r.id for a, r in agents.items() if active_agents is None or a in active_agents]
+    result = lifecycle.wazuh_reassessed(conn, active, [r.id for r in agents.values()], len(docs))
+    if lifecycle_out is not None:
+        lifecycle_out.update(result)
     return n
 
 
@@ -292,7 +319,6 @@ def ingest_agent_vulnerabilities(conn: Connection, source, scope) -> int | None:
 def run_wazuh_sync(request: Request, p: Principal = Depends(require("assets:manage")), conn: Connection = Depends(request_connection),
                    settings: Settings = Depends(get_settings)) -> SyncRunView:
     r = sync_wazuh(conn, settings, p.org_id, p.email)
-    conn.execute(text("UPDATE novrsoc.collectors SET last_run_at = now(), last_outcome = :o WHERE kind = 'wazuh_sync'"), {"o": r.outcome})
     _audit(p, request, "ASSET_SYNC_RUN", str(r.id), {"source": "wazuh", "outcome": r.outcome, "observed": r.observed})
     return _run(r)
 
@@ -302,117 +328,71 @@ def sync_runs(p: Principal = Depends(require("assets:read")), conn: Connection =
     return SyncRunList(items=[_run(r) for r in conn.execute(text("SELECT * FROM novrsoc.asset_sync_runs ORDER BY started_at DESC LIMIT 50"))])
 
 
-@router.get("/conflicts", response_model=ConflictList, summary="Identifier conflicts waiting for an analyst (merge or ignore)")
-def conflicts(p: Principal = Depends(require("assets:read")), conn: Connection = Depends(request_connection)) -> ConflictList:
-    rows = conn.execute(text("""SELECT e.id, e.asset_id, a.display_name, e.occurred_at, e.source, e.details,
-                                       b.id AS bound_id, b.display_name AS bound_name
-                                FROM novrsoc.asset_events e JOIN novrsoc.assets a ON a.id = e.asset_id
-                                LEFT JOIN novrsoc.assets b ON b.id = CAST(e.details->>'bound_to' AS uuid)
-                                WHERE e.kind = 'identifier_conflict' AND a.status = 'active' AND (b.id IS NULL OR b.status = 'active')
-                                ORDER BY e.id DESC LIMIT 200""")).all()
-    return ConflictList(items=[ConflictView(event_id=r.id, asset_id=r.asset_id, asset_name=r.display_name, occurred_at=r.occurred_at,
-                                            identifier_kind=r.details.get("identifier_kind", ""), identifier_value=r.details.get("identifier_value", ""),
-                                            bound_to_asset_id=r.bound_id, bound_to_asset_name=r.bound_name, source=r.source) for r in rows])
+@router.get("/conflicts", response_model=ConflictList, summary="Identifier conflicts (open strong conflicts first; one row per pair)")
+def conflicts(status: str = "open", p: Principal = Depends(require("assets:read")), conn: Connection = Depends(request_connection)) -> ConflictList:
+    if status not in ("open", "resolved", "dismissed", "all"):
+        raise ApiError(422, "validation_error", "status must be open, resolved, dismissed or all")
+    rows = conn.execute(text("""SELECT c.*, a.display_name AS asset_name, b.display_name AS bound_name
+                                FROM novrsoc.asset_identifier_conflicts c JOIN novrsoc.assets a ON a.id = c.asset_id
+                                JOIN novrsoc.assets b ON b.id = c.bound_asset_id
+                                WHERE (:st = 'all' OR c.status = :st) AND a.status = 'active' AND b.status = 'active'
+                                ORDER BY (c.conflict_class = 'strong') DESC, c.last_seen_at DESC LIMIT 200"""), {"st": status}).all()
+    return ConflictList(items=[_conflict(r) for r in rows])
 
 
-# ---------------------------------------------------------------- collectors and discovery settings
-def _collector(r) -> CollectorView:
-    return CollectorView(id=r.id, name=r.name, kind=r.kind, site_id=r.site_id, enabled=r.enabled, interval_minutes=r.interval_minutes,
-                         settings=r.settings or {}, authorization_reference=r.authorization_reference, last_run_at=r.last_run_at,
-                         last_outcome=r.last_outcome, created_at=r.created_at, execution=EXECUTION[r.kind])
+def _conflict(r) -> ConflictView:
+    return ConflictView(id=r.id, asset_id=r.asset_id, asset_name=r.asset_name, identifier_kind=r.identifier_kind,
+                        identifier_value=r.identifier_value, bound_to_asset_id=r.bound_asset_id, bound_to_asset_name=r.bound_name,
+                        conflict_class=r.conflict_class, status=r.status, occurrences=r.occurrences, first_seen_at=r.first_seen_at,
+                        last_seen_at=r.last_seen_at, resolution_note=r.resolution_note, resolved_by=r.resolved_by,
+                        resolved_at=r.resolved_at, source=r.source)
 
 
-@router.get("/collectors", response_model=CollectorList, summary="Collector and discovery settings")
-def list_collectors(p: Principal = Depends(require("assets:read")), conn: Connection = Depends(request_connection)) -> CollectorList:
-    return CollectorList(items=[_collector(r) for r in conn.execute(text("SELECT * FROM novrsoc.collectors ORDER BY name"))])
-
-
-@router.post("/collectors", response_model=CollectorView, status_code=201, summary="Add a collector or discovery configuration (disabled)")
-def create_collector(body: CollectorCreate, request: Request, p: Principal = Depends(require("assets:manage")),
-                     conn: Connection = Depends(request_connection)) -> CollectorView:
-    if body.site_id and conn.execute(text("SELECT 1 FROM novrsoc.sites WHERE id = :s"), {"s": body.site_id}).first() is None:
-        raise not_found("Site not found")
-    try:
-        with conn.begin_nested():
-            r = conn.execute(text("""INSERT INTO novrsoc.collectors (org_id, site_id, name, kind, interval_minutes, settings,
-                                                                     authorization_reference, created_by)
-                                     VALUES (:o, :s, :n, :k, :i, CAST(:st AS jsonb), :a, :u) RETURNING *"""),
-                             {"o": p.org_id, "s": body.site_id, "n": body.name, "k": body.kind, "i": body.interval_minutes,
-                              "st": json.dumps(body.settings), "a": body.authorization_reference, "u": p.user_id}).one()
-    except IntegrityError:
-        raise ApiError(409, "conflict", "A collector with this name already exists")
-    audit.record("COLLECTOR_CREATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="collector",
-                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request), details={"kind": body.kind})
-    return _collector(r)
-
-
-@router.patch("/collectors/{collector_id}", response_model=CollectorView, summary="Change a collector (enabling discovery needs an authorization)")
-def update_collector(collector_id: uuid.UUID, body: CollectorUpdate, request: Request, p: Principal = Depends(require("assets:manage")),
-                     conn: Connection = Depends(request_connection)) -> CollectorView:
-    r = conn.execute(text("SELECT * FROM novrsoc.collectors WHERE id = :i"), {"i": collector_id}).first()
-    if r is None:
-        raise not_found("Collector not found")
-    auth_ref = body.authorization_reference if body.authorization_reference is not None else r.authorization_reference
-    enabled = body.enabled if body.enabled is not None else r.enabled
-    if r.kind == "network_discovery" and enabled and len(auth_ref.strip()) < 3:
-        raise ApiError(422, "authorization_required", "Network discovery can only be enabled with a recorded authorization reference")
-    r = conn.execute(text("""UPDATE novrsoc.collectors SET enabled = :e, interval_minutes = coalesce(:i, interval_minutes),
-                               settings = coalesce(CAST(:st AS jsonb), settings), authorization_reference = :a, updated_at = now()
-                             WHERE id = :id RETURNING *"""),
-                     {"e": enabled, "i": body.interval_minutes, "st": None if body.settings is None else json.dumps(body.settings),
-                      "a": auth_ref, "id": collector_id}).one()
-    audit.record("COLLECTOR_UPDATED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="collector",
-                 resource_id=str(collector_id), request_id=request.state.request_id, ip=client_ip(request),
-                 details={"enabled": enabled, "kind": r.kind})
-    return _collector(r)
-
-
-@router.delete("/collectors/{collector_id}", status_code=204, summary="Remove a collector configuration")
-def delete_collector(collector_id: uuid.UUID, request: Request, p: Principal = Depends(require("assets:manage")),
-                     conn: Connection = Depends(request_connection)) -> Response:
-    r = conn.execute(text("DELETE FROM novrsoc.collectors WHERE id = :i RETURNING name"), {"i": collector_id}).first()
-    if r is None:
-        raise not_found("Collector not found")
-    audit.record("COLLECTOR_DELETED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="collector",
-                 resource_id=str(collector_id), request_id=request.state.request_id, ip=client_ip(request), details={"name": r.name})
-    return Response(status_code=204)
-
-
-@router.post("/collectors/{collector_id}/run", response_model=SyncRunView, summary="Run a collector now (what runs depends on its kind)")
-def run_collector(collector_id: uuid.UUID, request: Request, p: Principal = Depends(require("assets:manage")),
-                  conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> SyncRunView:
-    c = conn.execute(text("SELECT * FROM novrsoc.collectors WHERE id = :i"), {"i": collector_id}).first()
-    if c is None:
-        raise not_found("Collector not found")
-    if c.kind == "wazuh_sync":
-        r = sync_wazuh(conn, settings, p.org_id, p.email)
-    else:
-        reason = {"network_discovery": "Active network discovery is not authorized in this release; nothing was scanned.",
-                  "cloud_inventory": "No cloud inventory adapter is configured; nothing was called.",
-                  "manual_import": "Manual imports run through the inventory import, not on a schedule."}[c.kind]
-        r = conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, detail, requested_label)
-                                 VALUES (:o, :s, 'unconfigured', now(), 'source_unconfigured', :d, :l) RETURNING *"""),
-                         {"o": p.org_id, "s": c.kind, "d": reason, "l": p.email}).one()
-    conn.execute(text("UPDATE novrsoc.collectors SET last_run_at = now(), last_outcome = :o WHERE id = :i"), {"o": r.outcome, "i": collector_id})
-    audit.record("COLLECTOR_RUN", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="collector",
-                 resource_id=str(collector_id), request_id=request.state.request_id, ip=client_ip(request), details={"outcome": r.outcome})
-    return _run(r)
+@router.post("/conflicts/{conflict_id}/resolve", response_model=ConflictView,
+             summary="Resolve, dismiss or reopen an identifier conflict (an analyst's decision; no identifier is moved)")
+def resolve_conflict(conflict_id: uuid.UUID, body: ConflictResolve, request: Request, p: Principal = Depends(require("assets:manage")),
+                     conn: Connection = Depends(request_connection)) -> ConflictView:
+    status = {"resolve": "resolved", "dismiss": "dismissed", "reopen": "open"}[body.action]
+    row = conn.execute(text("""UPDATE novrsoc.asset_identifier_conflicts SET status = :st, resolution_note = :n,
+                                 resolved_by = CASE WHEN :st = 'open' THEN '' ELSE :by END,
+                                 resolved_at = CASE WHEN :st = 'open' THEN NULL ELSE now() END
+                               WHERE id = :id RETURNING id"""),
+                       {"st": status, "n": body.note[:500], "by": p.email[:200], "id": conflict_id}).first()
+    if row is None:
+        raise not_found("Conflict not found")
+    _audit(p, request, "ASSET_CONFLICT_" + body.action.upper(), str(conflict_id), {})
+    r = conn.execute(text("""SELECT c.*, a.display_name AS asset_name, b.display_name AS bound_name
+                             FROM novrsoc.asset_identifier_conflicts c JOIN novrsoc.assets a ON a.id = c.asset_id
+                             JOIN novrsoc.assets b ON b.id = c.bound_asset_id WHERE c.id = :id"""), {"id": conflict_id}).one()
+    return _conflict(r)
 
 
 # ---------------------------------------------------------------- one asset
-def _wazuh_context(conn: Connection, settings: Settings, org_id: uuid.UUID, agent_id: str) -> WazuhAgentContext:
+def _status_facts(conn: Connection, asset_id: uuid.UUID, manager, indexer, agent) -> list:
+    row = conn.execute(text("""SELECT (SELECT max(last_assessed_at) FROM novrsoc.vms_findings WHERE asset_id = :a AND source = 'wazuh_agent') AS assessed,
+                                      (SELECT last_seen_at FROM novrsoc.assets WHERE id = :a) AS seen"""), {"a": asset_id}).first()
+    return endpoint_status.build(manager=manager, indexer=indexer, agent_status=getattr(agent, "status", None),
+                                 agent_version=getattr(agent, "agent_version", None), last_keepalive_at=getattr(agent, "last_keepalive_at", None),
+                                 last_seen_at=row.seen if row else None, last_assessed_at=row.assessed if row else None,
+                                 manager_answered=agent is not None)
+
+
+def _wazuh_context(conn: Connection, settings: Settings, org_id: uuid.UUID, agent_id: str, asset_id: uuid.UUID | None = None) -> WazuhAgentContext:
     manager_state, indexer_state = registry.wazuh_states(settings)
     source = registry.wazuh(settings)
     if source is None or manager_state.state not in ("connected", "local_fixture"):
-        return WazuhAgentContext(source=manager_state, agent_id=agent_id)
+        return WazuhAgentContext(source=manager_state, agent_id=agent_id,
+                                 status_facts=_status_facts(conn, asset_id, manager_state, indexer_state, None) if asset_id else [])
     scope = org_scope(conn, org_id, settings.collection_groups)
     try:
         agent = source.get_agent(scope, agent_id)
     except ConnectorError as e:
-        return WazuhAgentContext(source=failed_state(manager_state, e), agent_id=agent_id)
+        return WazuhAgentContext(source=failed_state(manager_state, e), agent_id=agent_id,
+                                 status_facts=_status_facts(conn, asset_id, failed_state(manager_state, e), indexer_state, None) if asset_id else [])
     if agent is None:
         return WazuhAgentContext(source=manager_state.model_copy(update={"detail": "The agent is not (or no longer) in this organization's "
-                                                                                   "NovrAgent groups."}), agent_id=agent_id)
+                                                                                   "Wazuh agent groups."}), agent_id=agent_id,
+                                 status_facts=_status_facts(conn, asset_id, manager_state, indexer_state, None) if asset_id else [])
     try:
         counts = source.vulnerability_counts(scope, agent_id) if indexer_state.state in ("connected", "local_fixture") else None
         vulns = (VulnerabilitySummary(source=indexer_state, total=sum(counts.values()), **counts) if counts is not None
@@ -426,7 +406,8 @@ def _wazuh_context(conn: Connection, settings: Settings, org_id: uuid.UUID, agen
     except ConnectorError as e:
         sca = ScaSummary(source=failed_state(manager_state, e))
     return WazuhAgentContext(source=manager_state, agent_id=agent_id, name=agent.name, status=agent.status, groups=list(agent.groups),
-                             agent_version=agent.agent_version, last_keepalive_at=agent.last_keepalive_at, vulnerabilities=vulns, sca=sca)
+                             agent_version=agent.agent_version, last_keepalive_at=agent.last_keepalive_at, vulnerabilities=vulns, sca=sca,
+                             status_facts=_status_facts(conn, asset_id, manager_state, indexer_state, agent) if asset_id else [])
 
 
 @router.get("/{asset_id}", response_model=AssetDetail, summary="One asset across SIEM, VMS, cases, SOAR and intelligence")
@@ -477,7 +458,7 @@ def detail(asset_id: uuid.UUID, p: Principal = Depends(require("assets:read")), 
     cnii = conn.execute(text("""SELECT c.sector, c.owning_unit, c.monitoring, c.status, a.reference FROM novrsoc.cnii_monitored_assets c
                                 JOIN novrsoc.cnii_authorizations a ON a.id = c.authorization_id WHERE c.asset_id = :a"""), {"a": asset_id}).first()
     return AssetDetail(asset=asset, identifiers=idents, services=services,
-                       wazuh=_wazuh_context(conn, settings, p.org_id, agent) if agent else None, detection_note=DETECTION_NOTE,
+                       wazuh=_wazuh_context(conn, settings, p.org_id, agent, asset_id) if agent else None, detection_note=DETECTION_NOTE,
                        findings=findings, alerts=alerts, cases=cases, soar_runs=runs, intel=intel, events=events, trend=trend,
                        nhai_jobs=jobs_for_subject(conn, "asset", str(asset_id)) if p.has("nhai:analyze") else [],
                        cnii={"sector": cnii.sector, "owning_unit": cnii.owning_unit, "monitoring": cnii.monitoring, "status": cnii.status,

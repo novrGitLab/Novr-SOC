@@ -306,7 +306,7 @@ def _check_protected_entries(entries: list[str]) -> None:
         if not (AGENT_ID.match(e) or ACCOUNT.match(e)):
             bad.append(e)
     if bad:
-        raise ApiError(422, "validation_error", "A protected target is an IP address, a network (CIDR), a NovrAgent id or an account name",
+        raise ApiError(422, "validation_error", "A protected target is an IP address, a network (CIDR), a Wazuh agent id or an account name",
                        {"invalid": bad[:20]})
 
 
@@ -349,7 +349,7 @@ def put_policy(body: SoarPolicyUpdate, request: Request, p: Principal = Depends(
     mine = {r[0] for r in conn.execute(text("SELECT group_name FROM novrsoc.wazuh_group_mappings"))}   # RLS: this organization's
     foreign = sorted(set(body.allowed_agent_groups) - mine)
     if foreign:
-        raise ApiError(422, "group_not_mapped", "Response actions may target only NovrAgent groups mapped to this organization",
+        raise ApiError(422, "group_not_mapped", "Response actions may target only Wazuh agent groups mapped to this organization",
                        {"groups": foreign[:20]})
     before = _policy(conn)
     auto = body.automation or before.automation
@@ -693,9 +693,13 @@ def _gather_evidence(conn: Connection, actor: Actor, run) -> str:
 def _enrich(conn: Connection, run) -> str:
     """Threat Insights enrichment: matches recorded on the case's alerts, plus indicators whose value is one of the
     case's source addresses or accounts. A value without a match is NOT evidence of safety."""
-    matches = conn.execute(text("""SELECT count(*) FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca
-                                   ON ca.alert_id = m.alert_id AND ca.org_id = m.org_id WHERE ca.case_id = :c"""),
-                           {"c": run.case_id}).scalar()
+    mrow = conn.execute(text("""SELECT count(*) FILTER (WHERE m.verdict IN ('false_positive', 'benign')) AS dismissed,
+                                       count(*) FILTER (WHERE m.verdict = 'true_positive') AS confirmed,
+                                       count(*) FILTER (WHERE m.verdict = 'unreviewed') AS unreviewed
+                                FROM novrsoc.ti_matches m JOIN novrsoc.case_alerts ca
+                                ON ca.alert_id = m.alert_id AND ca.org_id = m.org_id WHERE ca.case_id = :c"""),
+                        {"c": run.case_id}).one()
+    matches = f"{mrow.confirmed + mrow.unreviewed}" + (f" (+{mrow.dismissed} dismissed)" if mrow.dismissed else "")
     values = [r[0] for r in conn.execute(text("""SELECT DISTINCT v FROM (
                  SELECT host(a.src_ip) AS v FROM novrsoc.case_alerts ca JOIN novrsoc.alerts a ON a.id = ca.alert_id AND a.org_id = ca.org_id
                  WHERE ca.case_id = :c AND a.src_ip IS NOT NULL
@@ -703,7 +707,7 @@ def _enrich(conn: Connection, run) -> str:
                  WHERE ca.case_id = :c AND a.user_name <> '') x"""), {"c": run.case_id})]
     known = conn.execute(text("""SELECT count(DISTINCT value) FROM novrsoc.ti_indicators WHERE value = ANY(:v)
                                  AND (valid_until IS NULL OR valid_until > now())"""), {"v": values}).scalar() if values else 0
-    return (f"{matches} Threat Insights match(es) on the case's alerts; {known} of {len(values)} source value(s) are known "
+    return (f"{matches} Threat Insights match(es) on the case's alerts ({mrow.confirmed} confirmed, {mrow.unreviewed} unreviewed); {known} of {len(values)} source value(s) are known "
             "indicators (no match is not proof of safety)")
 
 
@@ -718,7 +722,12 @@ def _request_analysis(conn: Connection, settings: Settings, actor: Actor, run, s
         return "skipped_not_applicable", f"NHAAI analysis is requested for {minimum} or more severe cases (this case is {case.severity})"
     bundle = case_bundle(conn, run.org_id, actor.user_id or ZERO_USER, run.case_id, max_chars=settings.nhai_max_prompt_chars,
                          include_findings=True)
-    job, created = queue_system_job(conn, settings, actor, bundle)
+    try:
+        job, created = queue_system_job(conn, settings, actor, bundle)
+    except ApiError as e:
+        if e.code == "ai_disabled_for_org":
+            return "skipped_not_applicable", "AI analysis is turned off for this organization; no analysis was requested"
+        raise
     return "succeeded", (f"NHAAI case analysis queued (job {job.id})" if created
                          else f"An NHAAI case analysis is already queued or running (job {job.id})")
 
@@ -811,7 +820,7 @@ def _execute_step(conn: Connection, settings: Settings, req_actor: Actor, actor:
     elif action not in allowed:
         _step(conn, step.id, "refused_by_policy", f"{action} is not in the organization's response policy")
     elif not set(groups) & set(policy.allowed_agent_groups):
-        _step(conn, step.id, "refused_by_policy", "The endpoint's NovrAgent groups are not authorized by the response policy")
+        _step(conn, step.id, "refused_by_policy", "The endpoint's Wazuh agent groups are not authorized by the response policy")
     elif guard is not None:
         _step(conn, step.id, "refused_by_policy", f"{target} is a protected target ({guard}); no response action may target it")
     elif run.mode == "live" and not policy.live_enabled:

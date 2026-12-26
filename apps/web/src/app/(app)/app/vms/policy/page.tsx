@@ -14,7 +14,8 @@ import { vmsxApi } from '@/foundation/api/modules';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { selectCls, useAction } from '@/foundation/ui/module';
-import { useResource } from '@/foundation/ui/useResource';
+import { useResource } from '@/foundation/ui/useResource';
+import { DiscoveredHosts, EngineMatrix } from '../_vlm/Engines';
 
 type Policy = Schemas['VmsScanPolicyUpdate'];
 type Enrollment = Schemas['VmsEnrollmentView'];
@@ -43,9 +44,11 @@ export default function ScanPolicyPage() {
     const editable = can('vms:scope');
     return (
         <>
-            <PageHeader title="Scan policy and enrollment" icon={ShieldCheck}
+            <PageHeader title="Policies and engines" icon={ShieldCheck}
                 description="One standing authorization for the organization: approved scopes, protected networks, scan windows and limits. Imported assets inside an approved scope are enrolled automatically; the others are listed with the reason." />
             {act.notice}
+            <EngineMatrix />
+            <DiscoveredHosts />
             <Loaded title="Scan policy" data={policy.data} error={policy.error} reload={policy.reload} testid="vms-policy">
                 {(p) => <PolicyForm key={`${p.updated_at ?? 'new'}`} p={p} editable={editable} save={async (body) => {
                     if (await act.run(() => vmsxApi.savePolicy(orgId, body), 'Scan policy saved; enrollment re-evaluated.')) { policy.reload(); enrollments.reload(); }

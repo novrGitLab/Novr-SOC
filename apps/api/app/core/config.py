@@ -42,31 +42,34 @@ class Settings(BaseSettings):
     # Wazuh data source. local_fixture is development/test only. live (Phase 5) uses the read-only, TLS-verified
     # clients configured from WAZUH_* / WAZUH_INDEXER_* environment variables (app/connectors/wazuh_live.py).
     wazuh_mode: Literal["unconfigured", "local_fixture", "live"] = "unconfigured"
-    # NHAAI inference backend used by the NHAAI worker (never by the API process). test_adapter is a deterministic,
-    # labelled stand-in for development/test; ollama is the local model behind an authenticated TLS proxy.
-    nhai_backend: Literal["unconfigured", "test_adapter", "ollama", "nim"] = "unconfigured"
-    nhai_model: str = Field(default="qwen2.5:3b", pattern=r"^[a-z0-9._:-]{1,80}$")
-    # Ollama CPU threads per request (unset: Ollama uses every core). Set it to the CPUs Ollama may actually use (its
-    # systemd CPUQuota / 100), or inference contends for the quota and slows down several times.
-    nhai_num_thread: int | None = Field(default=None, ge=1, le=64)
-    # CPU-only host (~3.5 tokens/s measured): jobs are asynchronous with generous, bounded limits.
+    # NHAAI inference backend used by the NHAAI worker (never by the API process). NVIDIA NIM is the only provider; test_adapter is
+    # a deterministic, labelled stand-in for development/test. There is no local model and no fallback.
+    nhai_backend: Literal["unconfigured", "test_adapter", "nim"] = "unconfigured"
+    # Per-capability NVIDIA models (app/nhai/models.py). The default model is NP_BULK_MODEL; an empty approved list means "the default only".
+    nhai_approved_models: str = ""
+    nhai_capability_models: str = ""
     nhai_inference_timeout_seconds: int = Field(default=300, ge=10, le=300)
     nhai_max_output_tokens: int = Field(default=384, ge=64, le=1024)
     nhai_max_prompt_chars: int = Field(default=12_000, ge=1_000, le=64_000)
     nhai_job_deadline_seconds: int = Field(default=1_800, ge=60, le=6 * 3600)
-    # Ollama context window (tokens). The whole prompt (system rules, evidence, output schema) plus the answer must fit:
-    # Ollama silently drops the BEGINNING of an over-long prompt, which is where the rules are (see nhai_budget()).
-    nhai_num_ctx: int = Field(default=8192, ge=2048, le=32768)
-    # NOVR INTELLIGENCE provider boundary. An external provider is NOT selected: nhai_external_provider_enabled stays
-    # False until DEC-1 (provider) and DEC-2 (outbound data) are approved. Ollama remains the fallback.
-    nhai_external_provider_enabled: bool = False
-    # NVIDIA NIM (DEC-1). The API key is read from this FILE (mode 0400); the base URL and model come from NP_LLM_BASE_URL /
+    # The model's context window (tokens). The whole prompt (system rules, evidence, output schema) plus the answer must fit
+    # (checked at worker start by nhai_budget()).
+    nhai_context_tokens: int = Field(default=8192, ge=2048, le=131072)
+    # Platform kill switch for sending evidence to NVIDIA. Organizations can narrow it further (ai_org_controls); nothing can widen it.
+    nhai_external_provider_enabled: bool = True
+    # NVIDIA NIM. The API key is read from this FILE (mode 0400); the base URL and default model come from NP_LLM_BASE_URL /
     # NIM_BASE_URL and NP_BULK_MODEL in the worker's environment (app/connectors/nim.py). Empty = NIM is not configured.
+    # Threat-intelligence enrichment providers (customer observables are SENT to a third party only after a per-organization
+    # consent). One 0400 key file per provider, named <provider>.key, in this directory. Empty = no provider has a credential.
+    ti_enrichment_key_dir: str = ""
+    ti_enrichment_cache_hours: int = Field(default=24, ge=1, le=720)
+    ti_enrichment_timeout_seconds: int = Field(default=8, ge=2, le=30)
     nhai_nim_api_key_file: str = ""
     nhai_nim_allowed_hosts: str = ""        # extra hosts for a self-hosted NIM (default: hosts ending in .nvidia.com)
     nhai_nim_timeout_seconds: int = Field(default=60, ge=10, le=300)
-    # Evidence reference types allowed to leave the platform for an external provider (DEC-2). Empty = nothing leaves.
-    # Comma-separated, e.g. "alert,finding". Credential, session and identity types are refused even when listed.
+    # Evidence reference types allowed to leave the platform. Empty = the approved default set (alerts, indicators, vulnerability
+    # findings, asset metadata, posture, chat) from app/nhai/egress.py. Comma-separated; credential, session and identity types are
+    # refused even when listed.
     nhai_external_allowed_ref_types: str = ""
     # No AI token cap (owner decision 2026-12-08): usage is metered in ai_usage_events only. A leftover
     # NOVRSOC_AI_ORG_TOKEN_BUDGET_DAILY in an env file is ignored (extra="ignore").
@@ -105,6 +108,13 @@ class Settings(BaseSettings):
                             pattern=r"^https://")
     ti_epss_url: str = Field(default="https://api.first.org/data/v1/epss", pattern=r"^https://")
     vms_max_running_greenbone: int = Field(default=1, ge=1, le=8)
+    # VLM discovery engines (scope-bound, run by the separate tool-bearing worker image services/vlm-engines): Nmap network
+    # discovery and service identification, and Subfinder/dnsx/httpx external attack-surface discovery.
+    # Default on (owner decision 2026-12-26); with it off those activities are refused exactly as before and Greenbone stays the only scan activity.
+    vlm_discovery: bool = True
+    # Store formula 2.0 (explained risk: EPSS, exploitation, exposure, criticality, corroboration) as the finding score and priority.
+    # Default on (owner decision 2026-12-26). Off: the explanation is still shown beside the stored formula 1.0 value, and nothing already prioritized is moved.
+    vlm_risk_v2: bool = True
     # Wazuh agent groups that collect agents but never establish ownership (an agent's organization must come from a
     # group mapped to exactly one organization). Comma-separated; `default` is where Wazuh enrolls every new agent.
     wazuh_collection_groups: str = Field(default="default", pattern=r"^[A-Za-z0-9_.,-]{0,500}$")
@@ -128,7 +138,7 @@ class Settings(BaseSettings):
     public_port: int = Field(default=0, ge=0, le=65535)          # 0: the scheme's default port
     public_platform_host: str = Field(default="", pattern=r"^$|^[a-z0-9.-]{1,253}$")
     invitation_ttl_hours: int = Field(default=72, ge=1, le=14 * 24)
-    # NovrAgent enrollment is server-controlled: NovrSOC registers each agent on the NovrSIEM manager itself (manager_api:
+    # Wazuh agent enrollment is server-controlled: NovrSOC registers each agent on the NovrSIEM manager itself (manager_api:
     # a dedicated, least-privilege manager API user, WAZUH_ENROLLMENT_URL / _USER / _PASSWORD / _CA_CERT), in the
     # organization's provisioned group, against an organization-bound enrollment ticket. disabled = no installer.
     enrollment_mode: Literal["disabled", "manager_api"] = "disabled"
@@ -138,8 +148,13 @@ class Settings(BaseSettings):
     # Agent package version. Empty: the manager's own version (read from it). A value must not be newer than the
     # manager and must share its major version; otherwise installers are refused as incompatible.
     agent_version: str = Field(default="", pattern=r"^$|^[0-9]+\.[0-9]+\.[0-9]+$")
-    # Scheduled agent -> asset inventory sync per organization (jobs worker). 0 = only on demand.
-    asset_sync_interval_minutes: int = Field(default=60, ge=0, le=7 * 24 * 60)
+    # Scheduled Wazuh -> asset and vulnerability sync per organization (jobs worker). The schedule is part of the platform: a value
+    # below 5 (including a legacy 0 = "on demand only") means the 15 minute default, so endpoint data can never silently go stale.
+    asset_sync_interval_minutes: int = Field(default=15, ge=0, le=7 * 24 * 60)
+
+    @property
+    def effective_asset_sync_minutes(self) -> int:
+        return self.asset_sync_interval_minutes if self.asset_sync_interval_minutes >= 5 else 15
     # Abuse protection of the public endpoints (portal identity, invitations, installer, enrollment).
     rate_limits_enabled: bool = True
     # Where devices send syslog (shown in the device guides).

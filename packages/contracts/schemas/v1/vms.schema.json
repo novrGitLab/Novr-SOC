@@ -333,7 +333,8 @@
         "fixed_pending_verification",
         "verified",
         "reopened",
-        "risk_accepted"
+        "risk_accepted",
+        "false_positive"
       ],
       "title": "FindingStatus",
       "type": "string"
@@ -404,6 +405,33 @@
           "default": null,
           "title": "Cvss V3"
         },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "detection_family": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected",
+          "title": "Detection Family"
+        },
         "evidence_ref": {
           "anyOf": [
             {
@@ -450,6 +478,21 @@
           "default": null,
           "title": "Protocol"
         },
+        "qod": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Greenbone quality of detection",
+          "title": "Qod"
+        },
         "severity": {
           "anyOf": [
             {
@@ -460,6 +503,19 @@
             }
           ],
           "default": null
+        },
+        "solution": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Solution"
         },
         "target": {
           "$ref": "#/$defs/ScopeEntry"
@@ -1206,6 +1262,17 @@
           "title": "Max Runtime Seconds",
           "type": "integer"
         },
+        "profile": {
+          "default": "standard",
+          "description": "Selects the Greenbone scan configuration (discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)",
+          "enum": [
+            "discovery",
+            "standard",
+            "full"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
         "protected_networks": {
           "default": [],
           "description": "Never touched, whatever the targets say (scan policy)",
@@ -1766,7 +1833,9 @@
             "blocked_no_scope",
             "verified",
             "still_present",
-            "cancelled"
+            "cancelled",
+            "awaiting_reassessment",
+            "source_unavailable"
           ],
           "title": "Status",
           "type": "string"
@@ -1786,6 +1855,131 @@
         "updated_at"
       ],
       "title": "VerificationRequestView",
+      "type": "object"
+    },
+    "VmsAssessmentCreate": {
+      "additionalProperties": false,
+      "description": "Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile.",
+      "properties": {
+        "asset_ids": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Asset Ids",
+          "type": "array"
+        },
+        "idempotency_key": {
+          "description": "Client-chosen key; a repeat with the same key returns the first result",
+          "maxLength": 128,
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "profile": {
+          "default": "standard",
+          "enum": [
+            "discovery",
+            "standard",
+            "full"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "targets": {
+          "default": [],
+          "items": {
+            "maxLength": 253,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "idempotency_key"
+      ],
+      "title": "VmsAssessmentCreate",
+      "type": "object"
+    },
+    "VmsAssessmentRefusal": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "reason"
+      ],
+      "title": "VmsAssessmentRefusal",
+      "type": "object"
+    },
+    "VmsAssessmentResult": {
+      "additionalProperties": false,
+      "properties": {
+        "refused": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VmsAssessmentRefusal"
+          },
+          "title": "Refused",
+          "type": "array"
+        },
+        "scans": {
+          "items": {
+            "$ref": "#/$defs/VmsScanView"
+          },
+          "title": "Scans",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scans"
+      ],
+      "title": "VmsAssessmentResult",
+      "type": "object"
+    },
+    "VmsAuthorizationGrant": {
+      "additionalProperties": false,
+      "description": "The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan\nits private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force.",
+      "properties": {
+        "authorization_reference": {
+          "maxLength": 200,
+          "minLength": 3,
+          "title": "Authorization Reference",
+          "type": "string"
+        },
+        "confirm_ownership": {
+          "const": true,
+          "description": "Explicit attestation of ownership; must be true",
+          "title": "Confirm Ownership",
+          "type": "boolean"
+        },
+        "valid_days": {
+          "default": 365,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Valid Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "authorization_reference",
+        "confirm_ownership"
+      ],
+      "title": "VmsAuthorizationGrant",
       "type": "object"
     },
     "VmsEnrollmentEvaluation": {
@@ -2092,6 +2286,14 @@
     "VmsFindingView": {
       "additionalProperties": false,
       "properties": {
+        "also_reported_by": {
+          "description": "Other sources reporting the same vulnerability on the same asset (counted once)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Also Reported By",
+          "type": "array"
+        },
         "asset_id": {
           "anyOf": [
             {
@@ -2138,6 +2340,17 @@
           "title": "Cves",
           "type": "array"
         },
+        "detection_state": {
+          "default": "detected",
+          "description": "What the finding's OWN source reported at its last assessment",
+          "enum": [
+            "detected",
+            "not_detected",
+            "not_assessed"
+          ],
+          "title": "Detection State",
+          "type": "string"
+        },
         "first_seen_at": {
           "format": "date-time",
           "title": "First Seen At",
@@ -2158,10 +2371,36 @@
           "title": "Kev",
           "type": "boolean"
         },
+        "last_assessed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Assessed At"
+        },
         "last_seen_at": {
           "format": "date-time",
           "title": "Last Seen At",
           "type": "string"
+        },
+        "not_detected_since": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Detected Since"
         },
         "occurrences": {
           "title": "Occurrences",
@@ -2213,6 +2452,33 @@
           ],
           "default": null,
           "title": "Remediation Due At"
+        },
+        "resolution_basis": {
+          "default": "",
+          "enum": [
+            "",
+            "source_reassessment",
+            "scan_verification",
+            "operator",
+            "risk_accepted",
+            "false_positive",
+            "legacy"
+          ],
+          "title": "Resolution Basis",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved At"
         },
         "risk": {
           "$ref": "#/$defs/RiskScore"
@@ -2541,7 +2807,7 @@
         },
         "enroll_activity": {
           "$ref": "#/$defs/ScanActivity",
-          "default": "ports"
+          "default": "vuln_openvas"
         },
         "in_window_now": {
           "title": "In Window Now",
@@ -2594,6 +2860,50 @@
           "minimum": 1,
           "title": "Rescan Interval Days",
           "type": "integer"
+        },
+        "standing_active": {
+          "default": false,
+          "description": "The organization's single standing scanning authorization is valid now",
+          "title": "Standing Active",
+          "type": "boolean"
+        },
+        "standing_authorized_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standing Authorized At"
+        },
+        "standing_authorized_by_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standing Authorized By Label"
+        },
+        "standing_valid_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standing Valid Until"
         },
         "timezone": {
           "default": "UTC",
@@ -2674,7 +2984,7 @@
         },
         "enroll_activity": {
           "$ref": "#/$defs/ScanActivity",
-          "default": "ports"
+          "default": "vuln_openvas"
         },
         "max_concurrent_scans": {
           "default": 1,

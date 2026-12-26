@@ -10,6 +10,7 @@ import { Drawer, EmptyState, PageHeader, Tag, btn } from '@/components/features/
 import { Card, SectionTitle } from '@/components/features/vms/ui';
 import type { Schemas } from '@/foundation/api/client';
 import { intelApi } from '@/foundation/api/modules';
+import { insightsApi } from '../api';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { StateTag, selectCls, useAction } from '@/foundation/ui/module';
@@ -75,6 +76,47 @@ function SourceDrawer({ id, onClose }: { id: string; onClose: () => void }) {
     );
 }
 
+const OUTCOME_TEXT: Record<string, string> = { hit: 'Hit', no_hit: 'No hit (not proof of safety)', timeout: 'Timed out', unavailable: 'Provider unavailable',
+    rate_limited: 'Rate limited', not_enabled: 'Not enabled for this organization', not_configured: 'No credential on this installation' };
+
+/** External reputation lookups: off until a manager records consent, and only with a credential on the host. */
+function Enrichment() {
+    const { orgId, can } = useSession();
+    const providers = useResource(useCallback(() => insightsApi.enrichmentProviders(orgId), [orgId]));
+    const act = useAction();
+    const [q, setQ] = useState<{ type: Schemas['EnrichRequest']['type']; value: string }>({ type: 'ipv4', value: '' });
+    const [res, setRes] = useState<Schemas['EnrichmentResponse'] | null>(null);
+    return (
+        <Card>
+            <SectionTitle title="Enrichment providers" hint="A lookup sends the observable to a third party. A provider is off until your organization records consent, and needs a credential on the server." />
+            {act.notice}
+            <Loaded title="Providers" data={providers.data} error={providers.error} reload={providers.reload} testid="enrichment-providers">
+                {(d) => <DataTable rows={d.items} rowKey={(x) => x.provider} columns={[
+                    { key: 'p', header: 'Provider', render: (x) => <span><strong>{x.label}</strong><span className="block text-[11px] text-foreground-muted max-w-sm break-words">{x.note}</span></span> },
+                    { key: 's', header: 'Receives', render: (x) => <span className="text-xs">{x.sends || '—'}</span> },
+                    { key: 'st', header: 'State', render: (x) => <Tag>{x.state.replace(/_/g, ' ')}</Tag> },
+                    { key: 'a', header: '', render: (x) => x.state === 'not_implemented' || !can('intel:manage') ? null
+                        : <button className={btn('ghost')} onClick={() => {
+                            const enable = !x.consented;
+                            const note = enable ? window.prompt(`Record who approved sending ${x.sends} to ${x.label}, and on what basis:`) ?? '' : '';
+                            if (enable && note.trim().length < 10) return;
+                            void act.run(() => insightsApi.setConsent(orgId, x.provider, { enabled: enable, consent_note: note.trim() }), enable ? 'Consent recorded.' : 'Consent withdrawn.').then(() => providers.reload());
+                        }}>{x.consented ? 'Withdraw consent' : 'Record consent'}</button> },
+                ]} />}
+            </Loaded>
+            <form className="mt-3 flex flex-wrap items-end gap-2 text-xs" onSubmit={(e) => { e.preventDefault(); void act.run(() => insightsApi.enrich(orgId, { ...q, refresh: false })).then((r) => r && setRes(r)); }}>
+                <Field label="Type"><select className={selectCls} value={q.type} onChange={(e) => setQ({ ...q, type: e.target.value as typeof q.type })}>
+                    {['ipv4', 'ipv6', 'domain', 'url', 'sha256'].map((k) => <option key={k}>{k}</option>)}</select></Field>
+                <Field label="Observable"><TextInput required value={q.value} onChange={(e) => setQ({ ...q, value: e.target.value })} /></Field>
+                <button className={btn('secondary')} disabled={act.busy}>Look up</button>
+            </form>
+            {res && <ul className="mt-2 text-xs space-y-1" data-testid="enrichment-results">{res.results.map((r) => (
+                <li key={r.provider} className="break-words"><strong>{r.label}</strong>: {OUTCOME_TEXT[r.outcome] ?? r.outcome}{r.verdict !== 'unknown' ? ` · ${r.verdict}` : ''}{r.score != null ? ` (${r.score})` : ''}{r.cached ? ' · stored result' : ''}</li>))}
+                <li className="text-foreground-muted">{res.note}</li></ul>}
+        </Card>
+    );
+}
+
 export default function SourcesPage() {
     const { orgId, can } = useSession();
     const list = useResource(useCallback(() => intelApi.sources(orgId), [orgId]));
@@ -126,6 +168,7 @@ export default function SourcesPage() {
                     </form>
                 </Card>
             )}
+            <Enrichment />
             {open && <SourceDrawer id={open} onClose={() => { setOpen(null); list.reload(); }} />}
         </>
     );

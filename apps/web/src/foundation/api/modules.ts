@@ -13,8 +13,7 @@ const del = <T,>(path: string, orgId: O) => request<T>(path, { method: 'DELETE',
 const P = {
     posture: '/api/v1/posture/overview', assessment: '/api/v1/posture/assessment',
     assets: '/api/v1/assets', asset: '/api/v1/assets/{asset_id}', merge: '/api/v1/assets/{asset_id}/merge', retire: '/api/v1/assets/{asset_id}/retire',
-    syncWazuh: '/api/v1/assets/sync/wazuh', syncRuns: '/api/v1/assets/sync-runs', conflicts: '/api/v1/assets/conflicts',
-    collectors: '/api/v1/assets/collectors', collector: '/api/v1/assets/collectors/{collector_id}', collectorRun: '/api/v1/assets/collectors/{collector_id}/run',
+    syncWazuh: '/api/v1/assets/sync/wazuh', syncRuns: '/api/v1/assets/sync-runs', conflicts: '/api/v1/assets/conflicts', conflictResolve: '/api/v1/assets/conflicts/{conflict_id}/resolve',
     slaPolicies: '/api/v1/secops/sla/policies', slaStatus: '/api/v1/secops/sla/status', slaPerf: '/api/v1/secops/sla/performance',
     slaEscalate: '/api/v1/secops/sla/escalate', handoverDraft: '/api/v1/secops/handovers/draft', handovers: '/api/v1/secops/handovers',
     handoverAck: '/api/v1/secops/handovers/{handover_id}/acknowledge', notifications: '/api/v1/secops/notifications',
@@ -57,7 +56,7 @@ const P = {
     sources: '/api/v1/log-sources', source: '/api/v1/log-sources/{source_id}', sourceRetire: '/api/v1/log-sources/{source_id}/retire',
     sourceReassign: '/api/v1/log-sources/{source_id}/reassign', alerts: '/api/v1/soc/alerts', sites: '/api/v1/sites',
     soarPolicy: '/api/v1/soar/policy', endpoints: '/api/v1/endpoints',
-    vmsPolicy: '/api/v1/vms/policy', enrollments: '/api/v1/vms/enrollments', enrollEvaluate: '/api/v1/vms/enrollments/evaluate',
+    vmsPolicy: '/api/v1/vms/policy', vmsAuthorization: '/api/v1/vms/authorization', vmsAssessments: '/api/v1/vms/assessments', enrollments: '/api/v1/vms/enrollments', enrollEvaluate: '/api/v1/vms/enrollments/evaluate',
     enrollExclusion: '/api/v1/vms/enrollments/{asset_id}/exclusion', caseAssist: '/api/v1/nhai/case-assistance',
     cmdScope: '/api/v1/command/scope', cmdOverview: '/api/v1/command/overview', cmdView: '/api/v1/command/views/{view}',
     cmdExport: '/api/v1/command/views/{view}/export',
@@ -78,34 +77,6 @@ export const postureApi = {
     assessment: (o: O) => get<Schemas['PostureAssessment']>(P.assessment, o),
 };
 
-export const novragentApi = {
-    coverage: (o: O, assetId: string) => get<Schemas['AssetCoverageView']>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/coverage`, o),
-    revoke: (o: O, assetId: string, component: string) => post<void>(`/api/v1/novragent/assets/${encodeURIComponent(assetId)}/components/${encodeURIComponent(component)}/revoke`, o),
-    controllers: (o: O) => get<Schemas['ControllerView'][]>('/api/v1/novragent/controllers', o),
-    conflicts: (o: O) => get<Schemas['IdentityConflictList']>('/api/v1/novragent/conflicts', o),
-};
-
-export const novrvmsReportExportPath = (id: string, format: 'json' | 'csv', section: 'findings' | 'inventory') =>
-    `/api/v1/novrvms/assessments/${encodeURIComponent(id)}/export${queryString({ format, section })}`;
-
-export const novrvmsApi = {
-    vulnerabilities: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['VulnerabilityList']>('/api/v1/novrvms/vulnerabilities' + queryString(q), o),
-    vulnerability: (o: O, id: string) => get<Schemas['VulnerabilityDetail']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}`, o),
-    setStatus: (o: O, id: string, body: Schemas['FindingStatusChange']) => post<Schemas['VulnerabilityView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/status`, o, body),
-    propose: (o: O, id: string, body: Schemas['RemediationPropose']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/vulnerabilities/${encodeURIComponent(id)}/remediation`, o, body),
-    decide: (o: O, id: string, body: Schemas['RemediationDecision']) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/decision`, o, body),
-    cancel: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/cancel`, o),
-    retry: (o: O, id: string) => post<Schemas['RemediationActionView']>(`/api/v1/novrvms/remediation/${encodeURIComponent(id)}/retry`, o),
-    remediation: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['RemediationActionList']>('/api/v1/novrvms/remediation' + queryString(q), o),
-    assessments: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssessmentList']>('/api/v1/novrvms/assessments' + queryString(q), o),
-    report: (o: O, id: string) => get<Schemas['AssessmentReport']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}`, o),
-    reportPackages: (o: O, id: string, q: Record<string, string | number | undefined>) => get<Schemas['ReportPackageList']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/packages` + queryString(q), o),
-    retryAssessment: (o: O, id: string) => post<Schemas['AssessmentAck']>(`/api/v1/novrvms/assessments/${encodeURIComponent(id)}/retry`, o),
-    assetStatus: (o: O, assetId: string) => get<Schemas['NovrvmsAssetStatus']>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/status`, o),
-    assess: (o: O, assetId: string, reason = '') => post<{ command_id: string; state: string }>(`/api/v1/novrvms/assets/${encodeURIComponent(assetId)}/assess`, o, { reason }),
-    caseContext: (o: O, caseId: string) => get<Schemas['CaseVulnerabilityContext']>(`/api/v1/novrvms/cases/${encodeURIComponent(caseId)}/vulnerabilities`, o),
-};
-
 export const assetsApi = {
     list: (o: O, q: Record<string, string | number | undefined>) => get<Schemas['AssetList']>(P.assets + queryString(q), o),
     get: (o: O, id: string) => get<Schemas['AssetDetail']>(fillPath(P.asset, { asset_id: id }), o),
@@ -115,12 +86,8 @@ export const assetsApi = {
     retire: (o: O, id: string, reason: string) => post<Schemas['AssetSummary']>(fillPath(P.retire, { asset_id: id }), o, { reason }),
     syncWazuh: (o: O) => post<Schemas['SyncRunView']>(P.syncWazuh, o),
     syncRuns: (o: O) => get<Schemas['SyncRunList']>(P.syncRuns, o),
-    conflicts: (o: O) => get<Schemas['ConflictList']>(P.conflicts, o),
-    collectors: (o: O) => get<Schemas['CollectorList']>(P.collectors, o),
-    createCollector: (o: O, body: Schemas['CollectorCreate']) => post<Schemas['CollectorView']>(P.collectors, o, body),
-    updateCollector: (o: O, id: string, body: Schemas['CollectorUpdate']) => patch<Schemas['CollectorView']>(fillPath(P.collector, { collector_id: id }), o, body),
-    deleteCollector: (o: O, id: string) => del<void>(fillPath(P.collector, { collector_id: id }), o),
-    runCollector: (o: O, id: string) => post<Schemas['SyncRunView']>(fillPath(P.collectorRun, { collector_id: id }), o),
+    conflicts: (o: O, status = 'open') => get<Schemas['ConflictList']>(P.conflicts + queryString({ status }), o),
+    resolveConflict: (o: O, id: string, body: Schemas['ConflictResolve']) => post<Schemas['ConflictView']>(fillPath(P.conflictResolve, { conflict_id: id }), o, body),
     summarize: (o: O, id: string) => post<Schemas['NhaiJob']>(P.assetSummary, o, { asset_id: id }),
 };
 
@@ -176,11 +143,57 @@ export const vmsxApi = {
     retryScan: (o: O, id: string) => post<Schemas['VmsScanView']>(fillPath(P.scanRetry, { scan_id: id }), o),
     createScan: (o: O, body: Schemas['VmsScanCreate']) => post<Schemas['VmsScanView']>(P.scans, o, body),
     policy: (o: O) => get<Schemas['VmsScanPolicy']>(P.vmsPolicy, o),
+    grantAuthorization: (o: O, body: Schemas['VmsAuthorizationGrant']) => post<Schemas['VmsScanPolicy']>(P.vmsAuthorization, o, body),
+    revokeAuthorization: (o: O) => del<Schemas['VmsScanPolicy']>(P.vmsAuthorization, o),
+    createAssessment: (o: O, body: Schemas['VmsAssessmentCreate']) => post<Schemas['VmsAssessmentResult']>(P.vmsAssessments, o, body),
     savePolicy: (o: O, body: Schemas['VmsScanPolicyUpdate']) => put<Schemas['VmsScanPolicy']>(P.vmsPolicy, o, body),
     enrollments: (o: O, status?: string) => get<Schemas['VmsEnrollmentList']>(P.enrollments + queryString({ status }), o),
     evaluate: (o: O) => post<Schemas['VmsEnrollmentEvaluation']>(P.enrollEvaluate, o),
     exclude: (o: O, assetId: string, excluded: boolean, reason: string) =>
         post<Schemas['VmsEnrollmentView']>(fillPath(P.enrollExclusion, { asset_id: assetId }), o, { excluded, reason }),
+};
+
+const V = {
+    profiles: '/api/v1/vlm/profiles', plan: '/api/v1/vlm/scans/plan', runCreate: '/api/v1/vlm/scans', runs: '/api/v1/vlm/runs',
+    run: '/api/v1/vlm/runs/{run_id}', runCancel: '/api/v1/vlm/runs/{run_id}/cancel', discovered: '/api/v1/vlm/discovered', engines: '/api/v1/vlm/engines',
+    finding: '/api/v1/vlm/findings/{finding_id}', risk: '/api/v1/vlm/risk', riskRefresh: '/api/v1/vlm/risk/refresh',
+    board: '/api/v1/vlm/remediation/board', assign: '/api/v1/vlm/findings/{finding_id}/assign', approval: '/api/v1/vlm/findings/{finding_id}/approval',
+    approvalDecision: '/api/v1/vlm/findings/{finding_id}/approval/decision', fix: '/api/v1/vlm/findings/{finding_id}/fix',
+    acceptances: '/api/v1/vlm/acceptances', acceptance: '/api/v1/vlm/findings/{finding_id}/acceptance',
+    acceptanceDecision: '/api/v1/vlm/acceptances/{acceptance_id}/decision', acceptanceRevoke: '/api/v1/vlm/acceptances/{acceptance_id}/revoke',
+    bindings: '/api/v1/vlm/vault/bindings', bind: '/api/v1/vlm/vault/credentials/{cred_id}/bindings', unbind: '/api/v1/vlm/vault/credentials/{cred_id}/bindings/{scope_id}',
+    overview: '/api/v1/vlm/overview', asset: '/api/v1/vlm/assets/{asset_id}', report: '/api/v1/vlm/report', audit: '/api/v1/vlm/audit',
+} as const satisfies Record<string, ApiPath>;
+
+/** Vulnerability Lifecycle Management: guided scans, explained risk, remediation approvals, engines. The API enforces every permission. */
+export const vlmApi = {
+    overview: (o: O) => get<Schemas['VlmOverview']>(V.overview, o),
+    profiles: (o: O) => get<Schemas['ScanProfileList']>(V.profiles, o),
+    plan: (o: O, body: Schemas['ScanPlanRequest']) => post<Schemas['ScanPlan']>(V.plan, o, body),
+    createRun: (o: O, body: Schemas['ScanRunCreate']) => post<Schemas['ScanRunView']>(V.runCreate, o, body),
+    runs: (o: O) => get<Schemas['ScanRunList']>(V.runs, o),
+    run: (o: O, id: string) => get<Schemas['ScanRunView']>(fillPath(V.run, { run_id: id }), o),
+    cancelRun: (o: O, id: string) => post<Schemas['ScanRunView']>(fillPath(V.runCancel, { run_id: id }), o),
+    discovered: (o: O, decision?: string) => get<Schemas['DiscoveredHostList']>(V.discovered + queryString({ decision }), o),
+    engines: (o: O) => get<Schemas['EngineMatrix']>(V.engines, o),
+    finding: (o: O, id: string) => get<Schemas['VlmFindingDetail']>(fillPath(V.finding, { finding_id: id }), o),
+    risk: (o: O) => get<Schemas['RiskIntelOverview']>(V.risk, o),
+    refreshRisk: (o: O) => post<Schemas['RiskRefreshResult']>(V.riskRefresh, o),
+    board: (o: O, stage?: string) => get<Schemas['RemediationBoard']>(V.board + queryString({ stage }), o),
+    assign: (o: O, id: string, body: Schemas['RemediationAssign']) => post<unknown>(fillPath(V.assign, { finding_id: id }), o, body),
+    requestApproval: (o: O, id: string, note: string) => post<unknown>(fillPath(V.approval, { finding_id: id }), o, { note }),
+    decideApproval: (o: O, id: string, approve: boolean, note: string) => post<unknown>(fillPath(V.approvalDecision, { finding_id: id }), o, { approve, note }),
+    reportFix: (o: O, id: string, note: string) => post<unknown>(fillPath(V.fix, { finding_id: id }), o, { note }),
+    acceptances: (o: O, state?: string) => get<Schemas['RiskAcceptanceView'][]>(V.acceptances + queryString({ state }), o),
+    requestAcceptance: (o: O, id: string, body: Schemas['RiskAcceptanceRequest']) => post<Schemas['RiskAcceptanceView']>(fillPath(V.acceptance, { finding_id: id }), o, body),
+    decideAcceptance: (o: O, id: string, approve: boolean, note: string) => post<Schemas['RiskAcceptanceView']>(fillPath(V.acceptanceDecision, { acceptance_id: id }), o, { approve, note }),
+    revokeAcceptance: (o: O, id: string, note: string) => post<Schemas['RiskAcceptanceView']>(fillPath(V.acceptanceRevoke, { acceptance_id: id }), o, { approve: false, note }),
+    bindings: (o: O) => get<Schemas['CredentialBindingList']>(V.bindings, o),
+    bind: (o: O, credId: string, scopeId: string) => post<Schemas['CredentialBindingView']>(fillPath(V.bind, { cred_id: credId }), o, { scope_id: scopeId }),
+    unbind: (o: O, credId: string, scopeId: string) => del<unknown>(fillPath(V.unbind, { cred_id: credId, scope_id: scopeId }), o),
+    asset: (o: O, id: string) => get<Schemas['AssetVlmDetail']>(fillPath(V.asset, { asset_id: id }), o),
+    report: (o: O, windowDays = 30) => get<Schemas['VlmReport']>(V.report + queryString({ window_days: windowDays }), o),
+    audit: (o: O) => get<Schemas['VlmAuditList']>(V.audit, o),
 };
 
 export type CommandView = Schemas['CommandList']['view'];

@@ -33,7 +33,7 @@ hold:
 2. **Allow-listed action.** The organization's response policy allows the action.
 3. **Target from the case's own evidence.** The target comes from the case's alerts: the source IP, the agent, or an
    account named in the alert. It is never typed in or inferred.
-4. **Authorized agent group.** The endpoint's NovrAgent groups are in the policy's authorized groups.
+4. **Authorized agent group.** The endpoint's Wazuh agent groups are in the policy's authorized groups.
 5. **Not a protected target.** The target is not one of the organization's protected targets (addresses, networks,
    agent ids, accounts). This applies to automatic and human-approved steps alike, and is checked again at dispatch.
 6. **Live-mode gates.** For live mode, both the playbook's execution policy and the organization's policy allow live

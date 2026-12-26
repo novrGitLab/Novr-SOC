@@ -41,6 +41,12 @@ export const msspApi = {
         request<Schemas['EmailEventView']>(`/api/v1/protection/email/events/${enc(id)}/triage`, { method: 'POST', body, orgId }),
     emailCase: (orgId: Org, id: string) =>
         request<{ case_id: string }>(`/api/v1/protection/email/events/${enc(id)}/case`, { method: 'POST', body: {}, orgId }),
+    emailInvestigations: (orgId: Org) => request<Schemas['EmailInvestigationList']>('/api/v1/protection/email/investigations', { orgId }),
+    emailInvestigation: (orgId: Org, id: string) => request<Schemas['EmailInvestigationDetail']>(`/api/v1/protection/email/investigations/${enc(id)}`, { orgId }),
+    investigationCase: (orgId: Org, id: string) =>
+        request<{ case_id: string }>(`/api/v1/protection/email/investigations/${enc(id)}/case`, { method: 'POST', body: {}, orgId }),
+    investigationStatus: (orgId: Org, id: string, body: Schemas['InvestigationStatusSet']) =>
+        request<Schemas['EmailInvestigation']>(`/api/v1/protection/email/investigations/${enc(id)}/status`, { method: 'POST', body, orgId }),
     checkDomain: (orgId: Org, id: string) =>
         request<Schemas['EmailDomainCheck']>(`/api/v1/protection/email/domains/${enc(id)}/check`, { method: 'POST', body: {}, orgId }),
     lastCheck: (orgId: Org, id: string) => request<Schemas['EmailDomainCheck']>(`/api/v1/protection/email/domains/${enc(id)}/check`, { orgId }),

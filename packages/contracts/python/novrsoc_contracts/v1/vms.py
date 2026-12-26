@@ -185,6 +185,8 @@ class ScanJobClaim(MachineOutbound):
     protected_networks: list[str] = Field(default=[], description="Never touched, whatever the targets say (scan policy)")
     credential_id: uuid.UUID | None = Field(default=None, description="Authenticated scan: fetch the credential for THIS job from "
                                                                       "/worker/jobs/{job_id}/credential (never stored by the worker)")
+    profile: Literal["discovery", "standard", "full"] = Field(default="standard", description="Selects the Greenbone scan configuration "
+                                                              "(discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)")
 
 
 class ObservationKind(str, Enum):
@@ -205,6 +207,12 @@ class Observation(Contract):
     cvss_v3: Annotated[float, Field(ge=0, le=10)] | None = None
     cves: list[CVE] = []
     evidence_ref: Annotated[str, Field(max_length=200)] | None = None
+    # Additive (VLM): what the scanner itself said, kept as per-source evidence. All optional; older workers omit them.
+    description: Annotated[str, Field(max_length=2000)] | None = None
+    solution: Annotated[str, Field(max_length=2000)] | None = None
+    detection_family: Annotated[str, Field(max_length=80)] | None = Field(
+        default=None, description="Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected")
+    qod: Annotated[int, Field(ge=0, le=100)] | None = Field(default=None, description="Greenbone quality of detection")
 
 
 class ScanResultBatch(MachineInbound):
@@ -224,16 +232,19 @@ class FindingStatus(str, Enum):
     VERIFIED = "verified"
     REOPENED = "reopened"
     RISK_ACCEPTED = "risk_accepted"
+    FALSE_POSITIVE = "false_positive"
 
 
 MANUAL_TRANSITIONS: dict[FindingStatus, frozenset[FindingStatus]] = {
-    FindingStatus.OPEN: frozenset({FindingStatus.ACKNOWLEDGED, FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED}),
-    FindingStatus.ACKNOWLEDGED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED}),
+    FindingStatus.OPEN: frozenset({FindingStatus.ACKNOWLEDGED, FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED,
+                                   FindingStatus.FALSE_POSITIVE}),
+    FindingStatus.ACKNOWLEDGED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.RISK_ACCEPTED, FindingStatus.FALSE_POSITIVE}),
     FindingStatus.IN_PROGRESS: frozenset({FindingStatus.FIXED_PENDING_VERIFICATION}),
-    FindingStatus.REOPENED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.ACKNOWLEDGED}),
+    FindingStatus.REOPENED: frozenset({FindingStatus.IN_PROGRESS, FindingStatus.ACKNOWLEDGED, FindingStatus.FALSE_POSITIVE}),
     FindingStatus.FIXED_PENDING_VERIFICATION: frozenset(),  # only scan evidence moves it on
     FindingStatus.VERIFIED: frozenset(),
     FindingStatus.RISK_ACCEPTED: frozenset({FindingStatus.OPEN}),
+    FindingStatus.FALSE_POSITIVE: frozenset({FindingStatus.OPEN}),
 }
 
 
@@ -429,6 +440,13 @@ class VmsFindingView(Contract):
     asset_id: uuid.UUID | None = Field(default=None, description="Consolidation: the canonical asset of the host")
     asset_name: str | None = None
     kev: bool = Field(default=False, description="Consolidation: a CVE of the finding is in the organization's KEV intelligence")
+    detection_state: Literal["detected", "not_detected", "not_assessed"] = Field(
+        default="detected", description="What the finding's OWN source reported at its last assessment")
+    not_detected_since: datetime | None = None
+    last_assessed_at: datetime | None = None
+    resolution_basis: Literal["", "source_reassessment", "scan_verification", "operator", "risk_accepted", "false_positive", "legacy"] = ""
+    resolved_at: datetime | None = None
+    also_reported_by: list[str] = Field(default_factory=list, description="Other sources reporting the same vulnerability on the same asset (counted once)")
 
 
 class VmsFindingList(Contract):
@@ -494,7 +512,8 @@ class RetestRequest(Contract):
 
 class VerificationRequestView(Contract):
     id: uuid.UUID
-    status: Literal["scan_requested", "blocked_scanning_disabled", "blocked_no_scope", "verified", "still_present", "cancelled"]
+    status: Literal["scan_requested", "blocked_scanning_disabled", "blocked_no_scope", "verified", "still_present", "cancelled",
+                    "awaiting_reassessment", "source_unavailable"]
     scan_job_id: uuid.UUID | None = None
     requested_label: str
     note: str
@@ -613,7 +632,7 @@ class VmsScanPolicyUpdate(Contract):
     least one window. auto_enroll enrolls imported assets that fall inside an approved scope; it never widens a scope."""
     enabled: bool
     auto_enroll: bool = False
-    enroll_activity: ScanActivity = ScanActivity.PORTS
+    enroll_activity: ScanActivity = ScanActivity.VULN_OPENVAS
     rescan_interval_days: Annotated[int, Field(ge=1, le=90)] = 7
     protected_networks: Annotated[list[Annotated[str, Field(min_length=3, max_length=49)]], Field(max_length=64)] = []
     windows: Annotated[list[PolicyWindow], Field(max_length=28)] = []
@@ -631,6 +650,36 @@ class VmsScanPolicy(VmsScanPolicyUpdate):
     in_window_now: bool
     updated_by_label: str | None = None
     updated_at: datetime | None = None
+    standing_active: bool = Field(default=False, description="The organization's single standing scanning authorization is valid now")
+    standing_authorized_at: datetime | None = None
+    standing_valid_until: datetime | None = None
+    standing_authorized_by_label: str | None = None
+
+
+class VmsAuthorizationGrant(Contract):
+    """The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan
+    its private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force."""
+    authorization_reference: Annotated[str, Field(min_length=3, max_length=200)]
+    confirm_ownership: Literal[True] = Field(description="Explicit attestation of ownership; must be true")
+    valid_days: Annotated[int, Field(ge=1, le=365)] = 365
+
+
+class VmsAssessmentCreate(Contract):
+    """Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile."""
+    idempotency_key: IdempotencyKey
+    asset_ids: Annotated[list[uuid.UUID], Field(max_length=256)] = []
+    targets: Annotated[list[Annotated[str, Field(min_length=1, max_length=253)]], Field(max_length=256)] = []
+    profile: Literal["discovery", "standard", "full"] = "standard"
+
+
+class VmsAssessmentRefusal(Contract):
+    target: str
+    reason: str
+
+
+class VmsAssessmentResult(Contract):
+    scans: list[VmsScanView]
+    refused: list[VmsAssessmentRefusal] = []
 
 
 EnrollmentStatus = Literal["enrolled", "eligible", "excluded_protected", "outside_scope", "public_address", "shared_address",

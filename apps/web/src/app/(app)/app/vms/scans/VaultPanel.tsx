@@ -15,7 +15,7 @@ import { inputCls } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 
 const KINDS = [['ssh_password', 'SSH (username + password)'], ['ssh_key', 'SSH (username + private key)'], ['smb', 'Windows (SMB)'],
-    ['esxi', 'VMware ESXi'], ['snmp', 'SNMP community']] as const;
+    ['esxi', 'VMware ESXi'], ['snmp', 'SNMP community'], ['snmp_v3', 'SNMPv3 (JSON secret)']] as const;
 
 export function useScanCredentials() {
     const { orgId, can } = useSession();
@@ -59,8 +59,8 @@ export function VaultPanel() {
                                 {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
                             <Field label="Name"><TextInput required minLength={3} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
                             {f.kind !== 'snmp' && <Field label="Scan account"><TextInput required value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></Field>}
-                            <Field label={f.kind === 'ssh_key' ? 'Private key' : f.kind === 'snmp' ? 'Community' : 'Password'}>
-                                {f.kind === 'ssh_key'
+                            <Field label={f.kind === 'ssh_key' ? 'Private key' : f.kind === 'snmp_v3' ? 'SNMPv3 secret (JSON)' : f.kind === 'snmp' ? 'Community' : 'Password'}>
+                                {f.kind === 'ssh_key' || f.kind === 'snmp_v3'
                                     ? <textarea required className={`${inputCls} font-mono text-[10px] h-20 w-72`} value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} />
                                     : <TextInput required type="password" autoComplete="new-password" value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} />}
                             </Field>

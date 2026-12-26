@@ -86,7 +86,7 @@ def test_manual_create_reconciles_merge_and_retire(as_user, world, owner):
     assert {"ASSET_CREATED", "ASSET_RECONCILED", "ASSET_MERGED", "ASSET_UPDATED"} <= acts
 
 
-def test_permissions_isolation_and_collectors(as_user, world, owner, app_engine):
+def test_permissions_isolation_and_retired_collectors(as_user, world, owner, app_engine):
     a = as_user("analyst_a")
     created = a.post("/api/v1/assets", {"kind": "domain", "display_name": f"alpha-{uuid.uuid4().hex[:4]}.example"}).json()
     b = as_user("manager_b")
@@ -99,17 +99,9 @@ def test_permissions_isolation_and_collectors(as_user, world, owner, app_engine)
                             make_row=lambda org: {"org_id": org, "kind": "host", "display_name": f"iso-{uuid.uuid4().hex[:6]}"},
                             update_set="owner = 'tampered'")
     m = as_user("manager")
-    c = m.post("/api/v1/assets/collectors", {"name": f"scan-{uuid.uuid4().hex[:4]}", "kind": "network_discovery",
-                                             "settings": {"ranges": ["10.0.0.0/24"]}}, org=world.alpha).json()
-    assert c["enabled"] is False and "not authorized" in c["execution"]
-    refused = m.patch(f"/api/v1/assets/collectors/{c['id']}", {"enabled": True}, org=world.alpha)
-    assert refused.status_code == 422 and refused.json()["error"]["code"] == "authorization_required"
-    run = m.post(f"/api/v1/assets/collectors/{c['id']}/run", {}, org=world.alpha).json()
-    assert run["outcome"] == "source_unconfigured" and "nothing was scanned" in run["detail"]
-    w = m.post("/api/v1/assets/collectors", {"name": f"wazuh-{uuid.uuid4().hex[:4]}", "kind": "wazuh_sync"}, org=world.alpha).json()
-    assert m.post(f"/api/v1/assets/collectors/{w['id']}/run", {}, org=world.alpha).json()["outcome"] in ("completed", "source_unconfigured")
-    assert b.post(f"/api/v1/assets/collectors/{c['id']}/run", {}).status_code == 404
-    assert m.delete(f"/api/v1/assets/collectors/{c['id']}", org=world.alpha).status_code == 204
+    for retired in ("/api/v1/assets/collectors", "/api/v1/novragent/heartbeat", "/api/v1/novrvms/vulnerabilities"):   # retired surfaces are gone
+        assert m.get(retired, org=world.alpha).status_code in (404, 422)     # 422: /assets/{id} no longer parses "collectors" as an id
+    assert m.post("/api/v1/assets/sync/wazuh", {}, org=world.alpha).json()["outcome"] in ("completed", "source_unconfigured", "source_unavailable")
 
 
 def test_agent_finding_links_to_asset_and_one_remediation_task(app_engine, as_user, owner, world):

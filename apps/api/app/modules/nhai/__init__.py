@@ -35,7 +35,7 @@ from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.common import ActorRef, ResourceRef
 from novrsoc_contracts.v1.nhai import (AlertExplanationRequest, AssetSummaryRequest, CaseAssistanceRequest, ContextBundle,
                                        FindingExplanationRequest, HumanReview, NhaiJob, NhaiJobList, NhaiOrgActivity, NhaiOverview,
-                                       NhaiAdminStatus, NhaiBudgetStatus, NhaiExternalGate, NhaiOutcomeCount, NhaiReadiness,
+                                       NhaiAdminStatus, NhaiBudgetStatus, NhaiExternalGate, NhaiOrgControls, NhaiOrgControlsSet, NhaiOutcomeCount, NhaiReadiness,
                                        NhaiResult, NhaiReviewRequest, NhaiStatusCheck, NhaiUsageDay, PostureAnalysisRequest)
 
 MODULE = ModuleInfo(name="nhai", workstream="F", prefix="/api/v1/nhai",
@@ -72,9 +72,22 @@ MODULE_OF = {"alert": "soc", "vms_finding": "vms", "asset": "assets", "chat_mess
              "organization": "nhai", "platform": "nhai"}
 
 
+def org_controls(conn: Connection) -> dict:
+    """The active organization's AI controls (no row: AI on, platform defaults)."""
+    r = conn.execute(text("SELECT ai_enabled, blocked_ref_types, updated_at FROM novrsoc.ai_org_controls")).first()
+    return {"ai_enabled": True, "blocked_ref_types": [], "updated_at": None} if r is None else \
+        {"ai_enabled": r.ai_enabled, "blocked_ref_types": list(r.blocked_ref_types), "updated_at": r.updated_at}
+
+
+def assert_ai_enabled(conn: Connection) -> None:
+    if not org_controls(conn)["ai_enabled"]:
+        raise ApiError(403, "ai_disabled_for_org", "AI analysis is turned off for this organization")
+
+
 def queue_job(conn: Connection, p: Principal, settings: Settings, request: Request, bundle: ContextBundle):
     """Queue one NHAAI job for the bundle's subject (an identical queued/running job is returned instead).
     Returns (job row, created)."""
+    assert_ai_enabled(conn)
     task, stype, sid = bundle.task.value, bundle.subject.type, bundle.subject.id
     existing = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE task = :t AND subject_type = :st
                                      AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
@@ -100,6 +113,7 @@ def queue_system_job(conn: Connection, settings: Settings, actor, bundle: Contex
     """Queue one NHAAI job on behalf of a SOAR run (case analysis inside the standard workflow, never per alert). The
     requester is the run's person, or the automation (requested_by NULL, label 'NovrSOAR automation'; migration 0025).
     An identical queued/running job is returned instead. Returns (job row, created)."""
+    assert_ai_enabled(conn)
     task, stype, sid = bundle.task.value, bundle.subject.type, bundle.subject.id
     existing = conn.execute(text(f"""SELECT {_COLS} FROM novrsoc.nhai_jobs WHERE task = :t AND subject_type = :st
                                      AND subject_id = :s AND status IN ('queued', 'running')"""), {"t": task, "st": stype, "s": sid}).first()  # nosec B608  # interpolates the module constant(s) _COLS only; values bound
@@ -222,7 +236,7 @@ def review_job(job_id: uuid.UUID, body: NhaiReviewRequest, request: Request, p: 
 # ---------------------------------------------------------------- combined analysis, readiness, retry
 WORKER_FRESH = timedelta(minutes=5)
 QUEUE_STUCK_SECONDS = 600
-_SIZE = re.compile(r":(\d+(?:\.\d+)?)b\b")
+_SIZE = re.compile(r"[:\-]e?(\d+(?:\.\d+)?)b\b")
 
 
 def _pilot(model: str | None) -> tuple[bool, str]:
@@ -252,7 +266,7 @@ def readiness(conn: Connection, settings: Settings) -> NhaiReadiness:
         seen = hb.last_seen_at
         fresh = datetime.now(timezone.utc) - hb.last_seen_at < WORKER_FRESH
         worker_state = hb.state if fresh else "failing"
-        m = re.search(r"model=([a-z0-9._:-]{1,80})", hb.detail or "")
+        m = re.search(r"model=([a-z0-9._:/-]{1,80})", hb.detail or "")
         model = m.group(1) if m else None
         if not fresh:
             reasons.append(f"The NHAAI worker has not reported since {hb.last_seen_at:%Y-%m-%d %H:%M} UTC.")
@@ -261,7 +275,6 @@ def readiness(conn: Connection, settings: Settings) -> NhaiReadiness:
     else:
         reasons.append("The NHAAI worker has never reported a heartbeat.")
     configured = settings.nhai_backend != "unconfigured"
-    model = model or (settings.nhai_model if configured else None)
     if not configured:
         reasons.insert(0, "NHAAI inference is not configured for this installation.")
     if q.oldest is not None and q.oldest > QUEUE_STUCK_SECONDS:
@@ -294,7 +307,7 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="unknown", detail="The worker has never reported a heartbeat.")
     else:
         seen = hb.last_seen_at
-        m = re.search(r"model=([a-z0-9._:-]{1,80})", hb.detail or "")
+        m = re.search(r"model=([a-z0-9._:/-]{1,80})", hb.detail or "")
         model = m.group(1) if m else None
         if now - hb.last_seen_at >= WORKER_FRESH:
             worker = NhaiStatusCheck(key="worker", label="NHAAI worker", state="unavailable",
@@ -310,23 +323,15 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
     elif name == "test_adapter":
         backend = NhaiStatusCheck(key="backend", label="Inference backend", state="degraded",
                                   detail="Deterministic test adapter. It is not a real model and is for development only.")
-    elif name == "nim" and worker.state == "healthy":
-        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="healthy",
-                                  detail="NVIDIA NIM is the selected provider and the worker reports ok. Evidence leaves only as the "
-                                         "external gate allows; local Ollama is the fallback. The API does not call the provider itself.")
-    elif name == "nim":
-        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unknown" if worker.state == "unknown" else
-                                  ("unavailable" if worker.state == "unavailable" else "degraded"),
-                                  detail="NVIDIA NIM is configured but the worker is not reporting healthy, so its state is not known.")
     elif worker.state == "healthy":
         backend = NhaiStatusCheck(key="backend", label="Inference backend", state="healthy",
-                                  detail="Local Ollama is configured and the worker reports ok. The API does not call the model itself.")
-    elif worker.state == "unknown":
-        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unknown",
-                                  detail="Local Ollama is configured but no worker has reported, so its state is not known.")
+                                  detail="NVIDIA is the only inference provider and the worker reports ok. There is no local model and no "
+                                         "fallback. The API does not call the provider itself.")
     else:
-        backend = NhaiStatusCheck(key="backend", label="Inference backend", state="unavailable" if worker.state == "unavailable" else "degraded",
-                                  detail="Local Ollama is configured but the worker is not reporting healthy.")
+        backend = NhaiStatusCheck(key="backend", label="Inference backend",
+                                  state="unknown" if worker.state == "unknown" else ("unavailable" if worker.state == "unavailable" else "degraded"),
+                                  detail="NVIDIA is configured but the worker is not reporting healthy. AI requests fail with a clear error "
+                                         "until it is.")
     policy = policy_from_settings(settings)
     if not settings.nhai_external_provider_enabled:
         gate_state = "closed"
@@ -334,7 +339,7 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         gate_state = "open_without_approved_types"
     else:
         gate_state = "open"
-    gate = NhaiExternalGate(state=gate_state, provider_implemented=True,
+    gate = NhaiExternalGate(state=gate_state, provider="nvidia_nim", provider_implemented=True,
                             approved_ref_types=sorted(policy.allowed_ref_types - NEVER_EXTERNAL_REF_TYPES),
                             never_external_ref_types=sorted(NEVER_EXTERNAL_REF_TYPES))
     last_fail = conn.execute(text("""SELECT finished_at, error_code FROM novrsoc.nhai_jobs
@@ -351,16 +356,15 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         NhaiStatusCheck(key="backend_selected", label="Backend selected", state="healthy" if name != "unconfigured" else "unconfigured",
                         detail=f"NOVRSOC_NHAI_BACKEND={name}"),
         NhaiStatusCheck(key="worker_heartbeat", label="Worker heartbeat", state=worker.state, detail=worker.detail),
-        NhaiStatusCheck(key="external_provider", label="External provider",
+        NhaiStatusCheck(key="external_provider", label="NVIDIA provider",
                         state="disabled" if gate_state == "closed" else "unknown",
-                        detail="NVIDIA NIM is the selected provider (DEC-1) and its adapter exists. The outbound gate is closed, so no "
-                               "evidence can leave the platform." if gate_state == "closed"
+                        detail="The platform switch for sending evidence to NVIDIA is off, so no AI request can run." if gate_state == "closed"
                         else "The outbound gate is open. The API does not hold the provider key or call the provider: the worker "
                              "reports whether it answers."),
         NhaiStatusCheck(key="external_evidence_types", label="Approved outbound evidence types",
                         state="disabled" if not policy.allows_anything else "healthy",
-                        detail="None approved (DEC-2); outbound is default-deny." if not policy.allows_anything
-                        else "Only the listed non-sensitive types may be sent, after redaction and identifier masking."),
+                        detail="No evidence type is approved: nothing is sent." if not policy.allows_anything
+                        else "Only the listed types may be sent, after redaction and identifier masking; credentials, keys and secrets never are."),
         NhaiStatusCheck(key="token_budget", label="Token cap", state="disabled",
                         detail="No daily or per-organization token cap (owner decision). Usage is metered below."),
         NhaiStatusCheck(key="usage_ledger", label="Usage ledger", state="healthy" if days or used else "unknown",
@@ -371,7 +375,7 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
         "healthy" if worker.state == "healthy" and backend.state == "healthy" else ("unknown" if worker.state == "unknown" else "degraded")))
     return NhaiAdminStatus(
         generated_at=now, service=service, worker=worker, worker_last_seen_at=seen, backend=backend, backend_name=name,
-        model=model or (settings.nhai_model if name != "unconfigured" else None), external_gate=gate, queued=q.queued, running=q.running,
+        model=model, external_gate=gate, queued=q.queued, running=q.running,
         oldest_queued_seconds=q.oldest, succeeded_24h=q.ok24, failed_24h=q.bad24, last_success_at=q.last_ok,
         last_failure_at=last_fail.finished_at if last_fail else None, last_failure_code=last_fail.error_code if last_fail else None,
         budget=budget, usage_7d=[NhaiUsageDay(day=r.d.isoformat(), requests=r.n, prompt_tokens=r.p, completion_tokens=r.c) for r in days],
@@ -384,6 +388,29 @@ def admin_status(conn: Connection, settings: Settings) -> NhaiAdminStatus:
 def get_admin_status(p: Principal = Depends(require("ai_gateway:manage")), conn: Connection = Depends(request_connection),
                      settings: Settings = Depends(get_settings)) -> NhaiAdminStatus:
     return admin_status(conn, settings)
+
+
+@router.get("/org-controls", response_model=NhaiOrgControls,
+            summary="The organization's AI controls: AI on or off and blocked evidence types")
+def get_org_controls(p: Principal = Depends(require("nhai:analyze")), conn: Connection = Depends(request_connection)) -> NhaiOrgControls:
+    return NhaiOrgControls(**org_controls(conn))
+
+
+@router.put("/org-controls", response_model=NhaiOrgControls,
+            summary="Set the organization's AI controls (can only narrow what the platform sends to NVIDIA)")
+def set_org_controls(body: NhaiOrgControlsSet, request: Request, p: Principal = Depends(require("ai_gateway:manage")),
+                     conn: Connection = Depends(request_connection)) -> NhaiOrgControls:
+    before = org_controls(conn)
+    blocked = sorted({t.lower() for t in body.blocked_ref_types})
+    conn.execute(text("""INSERT INTO novrsoc.ai_org_controls (org_id, ai_enabled, blocked_ref_types, updated_by, updated_at)
+                         VALUES (:o, :e, :b, :u, now())
+                         ON CONFLICT (org_id) DO UPDATE SET ai_enabled = EXCLUDED.ai_enabled, blocked_ref_types = EXCLUDED.blocked_ref_types,
+                                                            updated_by = EXCLUDED.updated_by, updated_at = now()"""),
+                 {"o": p.org_id, "e": body.ai_enabled, "b": blocked, "u": p.user_id})
+    audit.record("NHAI_ORG_CONTROLS_SET", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="organization",
+                 resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"ai_enabled": [before["ai_enabled"], body.ai_enabled], "blocked_ref_types": blocked})
+    return NhaiOrgControls(**org_controls(conn))
 
 
 @router.get("/overview", response_model=NhaiOverview, summary="NHAAI across the command scope (platform staff), per organization")

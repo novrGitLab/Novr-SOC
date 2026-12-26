@@ -83,14 +83,14 @@ def test_retest_is_resolved_by_scan_evidence_and_blocked_where_scanning_is_off(v
 
 def test_schedules_remediation_and_permissions(vms_app, app, owner, world):
     m, a = Client(vms_app, "manager"), Client(vms_app, "analyst_a")
-    scope = m.post("/api/v1/vms/scopes", {"entry": {"kind": "domain", "value": "sched.test"}, "allowed_activities": ["ports"],
+    scope = m.post("/api/v1/vms/scopes", {"entry": {"kind": "domain", "value": "sched.test"}, "allowed_activities": ["vuln_openvas"],
                                           "authorization_reference": "LAB-003"}, org=world.alpha).json()
-    bad = m.post("/api/v1/vms/schedules", {"scope_id": scope["id"], "name": "weekly ports", "activity": "ports",
+    bad = m.post("/api/v1/vms/schedules", {"scope_id": scope["id"], "name": "weekly ports", "activity": "vuln_openvas",
                                            "targets": ["other.example.com"], "cadence": "weekly"}, org=world.alpha)
     assert bad.status_code == 422 and bad.json()["error"]["code"] == "target_out_of_scope"
-    assert a.post("/api/v1/vms/schedules", {"scope_id": scope["id"], "name": "x", "activity": "ports", "targets": ["a.sched.test"],
+    assert a.post("/api/v1/vms/schedules", {"scope_id": scope["id"], "name": "x", "activity": "vuln_openvas", "targets": ["a.sched.test"],
                                             "cadence": "weekly"}).status_code == 403                          # analysts cannot schedule
-    sch = m.post("/api/v1/vms/schedules", {"scope_id": scope["id"], "name": f"weekly-{uuid.uuid4().hex[:4]}", "activity": "ports",
+    sch = m.post("/api/v1/vms/schedules", {"scope_id": scope["id"], "name": f"weekly-{uuid.uuid4().hex[:4]}", "activity": "vuln_openvas",
                                            "targets": ["a.sched.test"], "cadence": "weekly", "enabled": True}, org=world.alpha).json()
     assert sch["enabled"] is True and "Creates a scan job" in sch["execution"]
     with owner.begin() as c:

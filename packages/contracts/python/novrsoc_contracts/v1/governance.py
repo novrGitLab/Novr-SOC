@@ -268,8 +268,13 @@ class CniiScheduleView(Contract):
     interval_minutes: int
     enabled: bool
     next_due_at: datetime | None = None
-    last_run_at: datetime | None = None
+    last_run_at: datetime | None = Field(default=None, description="When the scheduler last RECORDED a due check. Scheduler activity only; "
+                                         "it is never evidence that anything was assessed.")
     execution: str
+    state: Literal["not_scheduled", "scheduled", "attempted", "running", "completed", "failed", "not_run", "stale", "unavailable"] = "not_scheduled"
+    state_reason: str = ""
+    last_evidence_at: datetime | None = Field(default=None, description="Time of the last check that produced an actual result "
+                                              "(up, down or degraded). None when no check has ever completed.")
 
 
 class CniiScheduleSet(Contract):
@@ -296,6 +301,8 @@ class CniiMonitoredAssetView(Contract):
     availability_30d: float | None = Field(default=None, description="Share of recorded availability checks that were up; "
                                                                       "None when no check was recorded")
     schedules: list[CniiScheduleView] = []
+    last_evidence_at: datetime | None = Field(default=None, description="Last SUCCESSFUL evidence (a completed check), not the last scheduler run")
+    evidence_state: Literal["fresh", "stale", "none"] = "none"
     created_at: datetime
 
 
@@ -314,6 +321,8 @@ class CniiOverview(Contract):
     open_findings: int
     critical_findings: int
     availability_checks_30d: int
+    assets_with_fresh_evidence: int = Field(default=0, description="Active designated assets with a completed check in the last 24 hours")
+    assets_without_evidence: int = Field(default=0, description="Active designated assets that have never produced a completed check")
     probe: str = Field(description="Whether an availability probe is configured in this installation")
 
 

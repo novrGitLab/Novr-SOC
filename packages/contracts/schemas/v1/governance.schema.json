@@ -794,6 +794,16 @@
           "title": "Critical Findings",
           "type": "integer"
         },
+        "evidence_state": {
+          "default": "none",
+          "enum": [
+            "fresh",
+            "stale",
+            "none"
+          ],
+          "title": "Evidence State",
+          "type": "string"
+        },
         "id": {
           "format": "uuid",
           "title": "Id",
@@ -809,6 +819,20 @@
             }
           ],
           "default": null
+        },
+        "last_evidence_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last SUCCESSFUL evidence (a completed check), not the last scheduler run",
+          "title": "Last Evidence At"
         },
         "monitoring": {
           "enum": [
@@ -1011,6 +1035,18 @@
     "CniiOverview": {
       "additionalProperties": false,
       "properties": {
+        "assets_with_fresh_evidence": {
+          "default": 0,
+          "description": "Active designated assets with a completed check in the last 24 hours",
+          "title": "Assets With Fresh Evidence",
+          "type": "integer"
+        },
+        "assets_without_evidence": {
+          "default": 0,
+          "description": "Active designated assets that have never produced a completed check",
+          "title": "Assets Without Evidence",
+          "type": "integer"
+        },
         "authorizations_active": {
           "title": "Authorizations Active",
           "type": "integer"
@@ -1153,6 +1189,20 @@
           "title": "Interval Minutes",
           "type": "integer"
         },
+        "last_evidence_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Time of the last check that produced an actual result (up, down or degraded). None when no check has ever completed.",
+          "title": "Last Evidence At"
+        },
         "last_run_at": {
           "anyOf": [
             {
@@ -1164,6 +1214,7 @@
             }
           ],
           "default": null,
+          "description": "When the scheduler last RECORDED a due check. Scheduler activity only; it is never evidence that anything was assessed.",
           "title": "Last Run At"
         },
         "next_due_at": {
@@ -1178,6 +1229,27 @@
           ],
           "default": null,
           "title": "Next Due At"
+        },
+        "state": {
+          "default": "not_scheduled",
+          "enum": [
+            "not_scheduled",
+            "scheduled",
+            "attempted",
+            "running",
+            "completed",
+            "failed",
+            "not_run",
+            "stale",
+            "unavailable"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "state_reason": {
+          "default": "",
+          "title": "State Reason",
+          "type": "string"
         }
       },
       "required": [

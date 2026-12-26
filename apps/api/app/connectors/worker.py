@@ -86,8 +86,8 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
                     for s in subjects:
                         try:
                             with conn.begin_nested():
-                                outcome, new, source = ops.monitor_subject(conn, settings, org, s)
-                                ops.record_run(conn, org, s.id, source, outcome, new)
+                                outcome, new, source, results = ops.monitor(conn, settings, org, s)
+                                ops.record_run(conn, org, s.id, source, outcome, new, results)
                                 totals["brand_runs"] += 1
                         except Exception:
                             totals["errors"] += 1

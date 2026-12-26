@@ -135,8 +135,8 @@ services:
       api: {condition: service_healthy}
 
   # ---- NHAAI worker (MSSP release): runs queued NHAAI jobs NEXT TO the database (role novrsoc_nhai, least privilege)
-  # and calls the private inference host (Server 3) over mutual TLS + bearer token (OLLAMA_URL, OLLAMA_CA_CERT,
-  # OLLAMA_CLIENT_CERT / _KEY, OLLAMA_PROXY_TOKEN). No model runs on Server 2; the database is never exposed.
+  # and calls NVIDIA NIM over verified TLS (the only inference provider; the API key is a file under /run/novrsoc-nhaai). No
+  # model runs on any NovrSOC server; the database is never exposed.
   # One job at a time per replica (jobs are claimed FOR UPDATE SKIP LOCKED with a lease).
   nhai-worker:
     <<: [*hardening, *api-image]

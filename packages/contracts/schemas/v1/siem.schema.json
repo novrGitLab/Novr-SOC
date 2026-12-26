@@ -1,0 +1,710 @@
+{
+  "$defs": {
+    "AgentSilence": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_name": {
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "alerts_30d": {
+          "minimum": 0,
+          "title": "Alerts 30D",
+          "type": "integer"
+        },
+        "last_alert_at": {
+          "format": "date-time",
+          "title": "Last Alert At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent_name",
+        "last_alert_at",
+        "alerts_30d"
+      ],
+      "title": "AgentSilence",
+      "type": "object"
+    },
+    "RetentionRow": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "newest": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Newest"
+        },
+        "oldest": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Oldest"
+        },
+        "policy": {
+          "maxLength": 200,
+          "title": "Policy",
+          "type": "string"
+        },
+        "rows": {
+          "minimum": 0,
+          "title": "Rows",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dataset",
+        "rows",
+        "policy"
+      ],
+      "title": "RetentionRow",
+      "type": "object"
+    },
+    "SiemCorrelation": {
+      "additionalProperties": false,
+      "properties": {
+        "hours": {
+          "title": "Hours",
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "one_address_many_hosts": {
+          "items": {
+            "$ref": "#/$defs/SiemCorrelationGroup"
+          },
+          "title": "One Address Many Hosts",
+          "type": "array"
+        },
+        "one_host_many_rules": {
+          "items": {
+            "$ref": "#/$defs/SiemCorrelationGroup"
+          },
+          "title": "One Host Many Rules",
+          "type": "array"
+        },
+        "same_rule_many_hosts": {
+          "items": {
+            "$ref": "#/$defs/SiemCorrelationGroup"
+          },
+          "title": "Same Rule Many Hosts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "hours",
+        "same_rule_many_hosts",
+        "one_host_many_rules",
+        "one_address_many_hosts"
+      ],
+      "title": "SiemCorrelation",
+      "type": "object"
+    },
+    "SiemCorrelationGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "minimum": 0,
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "distinct": {
+          "description": "Distinct hosts, rules or addresses involved",
+          "minimum": 0,
+          "title": "Distinct",
+          "type": "integer"
+        },
+        "first_seen": {
+          "format": "date-time",
+          "title": "First Seen",
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 200,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Label",
+          "type": "string"
+        },
+        "last_seen": {
+          "format": "date-time",
+          "title": "Last Seen",
+          "type": "string"
+        },
+        "max_severity": {
+          "title": "Max Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "alerts",
+        "distinct",
+        "first_seen",
+        "last_seen",
+        "max_severity"
+      ],
+      "title": "SiemCorrelationGroup",
+      "type": "object"
+    },
+    "SiemEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_name": {
+          "default": "",
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "log_source_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Log Source Id"
+        },
+        "mitre_techniques": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Techniques",
+          "type": "array"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "rule_description": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Rule Description",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_level": {
+          "title": "Rule Level",
+          "type": "integer"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "src_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Src Ip"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "observed_at",
+        "rule_id",
+        "rule_level",
+        "severity",
+        "status"
+      ],
+      "title": "SiemEvent",
+      "type": "object"
+    },
+    "SiemEventDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_groups": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Agent Groups",
+          "type": "array"
+        },
+        "agent_id": {
+          "default": "",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_name": {
+          "default": "",
+          "title": "Agent Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "log_source_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Log Source Id"
+        },
+        "mitre_techniques": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Techniques",
+          "type": "array"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "raw": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Raw",
+          "type": "object"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "rule_description": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Rule Description",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_level": {
+          "title": "Rule Level",
+          "type": "integer"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "src_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Src Ip"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "observed_at",
+        "rule_id",
+        "rule_level",
+        "severity",
+        "status",
+        "received_at"
+      ],
+      "title": "SiemEventDetail",
+      "type": "object"
+    },
+    "SiemEventPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SiemEvent"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pass back as `cursor` for the next page; absent on the last page",
+          "title": "Next Cursor"
+        },
+        "scope": {
+          "default": "Stored alerts in this organization. Raw log search over the Wazuh indexer is not exposed here.",
+          "maxLength": 200,
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SiemEventPage",
+      "type": "object"
+    },
+    "SiemRetention": {
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "items": {
+            "$ref": "#/$defs/RetentionRow"
+          },
+          "title": "Datasets",
+          "type": "array"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "storage_bytes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whole-table sizes across all organizations. Platform administrators only.",
+          "title": "Storage Bytes"
+        }
+      },
+      "required": [
+        "datasets"
+      ],
+      "title": "SiemRetention",
+      "type": "object"
+    },
+    "SiemRule": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "description": "Stored alerts for this rule in the window",
+          "minimum": 0,
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "classification": {
+          "title": "Classification",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "incident_group": {
+          "title": "Incident Group",
+          "type": "string"
+        },
+        "last_seen": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Seen"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "threshold_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Count"
+        },
+        "threshold_window_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold Window Minutes"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rule_id",
+        "title",
+        "classification",
+        "incident_group",
+        "enabled",
+        "verified",
+        "alerts"
+      ],
+      "title": "SiemRule",
+      "type": "object"
+    },
+    "SiemRuleList": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "title": "Days",
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SiemRule"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "management": {
+          "default": "Policies are changed through the SOAR rules routes; this view is read-only.",
+          "maxLength": 200,
+          "title": "Management",
+          "type": "string"
+        },
+        "unmanaged": {
+          "description": "Rules that fired in the window and have no detection policy",
+          "items": {
+            "$ref": "#/$defs/UnmanagedRule"
+          },
+          "title": "Unmanaged",
+          "type": "array"
+        }
+      },
+      "required": [
+        "days",
+        "items",
+        "unmanaged"
+      ],
+      "title": "SiemRuleList",
+      "type": "object"
+    },
+    "SiemSourceHealth": {
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Counts",
+          "type": "object"
+        },
+        "quietest_agents": {
+          "description": "Hosts with alerts in 30 days whose latest alert is oldest. Silence is not proof of failure: a quiet host may simply have nothing to report.",
+          "items": {
+            "$ref": "#/$defs/AgentSilence"
+          },
+          "title": "Quietest Agents",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthRow"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "thresholds": {
+          "default": "healthy: event within 24 hours; stale: within 7 days; silent: older; never_seen: none recorded.",
+          "maxLength": 200,
+          "title": "Thresholds",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sources",
+        "counts",
+        "quietest_agents"
+      ],
+      "title": "SiemSourceHealth",
+      "type": "object"
+    },
+    "SourceHealthRow": {
+      "additionalProperties": false,
+      "properties": {
+        "device_type": {
+          "title": "Device Type",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "event_count": {
+          "minimum": 0,
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "health": {
+          "enum": [
+            "healthy",
+            "stale",
+            "silent",
+            "never_seen",
+            "disabled",
+            "retired"
+          ],
+          "title": "Health",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_event_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Event At"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "device_type",
+        "health",
+        "enabled",
+        "event_count"
+      ],
+      "title": "SourceHealthRow",
+      "type": "object"
+    },
+    "UnmanagedRule": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "minimum": 0,
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "alerts"
+      ],
+      "title": "UnmanagedRule",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/siem.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: siem",
+  "version": "1.0.0"
+}

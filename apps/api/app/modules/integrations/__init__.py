@@ -49,7 +49,7 @@ def _now() -> datetime:
 
 def providers(settings: Settings) -> list[IntegrationProvider]:
     out = [
-        IntegrationProvider(provider="wazuh_agent", type="agent", label="NovrAgent (Wazuh agent)", implemented=True,
+        IntegrationProvider(provider="wazuh_agent", type="agent", label="Wazuh agent", implemented=True,
                             detail="Server-controlled enrollment: installer tickets bound to the organization, its own agent group.",
                             setup=["Organization > Integrations > provision the agent group",
                                    "Issue an installer command (expiry, endpoint limit, revocable)",
@@ -97,7 +97,7 @@ def integration_items(conn: Connection, settings: Settings, org_id: uuid.UUID, o
                                       FROM novrsoc.alerts WHERE source = 'wazuh' AND agent_id NOT IN ('000', '')""")).one()
     sync = conn.execute(text("""SELECT outcome, finished_at, detail FROM novrsoc.asset_sync_runs ORDER BY started_at DESC LIMIT 1""")).first()
     status = "unconfigured" if not groups else _state(last_alert.last_at, timedelta(hours=24))
-    items.append(IntegrationItem(id="wazuh-agents", type="agent", provider="wazuh_agent", name="NovrAgent endpoints", organization=org_name,
+    items.append(IntegrationItem(id="wazuh-agents", type="agent", provider="wazuh_agent", name="Wazuh agent endpoints", organization=org_name,
                                  status=status, auth_state="enrollment tickets" if settings.enrollment_mode == "manager_api" else "manual",
                                  configuration=f"{groups} agent group(s) mapped; {agents.n} endpoint(s) in the inventory",
                                  last_success_at=last_alert.last_at, data_received=last_alert.n,

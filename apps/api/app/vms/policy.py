@@ -45,9 +45,10 @@ def _now() -> datetime:
 
 
 # ---------------------------------------------------------------- policy
-DEFAULTS = {"enabled": False, "auto_enroll": False, "enroll_activity": "ports", "rescan_interval_days": 7, "protected_networks": [],
+DEFAULTS = {"enabled": False, "auto_enroll": False, "enroll_activity": "vuln_openvas", "rescan_interval_days": 7, "protected_networks": [],
             "windows": [], "timezone": "UTC", "max_targets_per_scan": 32, "max_rate_pps": 100, "max_concurrent_scans": 1,
-            "address_max_age_hours": 72, "authorization_reference": "", "updated_by": None, "updated_at": None}
+            "address_max_age_hours": 72, "authorization_reference": "", "updated_by": None, "updated_at": None,
+            "standing_authorized_at": None, "standing_authorized_by": None, "standing_valid_until": None, "standing_note": ""}
 
 
 def load(conn: Connection) -> tuple[dict, bool]:
@@ -91,6 +92,16 @@ def protected(address: str, networks: list[str]) -> bool:
     except ValueError:
         return False
     return any(ip.version == n.version and ip in n for n in parse_networks(networks))
+
+
+def touches_protected(target: str, networks: list[str]) -> bool:
+    """True when an address OR a range target overlaps any protected network (a discovery range that merely contains a
+    protected network is refused whole, never trimmed)."""
+    try:
+        t = ipaddress.ip_network(target, strict=False)
+    except ValueError:
+        return False
+    return any(t.version == n.version and t.overlaps(n) for n in parse_networks(networks))
 
 
 # ---------------------------------------------------------------- scope rules per installation mode
@@ -138,6 +149,53 @@ def _scopes(conn: Connection, activity: str) -> list:
     return sorted(nets, key=lambda x: -x[0].prefixlen)   # most specific scope first
 
 
+def standing_active(policy: dict, now: datetime | None = None) -> bool:
+    """The organization's one standing scanning authorization is attested, unexpired and the policy is enabled."""
+    until = policy.get("standing_valid_until")
+    return bool(policy.get("enabled") and policy.get("standing_authorized_at") and until and until > (now or _now()))
+
+
+def standing_network(address: str):
+    """The /24 (IPv6 /64) standing scope an organization-private address belongs to, or None (public, CGNAT, loopback, link-local,
+    documentation and multicast addresses are never covered by the standing authorization)."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return None
+    if ip.is_global or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified or not ip.is_private:
+        return None
+    if ip.version == 4 and ip in CGNAT:
+        return None
+    net = ipaddress.ip_network(f"{address}/{24 if ip.version == 4 else 64}", strict=False)
+    return None if _documentation(net) else net
+
+
+def ensure_standing_scopes(conn: Connection, policy: dict, addresses: list[str]) -> int:
+    """Create (or renew) the standing scopes that cover these private addresses. Needs a valid standing authorization; never touches a
+    manual scope and never covers a public address. Returns how many standing scopes were created or renewed."""
+    if not standing_active(policy):
+        return 0
+    nets = {n for n in (standing_network(a) for a in addresses) if n is not None}
+    made = 0
+    activities = sorted({policy.get("enroll_activity") or "vuln_openvas", "vuln_openvas"})
+    for n in sorted(nets, key=str):
+        r = conn.execute(text("""
+            INSERT INTO novrsoc.vms_scopes (org_id, kind, value, allowed_activities, authorization_reference, approved_by, valid_until, origin)
+            VALUES (novrsoc.app_org(), 'cidr', :v, :a, :ref, :u, :until, 'standing')
+            ON CONFLICT (org_id, kind, value) DO UPDATE SET valid_until = EXCLUDED.valid_until,
+              allowed_activities = EXCLUDED.allowed_activities, authorization_reference = EXCLUDED.authorization_reference
+              WHERE vms_scopes.origin = 'standing' AND (vms_scopes.valid_until < EXCLUDED.valid_until OR NOT vms_scopes.allowed_activities @> EXCLUDED.allowed_activities)
+            RETURNING id"""), {"v": str(n), "a": activities, "ref": ("Standing authorization: " + (policy.get("authorization_reference") or ""))[:200],
+                               "u": policy["standing_authorized_by"], "until": policy["standing_valid_until"]}).first()
+        made += 1 if r else 0
+    return made
+
+
+def revoke_standing(conn: Connection) -> int:
+    """Expire every standing scope now (the organization withdrew its authorization). Manual scopes are untouched."""
+    return conn.execute(text("UPDATE novrsoc.vms_scopes SET valid_until = now() WHERE origin = 'standing' AND valid_until > now()")).rowcount
+
+
 def decide(asset, addresses: list, shared: set[str], scopes: list, policy: dict, now: datetime,
            local_test_only: bool) -> tuple[str, str, str | None, uuid.UUID | None]:
     """(status, reason, address, scope_id) for one asset. Pure: every input is passed in (unit-tested)."""
@@ -175,7 +233,6 @@ def evaluate(conn: Connection, *, local_test_only: bool = False) -> dict[str, in
     """Re-evaluate every active asset of the active organization. Manual exclusions stay. Returns counts by status."""
     policy, _ = load(conn)
     now = _now()
-    scopes = _scopes(conn, policy["enroll_activity"])
     assets = conn.execute(text("""
         SELECT a.id, a.primary_ip, a.last_seen_at,
                (SELECT array_agg(DISTINCT src) FROM novrsoc.asset_identifiers i, unnest(i.sources) src WHERE i.asset_id = a.id) AS sources
@@ -193,6 +250,10 @@ def evaluate(conn: Connection, *, local_test_only: bool = False) -> dict[str, in
             for v, _ in vals:
                 owners.setdefault(v, set()).add(aid)
     shared = {v for v, s in owners.items() if len(s) > 1}
+    # The standing authorization covers the organization's private networks that its own (Wazuh / manual) assets are in.
+    if standing_active(policy, now):
+        ensure_standing_scopes(conn, policy, [v for v, s in owners.items() if len(s) == 1 and not protected(v, policy["protected_networks"])])
+    scopes = _scopes(conn, policy["enroll_activity"])
     manual = {r.asset_id for r in conn.execute(text("SELECT asset_id FROM novrsoc.vms_enrollments WHERE status = 'manual_exclusion'"))}
     counts: dict[str, int] = {}
     for a in assets:

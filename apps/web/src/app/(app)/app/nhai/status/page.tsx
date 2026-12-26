@@ -5,7 +5,7 @@
 // healthy when the worker has reported it. Nothing here is a secret, a prompt or evidence. The page is for holders of
 // ai_gateway:manage; anyone else sees a plain notice and the API refuses the request anyway.
 import Link from 'next/link';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { PageHeader, Tag } from '@/components/features/vms/kit';
 import { Card, SectionTitle, StatusPill } from '@/components/features/vms/ui';
@@ -13,6 +13,8 @@ import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, fmt } from '@/foundation/ui/pilot';
 import { ApiErrorState, LoadingState } from '@/foundation/ui/states';
 import { useResource } from '@/foundation/ui/useResource';
+import { btn } from '@/components/features/vms/kit';
+import { useAction } from '@/foundation/ui/module';
 import type { Schemas } from '@/foundation/api/client';
 import { nhaiApi } from '../../insights/api';
 
@@ -26,10 +28,36 @@ const WORDS: Record<State, string> = {
 const GATE: Record<Schemas['NhaiExternalGate']['state'], string> = {
     closed: 'Closed. Nothing leaves the platform.',
     open_without_approved_types: 'Switched on, but no evidence type is approved, so nothing can be sent.',
-    open: 'Switched on with approved evidence types. No provider is implemented, so nothing can be sent.',
+    open: 'Switched on. Approved evidence types are sent to NVIDIA after redaction.',
 };
 
 const pill = (s: State) => <StatusPill tone={TONE[s]} label={WORDS[s]} />;
+
+function OrgControls({ orgId, approved }: { orgId: string | null; approved: string[] }) {
+    const res = useResource(useCallback(() => nhaiApi.orgControls(orgId), [orgId]));
+    const act = useAction();
+    const [draft, setDraft] = useState<Schemas['NhaiOrgControlsSet'] | null>(null);
+    const cur = draft ?? (res.data ? { ai_enabled: res.data.ai_enabled, blocked_ref_types: res.data.blocked_ref_types } : null);
+    if (res.error) return <ApiErrorState error={res.error} onRetry={res.reload} />;
+    if (!cur) return <LoadingState label="Loading AI controls" />;
+    const toggle = (t: string) => setDraft({ ...cur, blocked_ref_types: cur.blocked_ref_types.includes(t) ? cur.blocked_ref_types.filter((x) => x !== t) : [...cur.blocked_ref_types, t] });
+    return (
+        <Card>
+            <SectionTitle title="This organization's AI controls" hint="An organization can only narrow what the platform sends to NVIDIA" />
+            <div className="mt-3 space-y-3 text-sm" data-testid="nhai-org-controls">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={cur.ai_enabled} onChange={(e) => setDraft({ ...cur, ai_enabled: e.target.checked })} />
+                    AI analysis is on for this organization</label>
+                <fieldset className="text-xs"><legend className="text-foreground-muted mb-1">Block these evidence types</legend>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">{approved.map((t) => (
+                        <label key={t} className="flex items-center gap-1"><input type="checkbox" checked={cur.blocked_ref_types.includes(t)} onChange={() => toggle(t)} />{t.replace(/_/g, ' ')}</label>))}</div>
+                </fieldset>
+                {act.notice}
+                <button className={btn('primary')} disabled={act.busy || !draft}
+                    onClick={() => void act.run(async () => { await nhaiApi.setOrgControls(orgId, cur); setDraft(null); res.reload(); }, 'AI controls saved')}>Save controls</button>
+            </div>
+        </Card>
+    );
+}
 
 function Status({ d }: { d: Schemas['NhaiAdminStatus'] }) {
     const b = d.budget;
@@ -50,7 +78,7 @@ function Status({ d }: { d: Schemas['NhaiAdminStatus'] }) {
                     </div>
                 </Card>
                 <Card>
-                    <SectionTitle title="External inference gate" hint="Outbound evidence is default-deny" />
+                    <SectionTitle title="Outbound evidence (NVIDIA)" hint="Evidence sent to NVIDIA, the only AI provider" />
                     <div className="mt-3 space-y-2 text-sm" data-testid="nhai-admin-gate" data-state={d.external_gate.state}>
                         <p>{GATE[d.external_gate.state]}</p>
                         <p className="text-xs text-foreground-muted">Provider implemented: {d.external_gate.provider_implemented ? 'yes' : 'no'} · approved evidence types:
@@ -116,7 +144,7 @@ export default function NhaiStatusPage() {
                 ? <Card><p className="text-sm" data-testid="nhai-admin-denied">This page is for administrators who manage the AI gateway.</p></Card>
                 : status.error ? <ApiErrorState error={status.error} onRetry={status.reload} />
                     : status.data === undefined ? <LoadingState label="Loading NHAAI status" />
-                        : status.data ? <Status d={status.data} /> : null}
+                        : status.data ? <><Status d={status.data} /><OrgControls orgId={orgId} approved={status.data.external_gate.approved_ref_types} /></> : null}
         </>
     );
 }

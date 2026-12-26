@@ -11,13 +11,13 @@ type SourceState = ConnectorState['state'];
 export const SOURCE_STATE: Record<SourceState, { label: string; tone: Tone }> = {
     unconfigured: { label: 'Not configured', tone: 'neutral' },
     local_fixture: { label: 'Local fixture data', tone: 'warning' },
-    connected: { label: 'Connected', tone: 'good' },
+    connected: { label: 'Reachable', tone: 'good' },
     unavailable: { label: 'Unavailable', tone: 'serious' },
     error: { label: 'Error', tone: 'critical' },
 };
 
 export const CONNECTOR_LABEL: Record<ConnectorState['connector'], string> = {
-    wazuh_manager: 'NovrSIEM', wazuh_indexer: 'NovrSIEM event store', ollama: 'NHAAI interface',
+    wazuh_manager: 'NovrSIEM', wazuh_indexer: 'NovrSIEM event store', nvidia_nim: 'NVIDIA (NHAAI)',
 };
 
 export function SourcePill({ state }: { state: SourceState }) {

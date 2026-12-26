@@ -1,0 +1,615 @@
+{
+  "$defs": {
+    "ChannelList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ChannelState"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ChannelList",
+      "type": "object"
+    },
+    "ChannelState": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "channel": {
+          "enum": [
+            "email",
+            "in_app"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "available"
+      ],
+      "title": "ChannelState",
+      "type": "object"
+    },
+    "DeliveryList": {
+      "additionalProperties": false,
+      "properties": {
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Status",
+          "type": "object"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DeliveryView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "by_status"
+      ],
+      "title": "DeliveryList",
+      "type": "object"
+    },
+    "DeliveryView": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "channel": {
+          "enum": [
+            "email",
+            "in_app"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "delivered_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delivered At"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_error": {
+          "default": "",
+          "title": "Last Error",
+          "type": "string"
+        },
+        "next_attempt_at": {
+          "format": "date-time",
+          "title": "Next Attempt At",
+          "type": "string"
+        },
+        "recipient_label": {
+          "maxLength": 200,
+          "title": "Recipient Label",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "schedule_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schedule Id"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "sent",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "report_id",
+        "recipient_label",
+        "channel",
+        "status",
+        "attempts",
+        "next_attempt_at",
+        "created_at"
+      ],
+      "title": "DeliveryView",
+      "type": "object"
+    },
+    "MemberCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 200,
+          "title": "Email",
+          "type": "string"
+        },
+        "role": {
+          "maxLength": 200,
+          "title": "Role",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "email",
+        "role"
+      ],
+      "title": "MemberCandidate",
+      "type": "object"
+    },
+    "MemberCandidateList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/MemberCandidate"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "MemberCandidateList",
+      "type": "object"
+    },
+    "RecipientAdd": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "default": "in_app",
+          "enum": [
+            "email",
+            "in_app"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id"
+      ],
+      "title": "RecipientAdd",
+      "type": "object"
+    },
+    "RecipientIn": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "default": "in_app",
+          "enum": [
+            "email",
+            "in_app"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id"
+      ],
+      "title": "RecipientIn",
+      "type": "object"
+    },
+    "RecipientView": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "email",
+            "in_app"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "display_name": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 200,
+          "title": "Email",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "email",
+        "channel"
+      ],
+      "title": "RecipientView",
+      "type": "object"
+    },
+    "ReportType": {
+      "enum": [
+        "vms_executive",
+        "vms_technical",
+        "soc_monthly",
+        "compliance_sca",
+        "email_security",
+        "cnii_sector",
+        "organization_summary",
+        "executive",
+        "secops",
+        "threat_intel",
+        "brand_protection",
+        "sla",
+        "audit"
+      ],
+      "title": "ReportType",
+      "type": "string"
+    },
+    "ScheduleCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "first_run_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Defaults to the next whole hour; must not be in the past",
+          "title": "First Run At"
+        },
+        "format": {
+          "default": "json",
+          "enum": [
+            "json",
+            "csv"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Name",
+          "type": "string"
+        },
+        "period_days": {
+          "default": 30,
+          "maximum": 366,
+          "minimum": 1,
+          "title": "Period Days",
+          "type": "integer"
+        },
+        "recipients": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RecipientIn"
+          },
+          "maxItems": 25,
+          "title": "Recipients",
+          "type": "array"
+        },
+        "recurrence": {
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly"
+          ],
+          "title": "Recurrence",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ReportType"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "recurrence"
+      ],
+      "title": "ScheduleCreate",
+      "type": "object"
+    },
+    "ScheduleList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ScheduleView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ScheduleList",
+      "type": "object"
+    },
+    "ScheduleUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enabled"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "period_days": {
+          "anyOf": [
+            {
+              "maximum": 366,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Days"
+        },
+        "recurrence": {
+          "anyOf": [
+            {
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recurrence"
+        }
+      },
+      "title": "ScheduleUpdate",
+      "type": "object"
+    },
+    "ScheduleView": {
+      "additionalProperties": false,
+      "properties": {
+        "consecutive_failures": {
+          "default": 0,
+          "title": "Consecutive Failures",
+          "type": "integer"
+        },
+        "created_label": {
+          "default": "",
+          "title": "Created Label",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "format": {
+          "title": "Format",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_error": {
+          "default": "",
+          "title": "Last Error",
+          "type": "string"
+        },
+        "last_report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Report Id"
+        },
+        "last_run_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Run At"
+        },
+        "last_status": {
+          "enum": [
+            "never",
+            "generated",
+            "failed"
+          ],
+          "title": "Last Status",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "title": "Name",
+          "type": "string"
+        },
+        "next_run_at": {
+          "format": "date-time",
+          "title": "Next Run At",
+          "type": "string"
+        },
+        "period_days": {
+          "title": "Period Days",
+          "type": "integer"
+        },
+        "recipients": {
+          "items": {
+            "$ref": "#/$defs/RecipientView"
+          },
+          "title": "Recipients",
+          "type": "array"
+        },
+        "recurrence": {
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly"
+          ],
+          "title": "Recurrence",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "period_days",
+        "format",
+        "recurrence",
+        "next_run_at",
+        "enabled",
+        "last_status",
+        "recipients"
+      ],
+      "title": "ScheduleView",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/reporting.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: reporting",
+  "version": "1.0.0"
+}

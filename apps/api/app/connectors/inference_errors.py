@@ -1,6 +1,6 @@
 """Provider-neutral error mapping for inference backends (NOVR INTELLIGENCE / NHAAI).
 
-Any backend (Ollama today, an external provider after DEC-1) reports failures through these codes. Users and logs see
+Any backend (NVIDIA NIM) reports failures through these codes. Users and logs see
 only the code and a fixed message. Provider messages, request bodies, headers and hostnames are never returned, because
 they can contain customer evidence, account details or endpoint secrets.
 

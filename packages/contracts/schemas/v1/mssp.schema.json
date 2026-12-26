@@ -53,6 +53,11 @@
           "title": "By Source",
           "type": "object"
         },
+        "confirmed_impersonation": {
+          "default": 0,
+          "title": "Confirmed Impersonation",
+          "type": "integer"
+        },
         "findings_total": {
           "title": "Findings Total",
           "type": "integer"
@@ -82,9 +87,24 @@
           "default": null,
           "title": "Last Run At"
         },
+        "leads": {
+          "default": 0,
+          "title": "Leads",
+          "type": "integer"
+        },
         "open_findings": {
           "title": "Open Findings",
           "type": "integer"
+        },
+        "owner_label": {
+          "default": "",
+          "title": "Owner Label",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "title": "Status",
+          "type": "string"
         },
         "subject_id": {
           "format": "uuid",
@@ -413,6 +433,7 @@
             "smb",
             "esxi",
             "snmp",
+            "snmp_v3",
             "api_key",
             "oauth_client"
           ],
@@ -545,6 +566,7 @@
             "smb",
             "esxi",
             "snmp",
+            "snmp_v3",
             "api_key",
             "oauth_client"
           ],
@@ -1768,6 +1790,7 @@
             "smb",
             "esxi",
             "snmp",
+            "snmp_v3",
             "api_key",
             "oauth_client"
           ],

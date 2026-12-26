@@ -216,6 +216,17 @@ class AssetTrendPoint(Contract):
     resolved_findings: int = Field(ge=0)
 
 
+class StatusFact(Contract):
+    """One endpoint status fact. Connectivity, the Wazuh service, the indexer, data freshness and the vulnerability assessment are
+    separate facts with their own state; none is derived from another."""
+    key: Literal["endpoint_connectivity", "wazuh_service", "indexer_connectivity", "manager_connectivity", "data_freshness", "assessment_state"]
+    label: str
+    state: Literal["ok", "warning", "critical", "unknown"]
+    value: str
+    detail: str = ""
+    observed_at: datetime | None = None
+
+
 class WazuhAgentContext(Contract):
     """What the Wazuh connector reports for the asset's agent. `source` says where it came from (local fixture, live,
     unconfigured or unavailable). Wazuh vulnerability detection is a separate method from VMS scanning."""
@@ -228,6 +239,7 @@ class WazuhAgentContext(Contract):
     last_keepalive_at: datetime | None = None
     vulnerabilities: VulnerabilitySummary | None = None
     sca: ScaSummary | None = None
+    status_facts: list[StatusFact] = []
 
 
 class AssetDetail(Contract):
@@ -260,6 +272,7 @@ class SyncRunView(Contract):
     conflicts: int
     detail: str
     requested_label: str
+    duration_ms: int | None = None
 
 
 class SyncRunList(Contract):
@@ -267,54 +280,29 @@ class SyncRunList(Contract):
 
 
 class ConflictView(Contract):
-    event_id: int
+    """One identifier already bound to another asset, recorded once (not once per sync)."""
+    id: uuid.UUID
     asset_id: uuid.UUID
     asset_name: str
-    occurred_at: datetime
     identifier_kind: str
     identifier_value: str
     bound_to_asset_id: uuid.UUID | None = None
     bound_to_asset_name: str | None = None
+    conflict_class: Literal["strong", "shared_weak"]
+    status: Literal["open", "resolved", "dismissed"]
+    occurrences: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+    resolution_note: str = ""
+    resolved_by: str = ""
+    resolved_at: datetime | None = None
     source: str
+
+
+class ConflictResolve(Contract):
+    action: Literal["resolve", "dismiss", "reopen"]
+    note: str = Field(default="", max_length=500)
 
 
 class ConflictList(Contract):
     items: list[ConflictView]
-
-
-CollectorKind = Literal["wazuh_sync", "network_discovery", "cloud_inventory", "manual_import"]
-
-
-class CollectorView(Contract):
-    id: uuid.UUID
-    name: str
-    kind: CollectorKind
-    site_id: uuid.UUID | None = None
-    enabled: bool
-    interval_minutes: int
-    settings: dict[str, Any] = {}
-    authorization_reference: str
-    last_run_at: datetime | None = None
-    last_outcome: str | None = None
-    created_at: datetime
-    execution: str = Field(description="What actually runs for this collector in this installation")
-
-
-class CollectorCreate(Contract):
-    name: Annotated[str, Field(min_length=2, max_length=120)]
-    kind: CollectorKind
-    site_id: uuid.UUID | None = None
-    interval_minutes: Annotated[int, Field(ge=15, le=10080)] = 1440
-    settings: dict[Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")], str | int | bool | list[ShortText]] = {}
-    authorization_reference: Annotated[str, Field(max_length=200)] = ""
-
-
-class CollectorUpdate(Contract):
-    enabled: bool | None = None
-    interval_minutes: Annotated[int, Field(ge=15, le=10080)] | None = None
-    settings: dict[Annotated[str, Field(pattern=r"^[a-z_]{2,40}$")], str | int | bool | list[ShortText]] | None = None
-    authorization_reference: Annotated[str, Field(max_length=200)] | None = None
-
-
-class CollectorList(Contract):
-    items: list[CollectorView]

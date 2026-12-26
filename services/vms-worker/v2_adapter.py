@@ -10,19 +10,11 @@ checked again here before anything is touched:
   tcp_connect       a real TCP connect check of a fixed port list on loopback targets (no payloads, no exploits);
   greenbone_report  replays a Greenbone GMP report FILE through the worker's tested parser (worker.openvas_results),
                     attributing its results to the claimed target. Nothing is scanned; the report is labelled as such.
-One production engine (needs the API in authorized_scopes mode, the organization's enabled scan policy, and nmap on
-this host - the default image has none):
-  nmap_service      `nmap -sT -sV` (TCP connect and service/version detection: no raw packets, no scripts, no exploits)
-                    of the `ports` activity, parsed by the worker's tested 1.8.x parsers (worker.parse_nmap_xml /
-                    parse_nmap_hosts / classify_nmap). Before anything is sent, each target - and every address a name
-                    resolves to - must lie inside VMS_ALLOWED_NETWORKS (the networks THIS worker has a route to: its own
-                    declaration, required) and outside the job's protected networks; otherwise it is reported `no_route`
-                    or `refused_out_of_scope` and never probed. A name is scanned at the address it resolved to (pinned:
-                    no second lookup). The packet rate is the lower of the job's policy ceiling and VMS_NMAP_MAX_RATE.
-                    It reports exposed services and versions; it does not claim vulnerabilities.
+One production engine (needs the API in authorized_scopes mode and the organization's enabled scan policy). Greenbone also performs
+network discovery and service identification; the separate nmap and nuclei engines are retired:
   greenbone_gmp     a live Greenbone/OpenVAS scan of the `vuln_openvas` activity through gvmd's GMP (gmp.py: standard library,
                     a dedicated Greenbone user, gvmd's Unix socket shared from the isolated Greenbone stack or verified TLS).
-                    Targets pass the same checks as nmap_service and are handed over as the addresses checked; the tested
+                    Targets must lie inside VMS_ALLOWED_NETWORKS and outside the job's protected networks, and are handed over as the addresses checked; the tested
                     worker.GreenboneScan flow refuses an unsafe scan configuration (safe checks off, vhost expansion on),
                     resumes rather than duplicates a task after a crash, bounds the scan time and deletes its task and target;
                     results are attributed only to the submitted addresses (worker.openvas_results). One task at a time per
@@ -33,19 +25,15 @@ this host - the default image has none):
 Environment: NOVRSOC_API_URL, NOVRSOC_VMS_TOKEN_FILE or NOVRSOC_VMS_TOKEN_DIR (every *.token file in it is one
 organization's credential), NOVRSOC_API_CA_CERT (optional), NOVRSOC_API_TRANSPORT (`compose-internal` permits plain
 http to a single-label compose service name such as `api`), VMS_ENGINE (default `disabled`), VMS_GREENBONE_REPORT,
-VMS_TCP_PORTS (comma list); for nmap_service: VMS_ALLOWED_NETWORKS (comma CIDRs, required), VMS_NMAP_MAX_RATE (packets/s,
-default 100), VMS_NMAP_PORTS (top-N as `top-1000`, or an nmap port list; default top-1000), VMS_NMAP_PATH, VMS_NMAP_HOST_TIMEOUT
-(default 30m).
+VMS_TCP_PORTS (comma list); for greenbone_gmp: VMS_ALLOWED_NETWORKS (comma CIDRs, required), VMS_GREENBONE_MAX_TARGETS.
 """
 from __future__ import annotations
 
 import ipaddress
 import json
 import os
-import shutil
 import socket
 import ssl
-import subprocess
 import sys
 import time
 import urllib.error
@@ -56,9 +44,8 @@ from datetime import datetime, timezone
 
 VERSION = "2.0.0"
 DEFAULT_PORTS = (22, 80, 443, 3210, 5432, 8000, 8080, 55432)
-ENGINES = ("disabled", "tcp_connect", "greenbone_report", "nmap_service", "greenbone_gmp")
-NMAP_ACTIVITIES = ("ports",)
-ENGINE_ACTIVITIES = {"nmap_service": ("ports",), "greenbone_gmp": ("vuln_openvas",)}
+ENGINES = ("disabled", "tcp_connect", "greenbone_report", "greenbone_gmp")
+ENGINE_ACTIVITIES = {"greenbone_gmp": ("vuln_openvas",)}
 
 
 def api_url_allowed(url: str, transport: str | None = None) -> bool:
@@ -92,8 +79,8 @@ class Api:
         ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
         self.opener = opener or urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
 
-    def call(self, path: str, body: dict | None = None) -> tuple[int, dict]:
-        req = urllib.request.Request(f"{self.url}/api/v1/vms/worker{path}", method="POST",
+    def call(self, path: str, body: dict | None = None, prefix: str = "/api/v1/vms/worker") -> tuple[int, dict]:
+        req = urllib.request.Request(f"{self.url}{prefix}{path}", method="POST",
                                      data=json.dumps(body or {}).encode(),
                                      headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
         try:
@@ -145,47 +132,21 @@ def greenbone_replay(report_path: str, target: str, source_hosts=DEFAULT_REPLAY_
     return out
 
 
-class NmapConfig:
-    """The nmap_service engine's own limits (this host's declaration; the API's policy can only narrow them)."""
+class NetworkDeclaration:
+    """The networks this worker has a route to (VMS_ALLOWED_NETWORKS, required): this host's declaration; the API's policy can only
+    narrow it."""
 
-    def __init__(self, allowed: str, max_rate: int = 100, ports: str = "top-1000", path: str = "nmap", host_timeout: str = "30m",
-                 runner=None, resolver=None):
+    def __init__(self, allowed: str, resolver=None):
         self.allowed = [ipaddress.ip_network(n.strip(), strict=False) for n in (allowed or "").split(",") if n.strip()]
         if not self.allowed:
-            raise SystemExit("nmap_service needs VMS_ALLOWED_NETWORKS: the networks this worker has a route to (comma CIDRs)")
+            raise SystemExit("greenbone_gmp needs VMS_ALLOWED_NETWORKS: the networks this worker has a route to (comma CIDRs)")
         if any(n.prefixlen < (8 if n.version == 4 else 32) for n in self.allowed):
             raise SystemExit("VMS_ALLOWED_NETWORKS: a network wider than /8 (IPv6 /32) is not a declaration, it is the Internet")
-        if not 1 <= int(max_rate) <= 1000:
-            raise SystemExit("VMS_NMAP_MAX_RATE must be 1..1000 packets per second")
-        if not (ports.startswith("top-") and ports[4:].isdigit()) and not all(c.isdigit() or c in ",-" for c in ports):
-            raise SystemExit("VMS_NMAP_PORTS must be top-N or an nmap port list such as 22,80,443,8000-8100")
-        self.max_rate, self.ports, self.path, self.host_timeout = int(max_rate), ports, path, host_timeout
-        self.runner = runner or _run_nmap
         self.resolver = resolver or (lambda name: sorted({ai[4][0] for ai in socket.getaddrinfo(name, None, proto=socket.IPPROTO_TCP)}))
-
-    @classmethod
-    def from_env(cls, env=os.environ) -> "NmapConfig":
-        return cls(env.get("VMS_ALLOWED_NETWORKS", ""), int(env.get("VMS_NMAP_MAX_RATE", "100")), env.get("VMS_NMAP_PORTS", "top-1000"),
-                   env.get("VMS_NMAP_PATH", "nmap"), env.get("VMS_NMAP_HOST_TIMEOUT", "30m"))
 
     def routable(self, address: str) -> bool:
         ip = ipaddress.ip_address(address)
         return any(ip.version == n.version and ip in n for n in self.allowed)
-
-    def args(self, address: str, rate: int) -> list[str]:
-        port_args = ["--top-ports", self.ports[4:]] if self.ports.startswith("top-") else ["-p", self.ports]
-        return [self.path, "-sT", "-sV", "-Pn", "-T3", "-n", "--max-retries", "2", "--max-rate", str(rate),
-                "--host-timeout", self.host_timeout, *port_args, "-oX", "-", "--", address]
-
-
-def _run_nmap(args: list[str]) -> str:
-    exe = shutil.which(args[0])
-    if not exe:
-        raise RuntimeError(f"{args[0]} is not installed on this worker")
-    r = subprocess.run([exe, *args[1:]], capture_output=True, text=True, timeout=4 * 3600, stdin=subprocess.DEVNULL)
-    if r.returncode != 0:   # a failed tool fails the target with its reason; it never passes as "found nothing"
-        raise RuntimeError(f"nmap exited {r.returncode}: {((r.stderr or '').strip().splitlines() or ['no error output'])[-1][:200]}")
-    return r.stdout or ""
 
 
 def _in_any(address: str, networks: list[str]) -> bool:
@@ -200,63 +161,16 @@ def _in_any(address: str, networks: list[str]) -> bool:
     return False
 
 
-def nmap_service(job: dict, cfg: NmapConfig) -> tuple[list[dict], dict[str, str], dict[str, str]]:
-    """(observations, per-target outcome, per-target reason). Nothing outside the worker's declared networks or inside the
-    job's protected networks is ever handed to nmap."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import worker  # noqa: PLC0415  (the tested 1.8.x nmap parsers)
-    rate = min(cfg.max_rate, int(job.get("max_rate_pps") or cfg.max_rate))
-    protected = list(job.get("protected_networks") or [])
-    obs, outcome, why = [], {}, {}
-    for t in job["targets"]:
-        value, kind = t["value"], t["kind"]
-        try:
-            addresses = [str(ipaddress.ip_address(value))] if kind == "ip" else cfg.resolver(value)
-        except (OSError, ValueError):
-            outcome[value], why[value] = "failed", "the name does not resolve from this worker"
-            continue
-        if not addresses:
-            outcome[value], why[value] = "failed", "the name does not resolve from this worker"
-            continue
-        if any(_in_any(a, protected) for a in addresses):
-            outcome[value], why[value] = "refused_out_of_scope", "inside a protected network of the organization's scan policy"
-            continue
-        if not all(cfg.routable(a) for a in addresses):
-            outcome[value], why[value] = "no_route", "outside VMS_ALLOWED_NETWORKS: this worker declares no route to it; not attempted"
-            continue
-        address = addresses[0]   # pinned: nmap receives the address checked above, never the name
-        try:
-            xml = cfg.runner(cfg.args(address, rate))
-            services = worker.parse_nmap_xml(xml)
-            hosts = worker.parse_nmap_hosts(xml)
-        except Exception as e:  # noqa: BLE001  (tool failure or unreadable output: this target failed, with the reason)
-            outcome[value], why[value] = "failed", str(e)[:200] or type(e).__name__
-            continue
-        verdict, reason = worker.classify_nmap(address, hosts.get(address) or (next(iter(hosts.values())) if len(hosts) == 1 else None))
-        outcome[value] = "completed" if verdict.startswith("reachable") else "unreachable" if verdict == "unreachable" else "failed"
-        why[value] = reason
-        obs.append({"kind": "host", "target": {"kind": kind, "value": value}, "title": f"{verdict}: {reason}"[:200],
-                    "evidence_ref": f"nmap:{address}"})
-        for svc in services:
-            if svc.get("state") != "open":
-                continue
-            label = " ".join(x for x in (svc.get("product"), svc.get("version")) if x) or f"Open {svc.get('protocol')} port {svc['port']}"
-            obs.append({"kind": "service", "target": {"kind": kind, "value": value}, "port": svc["port"],
-                        "protocol": svc.get("protocol") if svc.get("protocol") in ("tcp", "udp") else "tcp",
-                        "check_id": (svc.get("service") or "")[:200] or None, "title": label[:200], "evidence_ref": f"nmap:{address}"})
-    return obs, outcome, why
-
-
 GREENBONE_ACTIVITIES = ("vuln_openvas",)
 
 
 class GreenboneConfig:
     """The greenbone_gmp engine's own limits: the networks the Greenbone scanner has a route to (VMS_ALLOWED_NETWORKS,
-    required, the same declaration as nmap_service), the most targets one task may hold, and how the scanner is reached
+    required, the networks the scanner is routed to), the most targets one task may hold, and how the scanner is reached
     (gmp.session_from_env: gvmd's socket shared from the isolated Greenbone stack, or verified TLS)."""
 
     def __init__(self, allowed: str, max_targets: int = 16, factory=None, resolver=None):
-        self.net = NmapConfig(allowed, resolver=resolver)   # same declaration rules (required, nothing wider than /8)
+        self.net = NetworkDeclaration(allowed, resolver=resolver)   # required, nothing wider than /8
         if not 1 <= int(max_targets) <= 256:
             raise SystemExit("VMS_GREENBONE_MAX_TARGETS must be 1..256")
         self.max_targets = int(max_targets)
@@ -273,7 +187,7 @@ class GreenboneConfig:
 
 def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, credential: dict | None = None
                   ) -> tuple[list[dict], dict[str, str], dict[str, str]]:
-    """(observations, per-target outcome, per-target reason). Targets are checked exactly as for nmap_service (inside the
+    """(observations, per-target outcome, per-target reason). Targets are checked (inside the
     declared networks, outside the job's protected networks) and handed to Greenbone as the ADDRESSES checked (pinned).
     Results are attributed only to those addresses (worker.openvas_results' attribution contract); anything OpenVAS
     discovers by itself is dropped. The scan configuration must be safe (safe checks on, vhost expansion off) or the job
@@ -308,8 +222,10 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
     sub.ips.update(pinned)
     report = progress or (lambda stage, pct=None, detail="": None)
     cancel = cancel or threading.Event()
+    profile = job.get("profile") if job.get("profile") in worker.GVM_CONFIG_IDS else "standard"
     scan = worker.GreenboneScan(str(job["job_id"]), sub, cancel, factory=cfg.factory,
-                                on_progress=lambda status, pct: report("scanning", _pct(pct), status), credential=credential)
+                                on_progress=lambda status, pct: report("scanning", _pct(pct), status), credential=credential,
+                                config_id=worker.GVM_CONFIG_IDS[profile])
     try:
         scan.prepare()
         report("submitted", None, f"task {scan.name}")
@@ -336,6 +252,16 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
                     "protocol": f_.get("protocol") or "tcp", "check_id": f_.get("rule_id"), "title": (f_.get("title") or "")[:200],
                     "severity": f_.get("severity"), "cvss_v3": f_.get("cvss"),
                     "cves": [c for c in (f_.get("cve_ids") or []) if c.startswith("CVE-")][:50],
+                    "evidence_ref": f"greenbone:{scan.report_id or 'report'}",
+                    "description": (f_.get("description") or "")[:2000] or None, "solution": (f_.get("remediation") or "")[:2000] or None,
+                    "detection_family": ((f_.get("evidence") or {}).get("nvt_family") or "")[:80] or None,
+                    "qod": _qod((f_.get("evidence") or {}).get("qod"))})
+    # Greenbone's own service identification (replaces the separate port-scan pass): one service observation per host and port.
+    for svc in worker.openvas_services(xml, attribute=lambda ip, name: (ip or "") if (ip or "") in pinned else None):
+        value, kind = pinned[svc["host"]]
+        obs.append({"kind": "service", "target": {"kind": kind, "value": value}, "port": svc["port"],
+                    "protocol": svc["protocol"] if svc["protocol"] in ("tcp", "udp") else "tcp",
+                    "check_id": (svc["name"] or "")[:200] or None, "title": (svc["product"] or svc["name"] or f"Open port {svc['port']}")[:200],
                     "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
     # Coverage is decided by the REPORT, never by the task having finished: a target absent from it was not scanned (the
     # alive test got no answer) and is `unreachable`; a target in it was scanned. The reason says which ports answered.
@@ -347,6 +273,59 @@ def greenbone_gmp(job: dict, cfg: GreenboneConfig, cancel=None, progress=None, c
         obs.append({"kind": "host", "target": {"kind": kind, "value": v}, "title": f"{verdict}: {reason}"[:200],
                     "evidence_ref": f"greenbone:{scan.report_id or 'report'}"})
     return obs, outcome, why
+
+
+_GB_REPORTED = {"at": None}
+GB_REPORT_EVERY = 600.0
+
+
+def greenbone_layer_reports(r: dict) -> list[dict]:
+    """The engine layers one --greenbone-check result proves (nothing is assumed: a layer the check did not reach is not reported)."""
+    ver = str(r.get("gvmd_version") or "")[:80]
+    out = []
+    if ver:
+        out += [{"engine": "greenbone", "layer": "installed", "state": "ok", "detail": f"gvmd {ver} answered", "version": ver},
+                {"engine": "greenbone", "layer": "reachable", "state": "ok", "detail": "the gvmd session opened", "version": ver}]
+    else:
+        out += [{"engine": "greenbone", "layer": "reachable", "state": "fail", "detail": str(r.get("error") or "gvmd did not answer")[:300], "version": ""}]
+    if r.get("authenticated"):
+        out.append({"engine": "greenbone", "layer": "authenticated", "state": "ok", "detail": "the dedicated Greenbone user authenticated", "version": ver})
+    elif ver:
+        out.append({"engine": "greenbone", "layer": "authenticated", "state": "fail", "detail": str(r.get("error") or "authentication failed")[:300], "version": ver})
+    if r.get("authenticated"):
+        feeds = r.get("feeds") or []
+        stale = [f for f in feeds if f.get("status") == "warn" and "days old" in str(f.get("detail", ""))]
+        bad = [f for f in feeds if f.get("status") == "fail"]
+        if not r.get("scan_config_safe"):
+            out.append({"engine": "greenbone", "layer": "functional", "state": "fail", "detail": str(r.get("scan_config_detail") or "unsafe scan configuration")[:300], "version": ver})
+        elif bad:
+            out.append({"engine": "greenbone", "layer": "functional", "state": "fail", "detail": str(bad[0].get("detail"))[:300], "version": ver})
+        elif stale:
+            out.append({"engine": "greenbone", "layer": "functional", "state": "degraded",
+                        "detail": ("safe scan configuration; " + str(stale[0].get("detail")))[:300], "version": ver})
+        else:
+            out.append({"engine": "greenbone", "layer": "functional", "state": "ok", "detail": "safe scan configuration and feeds current", "version": ver})
+    return out
+
+
+def report_greenbone_layers(api: "Api", check=None, clock=time.monotonic) -> bool:
+    """Publish the Greenbone layers to the VLM engine matrix, at most every 10 minutes (read-only: nothing is scanned or created)."""
+    if _GB_REPORTED["at"] is not None and clock() - _GB_REPORTED["at"] < GB_REPORT_EVERY:
+        return False
+    _GB_REPORTED["at"] = clock()
+    reports = greenbone_layer_reports((check or greenbone_check)())
+    if not reports:
+        return False
+    status, _ = api.call("/engine-report", {"reports": reports}, prefix="/api/v1/vlm/worker")
+    return status == 204
+
+
+def _qod(v) -> int | None:
+    try:
+        n = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return n if 0 <= n <= 100 else None
 
 
 def _pct(v) -> int | None:
@@ -402,26 +381,28 @@ def _run_greenbone_job(api: Api, job: dict, cfg: GreenboneConfig | None) -> str:
     return "failed" if failed_all else "completed"
 
 
-def run_once(api: Api, engine: str, report: str | None, ports=DEFAULT_PORTS, nmap: NmapConfig | None = None,
+def run_once(api: Api, engine: str, report: str | None, ports=DEFAULT_PORTS,
              greenbone: "GreenboneConfig | None" = None) -> str:
     if engine == "disabled":   # heartbeat only: the worker reports that it is present and never claims a job
         api.call("/heartbeat", {"sent_at": datetime.now(timezone.utc).isoformat(), "component_version": VERSION, "state": "ok",
                                 "dependencies": [{"name": "engine.disabled", "state": "unconfigured",
                                                   "detail": "scanning disabled on this worker; no job is claimed"}]})
         return "disabled"
-    detail = (f"declared networks: {', '.join(str(n) for n in nmap.allowed)}; max {nmap.max_rate} pps" if engine == "nmap_service" and nmap
-              else f"Greenbone GMP; declared networks: {', '.join(str(n) for n in greenbone.net.allowed)}; max {greenbone.max_targets} targets per task"
+    detail = (f"Greenbone GMP; declared networks: {', '.join(str(n) for n in greenbone.net.allowed)}; max {greenbone.max_targets} targets per task"
               if engine == "greenbone_gmp" and greenbone else "local test targets only")
     api.call("/heartbeat", {"sent_at": datetime.now(timezone.utc).isoformat(), "component_version": VERSION, "state": "ok",
                             "dependencies": [{"name": f"engine.{engine}", "state": "ok", "detail": detail[:300]}]})
+    if engine == "greenbone_gmp":
+        try:
+            report_greenbone_layers(api)
+        except Exception:  # noqa: BLE001  (a missed report is retried next cycle; it never stops claiming)
+            pass
     acts = ENGINE_ACTIVITIES.get(engine)   # only jobs this engine can run are handed out (production engines)
     status, claim = api.call("/claim", {"activities": list(acts)} if acts else None)
     if status != 200 or not claim.get("job"):
         return claim.get("reason", f"claim_http_{status}")
     job = claim["job"]
     targets = [t["value"] for t in job["targets"]]
-    if engine == "nmap_service":
-        return _run_nmap_job(api, job, nmap)
     if engine == "greenbone_gmp":
         return _run_greenbone_job(api, job, greenbone)
     if not all(is_local_test_target(t) for t in targets):  # defence in depth: never touch a non-test target
@@ -437,25 +418,6 @@ def run_once(api: Api, engine: str, report: str | None, ports=DEFAULT_PORTS, nma
     except Exception as e:  # report the failure, never retry blindly
         api.call(f"/jobs/{job['job_id']}/finish", {"outcome": "failed", "detail": f"{type(e).__name__}"[:200]})
         return "failed"
-
-
-def _run_nmap_job(api: Api, job: dict, cfg: NmapConfig | None) -> str:
-    jid = job["job_id"]
-    if cfg is None:
-        api.call(f"/jobs/{jid}/finish", {"outcome": "failed", "detail": "nmap_service is not configured on this worker"})
-        return "failed"
-    if job.get("activity") not in NMAP_ACTIVITIES:
-        api.call(f"/jobs/{jid}/finish", {"outcome": "failed", "detail": f"engine nmap_service runs the ports activity only, not {job.get('activity')}"})
-        return "refused"
-    obs, outcome, why = nmap_service(job, cfg)
-    api.call(f"/jobs/{jid}/results", {"batch_id": f"res-{jid}-{uuid.uuid4().hex[:8]}", "job_id": jid, "observations": obs[:5000],
-                                      "per_target_outcome": outcome})
-    done = sum(1 for o in outcome.values() if o == "completed")
-    summary = ", ".join(f"{n} {k}" for k, n in sorted({o: list(outcome.values()).count(o) for o in set(outcome.values())}.items()))
-    failed_all = done == 0   # no target scanned (refused, no route, unresolved or failed): the job did not complete a scan
-    api.call(f"/jobs/{jid}/finish", {"outcome": "failed" if failed_all else "completed",
-                                     "detail": (f"nmap_service: {summary or 'no target'}; " + "; ".join(f"{t}: {r}" for t, r in why.items()))[:500]})
-    return "failed" if failed_all else "completed"
 
 
 def token_files(env=os.environ) -> list[str]:
@@ -511,15 +473,14 @@ def main(argv=None) -> int:
                             transport=os.environ.get("NOVRSOC_API_TRANSPORT")))
     report = os.environ.get("VMS_GREENBONE_REPORT")
     ports = tuple(int(p) for p in os.environ.get("VMS_TCP_PORTS", "").split(",") if p.strip()) or DEFAULT_PORTS
-    nmap = NmapConfig.from_env() if engine == "nmap_service" else None
     greenbone = GreenboneConfig.from_env() if engine == "greenbone_gmp" else None
     if "--once" in argv:
         for api in apis:
-            print(json.dumps({"event": "run_once", "result": run_once(api, engine, report, ports, nmap, greenbone)}), flush=True)
+            print(json.dumps({"event": "run_once", "result": run_once(api, engine, report, ports, greenbone)}), flush=True)
         return 0
     while True:
         for api in apis:   # each organization's credential is used only for its own heartbeat, claims and results
-            print(json.dumps({"event": "cycle", "result": run_once(api, engine, report, ports, nmap, greenbone)}), flush=True)
+            print(json.dumps({"event": "cycle", "result": run_once(api, engine, report, ports, greenbone)}), flush=True)
         time.sleep(60)
 
 

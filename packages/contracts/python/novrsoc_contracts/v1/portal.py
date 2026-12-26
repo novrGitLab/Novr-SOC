@@ -146,7 +146,7 @@ class InstallerRequest(Contract):
 
 class InstallerCommand(Contract):
     os: AgentOs
-    command: str = Field(description="Downloads the organization's NovrAgent installer and runs it; carries no password")
+    command: str = Field(description="Downloads the organization's Wazuh agent installer and runs it; carries no password")
     ticket_id: uuid.UUID
     max_endpoints: int
     expires_at: datetime
@@ -204,7 +204,7 @@ class AgentEnrollmentTicketList(Contract):
 
 
 class DeviceEvidence(Contract):
-    """What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to."""
+    """What the installer observed about the host. Evidence only: the server decides which asset it may bind to."""
     hardware_uuid: Annotated[str | None, Field(default=None, max_length=64)] = None
     serial: Annotated[str | None, Field(default=None, max_length=100)] = None
     macs: Annotated[list[Annotated[str, Field(max_length=17)]], Field(max_length=32)] = []
@@ -225,8 +225,6 @@ class AgentEnrollmentResult(Contract):
     agent_id: str
     name: str
     key: str = Field(description="The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC")
-    device_id: str | None = Field(default=None, description="The NovrAgent device identity issued by the server (present when device evidence was sent)")
-    device_credential: str | None = Field(default=None, description="The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256")
 
 
 class AgentEnrollmentStatus(Contract):
@@ -239,11 +237,15 @@ class AgentEnrollmentStatus(Contract):
 
 
 class AssetSyncStatus(Contract):
-    interval_minutes: int = Field(description="0: scheduled sync is off (on demand only)")
+    interval_minutes: int = Field(description="The platform's scheduled Wazuh sync interval (15 minutes by default)")
     last_run_at: datetime | None = None
     last_outcome: str | None = None
     last_detail: str = ""
     next_due_at: datetime | None = None
+    last_success_at: datetime | None = None
+    last_duration_ms: int | None = None
+    failures_since_success: int = 0
+    stale: bool = Field(default=True, description="No successful sync within two intervals: endpoint data may be out of date")
 
 
 class OnboardingAgents(Contract):

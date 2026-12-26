@@ -1,6 +1,6 @@
 'use client';
 
-// Integrations: one status view over the organization's three source types — NovrAgent endpoints (Wazuh), syslog
+// Integrations: one status view over the organization's three source types — Wazuh agent endpoints (Wazuh), syslog
 // senders and vendor API connectors — with setup guidance, test and disconnect. Provider states are honest: a provider
 // without an implementation (Cisco APIs in this release) is listed as not implemented, never as connected.
 import Link from 'next/link';
@@ -30,7 +30,7 @@ export default function IntegrationsPage() {
         <>
             {act.notice}
             <PageHeader title="Integrations" icon={Plug}
-                description={`Every source that sends ${session.active_org.name}'s security data to NovrSOC: NovrAgent endpoints, syslog forwarding and vendor APIs. Each runs with its own permissions: the collector receives syslog, the connector worker calls vendor APIs, and scanners only scan.`} />
+                description={`Every source that sends ${session.active_org.name}'s security data to NovrSOC: Wazuh agent endpoints, syslog forwarding and vendor APIs. Each runs with its own permissions: the collector receives syslog, the connector worker calls vendor APIs, and scanners only scan.`} />
             <Loaded title="Sources" data={list.data} error={list.error} reload={list.reload} testid="integrations">
                 {(d) => (
                     <div className="max-h-[32rem] overflow-y-auto">

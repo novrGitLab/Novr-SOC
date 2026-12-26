@@ -12,7 +12,7 @@ const PORTAL = ['org:read', 'vms:client', 'secops:client'];
 
 test('navigation filters by permission and drops empty sections', () => {
     const portal = nav.visibleNav(PORTAL);
-    assert.deepEqual(portal.flatMap((s) => s.items.map((i) => i.key)), ['overview', 'posture', 'integrations']);   // MSSP portal: collection health is visible to members
+    assert.deepEqual(portal.flatMap((s) => s.items.map((i) => i.key)), ['overview', 'posture', 'integrations', 'account']);   // MSSP portal: collection health is visible to members
     const analyst = nav.visibleNav(ANALYST).flatMap((s) => s.items.map((i) => i.key));
     assert.ok(analyst.includes('alerts') && analyst.includes('vms') && analyst.includes('vms-findings') && analyst.includes('cnii'));
     assert.ok(!analyst.includes('admin') && !analyst.includes('admin-billing'), 'administration is not for analysts');
@@ -26,18 +26,18 @@ test('final navigation: no planned links; CNII needs cnii:read (designation enfo
     }
     const hrefs = nav.liveHrefs();
     assert.equal(new Set(hrefs).size, hrefs.length, 'no duplicate top-level entries');
-    assert.deepEqual(nav.FOUNDATION_NAV.map((s) => s.title), ['Workspace', 'Security operations', 'Vulnerability management',
-        'NHAAI threat intelligence', 'Protection', 'Assets', 'Assistant and continuity', 'Clients and administration']);
-    assert.ok(!hrefs.includes('/app/soar/approvals'), 'approvals are a SOAR sub-page, not a sidebar entry');
+    assert.deepEqual(nav.FOUNDATION_NAV.map((s) => s.title), ['Workspace', 'Security operations', 'SIEM and SOAR',
+        'Vulnerability lifecycle management', 'Threat intelligence', 'Protection', 'Assets and integrations', 'Assistant and continuity', 'Administration']);
+    assert.ok(hrefs.includes('/app/soar/approvals'), 'approvals are a direct entry of the SIEM and SOAR group');
     assert.equal(hrefs[0], '/app', 'the executive overview is the landing page');
 });
 
 test('every module sits behind its permission', () => {
     const items = nav.FOUNDATION_NAV.flatMap((s) => s.items);
     const perm = Object.fromEntries(items.map((i) => [i.key, i.permission]));
-    assert.deepEqual([perm.alerts, perm.cases, perm.reports, perm.email, perm.assets, perm.chat, perm.recovery, perm.admin, perm['admin-billing'],
+    assert.deepEqual([perm.alerts, perm.cases, perm.reports, perm.email, perm.assets, perm.chat, perm.recovery, perm.admin,
         perm['admin-health']], ['alerts:read', 'cases:read', 'reports:read', 'protection:read', 'assets:read', 'chat:use', 'recovery:read',
-        'users:manage', 'billing:manage', 'platform:monitor']);
+        'users:manage', 'platform:monitor']);
     const executive = nav.visibleNav(['org:read', 'sites:read', 'endpoints:read', 'reports:read', 'assets:read', 'chat:use']).flatMap((s) => s.items.map((i) => i.key));
     assert.ok(executive.includes('assets') && executive.includes('reports') && executive.includes('chat') && !executive.includes('alerts'));
 });

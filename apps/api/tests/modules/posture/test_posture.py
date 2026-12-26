@@ -16,7 +16,7 @@ def test_overview_measures_are_explainable_and_never_invented(as_user, fixture_a
     assert set(s["contributing"]).isdisjoint(s["excluded"])
     if s["state"] == "insufficient_data":
         assert s["score"] is None and s["coverage_percent"] < 50
-    assert {src["connector"] for src in ov["sources"]} >= {"wazuh_manager", "ollama"}
+    assert {src["connector"] for src in ov["sources"]} >= {"wazuh_manager", "nvidia_nim"}
 
 
 def test_role_limits_are_not_permitted_not_zero(as_user):

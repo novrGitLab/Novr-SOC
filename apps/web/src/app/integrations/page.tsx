@@ -43,7 +43,7 @@ const CATEGORIES: { icon: string; title: string; desc: string; items: { label: s
         icon: '🖥️', title: 'Endpoint security / EDR',
         desc: 'Endpoint telemetry and behavioural detections feed the correlation layer.',
         items: [
-            { label: 'NovrAgent — endpoint telemetry', status: 'live' },
+            { label: 'Wazuh agent — endpoint telemetry', status: 'live' },
             { label: 'Dedicated connectors for other EDR/XDR vendors', status: 'planned' },
         ],
     },
@@ -51,7 +51,7 @@ const CATEGORIES: { icon: string; title: string; desc: string; items: { label: s
         icon: '🔍', title: 'Vulnerability scanners',
         desc: "NovrSOC's own scan engine runs the discovery and assessment work directly.",
         items: [
-            { label: 'NovrVMS — service discovery and vulnerability assessment', status: 'live' },
+            { label: 'NovrVMS — unified vulnerability management (Wazuh and Greenbone)', status: 'live' },
         ],
     },
     {
@@ -60,7 +60,7 @@ const CATEGORIES: { icon: string; title: string; desc: string; items: { label: s
         items: [
             { label: 'ThreatFox, URLhaus, Feodo Tracker (abuse.ch)', status: 'live' },
             { label: 'CISA Known Exploited Vulnerabilities catalogue', status: 'live' },
-            { label: 'MISP — read-only connector, live once credentialed', status: 'live' },
+            { label: 'MISP — read-only connector, active once credentialed', status: 'protocol' },
             { label: 'TAXII 2.1 exchange — outbound sharing to credentialed partners', status: 'live' },
             { label: 'Bring your own feed into the correlation layer', status: 'protocol' },
         ],

@@ -28,7 +28,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
     handover: ArrowRightLeft, sla: Timer, vms: ShieldAlert, surface: Network, findings: Bug, scans: ScanSearch, risk: Target, remediation: Wrench,
     vmsreport: ClipboardCheck, insights: Radar, actors: Fingerprint, cves: Database, nhai: Sparkles, cnii: Landmark, email: Mail, brand: ShieldCheck,
     assets: Boxes, chat: MessageSquare, recovery: LifeBuoy, admin: Building2, users: UserCog, billing: CreditCard, analytics: BarChart3,
-    exports: Download, wazuh: Activity, health: HeartPulse, audit: ScrollText, sites: MapPin, endpoints: Monitor, collectors: ClipboardList, command: Globe2, policy: ShieldCheck, onboarding: Rocket,
+    exports: Download, wazuh: Activity, health: HeartPulse, audit: ScrollText, sites: MapPin, endpoints: Monitor, collectors: ClipboardList, command: Globe2, policy: ShieldCheck, vault: KeyRound, onboarding: Rocket,
 };
 
 function NotificationsBell() {
@@ -46,7 +46,7 @@ function NotificationsBell() {
                 {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red text-white text-[10px] font-bold leading-4 text-center">{unread > 99 ? '99+' : unread}</span>}
             </button>
             {open && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-card border border-border rounded-xl shadow-xl z-50 p-2" role="dialog" aria-label="Notifications">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto bg-card border border-border rounded-xl shadow-xl z-50 p-2" role="dialog" aria-label="Notifications">
                     <div className="flex items-center justify-between px-2 py-1">
                         <p className="text-xs font-bold">Notifications</p>
                         {unread > 0 && <button type="button" className="text-[11px] text-purple" onClick={() => void secopsApi.markRead(orgId).then(() => setTick((x) => x + 1))}>Mark all read</button>}
@@ -121,9 +121,23 @@ function OrgSwitcher() {
     );
 }
 
-function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate: () => void }) {
+/** The report template that belongs to each module. The global centre owns generation; a module only links to it with its template preselected. */
+const MODULE_REPORT: [string, string][] = [
+    ['/app/vms', 'vms_technical'], ['/app/alerts', 'secops'], ['/app/cases', 'secops'], ['/app/handover', 'secops'], ['/app/soar', 'secops'], ['/app/playbooks', 'secops'],
+    ['/app/sla', 'sla'], ['/app/insights', 'threat_intel'], ['/app/nhai', 'threat_intel'], ['/app/cnii', 'cnii_sector'], ['/app/email', 'email_security'],
+    ['/app/brand', 'brand_protection'], ['/app/assets', 'organization_summary'], ['/app/integrations', 'organization_summary'], ['/app/posture', 'compliance_sca'], ['/app/audit', 'audit'],
+];
+
+function ModuleReportLink({ pathname }: { pathname: string }) {
+    const { can } = useSession();
+    const hit = MODULE_REPORT.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
+    const type = pathname === '/app' ? 'executive' : hit?.[1];
+    if (!type || !can('reports:manage')) return null;
+    return <Link href={`/app/reports/generate?type=${type}`} data-testid="module-report-link" className="hidden md:inline text-xs text-purple hover:underline whitespace-nowrap">Report on this module</Link>;
+}
+
+function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
     const Icon = ICONS[item.icon];
-    const active = isActive(item, pathname);
     return (
         <Link href={item.href as string} onClick={onNavigate} aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple/60 ${active
@@ -154,6 +168,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
     const [plannedOpen, setPlannedOpen] = useState(() => {
         try { const v = localStorage.getItem(PLANNED_OPEN_KEY); return v === null ? true : v === 'true'; } catch { return true; /* private mode */ }
     });
+    // Only the most specific item is current, so /app/soar/runs does not also light up SOAR.
+    const current = sections.flatMap((x) => x.items).filter((i) => isActive(i, pathname)).sort((a, b) => (b.href?.length ?? 0) - (a.href?.length ?? 0))[0]?.key;
+    // Groups expand and collapse; the group holding the current page is always open, the others keep the person's last choice.
+    const [closed, setClosed] = useState<string[]>(() => {
+        try { return JSON.parse(localStorage.getItem('novrsoc.nav.closed') ?? '[]') as string[]; } catch { return []; }
+    });
+    const toggleGroup = (t: string) => setClosed((c) => { const n = c.includes(t) ? c.filter((x) => x !== t) : [...c, t]; try { localStorage.setItem('novrsoc.nav.closed', JSON.stringify(n)); } catch { /* ignore */ } return n; });
     const togglePlanned = () => setPlannedOpen((v) => { try { localStorage.setItem(PLANNED_OPEN_KEY, String(!v)); } catch { /* ignore */ } return !v; });
 
     return (
@@ -172,8 +193,20 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                     if (!planned) {
                         return (
                             <div key={s.title}>
-                                <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">{s.title}</p>
-                                <ul className="space-y-1">{s.items.map((i) => <li key={i.key}><NavLink item={i} pathname={pathname} onNavigate={onClose} /></li>)}</ul>
+                                {(() => {
+                                    const holdsCurrent = s.items.some((i) => i.key === current);
+                                    const expanded = holdsCurrent || !closed.includes(s.title);
+                                    const gid = `nav-group-${s.title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+                                    return (
+                                        <>
+                                            <button type="button" onClick={() => toggleGroup(s.title)} aria-expanded={expanded} aria-controls={gid} disabled={holdsCurrent} data-testid={`nav-group-toggle`}
+                                                className="w-full flex items-center justify-between px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-foreground-muted hover:text-foreground rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple/60">
+                                                {s.title}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? '' : '-rotate-90'}`} aria-hidden />
+                                            </button>
+                                            {expanded && <ul id={gid} className="space-y-1">{s.items.map((i) => <li key={i.key}><NavLink item={i} active={i.key === current} onNavigate={onClose} /></li>)}</ul>}
+                                        </>
+                                    );
+                                })()}
                             </div>
                         );
                     }
@@ -252,6 +285,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <span className="hidden md:inline text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-1 bg-purple-tint text-purple dark:text-white"
                             title="You are acting for another organization. Every request is audited.">Acting for another organization</span>
                     )}
+                    <ModuleReportLink pathname={pathname} />
                     <OrgSwitcher />
                     <NotificationsBell />
                     <ThemeToggle />

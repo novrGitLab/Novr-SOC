@@ -101,6 +101,8 @@ class IndicatorRecord(Contract):
     valid_until: datetime | None = None
     stix_id: Annotated[str, Field(pattern=r"^indicator--[0-9a-f-]{36}$")]
     provenance: IndicatorProvenance
+    verification: Literal["confirmed", "submitted", "rejected"] = "confirmed"
+    origin: Literal["feed", "manual", "wazuh_sighting", "enrichment"] = "feed"
 
 
 class IndicatorImport(Contract):
@@ -623,3 +625,65 @@ class ActorDetail(Contract):
     indicators: list[IndicatorRecord] = []
     advisories: list[AdvisoryView] = []
     revisions: list[RevisionView] = []
+
+
+# ---------------------------------------------------------------- Phase 6D: submitted indicators and enrichment
+class IndicatorSubmit(Contract):
+    """An analyst's observation. It is stored UNVERIFIED: it matches alerts at a capped confidence until a manager confirms it."""
+    type: IndicatorType
+    value: Annotated[str, Field(min_length=1, max_length=2048)]
+    tlp: Tlp = Tlp.AMBER
+    confidence: Annotated[int, Field(ge=0, le=100)] = 40
+    valid_days: Annotated[int, Field(ge=1, le=365)] = 30
+    note: Annotated[str, Field(max_length=1000)] = ""
+
+
+class IndicatorVerificationSet(Contract):
+    verification: Literal["confirmed", "rejected"]
+    note: Annotated[str, Field(min_length=3, max_length=1000)]
+
+
+class EnrichmentProviderState(Contract):
+    provider: str
+    label: str
+    types: list[str]
+    sends: str
+    note: str
+    credential_present: bool
+    consented: bool
+    consent_note: str = ""
+    decided_at: datetime | None = None
+    state: Literal["ready", "needs_consent", "no_credential", "not_implemented"]
+
+
+class EnrichmentProviderList(Contract):
+    items: list[EnrichmentProviderState]
+
+
+class EnrichmentConsentSet(Contract):
+    enabled: bool
+    consent_note: Annotated[str, Field(max_length=1000)] = ""
+
+
+class EnrichRequest(Contract):
+    type: Literal["ipv4", "ipv6", "domain", "url", "sha256"]
+    value: Annotated[str, Field(min_length=1, max_length=2048)]
+    refresh: bool = False
+
+
+class EnrichmentResult(Contract):
+    provider: str
+    label: str
+    outcome: Literal["hit", "no_hit", "timeout", "unavailable", "rate_limited", "not_enabled", "not_configured"]
+    verdict: Literal["malicious", "suspicious", "benign", "unknown"]
+    score: int | None = None
+    detail: dict = {}
+    cached: bool = False
+    observed_at: datetime | None = None
+
+
+class EnrichmentResponse(Contract):
+    type: str
+    value: str
+    results: list[EnrichmentResult]
+    note: str = "No hit is not proof of safety; an unavailable or timed-out provider did not answer."

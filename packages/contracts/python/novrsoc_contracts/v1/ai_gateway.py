@@ -1,7 +1,7 @@
 """AI Gateway contracts v1: authorised local inference through FastAPI.
 
-The gateway is the ONLY path to the inference backend (Ollama behind an authenticated proxy). Ollama is
-never reachable from the internet or the browser.
+The gateway is the ONLY path to the inference backend (NVIDIA NIM, called by the NHAAI worker). The provider key is
+never reachable from the browser.
 
 Two separate lanes:
   * general            general-purpose text inference. Gateway API key with scope `inference:general`.

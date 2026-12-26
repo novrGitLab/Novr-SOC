@@ -227,10 +227,32 @@ def _check(r) -> CniiCheckView:
     return CniiCheckView(id=r.id, kind=r.kind, observed_at=r.observed_at, outcome=r.outcome, latency_ms=r.latency_ms, detail=r.detail, source=r.source)
 
 
-def _schedule_view(r) -> CniiScheduleView:
+EVIDENCE_FRESH = timedelta(hours=24)
+
+
+def schedule_state(r, last, now: datetime) -> tuple[str, str, datetime | None]:
+    """(state, reason, last evidence time) of one schedule. A scheduled job is NOT a successful assessment: `completed` needs an
+    actual result (up/down/degraded); a recorded `not_run` is `unavailable` (no probe) or `not_run` (scan deferred)."""
+    evidence = last.observed_at if last is not None and last.outcome != "not_run" else None
+    if not r.enabled:
+        return "not_scheduled", "No active schedule", evidence
+    if last is None:
+        return "scheduled", "Waiting for the first due run", None
+    if last.outcome == "not_run":
+        if r.check_kind == "availability":
+            return "unavailable", "No availability probe is configured; nothing was checked", None
+        return "not_run", "CNII vulnerability scanning is deferred in this release; no scan was started", None
+    if now - last.observed_at > max(EVIDENCE_FRESH, 2 * timedelta(minutes=r.interval_minutes)):
+        return "stale", "The last completed check is older than twice the interval", evidence
+    return "completed", "The last check produced a result", evidence
+
+
+def _schedule_view(r, last=None, now: datetime | None = None) -> CniiScheduleView:
+    state, reason, evidence = schedule_state(r, last, now or datetime.now(timezone.utc))
     return CniiScheduleView(id=r.id, check_kind=r.check_kind, interval_minutes=r.interval_minutes, enabled=r.enabled, next_due_at=r.next_due_at,
                             last_run_at=r.last_run_at, execution=PROBE if r.check_kind == "availability" else
-                            "Vulnerability checks are VMS scans: they run only where scanning is enabled, inside an approved scope.")
+                            "CNII vulnerability scanning is deferred: vulnerability findings shown here come from the unified findings, not from this schedule.",
+                            state=state, state_reason=reason, last_evidence_at=evidence)
 
 
 def _monitored(conn: Connection, r) -> CniiMonitoredAssetView:
@@ -239,12 +261,20 @@ def _monitored(conn: Connection, r) -> CniiMonitoredAssetView:
                                  FROM novrsoc.cnii_checks WHERE monitored_asset_id = :m AND kind = 'availability'
                                  AND observed_at > now() - interval '30 days'"""), {"m": r.id}).one()
     sched = conn.execute(text("SELECT * FROM novrsoc.cnii_schedules WHERE monitored_asset_id = :m ORDER BY check_kind"), {"m": r.id}).all()
+    now = datetime.now(timezone.utc)
+    views = []
+    for x in sched:
+        lk = conn.execute(text("SELECT * FROM novrsoc.cnii_checks WHERE monitored_asset_id = :m AND kind = :k ORDER BY observed_at DESC LIMIT 1"),
+                          {"m": r.id, "k": x.check_kind}).first()
+        views.append(_schedule_view(x, lk, now))
+    ev = conn.execute(text("""SELECT max(observed_at) FROM novrsoc.cnii_checks WHERE monitored_asset_id = :m AND outcome <> 'not_run'"""), {"m": r.id}).scalar()
     return CniiMonitoredAssetView(id=r.id, asset_id=r.asset_id, asset_name=r.display_name, asset_kind=r.asset_kind,
                                   authorization_id=r.authorization_id, authorization_reference=r.reference,
                                   authorization_state=_auth_state(r), sector=r.sector, owning_unit=r.owning_unit, monitoring=r.monitoring,
                                   status=r.status, open_findings=r.open_f, critical_findings=r.crit_f, last_check=_check(last) if last else None,
                                   availability_30d=round(avail.up / avail.n, 4) if avail.n else None,
-                                  schedules=[_schedule_view(x) for x in sched], created_at=r.created_at)
+                                  schedules=views, last_evidence_at=ev,
+                                  evidence_state="none" if ev is None else "fresh" if now - ev <= EVIDENCE_FRESH else "stale", created_at=r.created_at)
 
 
 @router.get("/monitored-assets", response_model=CniiMonitoredAssetList, summary="Designated CNII assets (designated sectors only)")
@@ -338,13 +368,19 @@ def overview(s: CniiScope = Depends(cnii_scope("cnii:read")), conn: Connection =
     n_checks = conn.execute(text("""SELECT count(*) FROM novrsoc.cnii_checks c JOIN novrsoc.cnii_monitored_assets m ON m.id = c.monitored_asset_id
                                     WHERE m.sector = ANY(:s) AND c.observed_at > now() - interval '30 days' AND c.outcome <> 'not_run'"""),
                            {"s": sec}).scalar()
+    fresh = conn.execute(text("""SELECT count(DISTINCT m.id) FROM novrsoc.cnii_monitored_assets m JOIN novrsoc.cnii_checks c ON c.monitored_asset_id = m.id
+                                 WHERE m.sector = ANY(:s) AND m.status = 'active' AND c.outcome <> 'not_run'
+                                   AND c.observed_at > now() - interval '24 hours'"""), {"s": sec}).scalar()
+    ever = conn.execute(text("""SELECT count(DISTINCT m.id) FROM novrsoc.cnii_monitored_assets m JOIN novrsoc.cnii_checks c ON c.monitored_asset_id = m.id
+                                WHERE m.sector = ANY(:s) AND m.status = 'active' AND c.outcome <> 'not_run'"""), {"s": sec}).scalar()
     by: dict[str, int] = {}
     for m in ma:
         by[m.sector] = by.get(m.sector, 0) + 1
     return CniiOverview(generated_at=now, designation_sectors=sec, authorizations_active=len(active),
                         authorizations_expiring_30d=sum(1 for a in active if a.valid_until <= now + timedelta(days=30)),
                         monitored_assets=sum(1 for m in ma if m.status == "active"), suspended_assets=sum(1 for m in ma if m.status == "suspended"),
-                        by_sector=by, open_findings=f.n, critical_findings=f.c, availability_checks_30d=n_checks, probe=PROBE)
+                        by_sector=by, open_findings=f.n, critical_findings=f.c, availability_checks_30d=n_checks, assets_with_fresh_evidence=fresh,
+                        assets_without_evidence=sum(1 for m in ma if m.status == "active") - ever, probe=PROBE)
 
 
 def run_due_checks(conn: Connection) -> int:

@@ -1,16 +1,13 @@
-"""NHAAI readiness diagnostics, run ON Server 1 next to Ollama, with the worker's own environment file:
+"""NHAAI readiness diagnostics, run on the NHAAI worker host with the worker's own environment file:
 
   sudo -u novrsoc-nhai env $(cat /etc/novrsoc-nhai/nhai-worker.env | xargs) \\
       /opt/novrsoc-v2/apps/api/.venv/bin/python -m app.nhai.diagnose [--db] [--skip-inference] [--json]
 
-What it measures (Ollama's own counters, not wall-clock guesses), with NO tenant data:
-  config      backend, model, timeouts, context window and the worst-case context budget (nhai_budget);
-  ollama      version, whether the model is installed, what is resident in memory (/api/ps);
-  load        loading the model without generating (load_duration): the cold-start cost a first job pays;
-  throughput  one fixed tiny chat: prompt-evaluation and generation rates (tokens/s);
-  projection  the worst case for a real job (largest admitted prompt, longest answer) against the inference timeout;
+What it checks, with NO tenant data (NVIDIA is the only provider; there is no local model):
+  config      backend, per-capability models, timeouts, context window and the worst-case context budget (nhai_budget);
+  provider    NVIDIA reachability and that the key is accepted (no content is sent);
   structured  one SYNTHETIC evidence bundle (labelled as such, no real record) through the worker's real path: gateway
-              limits, JSON-schema output, deterministic validation and grounding checks;
+              limits, JSON-schema output, deterministic validation and grounding checks, with the measured latency;
   db (--db)   the worker's database role: who it is, that it is not a superuser and cannot bypass RLS, that it can claim
               jobs, and that it can read ONLY the severity columns of alerts (never a whole table). Read-only: it does not
               claim, expire or change any job.
@@ -27,14 +24,7 @@ import uuid
 from datetime import datetime, timezone
 
 from app.connectors.base import ConnectorError
-from app.connectors.inference import ChatMessage
 from app.core.config import Settings
-
-NS = 1_000_000_000
-
-
-def _rate(count, ns) -> float | None:
-    return round(count / (ns / NS), 2) if count and ns else None
 
 
 def synthetic_bundle():
@@ -50,54 +40,22 @@ def synthetic_bundle():
                          evidence=[EvidenceItem(citation_id="E1", ref=ResourceRef(type="alert", id="diagnostic"), excerpt=json.dumps(excerpt))])
 
 
-def check_inference(settings: Settings, backend, model: str, out: dict) -> bool:
+def check_inference(settings: Settings, backend, router, out: dict) -> bool:
     from app.ai_gateway.core import Caller, GatewayRejected
     from app.nhai.validate import OutputRejected, output_schema, validate
     from app.nhai.worker import gateway_for, messages_for
     from novrsoc_contracts.v1.ai_gateway import Lane
     ok = True
     try:
-        out["ollama"] = {"installed_models": backend.available_models(), "resident": [
-            {"name": m.get("name"), "size_mib": round((m.get("size") or 0) / 1048576), "expires_at": m.get("expires_at")}
-            for m in backend.loaded()]}
+        h = backend.health()
+        out["provider"] = {"provider": "nvidia_nim", "reachable": h.reachable, "detail": h.detail, "approved_models": list(router.approved)}
+        ok &= bool(h.reachable) or settings.nhai_backend == "test_adapter"
     except ConnectorError as e:
-        out["ollama"] = {"error": str(e)}
+        out["provider"] = {"provider": "nvidia_nim", "error": str(e)}
         return False
-    if model not in out["ollama"]["installed_models"]:
-        out["ollama"]["problem"] = f"model {model} is not installed (ollama pull {model})"
-        return False
-    cold = all(r["name"] != model for r in out["ollama"]["resident"])
-    try:
-        w = backend.warm(model, settings.nhai_inference_timeout_seconds)
-        out["load"] = {"was_resident": not cold, "load_seconds": round((w.get("load_duration") or 0) / NS, 2)}
-    except ConnectorError as e:
-        out["load"] = {"was_resident": not cold, "error": str(e),
-                       "hint": "the model did not load within the inference timeout: check free memory (free -m), disk and CPU"}
-        return False
-    msgs = [ChatMessage("system", "Answer in one short sentence."), ChatMessage("user", "Name one benefit of multi-factor authentication.")]
-    try:
-        b = backend.bench(model, msgs, 64, settings.nhai_inference_timeout_seconds)
-    except ConnectorError as e:
-        out["throughput"] = {"error": str(e)}
-        return False
-    prompt_rate = _rate(b.get("prompt_eval_count"), b.get("prompt_eval_duration"))
-    gen_rate = _rate(b.get("eval_count"), b.get("eval_duration"))
-    out["throughput"] = {"prompt_tokens": b.get("prompt_eval_count"), "prompt_tokens_per_s": prompt_rate,
-                         "generated_tokens": b.get("eval_count"), "generated_tokens_per_s": gen_rate,
-                         "total_seconds": round((b.get("total_duration") or 0) / NS, 2)}
-    from app.nhai.worker import nhai_budget
-    budget = nhai_budget(settings)
-    if prompt_rate and gen_rate:
-        worst = budget["estimated_input_tokens"] / prompt_rate + settings.nhai_max_output_tokens / gen_rate
-        cold_worst = worst + out["load"]["load_seconds"] if cold else worst
-        out["projection"] = {"worst_case_seconds_warm": round(worst, 1), "worst_case_seconds_cold": round(cold_worst, 1),
-                             "inference_timeout_seconds": settings.nhai_inference_timeout_seconds,
-                             "fits_timeout": cold_worst <= settings.nhai_inference_timeout_seconds,
-                             "max_output_tokens_that_fit": int(max(0, (settings.nhai_inference_timeout_seconds -
-                                                                       budget["estimated_input_tokens"] / prompt_rate) * gen_rate))}
-        ok &= out["projection"]["fits_timeout"]
     bundle = synthetic_bundle()
-    gateway = gateway_for(settings, backend, model)
+    model = router.for_task(bundle.task.value)
+    gateway = gateway_for(settings, backend, router)
     started = time.monotonic()
     try:
         gen = gateway.generate(Caller(user_id=bundle.assembled_for, org_id=bundle.org_id, permissions=frozenset({"nhai:analyze"})),
@@ -105,14 +63,16 @@ def check_inference(settings: Settings, backend, model: str, out: dict) -> bool:
                                messages=messages_for(bundle), max_tokens=settings.nhai_max_output_tokens, temperature=0.1,
                                request_id=f"diagnose-{uuid.uuid4().hex[:8]}", json_schema=output_schema())
         res = validate(gen.text, bundle, authoritative_severity="low", model=model, latency_ms=gen.latency_ms)
-        out["structured"] = {"valid": True, "seconds": round(time.monotonic() - started, 1), "citations": len(res.citations),
+        out["structured"] = {"valid": True, "model": model, "seconds": round(time.monotonic() - started, 1), "citations": len(res.citations),
                              "statements_dropped_as_ungrounded": res.unsupported_statements_dropped,
-                             "completion_tokens": gen.completion_tokens}
+                             "completion_tokens": gen.completion_tokens,
+                             "fits_timeout": time.monotonic() - started <= settings.nhai_inference_timeout_seconds}
     except GatewayRejected as e:
-        out["structured"] = {"valid": False, "seconds": round(time.monotonic() - started, 1), "rejected": e.reason.value}
+        out["structured"] = {"valid": False, "model": model, "seconds": round(time.monotonic() - started, 1), "rejected": e.reason.value,
+                             "provider_code": getattr(e, "provider_code", None)}
         ok = False
     except OutputRejected as e:
-        out["structured"] = {"valid": False, "seconds": round(time.monotonic() - started, 1), "output_rejected": e.code}
+        out["structured"] = {"valid": False, "model": model, "seconds": round(time.monotonic() - started, 1), "output_rejected": e.code}
         ok = False
     return ok
 
@@ -165,21 +125,19 @@ def main(argv=None) -> int:
     settings = Settings()  # type: ignore[call-arg]
     from app.nhai.worker import backend_for, nhai_budget
     out: dict = {"checked_at": datetime.now(timezone.utc).isoformat(), "host": os.uname().nodename if hasattr(os, "uname") else "",
-                 "config": {"backend": settings.nhai_backend, "model": settings.nhai_model, "num_ctx": settings.nhai_num_ctx,
+                 "config": {"backend": settings.nhai_backend, "context_tokens": settings.nhai_context_tokens,
                             "inference_timeout_seconds": settings.nhai_inference_timeout_seconds,
                             "job_deadline_seconds": settings.nhai_job_deadline_seconds, "budget": nhai_budget(settings)}}
     ok = out["config"]["budget"]["fits"]
     if not args.skip_inference:
-        if settings.nhai_backend != "ollama":
-            out["inference"] = "skipped: NOVRSOC_NHAI_BACKEND is not ollama"
+        try:
+            backend, router = backend_for(settings)
+        except SystemExit as e:
+            out["inference"] = {"error": str(e)}
+            ok = False
         else:
-            try:
-                backend, model = backend_for(settings)
-            except SystemExit as e:
-                out["inference"] = {"error": str(e)}
-                ok = False
-            else:
-                ok &= check_inference(settings, backend, model, out)
+            out["config"]["models"] = router.describe()
+            ok &= check_inference(settings, backend, router, out)
     if args.db:
         ok &= check_db(settings, out)
     out["ready"] = bool(ok)

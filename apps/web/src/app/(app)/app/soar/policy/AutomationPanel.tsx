@@ -46,7 +46,7 @@ export function AutomationPanel({ p, onSaved }: { p: Policy; onSaved: () => void
             <p>Pre-authorized (no per-event approval): {a.pre_authorized_actions.length
                 ? a.pre_authorized_actions.map((x) => <Tag key={x}>{x}</Tag>) : <em className="text-foreground-muted">none: every consequential step waits for a person</em>}</p>
             <p className="text-xs text-foreground-muted">A pre-authorized step proceeds only when the detection confidence is at least {a.min_confidence}, the
-                target comes from the alert itself, its NovrAgent groups are authorized, it is not a protected target, and fewer than {a.max_dispatches_per_hour} automatic
+                target comes from the alert itself, its Wazuh agent groups are authorized, it is not a protected target, and fewer than {a.max_dispatches_per_hour} automatic
                 dispatches happened in the last hour. Live execution still needs live mode above.</p>
             <p>Protected targets: {a.protected_targets.length ? a.protected_targets.map((x) => <Tag key={x}>{x}</Tag>) : <em className="text-foreground-muted">none</em>}</p>
             {can('soar:manage') && <button className={btn('secondary')} data-testid="automation-edit"
@@ -71,7 +71,7 @@ export function AutomationPanel({ p, onSaved }: { p: Policy; onSaved: () => void
                 <Field label="Automatic dispatches per hour"><TextInput type="number" min={1} max={500} value={d.max_dispatches_per_hour}
                     onChange={(e) => setD({ ...d, max_dispatches_per_hour: Math.max(1, Math.min(500, Number(e.target.value) || 1)) })} /></Field>
             </div>
-            <Field label="Protected targets: IP addresses, networks (CIDR), NovrAgent ids or account names; one per line">
+            <Field label="Protected targets: IP addresses, networks (CIDR), Wazuh agent ids or account names; one per line">
                 <textarea className="min-h-24 rounded-lg border border-border bg-card p-2 font-mono text-xs" value={d.protectedText}
                     onChange={(e) => setD({ ...d, protectedText: e.target.value })} /></Field>
             <div className="flex gap-2"><button className={btn('primary')} type="submit" disabled={act.busy}>Save automation</button>

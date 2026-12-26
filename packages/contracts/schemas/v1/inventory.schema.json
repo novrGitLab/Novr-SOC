@@ -1381,285 +1381,6 @@
       "title": "Citation",
       "type": "object"
     },
-    "CollectorCreate": {
-      "additionalProperties": false,
-      "properties": {
-        "authorization_reference": {
-          "default": "",
-          "maxLength": 200,
-          "title": "Authorization Reference",
-          "type": "string"
-        },
-        "interval_minutes": {
-          "default": 1440,
-          "maximum": 10080,
-          "minimum": 15,
-          "title": "Interval Minutes",
-          "type": "integer"
-        },
-        "kind": {
-          "enum": [
-            "wazuh_sync",
-            "network_discovery",
-            "cloud_inventory",
-            "manual_import"
-          ],
-          "title": "Kind",
-          "type": "string"
-        },
-        "name": {
-          "maxLength": 120,
-          "minLength": 2,
-          "title": "Name",
-          "type": "string"
-        },
-        "settings": {
-          "default": {},
-          "patternProperties": {
-            "^[a-z_]{2,40}$": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "boolean"
-                },
-                {
-                  "items": {
-                    "maxLength": 200,
-                    "type": "string"
-                  },
-                  "type": "array"
-                }
-              ]
-            }
-          },
-          "title": "Settings",
-          "type": "object"
-        },
-        "site_id": {
-          "anyOf": [
-            {
-              "format": "uuid",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Site Id"
-        }
-      },
-      "required": [
-        "name",
-        "kind"
-      ],
-      "title": "CollectorCreate",
-      "type": "object"
-    },
-    "CollectorList": {
-      "additionalProperties": false,
-      "properties": {
-        "items": {
-          "items": {
-            "$ref": "#/$defs/CollectorView"
-          },
-          "title": "Items",
-          "type": "array"
-        }
-      },
-      "required": [
-        "items"
-      ],
-      "title": "CollectorList",
-      "type": "object"
-    },
-    "CollectorUpdate": {
-      "additionalProperties": false,
-      "properties": {
-        "authorization_reference": {
-          "anyOf": [
-            {
-              "maxLength": 200,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Authorization Reference"
-        },
-        "enabled": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Enabled"
-        },
-        "interval_minutes": {
-          "anyOf": [
-            {
-              "maximum": 10080,
-              "minimum": 15,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Interval Minutes"
-        },
-        "settings": {
-          "anyOf": [
-            {
-              "patternProperties": {
-                "^[a-z_]{2,40}$": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "items": {
-                        "maxLength": 200,
-                        "type": "string"
-                      },
-                      "type": "array"
-                    }
-                  ]
-                }
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Settings"
-        }
-      },
-      "title": "CollectorUpdate",
-      "type": "object"
-    },
-    "CollectorView": {
-      "additionalProperties": false,
-      "properties": {
-        "authorization_reference": {
-          "title": "Authorization Reference",
-          "type": "string"
-        },
-        "created_at": {
-          "format": "date-time",
-          "title": "Created At",
-          "type": "string"
-        },
-        "enabled": {
-          "title": "Enabled",
-          "type": "boolean"
-        },
-        "execution": {
-          "description": "What actually runs for this collector in this installation",
-          "title": "Execution",
-          "type": "string"
-        },
-        "id": {
-          "format": "uuid",
-          "title": "Id",
-          "type": "string"
-        },
-        "interval_minutes": {
-          "title": "Interval Minutes",
-          "type": "integer"
-        },
-        "kind": {
-          "enum": [
-            "wazuh_sync",
-            "network_discovery",
-            "cloud_inventory",
-            "manual_import"
-          ],
-          "title": "Kind",
-          "type": "string"
-        },
-        "last_outcome": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Last Outcome"
-        },
-        "last_run_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Last Run At"
-        },
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "settings": {
-          "additionalProperties": true,
-          "default": {},
-          "title": "Settings",
-          "type": "object"
-        },
-        "site_id": {
-          "anyOf": [
-            {
-              "format": "uuid",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Site Id"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "kind",
-        "enabled",
-        "interval_minutes",
-        "authorization_reference",
-        "created_at",
-        "execution"
-      ],
-      "title": "CollectorView",
-      "type": "object"
-    },
     "ConflictList": {
       "additionalProperties": false,
       "properties": {
@@ -1677,8 +1398,34 @@
       "title": "ConflictList",
       "type": "object"
     },
+    "ConflictResolve": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "resolve",
+            "dismiss",
+            "reopen"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "ConflictResolve",
+      "type": "object"
+    },
     "ConflictView": {
       "additionalProperties": false,
+      "description": "One identifier already bound to another asset, recorded once (not once per sync).",
       "properties": {
         "asset_id": {
           "format": "uuid",
@@ -1714,9 +1461,23 @@
           "default": null,
           "title": "Bound To Asset Name"
         },
-        "event_id": {
-          "title": "Event Id",
-          "type": "integer"
+        "conflict_class": {
+          "enum": [
+            "strong",
+            "shared_weak"
+          ],
+          "title": "Conflict Class",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
         },
         "identifier_kind": {
           "title": "Identifier Kind",
@@ -1726,23 +1487,63 @@
           "title": "Identifier Value",
           "type": "string"
         },
-        "occurred_at": {
+        "last_seen_at": {
           "format": "date-time",
-          "title": "Occurred At",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "occurrences": {
+          "title": "Occurrences",
+          "type": "integer"
+        },
+        "resolution_note": {
+          "default": "",
+          "title": "Resolution Note",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved At"
+        },
+        "resolved_by": {
+          "default": "",
+          "title": "Resolved By",
           "type": "string"
         },
         "source": {
           "title": "Source",
           "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "resolved",
+            "dismissed"
+          ],
+          "title": "Status",
+          "type": "string"
         }
       },
       "required": [
-        "event_id",
+        "id",
         "asset_id",
         "asset_name",
-        "occurred_at",
         "identifier_kind",
         "identifier_value",
+        "conflict_class",
+        "status",
+        "occurrences",
+        "first_seen_at",
+        "last_seen_at",
         "source"
       ],
       "title": "ConflictView",
@@ -1770,7 +1571,7 @@
           "enum": [
             "wazuh_manager",
             "wazuh_indexer",
-            "ollama"
+            "nvidia_nim"
           ],
           "title": "Connector",
           "type": "string"
@@ -1856,8 +1657,11 @@
           "type": "string"
         },
         "provider": {
-          "const": "ollama_local",
-          "default": "ollama_local",
+          "default": "nvidia_nim",
+          "enum": [
+            "nvidia_nim",
+            "ollama_local"
+          ],
           "title": "Provider",
           "type": "string"
         }
@@ -2370,6 +2174,68 @@
       "title": "Statement",
       "type": "object"
     },
+    "StatusFact": {
+      "additionalProperties": false,
+      "description": "One endpoint status fact. Connectivity, the Wazuh service, the indexer, data freshness and the vulnerability assessment are\nseparate facts with their own state; none is derived from another.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "key": {
+          "enum": [
+            "endpoint_connectivity",
+            "wazuh_service",
+            "indexer_connectivity",
+            "manager_connectivity",
+            "data_freshness",
+            "assessment_state"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "warning",
+            "critical",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "state",
+        "value"
+      ],
+      "title": "StatusFact",
+      "type": "object"
+    },
     "SyncRunList": {
       "additionalProperties": false,
       "properties": {
@@ -2401,6 +2267,18 @@
         "detail": {
           "title": "Detail",
           "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
         },
         "finished_at": {
           "anyOf": [
@@ -2624,6 +2502,14 @@
           ],
           "default": null,
           "title": "Status"
+        },
+        "status_facts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StatusFact"
+          },
+          "title": "Status Facts",
+          "type": "array"
         },
         "vulnerabilities": {
           "anyOf": [

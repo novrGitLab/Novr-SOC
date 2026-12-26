@@ -234,12 +234,11 @@ retried with evidence assembled afresh.
 Administrators who hold `ai_gateway:manage` also get a read-only status page (`GET /api/v1/nhai/admin/status`, page
 `/app/nhai/status`): worker and backend state, queue, metered usage (no token cap) and the external-inference gate. It is
 built from records and settings. A component is shown healthy only when the worker's own recent heartbeat says so, and the
-page never shows keys, prompts, completions or evidence. Inference is provider-neutral: local Ollama and NVIDIA NIM
-(selected under DEC-1; adapter `app/connectors/nim.py`) are implemented, and Ollama stays the fallback
-(`app/connectors/provider_policy.py` holds the registry and the retry and fallback rules; a request may fall back from an
-external provider to a local one, never the reverse). NIM receives evidence only through `app/nhai/egress.py` (default
-deny, with identifier masking), and nothing is approved to leave yet (DEC-2). Usage is recorded per organization in `ai_usage_events` (counts only). See
-[NOVR_INTELLIGENCE.md](NOVR_INTELLIGENCE.md).
+page never shows keys, prompts, completions or evidence. Inference runs on NVIDIA NIM only (adapter `app/connectors/nim.py`; there is no local model and no fallback provider).
+`app/connectors/provider_policy.py` holds the registry and the bounded retry policy; `app/nhai/models.py` routes each capability to an
+approved NVIDIA model. NVIDIA receives evidence only through `app/nhai/egress.py` (approved evidence types, redaction and identifier
+masking; an organization can only narrow what is sent through `ai_org_controls`). Usage is recorded per organization in
+`ai_usage_events` (counts only). See [NOVR_INTELLIGENCE.md](NOVR_INTELLIGENCE.md).
 
 Sign-in supports TOTP two-factor authentication (secrets encrypted by the credential vault; one session-creating helper
 serves both password and second-factor routes). Enforcement by role is off. Recovery is an audited, dual-control operator

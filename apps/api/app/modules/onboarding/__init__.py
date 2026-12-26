@@ -36,7 +36,7 @@ from novrsoc_contracts.v1.portal import (AgentGroupView, AssetSyncStatus, AgentE
                                          OnboardingTelemetry, PortalOrg, SyslogTarget, TenantOnboarding)
 
 MODULE = ModuleInfo(name="onboarding", workstream="C", prefix="/api/v1/onboarding",
-                    summary="Guided telemetry onboarding: agent group, server-controlled NovrAgent enrollment, device senders, progress")
+                    summary="Guided telemetry onboarding: agent group, server-controlled Wazuh agent enrollment, device senders, progress")
 router = APIRouter(prefix="/api/v1/onboarding", tags=["onboarding"], responses=ERRORS)
 
 
@@ -87,16 +87,20 @@ def _agents(conn: Connection, p: Principal, settings: Settings) -> OnboardingAge
 
 
 def asset_sync_status(conn: Connection, settings: Settings) -> AssetSyncStatus:
-    """The organization's scheduled agent -> inventory sync (a wazuh_sync collector overrides the installation default)."""
-    col = conn.execute(text("SELECT enabled, interval_minutes FROM novrsoc.collectors WHERE kind = 'wazuh_sync' ORDER BY created_at LIMIT 1")).first()
-    interval = (col.interval_minutes if col.enabled else 0) if col is not None else settings.asset_sync_interval_minutes
-    last = conn.execute(text("""SELECT started_at, outcome, detail FROM novrsoc.asset_sync_runs WHERE source = 'wazuh'
+    """The organization's scheduled Wazuh sync: platform-wide interval (15 minutes by default), tracked per organization."""
+    interval = settings.effective_asset_sync_minutes
+    last = conn.execute(text("""SELECT started_at, finished_at, outcome, detail FROM novrsoc.asset_sync_runs WHERE source = 'wazuh'
                                 ORDER BY started_at DESC LIMIT 1""")).first()
-    due = None
-    if interval:
-        due = (last.started_at + timedelta(minutes=interval)) if last else _now()
+    ok = conn.execute(text("""SELECT max(started_at) FROM novrsoc.asset_sync_runs WHERE source = 'wazuh' AND outcome = 'completed'""")).scalar()
+    fails = conn.execute(text("""SELECT count(*) FROM novrsoc.asset_sync_runs WHERE source = 'wazuh' AND outcome <> 'completed'
+                                  AND started_at > coalesce((SELECT max(started_at) FROM novrsoc.asset_sync_runs
+                                                             WHERE source = 'wazuh' AND outcome = 'completed'), '-infinity')""")).scalar()
+    due = (last.started_at + timedelta(minutes=interval)) if last else _now()
+    duration = int((last.finished_at - last.started_at).total_seconds() * 1000) if last and last.finished_at else None
+    stale = ok is None or (_now() - ok) > timedelta(minutes=interval * 2 + 5)
     return AssetSyncStatus(interval_minutes=interval, last_run_at=last.started_at if last else None, last_outcome=last.outcome if last else None,
-                           last_detail=(last.detail or "")[:300] if last else "", next_due_at=due)
+                           last_detail=(last.detail or "")[:300] if last else "", next_due_at=due, last_success_at=ok,
+                           last_duration_ms=duration, failures_since_success=int(fails or 0), stale=stale)
 
 
 @router.get("/status", response_model=TenantOnboarding, summary="Onboarding progress of the active organization")
@@ -121,7 +125,7 @@ def status(p: Principal = Depends(require("endpoints:read")), conn: Connection =
     steps = [
         OnboardingStep(key="agent_group", label="Agent group provisioned by NovrSOC", done=group is not None,
                        detail="" if group else "Ask your NovrSOC administrator to provision it."),
-        OnboardingStep(key="agents_installed", label="NovrAgent installed on at least one endpoint", done=agents.total > 0 or t.enrolled > 0,
+        OnboardingStep(key="agents_installed", label="Wazuh agent installed on at least one endpoint", done=agents.total > 0 or t.enrolled > 0,
                        detail=f"{t.enrolled} enrolled by NovrSOC, {agents.total} reporting" if (t.enrolled or agents.total) else "Use an installer command below."),
         OnboardingStep(key="agents_active", label="An agent is reporting", done=agents.active > 0, detail=f"{agents.active} active"),
         OnboardingStep(key="senders", label="Network devices registered (optional)", done=t.sources > 0,
@@ -149,7 +153,7 @@ def status(p: Principal = Depends(require("endpoints:read")), conn: Connection =
 _RUN = {"windows": "an elevated (Administrator) PowerShell", "linux": "a root shell (sudo)", "macos": "Terminal, with sudo"}
 
 
-@router.post("/installer", response_model=InstallerCommand, summary="An enrollment ticket and NovrAgent installer command (audited)")
+@router.post("/installer", response_model=InstallerCommand, summary="An enrollment ticket and Wazuh agent installer command (audited)")
 def installer(body: InstallerRequest, request: Request, p: Principal = Depends(require("endpoints:manage")),
               conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> InstallerCommand:
     org = _org(conn, p)

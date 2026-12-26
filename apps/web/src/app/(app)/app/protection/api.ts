@@ -6,6 +6,7 @@ const P = {
     domains: '/api/v1/protection/email/domains', dmarc: '/api/v1/protection/email/dmarc-reports',
     subjects: '/api/v1/protection/brand/subjects', run: '/api/v1/protection/brand/subjects/{subject_id}/runs',
     runs: '/api/v1/protection/brand/runs', findings: '/api/v1/protection/brand/findings', triage: '/api/v1/protection/brand/findings/{finding_id}/triage',
+    classify: '/api/v1/protection/brand/findings/{finding_id}/classify', subject: '/api/v1/protection/brand/subjects/{subject_id}',
 } as const satisfies Record<string, ApiPath>;
 
 export const protectionApi = {
@@ -20,4 +21,8 @@ export const protectionApi = {
     findings: (orgId: string | null) => request<Schemas['BrandFindingList']>(P.findings, { orgId }),
     triage: (orgId: string | null, id: string, status: Schemas['BrandFindingTriage']['status']) =>
         request<Schemas['BrandFindingView']>(fillPath(P.triage, { finding_id: id }), { method: 'POST', orgId, body: { status, note: '' } }),
+    classify: (orgId: string | null, id: string, classification: Schemas['BrandFindingClassify']['classification'], note: string) =>
+        request<Schemas['BrandFindingView']>(fillPath(P.classify, { finding_id: id }), { method: 'POST', orgId, body: { classification, note } }),
+    updateSubject: (orgId: string | null, id: string, body: Schemas['WatchSubjectUpdate']) =>
+        request<Schemas['WatchSubject']>(fillPath(P.subject, { subject_id: id }), { method: 'PATCH', orgId, body }),
 };

@@ -20,8 +20,8 @@ P="--profile vms --profile greenbone --profile connectors --profile nhaai"
 | Item | State |
 |---|---|
 | Server 2 release | api, jobs, web on `mssp20261128`; vms-worker, vms-greenbone, connector-worker, nhai-worker on `mssp20261126`; schema `0026_client_admin_role` |
-| Server 3 NHAAI inference | Ollama 0.40.16 on `127.0.0.1:11434`, model `qwen2.5:1.5b`; nginx 443 with mutual TLS + bearer token; ufw: 443 from the Server 2 address only |
-| Server 1 legacy NHAI worker + Ollama | **retired 2026-11-27** (stopped and disabled; files and models kept for rollback, §9) |
+| NHAAI inference | **NVIDIA NIM only** (hosted, verified TLS; key file `files/nhaai/nim.key`). The former Server 3 Ollama host is retired and can be decommissioned after the NVIDIA cutover is verified |
+| Server 1 legacy NHAI worker + Ollama | **retired 2026-11-27**; Ollama is removed from the platform code and configuration |
 | Credential vault | key installed; ready |
 | Brevo email | **enabled** (key installed, authenticates; sender `soc@cybernovr.com` active). Domain `cybernovr.com` **not yet authenticated at Brevo** (duplicate DMARC records; §4) |
 | Microsoft 365 / Google Workspace | **not configured** (needs NovrSOC app credentials, §5) |
@@ -47,7 +47,7 @@ Existing values were kept. New or changed by this release:
 | `NOVRSOC_MAIL_FROM_NAME` | Sender display name | Optional (default `NovrSOC`) | You | default |
 | `NOVRSOC_SOC_NOTIFY_EMAIL` | Operations mailbox copied on SOC notifications | Optional | You | empty |
 | `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED` | Gate for any external AI provider (also set in `nhai-worker.env`) | Optional | Fixed | `false` — **do not change** until DEC-2 approves evidence categories (NVIDIA NIM is selected under DEC-1) |
-| `NOVRSOC_NHAI_BACKEND` | `ollama` (default) / `nim` (NVIDIA NIM primary, Ollama fallback) — `nhai-worker.env` only | Optional | Owner | `ollama` until the cutover |
+| `NOVRSOC_NHAI_BACKEND` | `nim` (NVIDIA NIM, the only provider) — `nhai-worker.env` only | Required for AI | Owner | `unconfigured` refuses AI requests |
 | `NOVRSOC_NHAI_NIM_API_KEY_FILE` | Path of the file holding only the NVIDIA API key (mode 0400) — `nhai-worker.env` only | Required for `nim` | **Owner (already saved)** | `/run/novrsoc-nhaai/nim.key` |
 | `NP_LLM_BASE_URL` (or `NIM_BASE_URL`) | NIM base URL; https, host ends in `.nvidia.com` | Optional | Fixed | `https://integrate.api.nvidia.com/v1` |
 | `NP_BULK_MODEL` | NIM model identifier | Optional | Developer-supplied; confirm against the catalogue | `nvidia/nemotron-3.5-bolt-e4b` |
@@ -226,37 +226,22 @@ sudo sed -i 's#^NOVRSOC_MAIL_PROVIDER=.*#NOVRSOC_MAIL_PROVIDER=brevo#' /etc/novr
 grep -q '^NOVRSOC_MAIL_FROM=' /etc/novrsoc-v2/api.env || echo 'NOVRSOC_MAIL_FROM=soc@<your domain>' | sudo tee -a /etc/novrsoc-v2/api.env >/dev/null
 ```
 
-## 9. NHAAI private inference (Server 3, no WireGuard)
+## 9. NHAAI inference (NVIDIA NIM only)
 
-| Where | Variable / file | Purpose | State |
-|---|---|---|---|
-| Server 2 `nhai-worker.env` | `NOVRSOC_DATABASE_URL` | role `novrsoc_nhai` inside the internal `db` network, `sslmode=require` (password reused from `secrets/pg_nhai_password`) | installed |
-| | `NOVRSOC_NHAI_BACKEND=ollama`, `NOVRSOC_NHAI_MODEL=qwen2.5:1.5b`, `NOVRSOC_NHAI_NUM_THREAD=8`, `NOVRSOC_NHAI_MAX_OUTPUT_TOKENS=768`, `NOVRSOC_NHAI_NUM_CTX=8192`, timeouts | worker and model limits | installed |
-| | `OLLAMA_URL=https://<server3-address>`, `OLLAMA_TLS_SERVERNAME=nhaai.novrsoc.internal` | Server 3 proxy | installed |
-| | `OLLAMA_CA_CERT` | NovrSOC NHAAI private CA (base64 PEM) | installed |
-| | `OLLAMA_CLIENT_CERT`, `OLLAMA_CLIENT_KEY` | mutual TLS client certificate (`files/nhaai/`, `0400` uid 10001) | installed |
-| | `OLLAMA_PROXY_TOKEN` | bearer token (same value as Server 3 `/etc/novrsoc-nhaai/proxy.token`) | installed |
-| Server 3 | `/etc/novrsoc-nhaai/tls/{ca,server,client}.{pem,key}` | private CA (key never leaves Server 3), server cert (SAN `nhaai.novrsoc.internal` and the Server 3 address), client cert | installed, valid 825 days |
-| Server 3 | `/etc/nginx/nhaai-token.map`, `/etc/systemd/system/ollama.service.d/nhaai.conf` | token map; Ollama loopback, 1 parallel request, 1 loaded model, 30 min keep-alive | installed |
-| `pg_hba.conf` (postgres volume) | `hostssl novrsoc novrsoc_nhai 172.18.0.0/16 scram-sha-256` | the worker inside the db network (backup `pg_hba.conf.pre-mssp-*`) | installed |
+| Where | Variable / file | Purpose |
+|---|---|---|
+| Server 2 `nhai-worker.env` | `NOVRSOC_DATABASE_URL` | role `novrsoc_nhai` inside the internal `db` network |
+| | `NOVRSOC_NHAI_BACKEND=nim` | the only provider (there is no local model and no fallback) |
+| | `NOVRSOC_NHAI_NIM_API_KEY_FILE=/run/novrsoc-nhaai/nim.key` | NVIDIA API key (file `0400`, uid 10001, under `files/nhaai/`) |
+| | `NP_LLM_BASE_URL`, `NP_BULK_MODEL` | NVIDIA endpoint (must be https, `.nvidia.com`) and default model |
+| | `NOVRSOC_NHAI_APPROVED_MODELS`, `NOVRSOC_NHAI_CAPABILITY_MODELS` | approved models and per-capability routing |
+| | `NOVRSOC_NHAI_CONTEXT_TOKENS`, timeouts, output limits | worker limits |
+| | `NOVRSOC_NHAI_EXTERNAL_PROVIDER_ENABLED`, `NOVRSOC_NHAI_EXTERNAL_ALLOWED_REF_TYPES` | outbound-data switch and evidence types |
 
-Measured on Server 3 (one diagnostic run, synthetic data): generation 13.5 tokens/s (Server 1: ~2.6), worst case 166 s
-for the largest admitted job (timeout 300 s), structured synthetic job valid and cited. Concurrency: **1 job at a
-time** (8 vCPU, no GPU; a second parallel CPU inference would not be faster).
-
-Check: `docker compose $CF --profile nhaai exec -T nhai-worker python -m app.nhai.diagnose --skip-inference`
-
-**Old Server 1 path: retired 2026-11-27** after a real case investigation ran end to end through Server 2 and Server 3
-(job claimed by the Server 2 worker, 207 s, 3 statements, all cited). Only `novrsoc-nhai-worker` used Server 1's
-Ollama. Rollback:
-
-```sh
-ssh novrsoc-mssp-s1 'sudo systemctl enable --now ollama novrsoc-nhai-worker'
-```
-
-Rotate the Server 3 token: on Server 3 delete `/etc/novrsoc-nhaai/proxy.token`, rerun
-`SERVER2_IP=<server2-address> SERVER3_IP=<server3-address> sh deploy/server3/setup-nhaai.sh` (both are required; the
-script stops without them), copy the new token into `OLLAMA_PROXY_TOKEN`, recreate `nhai-worker`.
+Cutover from the former Ollama setup (deployment step, needs approval): install the NVIDIA key file, replace `nhai-worker.env`
+with the new example, apply migrations `0037` and `0038`, recreate `nhai-worker`, run
+`docker compose $CF --profile nhaai exec -T nhai-worker python -m app.nhai.diagnose --db`, then decommission the Server 3 Ollama
+host (its `OLLAMA_*` variables and proxy token are no longer read). Rollback is the previous release image and its env file.
 
 ## 10. Restarting only what changed
 
@@ -304,4 +289,4 @@ encrypted offline copy (§7).
    downgrade 0025_mssp_operations`, restore the override and api.env copies, `docker compose $CF up -d --no-deps api jobs web`.
    Undo the tuning: restore the `local_rules.xml` copy and restart `wazuh-manager`. Rules: set `enabled` off per rule
    (Alert rules page or the catalogue CLI).
-6. NHAAI: Server 1's worker and Ollama are disabled but installed: `sudo systemctl enable --now ollama novrsoc-nhai-worker`.
+6. NHAAI: Server 1's former worker and Ollama are retired; AI runs on NVIDIA NIM only.

@@ -23,19 +23,13 @@ from tests.helpers.rls import assert_tenant_isolation
 
 # Reviewed unauthenticated /api/v1 endpoints. Each reads or does one narrowly gated thing (tests/modules/portal):
 #   sign-in; a portal's public branding (name, colors, logo) by host; an invitation preview/acceptance (the 256-bit token
-#   is the only key); a NovrAgent installer download and agent enrollment (an organization-bound, expiring, revocable,
+#   is the only key); a Wazuh agent installer download and agent enrollment (an organization-bound, expiring, revocable,
 #   use-limited enrollment ticket is the only key; no password). All are rate limited per client address.
 PUBLIC_ROUTES = {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/mfa/verify"), ("GET", "/api/v1/portal"), ("GET", "/api/v1/portal/logo"),
                  ("POST", "/api/v1/invitations/preview"), ("POST", "/api/v1/invitations/accept"), ("GET", "/api/v1/install/{script}"),
                  # Static recipient page and JS. The POST authenticates with the tenant-bound enrollment ticket.
                  ("GET", "/api/v1/install/device"), ("GET", "/api/v1/install/device.js"), ("POST", "/api/v1/install/device/download"),
-                 ("POST", "/api/v1/install/enroll"), ("POST", "/api/v1/novragent/heartbeat"),
-                 # NovrVMS agent protocol: the NovrAgent device credential (a bearer secret stored only as a SHA-256) is the only key
-                 ("POST", "/api/v1/novrvms/agent/register"), ("POST", "/api/v1/novrvms/agent/heartbeat"), ("POST", "/api/v1/novrvms/agent/assessments"), ("POST", "/api/v1/novrvms/agent/assessments/failed"),
-                 ("GET", "/api/v1/novrvms/agent/assessments/{assessment_id}"), ("GET", "/api/v1/novrvms/agent/commands"),
-                 ("POST", "/api/v1/novrvms/agent/commands/{command_id}/result"),
-                 # the agent package files and installers are public, integrity-listed by the manifest
-                 ("GET", "/api/v1/install/novrvms/manifest"), ("GET", "/api/v1/install/novrvms/{name}")}
+                 ("POST", "/api/v1/install/enroll")}
 GLOBAL_TABLES_WITHOUT_RLS = {"roles", "permissions", "role_permissions", "alembic_version",
                              # migration 0025 (reviewed): the platform's verified rule catalogue (no tenant data) and the
                              # owner-only log of the membership migration

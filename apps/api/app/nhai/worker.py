@@ -1,6 +1,6 @@
 """NHAAI worker (Phase 5, workstream F): runs queued NHAAI jobs, one at a time, outside the API process.
 
-  python -m app.nhai.worker            loop (systemd on Server 1, next to Ollama)
+  python -m app.nhai.worker            loop (systemd on Server 1)
   python -m app.nhai.worker --once     process at most one job and exit
 
 Per job: claim (novrsoc.nhai_claim_job, bounded lease) -> switch to the job's organization context (RLS applies to
@@ -11,8 +11,9 @@ output fails it with a reason. Nothing the worker does triggers a response actio
 Database: the dedicated least-privilege role novrsoc_nhai (migration 0016): the claim/expire functions, a few columns of
 nhai_jobs, the severity columns of alerts and findings, and INSERT into ai_activity / audit_events. Every statement after
 the claim runs in the job's organization context (RLS).
-Context window: the whole prompt plus the answer must fit nhai_num_ctx (checked at start by nhai_budget): Ollama silently
-drops the BEGINNING of an over-long prompt, which is where the rules are.
+Provider: NVIDIA NIM only (no local model, no fallback). Per capability, the model comes from app.nhai.models (approved list);
+evidence is filtered and redacted by app.nhai.egress before any request, and an organization can switch AI off or block types.
+Context window: the whole prompt plus the answer must fit nhai_context_tokens (checked at start by nhai_budget).
 """
 from __future__ import annotations
 
@@ -34,13 +35,14 @@ from app.ai_gateway.core import Caller, Gateway, GatewayRejected
 from app.audit import activity
 from app.audit import service as audit
 from app.connectors.base import ConnectorError, ConnectorUnconfigured
-from app.connectors.inference import ChatMessage, OllamaBackend, TestInferenceAdapter, ollama_worker_endpoint
+from app.connectors.inference import ChatMessage, TestInferenceAdapter
 from app.connectors.inference_errors import ProviderFailure
 from app.connectors.nim import NimBackend
 from app.connectors.provider_policy import REGISTRY, PolicyBackend, require_usable
 from app.core.config import Settings
 from app.db import session as db_session
 from app.nhai import usage
+from app.nhai.models import ModelPolicyError, ModelRouter, build_router
 from app.nhai.egress import ExternalProcessingDisabled, prepare_for_external
 from app.nhai.validate import OutputRejected, output_schema, validate
 from novrsoc_contracts.v1.ai_gateway import Lane, LanePolicy
@@ -67,12 +69,12 @@ CHARS_PER_TOKEN = 3.0   # conservative for JSON with ids and timestamps (English
 
 
 def nhai_budget(settings: Settings) -> dict:
-    """Worst-case context use: the largest input the gateway admits plus the longest answer, against nhai_num_ctx."""
+    """Worst-case context use: the largest input the gateway admits plus the longest answer, against nhai_context_tokens."""
     input_chars = settings.nhai_max_prompt_chars + 4000   # the gateway's max_input_chars (gateway_for)
     input_tokens = math.ceil(input_chars / CHARS_PER_TOKEN)
     need = input_tokens + settings.nhai_max_output_tokens
     return {"max_input_chars": input_chars, "estimated_input_tokens": input_tokens, "max_output_tokens": settings.nhai_max_output_tokens,
-            "needed_tokens": need, "num_ctx": settings.nhai_num_ctx, "fits": need <= settings.nhai_num_ctx,
+            "needed_tokens": need, "context_tokens": settings.nhai_context_tokens, "fits": need <= settings.nhai_context_tokens,
             "system_prompt_chars": len(SYSTEM_PROMPT), "output_schema_chars": len(json.dumps(output_schema()))}
 
 
@@ -80,66 +82,58 @@ def check_budget(settings: Settings) -> None:
     b = nhai_budget(settings)
     if not b["fits"]:
         raise SystemExit(f"NHAAI context budget does not fit: up to {b['needed_tokens']} tokens (input {b['estimated_input_tokens']} + "
-                         f"answer {b['max_output_tokens']}) but NOVRSOC_NHAI_NUM_CTX={b['num_ctx']}. Raise NOVRSOC_NHAI_NUM_CTX or lower "
-                         "NOVRSOC_NHAI_MAX_PROMPT_CHARS / NOVRSOC_NHAI_MAX_OUTPUT_TOKENS; otherwise Ollama drops the start of the prompt.")
+                         f"answer {b['max_output_tokens']}) but NOVRSOC_NHAI_CONTEXT_TOKENS={b['context_tokens']}. Raise it or lower "
+                         "NOVRSOC_NHAI_MAX_PROMPT_CHARS / NOVRSOC_NHAI_MAX_OUTPUT_TOKENS.")
 
 
-def backend_for(settings: Settings):
-    if settings.nhai_backend != "unconfigured":
-        try:
-            require_usable(settings.nhai_backend, settings.env)       # the registry: only backends that exist and are approved
-        except ProviderFailure:
-            raise SystemExit(f"NOVRSOC_NHAI_BACKEND={settings.nhai_backend} is not a usable backend in this environment") from None
+def backend_for(settings: Settings) -> tuple[object, ModelRouter]:
+    """The one backend (NVIDIA NIM, or the development test adapter) and the per-capability model router. A configuration that
+    cannot run stops the worker with a message that names the setting, never a value."""
+    if settings.nhai_backend == "unconfigured":
+        raise SystemExit("NOVRSOC_NHAI_BACKEND is unconfigured: the NHAAI worker has nothing to run against")
+    try:
+        require_usable(settings.nhai_backend, settings.env)           # the registry: only backends that exist and are approved
+    except ProviderFailure:
+        raise SystemExit(f"NOVRSOC_NHAI_BACKEND={settings.nhai_backend} is not a usable backend in this environment") from None
+    check_budget(settings)
     if settings.nhai_backend == "test_adapter":
-        return TestInferenceAdapter(), TestInferenceAdapter.MODEL
-    if settings.nhai_backend == "ollama":
-        check_budget(settings)
-        ep, token = ollama_worker_endpoint(os.environ, settings.env)
-        return OllamaBackend(ep, token, num_ctx=settings.nhai_num_ctx, num_thread=settings.nhai_num_thread), settings.nhai_model
-    if settings.nhai_backend == "nim":
-        return _nim_backend(settings)
-    raise SystemExit("NOVRSOC_NHAI_BACKEND is unconfigured: the NHAAI worker has nothing to run against")
-
-
-def _nim_backend(settings: Settings):
-    """NVIDIA NIM as the primary provider (DEC-1), local Ollama as the fallback when it is configured. A missing or invalid
-    NIM key or URL stops the worker with a message that names the setting, never a value."""
+        return TestInferenceAdapter(), build_router(TestInferenceAdapter.MODEL)
     try:
         nim = NimBackend.from_environment(os.environ, settings)
+        router = build_router(nim.cfg.model, settings.nhai_approved_models, settings.nhai_capability_models)
     except ConnectorUnconfigured as e:
         raise SystemExit(f"NOVRSOC_NHAI_BACKEND=nim is not configured: {e}") from None
-    fallback, fb_model = None, ""
-    try:
-        check_budget(settings)                       # the Ollama context window must fit, or the fallback would truncate prompts
-        ep, token = ollama_worker_endpoint(os.environ, settings.env)
-        fallback = OllamaBackend(ep, token, num_ctx=settings.nhai_num_ctx, num_thread=settings.nhai_num_thread)
-        fb_model = settings.nhai_model
-    except (ConnectorUnconfigured, KeyError, SystemExit):
-        log.warning("nhai: no local Ollama fallback is configured; a NIM failure will fail the job (it never retries elsewhere)")
-    backend = PolicyBackend(nim, REGISTRY["nim"], nim.cfg.model, fallback=fallback, fallback_info=REGISTRY["ollama"] if fallback else None,
-                            fallback_model=fb_model, on_failure=lambda prov, code, n: log.warning("nhai provider=%s failure=%s attempt=%s", prov, code, n))
-    return backend, nim.cfg.model
+    except ModelPolicyError as e:
+        raise SystemExit(str(e)) from None
+    backend = PolicyBackend(nim, REGISTRY["nim"], list(router.approved),
+                            on_failure=lambda prov, code, n: log.warning("nhai provider=%s failure=%s attempt=%s", prov, code, n))
+    return backend, router
 
 
-def _route_bundle(backend, bundle: ContextBundle | None, settings: Settings) -> tuple[ContextBundle | None, str | None]:
-    """The bundle to send, and an error code when the job cannot run. Only the external path filters: evidence reaches NIM
-    through egress.prepare_for_external (DEC-2 gate, allow-list, redaction, identifier masking). While that gate is closed the
-    job runs on the local fallback with the full bundle, or fails closed (`external_disabled`) when there is no fallback."""
-    if bundle is None or not isinstance(backend, PolicyBackend):
+def _org_controls(conn, org_id) -> dict:
+    row = conn.execute(text("SELECT ai_enabled, blocked_ref_types FROM novrsoc.ai_org_controls WHERE org_id = :o"), {"o": org_id}).first()
+    return {"ai_enabled": True, "blocked_ref_types": []} if row is None else {"ai_enabled": row.ai_enabled, "blocked_ref_types": list(row.blocked_ref_types)}
+
+
+def _route_bundle(backend, bundle: ContextBundle | None, settings: Settings, org_controls: dict) -> tuple[ContextBundle | None, str | None]:
+    """The bundle to send, and an error code when the job cannot run. Every bundle that reaches NVIDIA passes
+    egress.prepare_for_external (platform switch, organization controls, approved types, redaction, identifier masking). A closed
+    gate fails the job closed with a fixed code; there is no local path to fall back to."""
+    if bundle is None:
+        return None, None
+    if isinstance(backend, TestInferenceAdapter):          # development only: the deterministic adapter calls nothing external
         return bundle, None
     try:
-        sendable, report = prepare_for_external(bundle, settings)
-        backend.mode = "external"
+        sendable, report = prepare_for_external(bundle, settings, org_controls)
         log.info("nhai egress: sent=%s dropped=%s masked=%s", report.sent, report.dropped_not_allowed + report.dropped_never_external
                  + report.dropped_over_limit + report.dropped_redaction_failed + report.dropped_secret_marker, report.identifiers_masked)
         return sendable, None
-    except ExternalProcessingDisabled:
-        backend.mode = "local"
-        return (bundle, None) if backend.has_fallback else (None, "external_disabled")
+    except ExternalProcessingDisabled as e:
+        return None, e.code
 
 
-def gateway_for(settings: Settings, backend, model: str) -> Gateway:
-    policy = LanePolicy(lane=Lane.SECURITY_ANALYSIS, allowed_models=[model], timeout_seconds=settings.nhai_inference_timeout_seconds,
+def gateway_for(settings: Settings, backend, router: ModelRouter) -> Gateway:
+    policy = LanePolicy(lane=Lane.SECURITY_ANALYSIS, allowed_models=list(router.approved), timeout_seconds=settings.nhai_inference_timeout_seconds,
                         max_input_chars=settings.nhai_max_prompt_chars + 4000, max_output_tokens=settings.nhai_max_output_tokens,
                         max_concurrency=1)
     return Gateway(backend, policies={Lane.SECURITY_ANALYSIS: policy}, record_usage=lambda e: log.info(
@@ -188,7 +182,7 @@ def _persist_usage(engine: Engine, settings: Settings, org_id: uuid.UUID, job_id
         log.exception("usage accounting failed for job=%s (the request itself is not affected)", job_id)
 
 
-def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, worker_id: str) -> str | None:
+def run_once(engine: Engine, settings: Settings, gateway: Gateway, router: ModelRouter, worker_id: str) -> str | None:
     """Process at most one job. Returns its final status, or None when no job was queued."""
     with engine.begin() as conn:
         conn.execute(text("SELECT novrsoc.nhai_expire_jobs()"))
@@ -218,18 +212,20 @@ def run_once(engine: Engine, settings: Settings, gateway: Gateway, model: str, w
                 ELSE false
               END AS present
             FROM novrsoc.nhai_jobs j WHERE j.id = :id"""), {"id": job_id}).one()
+        org_controls = _org_controls(conn, org_id)
+    model = router.for_task(job.task)         # the approved NVIDIA model of this capability; never swapped silently
     try:
         bundle = ContextBundle.model_validate(job.bundle)
     except ValidationError:
         bundle = None
-    route_bundle, route_error = _route_bundle(gateway.backend, bundle, settings)
+    route_bundle, route_error = _route_bundle(gateway.backend, bundle, settings, org_controls)
     if bundle is None:  # a malformed stored bundle fails its job; it never stops the worker
         status, error, result = "failed", "invalid_bundle", None
     elif bundle.org_id != org_id:  # defence in depth: a bundle never crosses organizations
         status, error, result = "failed", "scope_violation", None
     elif not job.present:
         status, error, result = "failed", "subject_missing", None
-    elif route_error:                      # the external gate is closed and there is no local fallback: nothing may be sent
+    elif route_error:                      # the gate is closed (platform or organization): nothing is sent, the job fails closed
         status, error, result = "failed", route_error, None
     else:
         # A job the SOAR workflow queued has no person (requested_by NULL): the gateway's caller is then the automation.
@@ -316,24 +312,24 @@ def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     logging.basicConfig(level=logging.INFO, format='{"ts":"%(asctime)s","level":"%(levelname)s","event":"%(message)s"}')
     settings = Settings()  # type: ignore[call-arg]
-    backend, model = backend_for(settings)
-    gateway = gateway_for(settings, backend, model)
+    backend, router = backend_for(settings)
+    gateway = gateway_for(settings, backend, router)
     engine = db_session.init_engine(settings.database_url.get_secret_value())  # also used by audit.record
     worker_id = f"{socket.gethostname()[:40]}:{os.getpid()}:{uuid.uuid4().hex[:6]}"
     if "--once" in argv:
-        run_once(engine, settings, gateway, model, worker_id)
+        run_once(engine, settings, gateway, router, worker_id)
         return 0
     stopping = {"flag": False}
     signal.signal(signal.SIGTERM, lambda *_: stopping.__setitem__("flag", True))
     stats = {"done": 0, "failures": 0, "last_beat": 0.0}
     while not stopping["flag"]:
         try:
-            status = run_once(engine, settings, gateway, model, worker_id)
+            status = run_once(engine, settings, gateway, router, worker_id)
             if status is not None:
                 stats["done"] += 1
                 stats["failures"] = 0 if status == "succeeded" else stats["failures"] + (status in ("failed", "timed_out"))
             if time.time() - stats["last_beat"] >= 60:
-                heartbeat(engine, worker_id, model, stats)
+                heartbeat(engine, worker_id, router.default, stats)
             if status is None:
                 time.sleep(5)
         except Exception:  # one bad job must not stop the worker; the lease expiry re-queues it

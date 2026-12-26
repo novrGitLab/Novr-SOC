@@ -113,31 +113,6 @@ export interface components {
              */
             url: string;
         };
-        /** AddressView */
-        AddressView: {
-            /** Active */
-            active: boolean;
-            /** Address */
-            address: string;
-            /** Family */
-            family: number;
-            /**
-             * First Seen At
-             * Format: date-time
-             */
-            first_seen_at: string;
-            /** Interface Name */
-            interface_name: string;
-            /**
-             * Last Seen At
-             * Format: date-time
-             */
-            last_seen_at: string;
-            /** Mac */
-            mac: string | null;
-            /** Source */
-            source: string;
-        };
         /** AdminOrg */
         AdminOrg: {
             /**
@@ -320,81 +295,6 @@ export interface components {
              * @default 0
              */
             open_findings: number;
-        };
-        /** AdvisoryImport */
-        AdvisoryImport: {
-            /** Items */
-            items: components["schemas"]["AdvisoryItem"][];
-            /** Source */
-            source: string;
-        };
-        /** AdvisoryImportResult */
-        AdvisoryImportResult: {
-            /** Imported */
-            imported: number;
-            /** Rematched Assets */
-            rematched_assets: number;
-            /** Updated */
-            updated: number;
-        };
-        /** AdvisoryItem */
-        AdvisoryItem: {
-            /** Cve Id */
-            cve_id: string;
-            /**
-             * Cvss
-             * @default null
-             */
-            cvss: number | null;
-            /**
-             * Distro
-             * @default
-             */
-            distro: string;
-            /**
-             * Ecosystem
-             * @enum {string}
-             */
-            ecosystem: "dpkg" | "rpm" | "generic";
-            /**
-             * Fixed Version
-             * @default null
-             */
-            fixed_version: string | null;
-            /**
-             * Introduced
-             * @default null
-             */
-            introduced: string | null;
-            /**
-             * Last Affected
-             * @default null
-             */
-            last_affected: string | null;
-            /** Package Name */
-            package_name: string;
-            /**
-             * Reference
-             * @default
-             */
-            reference: string;
-            /**
-             * Severity
-             * @default medium
-             * @enum {string}
-             */
-            severity: "critical" | "high" | "medium" | "low" | "info";
-            /**
-             * Status
-             * @default fixed
-             * @enum {string}
-             */
-            status: "fixed" | "affected" | "not_affected";
-            /**
-             * Summary
-             * @default
-             */
-            summary: string;
         };
         /** AdvisoryLinkCreate */
         AdvisoryLinkCreate: {
@@ -643,95 +543,6 @@ export interface components {
              */
             updated_at: string;
         };
-        /** AgentCapabilities */
-        AgentCapabilities: {
-            /**
-             * Package Managers
-             * @default []
-             */
-            package_managers: string[];
-            /**
-             * Remediation Enabled
-             * @default false
-             */
-            remediation_enabled: boolean;
-        };
-        /** AgentCommand */
-        AgentCommand: {
-            /**
-             * Ecosystem
-             * @default null
-             */
-            ecosystem: ("dpkg" | "rpm" | "apk" | "windows" | "generic") | null;
-            /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "assess" | "remediate";
-            /**
-             * Operation
-             * @default null
-             */
-            operation: "package_upgrade" | null;
-            /**
-             * Package
-             * @default null
-             */
-            package: string | null;
-            /**
-             * Target Version
-             * @default null
-             */
-            target_version: string | null;
-            /**
-             * Timeout Seconds
-             * @default 900
-             */
-            timeout_seconds: number;
-        };
-        /** AgentCommandAck */
-        AgentCommandAck: {
-            /** State */
-            state: string;
-        };
-        /** AgentCommandList */
-        AgentCommandList: {
-            /** Commands */
-            commands: components["schemas"]["AgentCommand"][];
-        };
-        /** AgentCommandResult */
-        AgentCommandResult: {
-            /**
-             * Error Code
-             * @default
-             */
-            error_code: string;
-            /**
-             * Exit Code
-             * @default null
-             */
-            exit_code: number | null;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "succeeded" | "failed" | "refused";
-            /**
-             * Output Tail
-             * @default
-             */
-            output_tail: string;
-        };
         /**
          * AgentEnrollmentRequest
          * @description Sent by the installer running on the endpoint (public; the ticket is the only key).
@@ -753,18 +564,6 @@ export interface components {
         AgentEnrollmentResult: {
             /** Agent Id */
             agent_id: string;
-            /**
-             * Device Credential
-             * @description The supervisor's bearer secret for /novragent/heartbeat; returned once, stored only as a SHA-256
-             * @default null
-             */
-            device_credential: string | null;
-            /**
-             * Device Id
-             * @description The NovrAgent device identity issued by the server (present when device evidence was sent)
-             * @default null
-             */
-            device_id: string | null;
             /**
              * Key
              * @description The agent's key, imported by the installer; returned once over TLS and never stored by NovrSOC
@@ -889,89 +688,17 @@ export interface components {
             /** Provisioned */
             provisioned: boolean;
         };
-        /** AgentHeartbeat */
-        AgentHeartbeat: {
+        /** AgentSilence */
+        AgentSilence: {
+            /** Agent Name */
+            agent_name: string;
+            /** Alerts 30D */
+            alerts_30d: number;
             /**
-             * @default {
-             *       "package_managers": [],
-             *       "remediation_enabled": false
-             *     }
-             */
-            capabilities: components["schemas"]["AgentCapabilities"];
-            /**
-             * Diagnostics
-             * @default {}
-             */
-            diagnostics: {
-                [key: string]: string;
-            };
-            /**
-             * Last Assessment Id
-             * @default null
-             */
-            last_assessment_id: string | null;
-            /**
-             * Queued Results
-             * @default 0
-             */
-            queued_results: number;
-            /**
-             * State
-             * @default idle
-             * @enum {string}
-             */
-            state: "idle" | "assessing" | "remediating" | "degraded";
-            /** Version */
-            version: string;
-        };
-        /** AgentHeartbeatAck */
-        AgentHeartbeatAck: {
-            /** Accepted */
-            accepted: boolean;
-            /** Assess Now */
-            assess_now: boolean;
-            /** Assessment Interval Minutes */
-            assessment_interval_minutes: number;
-            /** Pending Commands */
-            pending_commands: number;
-            /**
-             * Server Time
+             * Last Alert At
              * Format: date-time
              */
-            server_time: string;
-        };
-        /** AgentRegister */
-        AgentRegister: {
-            /** Architecture */
-            architecture: string;
-            /**
-             * @default {
-             *       "package_managers": [],
-             *       "remediation_enabled": false
-             *     }
-             */
-            capabilities: components["schemas"]["AgentCapabilities"];
-            /**
-             * Platform
-             * @enum {string}
-             */
-            platform: "linux" | "windows" | "macos";
-            /** Version */
-            version: string;
-        };
-        /** AgentRegisterAck */
-        AgentRegisterAck: {
-            /** Assess Now */
-            assess_now: boolean;
-            /** Assessment Interval Minutes */
-            assessment_interval_minutes: number;
-            /**
-             * Component Id
-             * Format: uuid
-             */
-            component_id: string;
-            /** Heartbeat Interval Seconds */
-            heartbeat_interval_seconds: number;
+            last_alert_at: string;
         };
         /** AiActivityList */
         AiActivityList: {
@@ -1027,6 +754,45 @@ export interface components {
             summary: string;
             /** Task */
             task: string;
+        };
+        /** AlertAnalytics */
+        AlertAnalytics: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Previous Total
+             * @description Alerts in the equally long period before this one
+             */
+            previous_total: number;
+            /** Top Rules */
+            top_rules: components["schemas"]["RuleCount"][];
+            /** Total */
+            total: number;
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
         };
         /** AlertClassification */
         AlertClassification: {
@@ -1294,6 +1060,43 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * AnalyticsOverview
+         * @description What the caller may see, in one response: each section is present only with its permission; the others say not_permitted.
+         */
+        AnalyticsOverview: {
+            /** @default null */
+            alerts: components["schemas"]["AlertAnalytics"] | null;
+            /** @default null */
+            assets: components["schemas"]["AssetAnalytics"] | null;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** @default null */
+            cases: components["schemas"]["CaseAnalytics"] | null;
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** @default null */
+            posture: components["schemas"]["PostureHistory"] | null;
+            /** Sections */
+            sections: components["schemas"]["OverviewSection"][];
+            /** @default null */
+            soar: components["schemas"]["SoarAnalytics"] | null;
+            /** @default null */
+            vulnerabilities: components["schemas"]["VulnerabilityAnalytics"] | null;
+        };
         /** ApprovalDecision */
         ApprovalDecision: {
             /**
@@ -1400,292 +1203,6 @@ export interface components {
             /** Target */
             target: string;
         };
-        /** AssessRequest */
-        AssessRequest: {
-            /**
-             * Reason
-             * @default
-             */
-            reason: string;
-        };
-        /**
-         * AssessmentAck
-         * @description `state` is the processing state, not receipt: queued means stored and waiting, processed means findings exist.
-         */
-        AssessmentAck: {
-            /** Assessment Id */
-            assessment_id: string;
-            /**
-             * Duplicate
-             * @default false
-             */
-            duplicate: boolean;
-            /**
-             * Error
-             * @default
-             */
-            error: string;
-            /**
-             * New Findings
-             * @default 0
-             */
-            new_findings: number;
-            /**
-             * Resolved Findings
-             * @default 0
-             */
-            resolved_findings: number;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "queued" | "processing" | "processed" | "failed" | "rejected";
-            /**
-             * Updated Findings
-             * @default 0
-             */
-            updated_findings: number;
-        };
-        /**
-         * AssessmentFailureReport
-         * @description The agent could not collect an inventory at all. Recorded as a failed assessment so a failure is visible, not silent.
-         */
-        AssessmentFailureReport: {
-            /**
-             * Agent Version
-             * @default
-             */
-            agent_version: string;
-            /** Assessment Id */
-            assessment_id: string;
-            /**
-             * Collected At
-             * Format: date-time
-             */
-            collected_at: string;
-            /** @default null */
-            collection: components["schemas"]["CollectionReport"] | null;
-            /** Error */
-            error: string;
-            /**
-             * Hostname
-             * @default
-             */
-            hostname: string;
-            os: components["schemas"]["OsInfo"];
-            /**
-             * Started At
-             * @default null
-             */
-            started_at: string | null;
-        };
-        /** AssessmentList */
-        AssessmentList: {
-            /**
-             * By Outcome
-             * @default {}
-             */
-            by_outcome: {
-                [key: string]: number;
-            };
-            /** Items */
-            items: components["schemas"]["AssessmentView"][];
-            /**
-             * Total
-             * @default 0
-             */
-            total: number;
-        };
-        /** AssessmentReport */
-        AssessmentReport: {
-            assessment: components["schemas"]["AssessmentView"];
-            asset: components["schemas"]["ReportAsset"];
-            comparison: components["schemas"]["ReportComparison"];
-            /**
-             * Conclusion
-             * @enum {string}
-             */
-            conclusion: "vulnerabilities_found" | "no_vulnerabilities_detected" | "not_assessed" | "incomplete" | "failed" | "interrupted" | "pending";
-            /** Conclusion Detail */
-            conclusion_detail: string;
-            /**
-             * Coverage
-             * @default {}
-             */
-            coverage: {
-                [key: string]: unknown;
-            };
-            /**
-             * Errors
-             * @default []
-             */
-            errors: components["schemas"]["ReportMessage"][];
-            /**
-             * Findings
-             * @default []
-             */
-            findings: components["schemas"]["ReportFinding"][];
-            /**
-             * Findings Total
-             * @default 0
-             */
-            findings_total: number;
-            inventory: components["schemas"]["ReportInventory"];
-            /**
-             * Processing
-             * @default {}
-             */
-            processing: {
-                [key: string]: unknown;
-            };
-            /**
-             * Resolved
-             * @default []
-             */
-            resolved: components["schemas"]["ReportFinding"][];
-            /**
-             * Severity Counts
-             * @default {}
-             */
-            severity_counts: {
-                [key: string]: number;
-            };
-            /**
-             * Warnings
-             * @default []
-             */
-            warnings: components["schemas"]["ReportMessage"][];
-        };
-        /** AssessmentSubmit */
-        AssessmentSubmit: {
-            /**
-             * Agent Version
-             * @default
-             */
-            agent_version: string;
-            /** Assessment Id */
-            assessment_id: string;
-            /**
-             * Collected At
-             * Format: date-time
-             */
-            collected_at: string;
-            /** @default null */
-            collection: components["schemas"]["CollectionReport"] | null;
-            /**
-             * Command Id
-             * @default null
-             */
-            command_id: string | null;
-            /**
-             * Hostname
-             * @default
-             */
-            hostname: string;
-            /**
-             * Kind
-             * @default full
-             * @enum {string}
-             */
-            kind: "full" | "incremental";
-            os: components["schemas"]["OsInfo"];
-            /** Packages */
-            packages: components["schemas"]["PackageItem"][];
-            /**
-             * Removed
-             * @default []
-             */
-            removed: string[];
-            /**
-             * Started At
-             * @default null
-             */
-            started_at: string | null;
-        };
-        /** AssessmentView */
-        AssessmentView: {
-            /** Agent Version */
-            agent_version: string;
-            /** Assessment Id */
-            assessment_id: string;
-            /**
-             * Asset Id
-             * Format: uuid
-             */
-            asset_id: string;
-            /**
-             * Asset Name
-             * @default
-             */
-            asset_name: string;
-            /**
-             * Collected At
-             * Format: date-time
-             */
-            collected_at: string;
-            /**
-             * Duration Ms
-             * @default null
-             */
-            duration_ms: number | null;
-            /** Error */
-            error: string;
-            /**
-             * Error Count
-             * @default 0
-             */
-            error_count: number;
-            /**
-             * Findings Summary
-             * @default {}
-             */
-            findings_summary: {
-                [key: string]: unknown;
-            };
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** New Findings */
-            new_findings: number;
-            /**
-             * Outcome
-             * @default null
-             */
-            outcome: ("completed" | "completed_with_warnings" | "partial" | "failed" | "interrupted") | null;
-            /** Package Count */
-            package_count: number;
-            /** Processed At */
-            processed_at: string | null;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Resolved Findings */
-            resolved_findings: number;
-            /**
-             * Started At
-             * @default null
-             */
-            started_at: string | null;
-            /** State */
-            state: string;
-            /** Uncertain Matches */
-            uncertain_matches: number;
-            /** Unsupported Packages */
-            unsupported_packages: number;
-            /** Updated Findings */
-            updated_findings: number;
-            /**
-             * Warning Count
-             * @default 0
-             */
-            warning_count: number;
-        };
         /** Asset */
         Asset: {
             /**
@@ -1758,6 +1275,50 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** AssetAnalytics */
+        AssetAnalytics: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Classification */
+            by_classification: {
+                [key: string]: number;
+            };
+            /** By Criticality */
+            by_criticality: {
+                [key: string]: number;
+            };
+            /** By Exposure */
+            by_exposure: {
+                [key: string]: number;
+            };
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /** Discovered Trend */
+            discovered_trend: components["schemas"]["TrendBucket"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Never Seen Recently */
+            never_seen_recently: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Seen Last 7 Days */
+            seen_last_7_days: number;
+            /** Total */
+            total: number;
+        };
         /** AssetCaseRef */
         AssetCaseRef: {
             /**
@@ -1778,30 +1339,6 @@ export interface components {
             status: string;
             /** Title */
             title: string;
-        };
-        /** AssetCoverageView */
-        AssetCoverageView: {
-            /** Addresses */
-            addresses: components["schemas"]["AddressView"][];
-            /**
-             * Asset Id
-             * Format: uuid
-             */
-            asset_id: string;
-            /** Components */
-            components: components["schemas"]["ComponentView"][];
-            greenbone_agent: components["schemas"]["DimensionView"];
-            /** Missing */
-            missing: string[];
-            network: components["schemas"]["DimensionView"];
-            /** Open Identity Conflicts */
-            open_identity_conflicts: number;
-            /**
-             * Overall
-             * @enum {string}
-             */
-            overall: "full" | "partial" | "attention" | "none";
-            wazuh: components["schemas"]["DimensionView"];
         };
         /** AssetCreate */
         AssetCreate: {
@@ -2089,6 +1626,38 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AssetServiceRow */
+        AssetServiceRow: {
+            /**
+             * Last Seen At
+             * @default null
+             */
+            last_seen_at: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /** Protocol */
+            protocol: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
         /** AssetServiceView */
         AssetServiceView: {
             /**
@@ -2291,8 +1860,13 @@ export interface components {
         /** AssetSyncStatus */
         AssetSyncStatus: {
             /**
+             * Failures Since Success
+             * @default 0
+             */
+            failures_since_success: number;
+            /**
              * Interval Minutes
-             * @description 0: scheduled sync is off (on demand only)
+             * @description The platform's scheduled Wazuh sync interval (15 minutes by default)
              */
             interval_minutes: number;
             /**
@@ -2300,6 +1874,11 @@ export interface components {
              * @default
              */
             last_detail: string;
+            /**
+             * Last Duration Ms
+             * @default null
+             */
+            last_duration_ms: number | null;
             /**
              * Last Outcome
              * @default null
@@ -2311,10 +1890,21 @@ export interface components {
              */
             last_run_at: string | null;
             /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
              * Next Due At
              * @default null
              */
             next_due_at: string | null;
+            /**
+             * Stale
+             * @description No successful sync within two intervals: endpoint data may be out of date
+             * @default true
+             */
+            stale: boolean;
         };
         /** AssetTrendPoint */
         AssetTrendPoint: {
@@ -2367,6 +1957,51 @@ export interface components {
              * @default null
              */
             tags: string[] | null;
+        };
+        /** AssetVlmDetail */
+        AssetVlmDetail: {
+            /** Addresses */
+            addresses: string[];
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /**
+             * Credentialed
+             * @default false
+             */
+            credentialed: boolean;
+            /** Criticality */
+            criticality: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Enrollment
+             * @default
+             */
+            enrollment: string;
+            /** Exposure */
+            exposure: string;
+            /** Findings */
+            findings: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Last Scanned At
+             * @default null
+             */
+            last_scanned_at: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /** Services */
+            services: components["schemas"]["AssetServiceRow"][];
+            /** Sources */
+            sources: string[];
         };
         /**
          * AssignmentRequest
@@ -2795,6 +2430,48 @@ export interface components {
              */
             price_minor: number;
         };
+        /** BrandAnalytics */
+        BrandAnalytics: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** By Source */
+            by_source: {
+                [key: string]: number;
+            };
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /** Findings */
+            findings: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Monitoring Runs By Outcome */
+            monitoring_runs_by_outcome: {
+                [key: string]: number;
+            };
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
+            /** Watch Subjects Active */
+            watch_subjects_active: number;
+        };
         /** BrandAuditReport */
         BrandAuditReport: {
             /**
@@ -2819,6 +2496,11 @@ export interface components {
             by_source: {
                 [key: string]: number;
             };
+            /**
+             * Confirmed Impersonation
+             * @default 0
+             */
+            confirmed_impersonation: number;
             /** Findings Total */
             findings_total: number;
             /**
@@ -2831,8 +2513,23 @@ export interface components {
              * @default null
              */
             last_run_at: string | null;
+            /**
+             * Leads
+             * @default 0
+             */
+            leads: number;
             /** Open Findings */
             open_findings: number;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Status
+             * @default active
+             */
+            status: string;
             /**
              * Subject Id
              * Format: uuid
@@ -2843,6 +2540,27 @@ export interface components {
         };
         /** BrandFinding */
         BrandFinding: {
+            /**
+             * Classification
+             * @default lead
+             * @enum {string}
+             */
+            classification: "lead" | "confirmed_impersonation" | "not_impersonation";
+            /**
+             * Classification Note
+             * @default
+             */
+            classification_note: string;
+            /**
+             * Classified At
+             * @default null
+             */
+            classified_at: string | null;
+            /**
+             * First Observed At
+             * @default null
+             */
+            first_observed_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -2877,6 +2595,19 @@ export interface components {
              */
             url: string | null;
         };
+        /**
+         * BrandFindingClassify
+         * @description A similar name is a lead. Confirming impersonation needs the evidence the analyst relied on.
+         */
+        BrandFindingClassify: {
+            /**
+             * Classification
+             * @enum {string}
+             */
+            classification: "confirmed_impersonation" | "not_impersonation";
+            /** Note */
+            note: string;
+        };
         /** BrandFindingList */
         BrandFindingList: {
             /** Items */
@@ -2898,12 +2629,33 @@ export interface components {
         /** BrandFindingView */
         BrandFindingView: {
             /**
+             * Classification
+             * @default lead
+             * @enum {string}
+             */
+            classification: "lead" | "confirmed_impersonation" | "not_impersonation";
+            /**
+             * Classification Note
+             * @default
+             */
+            classification_note: string;
+            /**
+             * Classified At
+             * @default null
+             */
+            classified_at: string | null;
+            /**
              * Evidence
              * @default {}
              */
             evidence: {
                 [key: string]: unknown;
             };
+            /**
+             * First Observed At
+             * @default null
+             */
+            first_observed_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -2945,6 +2697,54 @@ export interface components {
          * @enum {string}
          */
         Capability: "syslog_receive" | "windows_event_forward" | "file_tail" | "network_discovery" | "scan_relay" | "wazuh_agent_bridge";
+        /** CaseAnalytics */
+        CaseAnalytics: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Closed */
+            closed: number;
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Median Resolution Minutes
+             * @description Median of closed_at - created_at over cases closed in the window
+             * @default null
+             */
+            median_resolution_minutes: number | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Open Age Buckets */
+            open_age_buckets: {
+                [key: string]: number;
+            };
+            /** Open Now */
+            open_now: number;
+            /** Opened */
+            opened: number;
+            /** Previous Opened */
+            previous_opened: number;
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
+        };
         /**
          * CaseAssetCorrelation
          * @description One canonical asset of a case: the case's alerts on it and the asset's open vulnerability findings.
@@ -3352,15 +3152,25 @@ export interface components {
              */
             updated_at: string;
         };
-        /**
-         * CaseVulnerabilityContext
-         * @description Read-only investigation context: unresolved package findings on the assets a SOAR case's alerts concern. It changes nothing on either side.
-         */
-        CaseVulnerabilityContext: {
-            /** Asset Ids */
-            asset_ids: string[];
+        /** ChannelList */
+        ChannelList: {
             /** Items */
-            items: components["schemas"]["VulnerabilityView"][];
+            items: components["schemas"]["ChannelState"][];
+        };
+        /** ChannelState */
+        ChannelState: {
+            /** Available */
+            available: boolean;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "in_app";
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
         };
         /** ChatCitation */
         ChatCitation: {
@@ -3594,6 +3404,51 @@ export interface components {
             note: string;
             /** Sector */
             sector: string;
+        };
+        /** CniiAnalytics */
+        CniiAnalytics: {
+            /** Assets By Sector */
+            assets_by_sector: {
+                [key: string]: number;
+            };
+            /**
+             * Availability Percent
+             * @description up divided by up, degraded and down checks; not_run checks are excluded. Absent when no check ran.
+             * @default null
+             */
+            availability_percent: number | null;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Outcome */
+            by_outcome: {
+                [key: string]: number;
+            };
+            /** Checks */
+            checks: number;
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Median Latency Ms
+             * @default null
+             */
+            median_latency_ms: number | null;
+            /** Monitored Assets */
+            monitored_assets: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
         };
         /**
          * CniiAuthorizationCreate
@@ -3880,12 +3735,24 @@ export interface components {
             /** Critical Findings */
             critical_findings: number;
             /**
+             * Evidence State
+             * @default none
+             * @enum {string}
+             */
+            evidence_state: "fresh" | "stale" | "none";
+            /**
              * Id
              * Format: uuid
              */
             id: string;
             /** @default null */
             last_check: components["schemas"]["CniiCheckView"] | null;
+            /**
+             * Last Evidence At
+             * @description Last SUCCESSFUL evidence (a completed check), not the last scheduler run
+             * @default null
+             */
+            last_evidence_at: string | null;
             /**
              * Monitoring
              * @enum {string}
@@ -3955,6 +3822,18 @@ export interface components {
         };
         /** CniiOverview */
         CniiOverview: {
+            /**
+             * Assets With Fresh Evidence
+             * @description Active designated assets with a completed check in the last 24 hours
+             * @default 0
+             */
+            assets_with_fresh_evidence: number;
+            /**
+             * Assets Without Evidence
+             * @description Active designated assets that have never produced a completed check
+             * @default 0
+             */
+            assets_without_evidence: number;
             /** Authorizations Active */
             authorizations_active: number;
             /** Authorizations Expiring 30D */
@@ -4020,7 +3899,14 @@ export interface components {
             /** Interval Minutes */
             interval_minutes: number;
             /**
+             * Last Evidence At
+             * @description Time of the last check that produced an actual result (up, down or degraded). None when no check has ever completed.
+             * @default null
+             */
+            last_evidence_at: string | null;
+            /**
              * Last Run At
+             * @description When the scheduler last RECORDED a due check. Scheduler activity only; it is never evidence that anything was assessed.
              * @default null
              */
             last_run_at: string | null;
@@ -4029,6 +3915,17 @@ export interface components {
              * @default null
              */
             next_due_at: string | null;
+            /**
+             * State
+             * @default not_scheduled
+             * @enum {string}
+             */
+            state: "not_scheduled" | "scheduled" | "attempted" | "running" | "completed" | "failed" | "not_run" | "stale" | "unavailable";
+            /**
+             * State Reason
+             * @default
+             */
+            state_reason: string;
         };
         /** CniiSectorOverview */
         CniiSectorOverview: {
@@ -4071,37 +3968,6 @@ export interface components {
             /** Org Name */
             org_name: string;
         };
-        /** CollectionReport */
-        CollectionReport: {
-            /**
-             * Steps
-             * @default []
-             */
-            steps: components["schemas"]["CollectionStep"][];
-        };
-        /**
-         * CollectionStep
-         * @description What one collection step on the endpoint did. A failed or skipped step makes the assessment partial; it is never hidden.
-         */
-        CollectionStep: {
-            /**
-             * Count
-             * @default 0
-             */
-            count: number;
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
-            /** Name */
-            name: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ok" | "failed" | "skipped" | "unsupported";
-        };
         /** CollectorConfig */
         CollectorConfig: {
             /** Config Version */
@@ -4128,38 +3994,6 @@ export interface components {
              * @default 60000
              */
             telemetry_max_rate_per_minute: number;
-        };
-        /** CollectorCreate */
-        CollectorCreate: {
-            /**
-             * Authorization Reference
-             * @default
-             */
-            authorization_reference: string;
-            /**
-             * Interval Minutes
-             * @default 1440
-             */
-            interval_minutes: number;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "wazuh_sync" | "network_discovery" | "cloud_inventory" | "manual_import";
-            /** Name */
-            name: string;
-            /**
-             * Settings
-             * @default {}
-             */
-            settings: {
-                [key: string]: string | number | boolean | string[];
-            };
-            /**
-             * Site Id
-             * @default null
-             */
-            site_id: string | null;
         };
         /**
          * CollectorHealth
@@ -4196,11 +4030,6 @@ export interface components {
              */
             sources_active: number;
         };
-        /** CollectorList */
-        CollectorList: {
-            /** Items */
-            items: components["schemas"]["CollectorView"][];
-        };
         /**
          * CollectorRecord
          * @description Stored view of a collector (internal; org_id is the identity's, never client-supplied).
@@ -4233,84 +4062,6 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "revoked";
-        };
-        /** CollectorUpdate */
-        CollectorUpdate: {
-            /**
-             * Authorization Reference
-             * @default null
-             */
-            authorization_reference: string | null;
-            /**
-             * Enabled
-             * @default null
-             */
-            enabled: boolean | null;
-            /**
-             * Interval Minutes
-             * @default null
-             */
-            interval_minutes: number | null;
-            /**
-             * Settings
-             * @default null
-             */
-            settings: {
-                [key: string]: string | number | boolean | string[];
-            } | null;
-        };
-        /** CollectorView */
-        CollectorView: {
-            /** Authorization Reference */
-            authorization_reference: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Enabled */
-            enabled: boolean;
-            /**
-             * Execution
-             * @description What actually runs for this collector in this installation
-             */
-            execution: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Interval Minutes */
-            interval_minutes: number;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "wazuh_sync" | "network_discovery" | "cloud_inventory" | "manual_import";
-            /**
-             * Last Outcome
-             * @default null
-             */
-            last_outcome: string | null;
-            /**
-             * Last Run At
-             * @default null
-             */
-            last_run_at: string | null;
-            /** Name */
-            name: string;
-            /**
-             * Settings
-             * @default {}
-             */
-            settings: {
-                [key: string]: unknown;
-            };
-            /**
-             * Site Id
-             * @default null
-             */
-            site_id: string | null;
         };
         /** CommandList */
         CommandList: {
@@ -4523,32 +4274,6 @@ export interface components {
          */
         ComponentKind: "api" | "vms_worker" | "soar_worker" | "forwarder" | "collector" | "job_runner" | "backup_agent" | "ai_gateway";
         /**
-         * ComponentReport
-         * @description What the supervisor observes locally about a vendor agent it manages. It is evidence about the host, not about the manager.
-         */
-        ComponentReport: {
-            /**
-             * Component
-             * @enum {string}
-             */
-            component: "wazuh" | "greenbone_agent" | "novrvms";
-            /**
-             * Error Code
-             * @default
-             */
-            error_code: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "not_installed" | "installed" | "running" | "stopped" | "failed" | "unsupported" | "removed";
-            /**
-             * Version
-             * @default
-             */
-            version: string;
-        };
-        /**
          * ComponentStatus
          * @description Read model for Platform Health. `stale` when no heartbeat arrived within 3 intervals.
          */
@@ -4577,43 +4302,28 @@ export interface components {
              */
             version: string | null;
         };
-        /** ComponentView */
-        ComponentView: {
-            /** Architecture */
-            architecture: string;
-            /**
-             * Component
-             * @enum {string}
-             */
-            component: "novragent" | "wazuh" | "greenbone_agent" | "novrvms";
-            /** External Id */
-            external_id: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Last Error Code */
-            last_error_code: string;
-            /** Last Report At */
-            last_report_at: string | null;
-            /** Last Seen At */
-            last_seen_at: string | null;
-            /** Manager Ref */
-            manager_ref: string;
-            /** Platform */
-            platform: string;
-            /** Status */
-            status: string;
-            /** Version */
-            version: string;
-        };
         /** ConflictList */
         ConflictList: {
             /** Items */
             items: components["schemas"]["ConflictView"][];
         };
-        /** ConflictView */
+        /** ConflictResolve */
+        ConflictResolve: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "resolve" | "dismiss" | "reopen";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * ConflictView
+         * @description One identifier already bound to another asset, recorded once (not once per sync).
+         */
         ConflictView: {
             /**
              * Asset Id
@@ -4632,19 +4342,54 @@ export interface components {
              * @default null
              */
             bound_to_asset_name: string | null;
-            /** Event Id */
-            event_id: number;
+            /**
+             * Conflict Class
+             * @enum {string}
+             */
+            conflict_class: "strong" | "shared_weak";
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Identifier Kind */
             identifier_kind: string;
             /** Identifier Value */
             identifier_value: string;
             /**
-             * Occurred At
+             * Last Seen At
              * Format: date-time
              */
-            occurred_at: string;
+            last_seen_at: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Resolution Note
+             * @default
+             */
+            resolution_note: string;
+            /**
+             * Resolved At
+             * @default null
+             */
+            resolved_at: string | null;
+            /**
+             * Resolved By
+             * @default
+             */
+            resolved_by: string;
             /** Source */
             source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved" | "dismissed";
         };
         /** ConnectorCreate */
         ConnectorCreate: {
@@ -4676,7 +4421,7 @@ export interface components {
              * Connector
              * @enum {string}
              */
-            connector: "wazuh_manager" | "wazuh_indexer" | "ollama";
+            connector: "wazuh_manager" | "wazuh_indexer" | "nvidia_nim";
             /**
              * Detail
              * @default
@@ -4774,111 +4519,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /**
-         * ControllerAgentRecord
-         * @description One agent as the Greenbone Agent Controller reports it (GMP get_agents). The worker forwards it; NovrSOC links it to an asset.
-         */
-        ControllerAgentRecord: {
-            /** Agent Id */
-            agent_id: string;
-            /**
-             * Agent Version
-             * @default
-             */
-            agent_version: string;
-            /**
-             * Architecture
-             * @default
-             */
-            architecture: string;
-            /** Authorized */
-            authorized: boolean;
-            /** Connected */
-            connected: boolean;
-            /**
-             * Connection Status
-             * @default
-             */
-            connection_status: string;
-            /** Controller Agent Uuid */
-            controller_agent_uuid: string;
-            /**
-             * Hostname
-             * @default
-             */
-            hostname: string;
-            /**
-             * Ips
-             * @default []
-             */
-            ips: string[];
-            /**
-             * Last Heartbeat
-             * @default null
-             */
-            last_heartbeat: string | null;
-            /**
-             * Operating System
-             * @default
-             */
-            operating_system: string;
-            /**
-             * Update Available
-             * @default false
-             */
-            update_available: boolean;
-        };
-        /** ControllerCreate */
-        ControllerCreate: {
-            /**
-             * Cert Sha256
-             * @default null
-             */
-            cert_sha256: string | null;
-            /** Endpoint Url */
-            endpoint_url: string;
-            /**
-             * Gmp Credential Ref
-             * @default
-             */
-            gmp_credential_ref: string;
-            /** Name */
-            name: string;
-            /**
-             * Product Version
-             * @default
-             */
-            product_version: string;
-        };
-        /** ControllerEnable */
-        ControllerEnable: {
-            /** Enabled */
-            enabled: boolean;
-        };
-        /** ControllerView */
-        ControllerView: {
-            /** Cert Sha256 */
-            cert_sha256: string | null;
-            /** Enabled */
-            enabled: boolean;
-            /** Endpoint Url */
-            endpoint_url: string;
-            /** Gmp Credential Ref */
-            gmp_credential_ref: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Last Checked At */
-            last_checked_at: string | null;
-            /** Last State */
-            last_state: string;
-            /** Name */
-            name: string;
-            /** Product Version */
-            product_version: string;
-        };
         /** CorrelatedSource */
         CorrelatedSource: {
             /** Count */
@@ -4925,6 +4565,15 @@ export interface components {
             /** Window Hours */
             window_hours: number;
         };
+        /** CorrelationRunResult */
+        CorrelationRunResult: {
+            /** Correlated */
+            correlated: number;
+            /** Failed */
+            failed: number;
+            /** Joined */
+            joined: number;
+        };
         /** CountPoint */
         CountPoint: {
             /** Count */
@@ -4958,13 +4607,61 @@ export interface components {
              */
             edition: string;
         };
+        /** CredentialBindingCreate */
+        CredentialBindingCreate: {
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+        };
+        /** CredentialBindingList */
+        CredentialBindingList: {
+            /** Items */
+            items: components["schemas"]["CredentialBindingView"][];
+        };
+        /** CredentialBindingView */
+        CredentialBindingView: {
+            /**
+             * Credential Id
+             * Format: uuid
+             */
+            credential_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Test Detail
+             * @default
+             */
+            last_test_detail: string;
+            /**
+             * Last Test State
+             * @enum {string}
+             */
+            last_test_state: "untested" | "succeeded" | "failed";
+            /**
+             * Last Tested At
+             * @default null
+             */
+            last_tested_at: string | null;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Scope Label */
+            scope_label: string;
+        };
         /** CredentialCreate */
         CredentialCreate: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "snmp_v3" | "api_key" | "oauth_client";
             /** Name */
             name: string;
             /**
@@ -5065,7 +4762,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "snmp_v3" | "api_key" | "oauth_client";
             /**
              * Last Used At
              * @default null
@@ -5383,6 +5080,67 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** DeliveryList */
+        DeliveryList: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["DeliveryView"][];
+        };
+        /** DeliveryView */
+        DeliveryView: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "in_app";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Delivered At
+             * @default null
+             */
+            delivered_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Next Attempt At
+             * Format: date-time
+             */
+            next_attempt_at: string;
+            /** Recipient Label */
+            recipient_label: string;
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Schedule Id
+             * @default null
+             */
+            schedule_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sent" | "failed" | "skipped";
+        };
         /** DependencyCheck */
         DependencyCheck: {
             /**
@@ -5440,7 +5198,7 @@ export interface components {
         };
         /**
          * DeviceEvidence
-         * @description What NovrAgent observed about the host. Evidence only: the server decides which asset it may bind to.
+         * @description What the installer observed about the host. Evidence only: the server decides which asset it may bind to.
          */
         DeviceEvidence: {
             /**
@@ -5507,16 +5265,35 @@ export interface components {
              */
             network_requested: boolean;
         };
-        /** DimensionView */
-        DimensionView: {
-            /** Last Evidence At */
-            last_evidence_at: string | null;
-            /** Reason */
-            reason: string;
-            /** State */
-            state: string;
-            /** Vendor Maturity */
-            vendor_maturity: string | null;
+        /** DiscoveredAck */
+        DiscoveredAck: {
+            /** Pending Authorization */
+            pending_authorization: number;
+            /** Protected Network */
+            protected_network: number;
+            /** Received */
+            received: number;
+            /** Refused Out Of Scope */
+            refused_out_of_scope: number;
+            /** Registered */
+            registered: number;
+            /**
+             * Replayed
+             * @default false
+             */
+            replayed: boolean;
+            /** Shared Address */
+            shared_address: number;
+        };
+        /** DiscoveredBatch */
+        DiscoveredBatch: {
+            /**
+             * Batch Id
+             * @description Client-chosen key; a repeat with the same key returns the first result
+             */
+            batch_id: string;
+            /** Hosts */
+            hosts: components["schemas"]["DiscoveredHostObservation"][];
         };
         /** DiscoveredHost */
         DiscoveredHost: {
@@ -5541,6 +5318,121 @@ export interface components {
              * @default []
              */
             open_ports: number[];
+        };
+        /** DiscoveredHostList */
+        DiscoveredHostList: {
+            /** By Decision */
+            by_decision: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["DiscoveredHostView"][];
+            /** Total */
+            total: number;
+        };
+        /** DiscoveredHostObservation */
+        DiscoveredHostObservation: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /**
+             * Attributes
+             * @default {}
+             */
+            attributes: {
+                [key: string]: string | number | boolean | string[];
+            };
+            /** Host */
+            host: string;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["DiscoveredService"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "nmap" | "subfinder" | "dnsx" | "httpx";
+        };
+        /** DiscoveredHostView */
+        DiscoveredHostView: {
+            /** Addresses */
+            addresses: string[];
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /**
+             * Attributes
+             * @default {}
+             */
+            attributes: {
+                [key: string]: string | number | boolean | string[];
+            };
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "registered" | "pending_authorization" | "protected_network" | "shared_address";
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Scope Id
+             * @default null
+             */
+            scope_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh";
+        };
+        /** DiscoveredService */
+        DiscoveredService: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Protocol
+             * @default tcp
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /** DiscoveryReport */
         DiscoveryReport: {
@@ -5660,6 +5552,54 @@ export interface components {
             source: string;
             /** Xml */
             xml: string;
+        };
+        /** EmailAnalytics */
+        EmailAnalytics: {
+            /** Authentication Failures */
+            authentication_failures: {
+                [key: string]: number;
+            };
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Action */
+            by_action: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /** Dmarc Failing */
+            dmarc_failing: number;
+            /** Dmarc Messages */
+            dmarc_messages: number;
+            /** Domains By Policy */
+            domains_by_policy: {
+                [key: string]: number;
+            };
+            /** Events */
+            events: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Investigations By Status */
+            investigations_by_status: {
+                [key: string]: number;
+            };
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Top Sender Domains */
+            top_sender_domains: {
+                [key: string]: number;
+            };
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
         };
         /** EmailDomain */
         EmailDomain: {
@@ -5832,6 +5772,101 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** EmailInvestigation */
+        EmailInvestigation: {
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Correlation Key */
+            correlation_key: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Message Count */
+            message_count: number;
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+            /** Title */
+            title: string;
+        };
+        /** EmailInvestigationDetail */
+        EmailInvestigationDetail: {
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /** Correlation Key */
+            correlation_key: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Lookups */
+            lookups: components["schemas"]["InvestigationLookup"][];
+            /** Message Count */
+            message_count: number;
+            /** Messages */
+            messages: components["schemas"]["InvestigationMessage"][];
+            /** Providers */
+            providers: components["schemas"]["InvestigationProviderState"][];
+            /** Recipient Count */
+            recipient_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+            /** Timeline */
+            timeline: components["schemas"]["InvestigationTimelineEntry"][];
+            /** Title */
+            title: string;
+        };
+        /** EmailInvestigationList */
+        EmailInvestigationList: {
+            /** Items */
+            items: components["schemas"]["EmailInvestigation"][];
+        };
         /**
          * EmergencyStopRequest
          * @description Turn the organization's emergency stop on or off (soar:manage). Always audited, always with a reason.
@@ -5920,6 +5955,215 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disconnected" | "never_connected" | "pending";
+        };
+        /**
+         * EngineLayer
+         * @description One verification layer. `unknown` means nothing has reported it: the platform never fills a layer in by assumption.
+         */
+        EngineLayer: {
+            /**
+             * At
+             * @default null
+             */
+            at: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "degraded" | "fail" | "unknown" | "not_applicable";
+        };
+        /** EngineMatrix */
+        EngineMatrix: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["EngineRow"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * EngineReport
+         * @description What a worker itself verified about an engine: one layer, with its plain detail (never a secret or a raw response).
+         */
+        EngineReport: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "nuclei";
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "installed" | "reachable" | "authenticated" | "functional";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "degraded" | "fail";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /** EngineReportBatch */
+        EngineReportBatch: {
+            /** Reports */
+            reports: components["schemas"]["EngineReport"][];
+        };
+        /** EngineRow */
+        EngineRow: {
+            authenticated: components["schemas"]["EngineLayer"];
+            /** Enabled */
+            enabled: boolean;
+            end_to_end: components["schemas"]["EngineLayer"];
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh" | "nuclei";
+            functional: components["schemas"]["EngineLayer"];
+            installed: components["schemas"]["EngineLayer"];
+            reachable: components["schemas"]["EngineLayer"];
+            /** Role */
+            role: string;
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /** EnrichRequest */
+        EnrichRequest: {
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "ipv4" | "ipv6" | "domain" | "url" | "sha256";
+            /** Value */
+            value: string;
+        };
+        /** EnrichmentConsentSet */
+        EnrichmentConsentSet: {
+            /**
+             * Consent Note
+             * @default
+             */
+            consent_note: string;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** EnrichmentProviderList */
+        EnrichmentProviderList: {
+            /** Items */
+            items: components["schemas"]["EnrichmentProviderState"][];
+        };
+        /** EnrichmentProviderState */
+        EnrichmentProviderState: {
+            /**
+             * Consent Note
+             * @default
+             */
+            consent_note: string;
+            /** Consented */
+            consented: boolean;
+            /** Credential Present */
+            credential_present: boolean;
+            /**
+             * Decided At
+             * @default null
+             */
+            decided_at: string | null;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /** Provider */
+            provider: string;
+            /** Sends */
+            sends: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "needs_consent" | "no_credential" | "not_implemented";
+            /** Types */
+            types: string[];
+        };
+        /** EnrichmentResponse */
+        EnrichmentResponse: {
+            /**
+             * Note
+             * @default No hit is not proof of safety; an unavailable or timed-out provider did not answer.
+             */
+            note: string;
+            /** Results */
+            results: components["schemas"]["EnrichmentResult"][];
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+        };
+        /** EnrichmentResult */
+        EnrichmentResult: {
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Label */
+            label: string;
+            /**
+             * Observed At
+             * @default null
+             */
+            observed_at: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "hit" | "no_hit" | "timeout" | "unavailable" | "rate_limited" | "not_enabled" | "not_configured";
+            /** Provider */
+            provider: string;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "malicious" | "suspicious" | "benign" | "unknown";
         };
         /** EnrollmentGrant */
         EnrollmentGrant: {
@@ -6057,6 +6301,39 @@ export interface components {
              */
             redacted: boolean;
             ref: components["schemas"]["ResourceRef"];
+        };
+        /** EvidenceView */
+        EvidenceView: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Detail */
+            detail: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Qod
+             * @default null
+             */
+            qod: number | null;
+            /**
+             * Solution
+             * @default
+             */
+            solution: string;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string;
         };
         /**
          * ExecutionMode
@@ -6466,49 +6743,10 @@ export interface components {
             finding_id: string;
         };
         /**
-         * FindingObservation
-         * @description One assessment that observed (or resolved) this finding: its history across scans.
-         */
-        FindingObservation: {
-            /** Assessment Id */
-            assessment_id: string;
-            /**
-             * Assessment Pk
-             * Format: uuid
-             */
-            assessment_pk: string;
-            /** Change */
-            change: string;
-            /**
-             * Collected At
-             * Format: date-time
-             */
-            collected_at: string;
-            /** Installed Version */
-            installed_version: string;
-            /** Severity */
-            severity: string;
-            /** Status After */
-            status_after: string;
-        };
-        /**
          * FindingStatus
          * @enum {string}
          */
-        FindingStatus: "open" | "acknowledged" | "in_progress" | "fixed_pending_verification" | "verified" | "reopened" | "risk_accepted";
-        /** FindingStatusChange */
-        FindingStatusChange: {
-            /**
-             * Justification
-             * @default
-             */
-            justification: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "confirmed" | "accepted_risk" | "false_positive" | "reopened";
-        };
+        FindingStatus: "open" | "acknowledged" | "in_progress" | "fixed_pending_verification" | "verified" | "reopened" | "risk_accepted" | "false_positive";
         /** FindingTransition */
         FindingTransition: {
             /**
@@ -6519,6 +6757,11 @@ export interface components {
             /** Reason */
             reason: string;
             to_status: components["schemas"]["FindingStatus"];
+        };
+        /** FixReport */
+        FixReport: {
+            /** Note */
+            note: string;
         };
         /**
          * GatewayKey
@@ -6682,37 +6925,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** GreenboneSnapshot */
-        GreenboneSnapshot: {
-            /**
-             * Agents
-             * @default []
-             */
-            agents: components["schemas"]["ControllerAgentRecord"][];
-            /**
-             * Controller Id
-             * Format: uuid
-             */
-            controller_id: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "reachable" | "unreachable" | "auth_failed" | "error";
-        };
-        /** GreenboneSnapshotAck */
-        GreenboneSnapshotAck: {
-            /** Awaiting Authorization */
-            awaiting_authorization: number;
-            /** Conflicts Opened */
-            conflicts_opened: number;
-            /** Linked */
-            linked: number;
-            /** Unlinked */
-            unlinked: number;
-            /** Updated */
-            updated: number;
-        };
         /** GroupMapping */
         GroupMapping: {
             /**
@@ -6755,44 +6967,6 @@ export interface components {
         GroupMappingList: {
             /** Items */
             items: components["schemas"]["GroupMapping"][];
-        };
-        /** GuidanceView */
-        GuidanceView: {
-            /**
-             * Automated Supported
-             * @default false
-             */
-            automated_supported: boolean;
-            /**
-             * Automated Unavailable Reason
-             * @default
-             */
-            automated_unavailable_reason: string;
-            /**
-             * Fixed Version
-             * @default null
-             */
-            fixed_version: string | null;
-            /**
-             * Manual Path
-             * @default
-             */
-            manual_path: string;
-            /**
-             * Recommendation
-             * @default
-             */
-            recommendation: string;
-            /**
-             * Reference
-             * @default
-             */
-            reference: string;
-            /**
-             * Verification
-             * @default
-             */
-            verification: string;
         };
         /** HandoverAcknowledge */
         HandoverAcknowledge: {
@@ -7040,6 +7214,22 @@ export interface components {
              */
             server_time: string;
         };
+        /**
+         * HumanLayer
+         * @description What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.
+         */
+        HumanLayer: {
+            /** Affected */
+            affected: string;
+            /** Headline */
+            headline: string;
+            /** Urgency */
+            urgency: string;
+            /** What To Do */
+            what_to_do: string;
+            /** Why It Matters */
+            why_it_matters: string;
+        };
         /** HumanReview */
         HumanReview: {
             /**
@@ -7058,49 +7248,6 @@ export interface components {
              */
             reviewed_at: string;
             reviewer: components["schemas"]["ActorRef"];
-        };
-        /** IdentityConflictList */
-        IdentityConflictList: {
-            /** Items */
-            items: components["schemas"]["IdentityConflictView"][];
-        };
-        /** IdentityConflictResolve */
-        IdentityConflictResolve: {
-            /** Note */
-            note: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "resolved" | "dismissed";
-        };
-        /** IdentityConflictView */
-        IdentityConflictView: {
-            /** Candidate Asset Ids */
-            candidate_asset_ids: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Reason */
-            reason: string;
-            /** Resolution Note */
-            resolution_note: string;
-            /** Resolved At */
-            resolved_at: string | null;
-            /** Source */
-            source: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "resolved" | "dismissed";
         };
         /** Indicator */
         Indicator: {
@@ -7198,6 +7345,12 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Origin
+             * @default feed
+             * @enum {string}
+             */
+            origin: "feed" | "manual" | "wazuh_sighting" | "enrichment";
             provenance: components["schemas"]["IndicatorProvenance"];
             /** Stix Id */
             stix_id: string;
@@ -7218,12 +7371,54 @@ export interface components {
              * @description Normalized value used for matching
              */
             value: string;
+            /**
+             * Verification
+             * @default confirmed
+             * @enum {string}
+             */
+            verification: "confirmed" | "submitted" | "rejected";
+        };
+        /**
+         * IndicatorSubmit
+         * @description An analyst's observation. It is stored UNVERIFIED: it matches alerts at a capped confidence until a manager confirms it.
+         */
+        IndicatorSubmit: {
+            /**
+             * Confidence
+             * @default 40
+             */
+            confidence: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** @default amber */
+            tlp: components["schemas"]["Tlp"];
+            type: components["schemas"]["IndicatorType"];
+            /**
+             * Valid Days
+             * @default 30
+             */
+            valid_days: number;
+            /** Value */
+            value: string;
         };
         /**
          * IndicatorType
          * @enum {string}
          */
         IndicatorType: "ipv4" | "ipv6" | "domain" | "url" | "sha256" | "cve";
+        /** IndicatorVerificationSet */
+        IndicatorVerificationSet: {
+            /** Note */
+            note: string;
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "confirmed" | "rejected";
+        };
         /** InsightFeedback */
         InsightFeedback: {
             /**
@@ -7304,7 +7499,7 @@ export interface components {
             agent_version: string;
             /**
              * Command
-             * @description Downloads the organization's NovrAgent installer and runs it; carries no password
+             * @description Downloads the organization's Wazuh agent installer and runs it; carries no password
              */
             command: string;
             /**
@@ -7430,23 +7625,41 @@ export interface components {
              */
             type: "agent" | "syslog" | "api";
         };
-        /** InterfaceReport */
-        InterfaceReport: {
+        /** IntelAnalytics */
+        IntelAnalytics: {
             /**
-             * Addresses
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Confidence */
+            by_confidence: {
+                [key: string]: number;
+            };
+            /** By Observable */
+            by_observable: {
+                [key: string]: number;
+            };
+            /** By Verdict */
+            by_verdict: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Matches */
+            matches: number;
+            /**
+             * Notes
              * @default []
              */
-            addresses: string[];
-            /**
-             * Mac
-             * @default null
-             */
-            mac: string | null;
-            /**
-             * Name
-             * @default
-             */
-            name: string;
+            notes: string[];
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
         };
         /** InvestigationAssistRequest */
         InvestigationAssistRequest: {
@@ -7457,6 +7670,119 @@ export interface components {
             case_id: string;
             /** Question */
             question: string;
+        };
+        /** InvestigationLookup */
+        InvestigationLookup: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phishing_domain" | "dmarc_source" | "shared_url_domain";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "confirmed" | "no_result" | "timeout" | "unavailable";
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * InvestigationMessage
+         * @description One stored message: each recipient keeps their own evidence, alert and case link.
+         */
+        InvestigationMessage: {
+            /** Action */
+            action: string;
+            /**
+             * Alert Id
+             * @default null
+             */
+            alert_id: string | null;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id: string | null;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Recipient */
+            recipient: string;
+            /** Risk */
+            risk: string;
+            /** Sender */
+            sender: string;
+            /** Subject */
+            subject: string;
+        };
+        /** InvestigationProviderState */
+        InvestigationProviderState: {
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+        };
+        /** InvestigationStatusSet */
+        InvestigationStatusSet: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "confirmed" | "dismissed" | "closed";
+        };
+        /** InvestigationTimelineEntry */
+        InvestigationTimelineEntry: {
+            /** Actor */
+            actor: string;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opened" | "message_added" | "case_linked" | "status_changed" | "note";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
         };
         /** InvitationAccept */
         InvitationAccept: {
@@ -7697,6 +8023,23 @@ export interface components {
             max_output_tokens: number;
             /** Timeout Seconds */
             timeout_seconds: number;
+        };
+        /** LifecycleStage */
+        LifecycleStage: {
+            /** Count */
+            count: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "discover" | "assess" | "validate" | "prioritize" | "remediate" | "verify" | "close";
+            /** Label */
+            label: string;
         };
         /** LogSourceCreate */
         LogSourceCreate: {
@@ -8074,6 +8417,28 @@ export interface components {
              */
             weight: number;
         };
+        /** MemberCandidate */
+        MemberCandidate: {
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Role */
+            role: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** MemberCandidateList */
+        MemberCandidateList: {
+            /** Items */
+            items: components["schemas"]["MemberCandidate"][];
+        };
         /**
          * MembershipGrant
          * @description Give an existing user of the active organization access to another organization (assignment).
@@ -8250,10 +8615,10 @@ export interface components {
             name: string;
             /**
              * Provider
-             * @default ollama_local
-             * @constant
+             * @default nvidia_nim
+             * @enum {string}
              */
-            provider: "ollama_local";
+            provider: "nvidia_nim" | "ollama_local";
         };
         /**
          * ModuleState
@@ -8296,7 +8661,14 @@ export interface components {
              * Outcome
              * @default null
              */
-            outcome: ("completed" | "source_unconfigured" | "rate_limited" | "failed") | null;
+            outcome: ("completed" | "partial" | "source_unconfigured" | "rate_limited" | "timeout" | "source_unavailable" | "failed") | null;
+            /**
+             * Source Results
+             * @default []
+             */
+            source_results: {
+                [key: string]: unknown;
+            }[];
             /**
              * Started At
              * Format: date-time
@@ -8419,9 +8791,8 @@ export interface components {
         };
         /**
          * NhaiExternalGate
-         * @description The outbound gate. `closed` is the default and nothing leaves while it is closed. `provider_implemented` is true
-         *     when the selected external provider's adapter (NVIDIA NIM) exists in this release; evidence is still sent only for
-         *     the approved reference types.
+         * @description The outbound gate to NVIDIA (the only provider). `closed` means the platform switch is off and nothing leaves. Evidence is sent only
+         *     for the approved reference types, after redaction; an organization can narrow them further.
          */
         NhaiExternalGate: {
             /**
@@ -8434,6 +8805,11 @@ export interface components {
              * @default []
              */
             never_external_ref_types: string[];
+            /**
+             * Provider
+             * @default nvidia_nim
+             */
+            provider: string;
             /**
              * Provider Implemented
              * @default false
@@ -8523,6 +8899,40 @@ export interface components {
             running: number;
             /** Succeeded 24H */
             succeeded_24h: number;
+        };
+        /**
+         * NhaiOrgControls
+         * @description The organization's own AI controls. An organization can only narrow what the platform sends to NVIDIA.
+         */
+        NhaiOrgControls: {
+            /**
+             * Ai Enabled
+             * @default true
+             */
+            ai_enabled: boolean;
+            /**
+             * Blocked Ref Types
+             * @default []
+             */
+            blocked_ref_types: string[];
+            /**
+             * Updated At
+             * @default null
+             */
+            updated_at: string | null;
+        };
+        /** NhaiOrgControlsSet */
+        NhaiOrgControlsSet: {
+            /**
+             * Ai Enabled
+             * @default true
+             */
+            ai_enabled: boolean;
+            /**
+             * Blocked Ref Types
+             * @default []
+             */
+            blocked_ref_types: string[];
         };
         /** NhaiOutcomeCount */
         NhaiOutcomeCount: {
@@ -8737,6 +9147,24 @@ export interface components {
             /** Unread */
             unread: number;
         };
+        /** NotificationPrefs */
+        NotificationPrefs: {
+            /**
+             * Email Enabled
+             * @default true
+             */
+            email_enabled: boolean;
+            /**
+             * In App Enabled
+             * @default true
+             */
+            in_app_enabled: boolean;
+            /**
+             * Muted Kinds
+             * @default []
+             */
+            muted_kinds: string[];
+        };
         /** NotificationView */
         NotificationView: {
             /** Body */
@@ -8762,84 +9190,6 @@ export interface components {
             read_at: string | null;
             /** Title */
             title: string;
-        };
-        /**
-         * NovragentHeartbeat
-         * @description Sent by the NovrAgent supervisor about once a minute, authenticated by its device credential (bearer).
-         */
-        NovragentHeartbeat: {
-            /**
-             * Components
-             * @default []
-             */
-            components: components["schemas"]["ComponentReport"][];
-            /**
-             * Interfaces
-             * @default []
-             */
-            interfaces: components["schemas"]["InterfaceReport"][];
-            /**
-             * Version
-             * @default
-             */
-            version: string;
-        };
-        /** NovragentHeartbeatAck */
-        NovragentHeartbeatAck: {
-            /** Accepted */
-            accepted: boolean;
-            /**
-             * Server Time
-             * Format: date-time
-             */
-            server_time: string;
-        };
-        /** NovrvmsAssetStatus */
-        NovrvmsAssetStatus: {
-            /**
-             * Component Status
-             * @default
-             */
-            component_status: string;
-            /**
-             * Critical High
-             * @default 0
-             */
-            critical_high: number;
-            /** Installed */
-            installed: boolean;
-            /** @default null */
-            last_assessment: components["schemas"]["AssessmentView"] | null;
-            /**
-             * Last Seen At
-             * @default null
-             */
-            last_seen_at: string | null;
-            /**
-             * Open Findings
-             * @default 0
-             */
-            open_findings: number;
-            /**
-             * Package Count
-             * @default 0
-             */
-            package_count: number;
-            /**
-             * Pending Assessment
-             * @default false
-             */
-            pending_assessment: boolean;
-            /**
-             * Remediation Enabled
-             * @default false
-             */
-            remediation_enabled: boolean;
-            /**
-             * Version
-             * @default
-             */
-            version: string;
         };
         /**
          * Observable
@@ -8871,6 +9221,17 @@ export interface components {
              */
             cvss_v3: number | null;
             /**
+             * Description
+             * @default null
+             */
+            description: string | null;
+            /**
+             * Detection Family
+             * @description Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected
+             * @default null
+             */
+            detection_family: string | null;
+            /**
              * Evidence Ref
              * @default null
              */
@@ -8886,8 +9247,19 @@ export interface components {
              * @default null
              */
             protocol: ("tcp" | "udp") | null;
+            /**
+             * Qod
+             * @description Greenbone quality of detection
+             * @default null
+             */
+            qod: number | null;
             /** @default null */
             severity: components["schemas"]["Severity"] | null;
+            /**
+             * Solution
+             * @default null
+             */
+            solution: string | null;
             target: components["schemas"]["ScopeEntry"];
             /**
              * Title
@@ -9602,96 +9974,25 @@ export interface components {
              */
             timezone: string | null;
         };
-        /** OsInfo */
-        OsInfo: {
-            /**
-             * Architecture
-             * @default
-             */
-            architecture: string;
-            /** Family */
-            family: string;
-            /**
-             * Kernel
-             * @default
-             */
-            kernel: string;
-            /**
-             * Name
-             * @default
-             */
-            name: string;
-            /**
-             * Version
-             * @default
-             */
-            version: string;
-            /**
-             * Version Id
-             * @default
-             */
-            version_id: string;
-        };
-        /**
-         * OsvImport
-         * @description OSV records (ossf.github.io/osv-schema) for Debian, Ubuntu, Rocky Linux or AlmaLinux; other ecosystems are skipped and counted.
-         */
-        OsvImport: {
-            /** Records */
-            records: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Source
-             * @default osv
-             */
-            source: string;
-        };
-        /** OsvImportResult */
-        OsvImportResult: {
-            /** Imported */
-            imported: number;
-            /** Rematched Assets */
-            rematched_assets: number;
-            /**
-             * Skipped
-             * @default 0
-             */
-            skipped: number;
-            /** Updated */
-            updated: number;
-        };
         /**
          * OutcomeStatus
          * @enum {string}
          */
         OutcomeStatus: "succeeded" | "skipped_not_configured" | "failed" | "cancelled" | "dry_run";
-        /** PackageItem */
-        PackageItem: {
+        /** OverviewSection */
+        OverviewSection: {
             /**
-             * Arch
+             * Detail
              * @default
              */
-            arch: string;
+            detail: string;
+            /** Key */
+            key: string;
             /**
-             * Ecosystem
+             * State
              * @enum {string}
              */
-            ecosystem: "dpkg" | "rpm" | "apk" | "windows" | "generic";
-            /** Name */
-            name: string;
-            /**
-             * Publisher
-             * @default
-             */
-            publisher: string;
-            /**
-             * Source
-             * @default
-             */
-            source: string;
-            /** Version */
-            version: string;
+            state: "ok" | "not_permitted" | "error";
         };
         /**
          * PasswordChangeRequest
@@ -9727,6 +10028,48 @@ export interface components {
              * @enum {string}
              */
             status: "new" | "investigating" | "confirmed" | "dismissed" | "takedown_requested";
+        };
+        /** PlannedStage */
+        PlannedStage: {
+            /** Activity */
+            activity: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh" | "nuclei";
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /**
+             * Job Id
+             * @default null
+             */
+            job_id: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "planned" | "waiting" | "queued" | "running" | "completed" | "failed" | "cancelled" | "skipped";
         };
         /** PlatformAnalytics */
         PlatformAnalytics: {
@@ -9805,6 +10148,15 @@ export interface components {
             migration: string;
             /** Modules */
             modules: components["schemas"]["ModuleState"][];
+        };
+        /** PlaybookCount */
+        PlaybookCount: {
+            /** Failed */
+            failed: number;
+            /** Playbook */
+            playbook: string;
+            /** Runs */
+            runs: number;
         };
         /** PlaybookCreate */
         PlaybookCreate: {
@@ -10206,6 +10558,57 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** PostureHistory */
+        PostureHistory: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /**
+             * Change
+             * @description Latest score minus the earliest score in the window; absent unless both exist
+             * @default null
+             */
+            change: number | null;
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Latest Measures
+             * @default []
+             */
+            latest_measures: {
+                [key: string]: string | number | null;
+            }[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Points */
+            points: components["schemas"]["PosturePoint"][];
+        };
+        /** PosturePoint */
+        PosturePoint: {
+            /** Coverage Percent */
+            coverage_percent: number;
+            /** Gaps */
+            gaps: number;
+            /** Score */
+            score: number | null;
+            /** State */
+            state: string;
+            /**
+             * Taken On
+             * Format: date
+             */
+            taken_on: string;
+        };
         /** PostureScore */
         PostureScore: {
             /**
@@ -10248,6 +10651,23 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low";
             /** Title */
             title: string;
+        };
+        /** ProfileStage */
+        ProfileStage: {
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "discovery" | "ports" | "vuln_openvas" | "vuln_nuclei" | "wazuh_snapshot";
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh" | "nuclei";
+            /** Key */
+            key: string;
+            /** Purpose */
+            purpose: string;
         };
         /** QuarantineSummary */
         QuarantineSummary: {
@@ -10333,6 +10753,59 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "not_ready";
+        };
+        /** RecipientAdd */
+        RecipientAdd: {
+            /**
+             * Channel
+             * @default in_app
+             * @enum {string}
+             */
+            channel: "email" | "in_app";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** RecipientIn */
+        RecipientIn: {
+            /**
+             * Channel
+             * @default in_app
+             * @enum {string}
+             */
+            channel: "email" | "in_app";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** RecipientView */
+        RecipientView: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "email" | "in_app";
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** Recommendation */
         Recommendation: {
@@ -10719,108 +11192,87 @@ export interface components {
             /** Type */
             type: string;
         };
-        /** RemediationActionList */
-        RemediationActionList: {
-            /** Items */
-            items: components["schemas"]["RemediationActionView"][];
-        };
-        /** RemediationActionView */
-        RemediationActionView: {
-            /**
-             * Asset Id
-             * Format: uuid
-             */
-            asset_id: string;
-            /**
-             * Asset Name
-             * @default
-             */
-            asset_name: string;
-            /** Attempts */
-            attempts: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Cve Id
-             * @default
-             */
-            cve_id: string;
-            /** Decided At */
-            decided_at: string | null;
-            /** Decided Label */
-            decided_label: string;
-            /** Decision Note */
-            decision_note: string;
-            /** Error Code */
-            error_code: string;
-            /** Exit Code */
-            exit_code: number | null;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Max Attempts */
-            max_attempts: number;
-            /** Operation */
-            operation: string;
-            /**
-             * Output Tail
-             * @default
-             */
-            output_tail: string;
-            /** Package */
-            package: string;
-            /** Preview */
-            preview: string;
-            /** Requested Label */
-            requested_label: string;
-            /** Scheduled For */
-            scheduled_for: string | null;
-            /** Started At */
-            started_at: string | null;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "awaiting_approval" | "approved" | "scheduled" | "dispatched" | "running" | "verification_pending" | "verified" | "failed" | "verification_failed" | "rejected" | "cancelled" | "expired";
-            /** Target Version */
-            target_version: string | null;
-            /** Timeout Seconds */
-            timeout_seconds: number;
-            /**
-             * Vulnerability Id
-             * Format: uuid
-             */
-            vulnerability_id: string;
-        };
-        /** RemediationDecision */
-        RemediationDecision: {
+        /** RemediationApprovalDecision */
+        RemediationApprovalDecision: {
             /** Approve */
             approve: boolean;
-            /**
-             * Note
-             * @default
-             */
+            /** Note */
             note: string;
+        };
+        /** RemediationApprovalRequest */
+        RemediationApprovalRequest: {
+            /** Note */
+            note: string;
+        };
+        /** RemediationAssign */
+        RemediationAssign: {
             /**
-             * Scheduled For
+             * Assignee Id
              * @default null
              */
-            scheduled_for: string | null;
-        };
-        /** RemediationPropose */
-        RemediationPropose: {
+            assignee_id: string | null;
             /**
              * Note
              * @default
              */
             note: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+        };
+        /** RemediationBoard */
+        RemediationBoard: {
+            /** By Stage */
+            by_stage: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["RemediationBoardRow"][];
+            /** Overdue */
+            overdue: number;
+        };
+        /** RemediationBoardRow */
+        RemediationBoardRow: {
+            /** Approval State */
+            approval_state: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /** Host */
+            host: string;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "P4";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "open" | "assigned" | "awaiting_approval" | "in_progress" | "fix_reported" | "awaiting_verification" | "verified" | "closed" | "risk_accepted";
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
         };
         /** RemediationTask */
         RemediationTask: {
@@ -10954,6 +11406,46 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ReportAnalytics */
+        ReportAnalytics: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** By Type */
+            by_type: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /** Deliveries By Status */
+            deliveries_by_status: {
+                [key: string]: number;
+            };
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Reports */
+            reports: number;
+            /** Schedules Enabled */
+            schedules_enabled: number;
+            /** Schedules Failing */
+            schedules_failing: number;
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
+        };
         /** ReportArtifact */
         ReportArtifact: {
             /**
@@ -11000,95 +11492,6 @@ export interface components {
              */
             status: "queued" | "generating" | "ready" | "failed";
             type: components["schemas"]["ReportType"];
-        };
-        /** ReportAsset */
-        ReportAsset: {
-            /**
-             * Hostname
-             * @default
-             */
-            hostname: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Identifiers
-             * @default []
-             */
-            identifiers: {
-                [key: string]: string;
-            }[];
-            /** Name */
-            name: string;
-            /**
-             * Os
-             * @default {}
-             */
-            os: {
-                [key: string]: unknown;
-            };
-        };
-        /** ReportComparison */
-        ReportComparison: {
-            /** Available */
-            available: boolean;
-            /**
-             * Continuing
-             * @default 0
-             */
-            continuing: number;
-            /**
-             * New
-             * @default 0
-             */
-            new: number;
-            /**
-             * Packages Added
-             * @default 0
-             */
-            packages_added: number;
-            /**
-             * Packages Changed
-             * @default 0
-             */
-            packages_changed: number;
-            /**
-             * Packages Removed
-             * @default 0
-             */
-            packages_removed: number;
-            /**
-             * Previous Assessment Id
-             * @default null
-             */
-            previous_assessment_id: string | null;
-            /**
-             * Previous Collected At
-             * @default null
-             */
-            previous_collected_at: string | null;
-            /**
-             * Reason Unavailable
-             * @default
-             */
-            reason_unavailable: string;
-            /**
-             * Reopened
-             * @default 0
-             */
-            reopened: number;
-            /**
-             * Resolved
-             * @default 0
-             */
-            resolved: number;
-            /**
-             * Severity Changed
-             * @default 0
-             */
-            severity_changed: number;
         };
         /**
          * ReportDetail
@@ -11150,172 +11553,6 @@ export interface components {
             status: "queued" | "generating" | "ready" | "failed";
             type: components["schemas"]["ReportType"];
         };
-        /** ReportFinding */
-        ReportFinding: {
-            /**
-             * Advisory Imported At
-             * @default null
-             */
-            advisory_imported_at: string | null;
-            /**
-             * Advisory Reference
-             * @default
-             */
-            advisory_reference: string;
-            /**
-             * Change
-             * @enum {string}
-             */
-            change: "new" | "continuing" | "resolved" | "reopened";
-            /** Cve Id */
-            cve_id: string;
-            /**
-             * Cvss
-             * @default null
-             */
-            cvss: number | null;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Ecosystem */
-            ecosystem: string;
-            /**
-             * Evidence
-             * @default
-             */
-            evidence: string;
-            /**
-             * Finding Id
-             * Format: uuid
-             */
-            finding_id: string;
-            /**
-             * First Detected At
-             * @default null
-             */
-            first_detected_at: string | null;
-            /**
-             * Fixed Version
-             * @default null
-             */
-            fixed_version: string | null;
-            /** Installed Version */
-            installed_version: string;
-            /**
-             * Last Observed At
-             * @default null
-             */
-            last_observed_at: string | null;
-            /**
-             * Match Confidence
-             * @default
-             */
-            match_confidence: string;
-            /**
-             * Match Rationale
-             * @default
-             */
-            match_rationale: string;
-            /** Package Name */
-            package_name: string;
-            /**
-             * Previous Severity
-             * @default null
-             */
-            previous_severity: string | null;
-            /**
-             * Previous Version
-             * @default
-             */
-            previous_version: string;
-            /**
-             * Remediation Eligible
-             * @default false
-             */
-            remediation_eligible: boolean;
-            /**
-             * Remediation Failure
-             * @default
-             */
-            remediation_failure: string;
-            /**
-             * Remediation Note
-             * @default
-             */
-            remediation_note: string;
-            /**
-             * Remediation Recommendation
-             * @default
-             */
-            remediation_recommendation: string;
-            /**
-             * Remediation Result
-             * @default
-             */
-            remediation_result: string;
-            /**
-             * Remediation State
-             * @default null
-             */
-            remediation_state: string | null;
-            /** Severity */
-            severity: string;
-            /**
-             * Sources
-             * @default []
-             */
-            sources: string[];
-            /** Status */
-            status: string;
-            /** Status At Assessment */
-            status_at_assessment: string;
-            /** Title */
-            title: string;
-            /**
-             * Verification State
-             * @default
-             */
-            verification_state: string;
-        };
-        /** ReportInventory */
-        ReportInventory: {
-            /**
-             * Added
-             * @default 0
-             */
-            added: number;
-            /**
-             * Baseline Available
-             * @default false
-             */
-            baseline_available: boolean;
-            /**
-             * By Ecosystem
-             * @default {}
-             */
-            by_ecosystem: {
-                [key: string]: number;
-            };
-            /**
-             * Changed
-             * @default 0
-             */
-            changed: number;
-            /** Package Count */
-            package_count: number;
-            /**
-             * Removed
-             * @default 0
-             */
-            removed: number;
-            /**
-             * Unchanged
-             * @default 0
-             */
-            unchanged: number;
-        };
         /**
          * ReportList
          * @description Phase 4: the organization's report history (newest first).
@@ -11323,49 +11560,6 @@ export interface components {
         ReportList: {
             /** Items */
             items: components["schemas"]["ReportArtifact"][];
-        };
-        /** ReportMessage */
-        ReportMessage: {
-            /** Code */
-            code: string;
-            /** Message */
-            message: string;
-        };
-        /** ReportPackage */
-        ReportPackage: {
-            /**
-             * Arch
-             * @default
-             */
-            arch: string;
-            /**
-             * Change
-             * @enum {string}
-             */
-            change: "added" | "changed" | "unchanged" | "removed";
-            /** Ecosystem */
-            ecosystem: string;
-            /** Name */
-            name: string;
-            /**
-             * Previous Version
-             * @default
-             */
-            previous_version: string;
-            /**
-             * Publisher
-             * @default
-             */
-            publisher: string;
-            /** Version */
-            version: string;
-        };
-        /** ReportPackageList */
-        ReportPackageList: {
-            /** Items */
-            items: components["schemas"]["ReportPackage"][];
-            /** Total */
-            total: number;
         };
         /** ReportRequest */
         ReportRequest: {
@@ -11545,6 +11739,25 @@ export interface components {
              */
             status: "succeeded" | "failed";
         };
+        /** RetentionRow */
+        RetentionRow: {
+            /** Dataset */
+            dataset: string;
+            /**
+             * Newest
+             * @default null
+             */
+            newest: string | null;
+            /**
+             * Oldest
+             * @default null
+             */
+            oldest: string | null;
+            /** Policy */
+            policy: string;
+            /** Rows */
+            rows: number;
+        };
         /**
          * RetentionStatus
          * @description `disabled` while every retention period is 0. `destructive_available` is always false in this release: no purge
@@ -11653,6 +11866,83 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** RiskAcceptanceDecision */
+        RiskAcceptanceDecision: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note: string;
+        };
+        /** RiskAcceptanceRequest */
+        RiskAcceptanceRequest: {
+            /**
+             * Compensating Controls
+             * @default
+             */
+            compensating_controls: string;
+            /** Justification */
+            justification: string;
+            /**
+             * Valid Days
+             * @default 90
+             */
+            valid_days: number;
+        };
+        /** RiskAcceptanceView */
+        RiskAcceptanceView: {
+            /**
+             * Compensating Controls
+             * @default
+             */
+            compensating_controls: string;
+            /**
+             * Decided At
+             * @default null
+             */
+            decided_at: string | null;
+            /**
+             * Decided Label
+             * @default
+             */
+            decided_label: string;
+            /**
+             * Decision Note
+             * @default
+             */
+            decision_note: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Justification */
+            justification: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "approved" | "rejected" | "expired" | "revoked";
+        };
         /** RiskAssetRow */
         RiskAssetRow: {
             /**
@@ -11680,6 +11970,310 @@ export interface components {
             open_findings: number;
             /** P1 */
             p1: number;
+        };
+        /** RiskExplanation */
+        RiskExplanation: {
+            /**
+             * Applied
+             * @description True when the stored score and priority already come from this formula
+             * @default false
+             */
+            applied: boolean;
+            /**
+             * Asset Criticality
+             * @default medium
+             */
+            asset_criticality: string;
+            /** Base */
+            base: number;
+            /**
+             * Cvss
+             * @default null
+             */
+            cvss: number | null;
+            /**
+             * Epss
+             * @default null
+             */
+            epss: number | null;
+            /**
+             * Exploitability
+             * @default unknown
+             * @enum {string}
+             */
+            exploitability: "exploited_in_the_wild" | "public_exploit" | "no_known_exploit" | "unknown";
+            /**
+             * Exposure
+             * @default unknown
+             */
+            exposure: string;
+            /** Factors */
+            factors: components["schemas"]["RiskFactor"][];
+            /** Formula Version */
+            formula_version: string;
+            /**
+             * Kev
+             * @default false
+             */
+            kev: boolean;
+            /**
+             * Missing
+             * @default []
+             */
+            missing: string[];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "P4";
+            /** Score */
+            score: number;
+            /**
+             * Stored Priority
+             * @default P4
+             * @enum {string}
+             */
+            stored_priority: "P1" | "P2" | "P3" | "P4";
+            /**
+             * Stored Score
+             * @default 0
+             */
+            stored_score: number;
+        };
+        /** RiskFactor */
+        RiskFactor: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Points */
+            points: number;
+            /** Source */
+            source: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * RiskIntelOverview
+         * @description The prioritization picture: stored risk, the explained (formula 2.0) risk of the findings that matter most, and how much of the
+         *     intelligence the explanation needs is actually present.
+         */
+        RiskIntelOverview: {
+            /** Applied */
+            applied: boolean;
+            /** By Stored Priority */
+            by_stored_priority: {
+                [key: string]: number;
+            };
+            /**
+             * Caveats
+             * @default []
+             */
+            caveats: string[];
+            /** Cve Findings Open */
+            cve_findings_open: number;
+            /** Cve Findings With Intel */
+            cve_findings_with_intel: number;
+            /** Epss High Open */
+            epss_high_open: number;
+            /** Formula Version */
+            formula_version: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Internet Facing Open */
+            internet_facing_open: number;
+            /** Kev Open */
+            kev_open: number;
+            /** Open Total */
+            open_total: number;
+            /** Top */
+            top: components["schemas"]["RiskTopRow"][];
+            /** Unexplained */
+            unexplained: number;
+        };
+        /** RiskMover */
+        RiskMover: {
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /** From */
+            from: string;
+            /** New Score */
+            new_score: number;
+            /** Old Score */
+            old_score: number;
+            /** To */
+            to: string;
+        };
+        /** RiskRefreshResult */
+        RiskRefreshResult: {
+            /** Explained */
+            explained: number;
+            /** Remaining */
+            remaining: number;
+        };
+        /** RiskRunList */
+        RiskRunList: {
+            /** Items */
+            items: components["schemas"]["RiskRunView"][];
+        };
+        /** RiskRunStart */
+        RiskRunStart: {
+            /**
+             * Batch Size
+             * @default 500
+             */
+            batch_size: number;
+            /**
+             * Confirm
+             * @description Required for apply: states that the dry-run comparison was reviewed
+             * @default false
+             */
+            confirm: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "dry_run" | "apply";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * RiskRunSummary
+         * @description The before and after comparison of a run: priorities before, priorities after, every transition and the largest movers.
+         */
+        RiskRunSummary: {
+            /** After */
+            after: {
+                [key: string]: number;
+            };
+            /**
+             * Based On
+             * @default null
+             */
+            based_on: string | null;
+            /** Batch Size */
+            batch_size: number;
+            /** Before */
+            before: {
+                [key: string]: number;
+            };
+            /** Changed */
+            changed: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created Label
+             * @default
+             */
+            created_label: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /** Formula */
+            formula: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Largest Movers */
+            largest_movers: components["schemas"]["RiskMover"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "dry_run" | "apply";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Priority Changed */
+            priority_changed: number;
+            /**
+             * Restored
+             * @default null
+             */
+            restored: number | null;
+            /** Scanned */
+            scanned: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "completed" | "failed" | "cancelled" | "restored";
+            /** Transitions */
+            transitions: components["schemas"]["RiskTransition"][];
+        };
+        /** RiskRunView */
+        RiskRunView: {
+            /**
+             * Based On
+             * @default null
+             */
+            based_on: string | null;
+            /** Batch Size */
+            batch_size: number;
+            /** Changed */
+            changed: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created Label
+             * @default
+             */
+            created_label: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /** Formula */
+            formula: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "dry_run" | "apply";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Scanned */
+            scanned: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "completed" | "failed" | "cancelled" | "restored";
         };
         /**
          * RiskScore
@@ -11710,6 +12304,60 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** RiskTopRow */
+        RiskTopRow: {
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /**
+             * Epss
+             * @default null
+             */
+            epss: number | null;
+            /**
+             * Explained Priority
+             * @enum {string}
+             */
+            explained_priority: "P1" | "P2" | "P3" | "P4";
+            /**
+             * Exploitability
+             * @enum {string}
+             */
+            exploitability: "exploited_in_the_wild" | "public_exploit" | "no_known_exploit" | "unknown";
+            /** Factors */
+            factors: string[];
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /** Host */
+            host: string;
+            /** Kev */
+            kev: boolean;
+            /** Score */
+            score: number;
+            /**
+             * Stored Priority
+             * @enum {string}
+             */
+            stored_priority: "P1" | "P2" | "P3" | "P4";
+            /** Title */
+            title: string;
+        };
+        /** RiskTransition */
+        RiskTransition: {
+            /** Avg Score Change */
+            avg_score_change: number;
+            /** Count */
+            count: number;
+            /** From */
+            from: string;
+            /** To */
+            to: string;
+        };
         /** RuleCatalogue */
         RuleCatalogue: {
             /**
@@ -11728,6 +12376,18 @@ export interface components {
             state: "empty" | "incomplete" | "matches" | "discrepancy";
             /** Verified Active */
             verified_active: number;
+        };
+        /** RuleCount */
+        RuleCount: {
+            /** Count */
+            count: number;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Rule Id */
+            rule_id: string;
         };
         /**
          * RulePolicyUpsert
@@ -12169,6 +12829,13 @@ export interface components {
             /** Max Runtime Seconds */
             max_runtime_seconds: number;
             /**
+             * Profile
+             * @description Selects the Greenbone scan configuration (discovery: hosts, ports and services; standard: Full and fast; full: Full and very deep)
+             * @default standard
+             * @enum {string}
+             */
+            profile: "discovery" | "standard" | "full";
+            /**
              * Protected Networks
              * @description Never touched, whatever the targets say (scan policy)
              * @default []
@@ -12203,6 +12870,85 @@ export interface components {
             targets: components["schemas"]["ScopeEntry"][];
         };
         /**
+         * ScanPlan
+         * @description What a request would do, resolved and checked, before anything is queued. `blockers` stop the request; `warnings` do not.
+         */
+        ScanPlan: {
+            /** Blockers */
+            blockers: string[];
+            /** Estimated Targets */
+            estimated_targets: number;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /** Runnable */
+            runnable: boolean;
+            /** Stages */
+            stages: components["schemas"]["PlannedStage"][];
+            /** Targets */
+            targets: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ScanPlanRequest */
+        ScanPlanRequest: {
+            /**
+             * Credential Ids
+             * @default []
+             */
+            credential_ids: string[];
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Targets */
+            targets: string[];
+        };
+        /** ScanProfile */
+        ScanProfile: {
+            /** Available */
+            available: boolean;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /** Label */
+            label: string;
+            /**
+             * Needs Credential
+             * @default false
+             */
+            needs_credential: boolean;
+            /**
+             * Sends Network Traffic
+             * @default true
+             */
+            sends_network_traffic: boolean;
+            /** Stages */
+            stages: components["schemas"]["ProfileStage"][];
+            /** Summary */
+            summary: string;
+            /**
+             * Unavailable Reason
+             * @default
+             */
+            unavailable_reason: string;
+        };
+        /** ScanProfileList */
+        ScanProfileList: {
+            /** Items */
+            items: components["schemas"]["ScanProfile"][];
+        };
+        /**
          * ScanResultBatch
          * @description Worker -> API. No org field: the job (and so the organisation) comes from job_id + worker identity.
          */
@@ -12226,6 +12972,93 @@ export interface components {
             per_target_outcome: {
                 [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed" | "no_route";
             };
+        };
+        /** ScanRunCreate */
+        ScanRunCreate: {
+            /**
+             * Credential Ids
+             * @default []
+             */
+            credential_ids: string[];
+            /**
+             * Idempotency Key
+             * @description Client-chosen key; a repeat with the same key returns the first result
+             */
+            idempotency_key: string;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Targets */
+            targets: string[];
+        };
+        /** ScanRunList */
+        ScanRunList: {
+            /** Items */
+            items: components["schemas"]["ScanRunView"][];
+        };
+        /** ScanRunView */
+        ScanRunView: {
+            /**
+             * Authenticated
+             * @default false
+             */
+            authenticated: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Findings Found
+             * @default 0
+             */
+            findings_found: number;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /**
+             * Hosts Discovered
+             * @default 0
+             */
+            hosts_discovered: number;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Stages */
+            stages: components["schemas"]["PlannedStage"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "completed" | "failed" | "cancelled" | "partial";
+            /** Targets */
+            targets: string[];
         };
         /** ScanStage */
         ScanStage: {
@@ -12265,6 +13098,132 @@ export interface components {
             timezone: string;
             /** Weekday */
             weekday: number;
+        };
+        /** ScheduleCreate */
+        ScheduleCreate: {
+            /**
+             * First Run At
+             * @description Defaults to the next whole hour; must not be in the past
+             * @default null
+             */
+            first_run_at: string | null;
+            /**
+             * Format
+             * @default json
+             * @enum {string}
+             */
+            format: "json" | "csv";
+            /** Name */
+            name: string;
+            /**
+             * Period Days
+             * @default 30
+             */
+            period_days: number;
+            /**
+             * Recipients
+             * @default []
+             */
+            recipients: components["schemas"]["RecipientIn"][];
+            /**
+             * Recurrence
+             * @enum {string}
+             */
+            recurrence: "daily" | "weekly" | "monthly";
+            type: components["schemas"]["ReportType"];
+        };
+        /** ScheduleList */
+        ScheduleList: {
+            /** Items */
+            items: components["schemas"]["ScheduleView"][];
+        };
+        /** ScheduleUpdate */
+        ScheduleUpdate: {
+            /**
+             * Enabled
+             * @default null
+             */
+            enabled: boolean | null;
+            /**
+             * Format
+             * @default null
+             */
+            format: ("json" | "csv") | null;
+            /**
+             * Name
+             * @default null
+             */
+            name: string | null;
+            /**
+             * Period Days
+             * @default null
+             */
+            period_days: number | null;
+            /**
+             * Recurrence
+             * @default null
+             */
+            recurrence: ("daily" | "weekly" | "monthly") | null;
+        };
+        /** ScheduleView */
+        ScheduleView: {
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /**
+             * Created Label
+             * @default
+             */
+            created_label: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Format */
+            format: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Report Id
+             * @default null
+             */
+            last_report_id: string | null;
+            /**
+             * Last Run At
+             * @default null
+             */
+            last_run_at: string | null;
+            /**
+             * Last Status
+             * @enum {string}
+             */
+            last_status: "never" | "generated" | "failed";
+            /** Name */
+            name: string;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Period Days */
+            period_days: number;
+            /** Recipients */
+            recipients: components["schemas"]["RecipientView"][];
+            /**
+             * Recurrence
+             * @enum {string}
+             */
+            recurrence: "daily" | "weekly" | "monthly";
+            /** Type */
+            type: string;
         };
         /**
          * ScopeApproval
@@ -12323,6 +13282,37 @@ export interface components {
             site_id: string | null;
             /** Value */
             value: string;
+        };
+        /** SecurityEvent */
+        SecurityEvent: {
+            /** Action */
+            action: string;
+            /**
+             * Details
+             * @default {}
+             */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Ip
+             * @default null
+             */
+            ip: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Outcome */
+            outcome: string;
+        };
+        /** SecurityHistory */
+        SecurityHistory: {
+            /** Items */
+            items: components["schemas"]["SecurityEvent"][];
+            /** Limit */
+            limit: number;
         };
         /** ServiceIdentityCreate */
         ServiceIdentityCreate: {
@@ -12490,6 +13480,44 @@ export interface components {
             role: "super_admin" | "soc_manager" | "analyst" | "executive" | "portal_user" | "client_admin";
             user: components["schemas"]["UserSummary"];
         };
+        /** SessionList */
+        SessionList: {
+            /** Items */
+            items: components["schemas"]["SessionView"][];
+            /**
+             * Note
+             * @description What a session record holds. Device and address are not recorded, so none is shown.
+             */
+            note: string;
+        };
+        /** SessionView */
+        SessionView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Current
+             * @description True for the session making this request
+             */
+            current: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** SessionsRevoked */
+        SessionsRevoked: {
+            /** Revoked */
+            revoked: number;
+        };
         /**
          * Severity
          * @enum {string}
@@ -12520,6 +13548,270 @@ export interface components {
              * @enum {string}
              */
             uncertainty: "low" | "medium" | "high";
+        };
+        /** SiemCorrelation */
+        SiemCorrelation: {
+            /** Hours */
+            hours: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** One Address Many Hosts */
+            one_address_many_hosts: components["schemas"]["SiemCorrelationGroup"][];
+            /** One Host Many Rules */
+            one_host_many_rules: components["schemas"]["SiemCorrelationGroup"][];
+            /** Same Rule Many Hosts */
+            same_rule_many_hosts: components["schemas"]["SiemCorrelationGroup"][];
+        };
+        /** SiemCorrelationGroup */
+        SiemCorrelationGroup: {
+            /** Alerts */
+            alerts: number;
+            /**
+             * Distinct
+             * @description Distinct hosts, rules or addresses involved
+             */
+            distinct: number;
+            /**
+             * First Seen
+             * Format: date-time
+             */
+            first_seen: string;
+            /** Key */
+            key: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Last Seen
+             * Format: date-time
+             */
+            last_seen: string;
+            /** Max Severity */
+            max_severity: string;
+        };
+        /** SiemEvent */
+        SiemEvent: {
+            /**
+             * Agent Name
+             * @default
+             */
+            agent_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Log Source Id
+             * @default null
+             */
+            log_source_id: string | null;
+            /**
+             * Mitre Techniques
+             * @default []
+             */
+            mitre_techniques: string[];
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Rule Description
+             * @default
+             */
+            rule_description: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Level */
+            rule_level: number;
+            /** Severity */
+            severity: string;
+            /**
+             * Src Ip
+             * @default null
+             */
+            src_ip: string | null;
+            /** Status */
+            status: string;
+        };
+        /** SiemEventDetail */
+        SiemEventDetail: {
+            /**
+             * Agent Groups
+             * @default []
+             */
+            agent_groups: string[];
+            /**
+             * Agent Id
+             * @default
+             */
+            agent_id: string;
+            /**
+             * Agent Name
+             * @default
+             */
+            agent_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Log Source Id
+             * @default null
+             */
+            log_source_id: string | null;
+            /**
+             * Mitre Techniques
+             * @default []
+             */
+            mitre_techniques: string[];
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Raw
+             * @default {}
+             */
+            raw: {
+                [key: string]: unknown;
+            };
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Rule Description
+             * @default
+             */
+            rule_description: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Level */
+            rule_level: number;
+            /** Severity */
+            severity: string;
+            /**
+             * Src Ip
+             * @default null
+             */
+            src_ip: string | null;
+            /** Status */
+            status: string;
+        };
+        /** SiemEventPage */
+        SiemEventPage: {
+            /** Items */
+            items: components["schemas"]["SiemEvent"][];
+            /**
+             * Next Cursor
+             * @description Pass back as `cursor` for the next page; absent on the last page
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Scope
+             * @default Stored alerts in this organization. Raw log search over the Wazuh indexer is not exposed here.
+             */
+            scope: string;
+        };
+        /** SiemRetention */
+        SiemRetention: {
+            /** Datasets */
+            datasets: components["schemas"]["RetentionRow"][];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Storage Bytes
+             * @description Whole-table sizes across all organizations. Platform administrators only.
+             * @default null
+             */
+            storage_bytes: {
+                [key: string]: number;
+            } | null;
+        };
+        /** SiemRule */
+        SiemRule: {
+            /**
+             * Alerts
+             * @description Stored alerts for this rule in the window
+             */
+            alerts: number;
+            /** Classification */
+            classification: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Incident Group */
+            incident_group: string;
+            /**
+             * Last Seen
+             * @default null
+             */
+            last_seen: string | null;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Threshold Count
+             * @default null
+             */
+            threshold_count: number | null;
+            /**
+             * Threshold Window Minutes
+             * @default null
+             */
+            threshold_window_minutes: number | null;
+            /** Title */
+            title: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** SiemRuleList */
+        SiemRuleList: {
+            /** Days */
+            days: number;
+            /** Items */
+            items: components["schemas"]["SiemRule"][];
+            /**
+             * Management
+             * @default Policies are changed through the SOAR rules routes; this view is read-only.
+             */
+            management: string;
+            /**
+             * Unmanaged
+             * @description Rules that fired in the window and have no detection policy
+             */
+            unmanaged: components["schemas"]["UnmanagedRule"][];
+        };
+        /** SiemSourceHealth */
+        SiemSourceHealth: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Quietest Agents
+             * @description Hosts with alerts in 30 days whose latest alert is oldest. Silence is not proof of failure: a quiet host may simply have nothing to report.
+             */
+            quietest_agents: components["schemas"]["AgentSilence"][];
+            /** Sources */
+            sources: components["schemas"]["SourceHealthRow"][];
+            /**
+             * Thresholds
+             * @default healthy: event within 24 hours; stale: within 7 days; silent: older; never_seen: none recorded.
+             */
+            thresholds: string;
         };
         /** Site */
         Site: {
@@ -12772,6 +14064,48 @@ export interface components {
             /** Subject */
             subject: string;
         };
+        /** SoarAnalytics */
+        SoarAnalytics: {
+            /** Awaiting Approval */
+            awaiting_approval: number;
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            /** By Mode */
+            by_mode: {
+                [key: string]: number;
+            };
+            /** By State */
+            by_state: {
+                [key: string]: number;
+            };
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Median Elapsed Minutes
+             * @description Median of updated_at - created_at over runs that reached succeeded or failed
+             * @default null
+             */
+            median_elapsed_minutes: number | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Top Playbooks */
+            top_playbooks: components["schemas"]["PlaybookCount"][];
+            /** Total */
+            total: number;
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
+        };
         /**
          * SoarAuditEvent
          * @description Every state change of a run, approval or step is also an audit_events row with these actions.
@@ -12808,7 +14142,7 @@ export interface components {
          *       the detection confidence is at least `min_confidence`, the target comes from the alert's own evidence, its agent
          *       groups are authorized, it is not a protected target, and fewer than `max_dispatches_per_hour` automatic dispatches
          *       happened in the last hour. Each must also be in the policy's `allowed_actions`. Everything else waits for a person.
-         *     * `protected_targets`: IP addresses or networks (CIDR), NovrAgent ids and account names that no response action
+         *     * `protected_targets`: IP addresses or networks (CIDR), Wazuh agent ids and account names that no response action
          *       (automatic or approved) may ever target.
          */
         SoarAutomationPolicy: {
@@ -13060,6 +14394,34 @@ export interface components {
              */
             type: "syslog_udp" | "syslog_tcp" | "syslog_tls" | "file" | "windows_event";
         };
+        /** SourceHealthRow */
+        SourceHealthRow: {
+            /** Device Type */
+            device_type: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Event Count */
+            event_count: number;
+            /**
+             * Health
+             * @enum {string}
+             */
+            health: "healthy" | "stale" | "silent" | "never_seen" | "disabled" | "retired";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Last Event At
+             * @default null
+             */
+            last_event_at: string | null;
+            /** Name */
+            name: string;
+        };
         /** SourceList */
         SourceList: {
             /**
@@ -13288,6 +14650,37 @@ export interface components {
             citation_ids: string[];
             /** Text */
             text: string;
+        };
+        /**
+         * StatusFact
+         * @description One endpoint status fact. Connectivity, the Wazuh service, the indexer, data freshness and the vulnerability assessment are
+         *     separate facts with their own state; none is derived from another.
+         */
+        StatusFact: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "endpoint_connectivity" | "wazuh_service" | "indexer_connectivity" | "manager_connectivity" | "data_freshness" | "assessment_state";
+            /** Label */
+            label: string;
+            /**
+             * Observed At
+             * @default null
+             */
+            observed_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "warning" | "critical" | "unknown";
+            /** Value */
+            value: string;
         };
         /** StepView */
         StepView: {
@@ -13623,6 +15016,11 @@ export interface components {
             /** Detail */
             detail: string;
             /**
+             * Duration Ms
+             * @default null
+             */
+            duration_ms: number | null;
+            /**
              * Finished At
              * @default null
              */
@@ -13811,6 +15209,41 @@ export interface components {
             members: components["schemas"]["TeamMemberView"][];
             /** Name */
             name: string;
+        };
+        /** TechnicalLayer */
+        TechnicalLayer: {
+            /** Authenticated Confirmation */
+            authenticated_confirmation: boolean;
+            /** Check Ids */
+            check_ids: string[];
+            /** Cves */
+            cves: string[];
+            /** Detection State */
+            detection_state: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Occurrences */
+            occurrences: number;
+            /**
+             * Port
+             * @default null
+             */
+            port: number | null;
+            /**
+             * Protocol
+             * @default null
+             */
+            protocol: string | null;
+            /** Sources */
+            sources: string[];
         };
         /** TelemetryAck */
         TelemetryAck: {
@@ -14132,6 +15565,26 @@ export interface components {
              */
             trend: "rising" | "falling" | "stable" | "no_data";
         };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /**
+             * Actor
+             * @default
+             */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Kind */
+            kind: string;
+        };
         /** Timestamped */
         Timestamped: {
             /**
@@ -14145,6 +15598,18 @@ export interface components {
          * @enum {string}
          */
         Tlp: "clear" | "green" | "amber" | "amber_strict" | "red";
+        /** TrendBucket */
+        TrendBucket: {
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Values */
+            values: {
+                [key: string]: number;
+            };
+        };
         /** TrendPoint */
         TrendPoint: {
             /**
@@ -14156,6 +15621,18 @@ export interface components {
             values: {
                 [key: string]: number;
             };
+        };
+        /** UnmanagedRule */
+        UnmanagedRule: {
+            /** Alerts */
+            alerts: number;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Rule Id */
+            rule_id: string;
         };
         /**
          * UsageEvent
@@ -14346,12 +15823,234 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "scan_requested" | "blocked_scanning_disabled" | "blocked_no_scope" | "verified" | "still_present" | "cancelled";
+            status: "scan_requested" | "blocked_scanning_disabled" | "blocked_no_scope" | "verified" | "still_present" | "cancelled" | "awaiting_reassessment" | "source_unavailable";
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** VlmAuditList */
+        VlmAuditList: {
+            /** Items */
+            items: components["schemas"]["VlmAuditRow"][];
+            /** Total */
+            total: number;
+        };
+        /** VlmAuditRow */
+        VlmAuditRow: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Outcome */
+            outcome: string;
+            /** Resource Id */
+            resource_id: string;
+            /** Resource Type */
+            resource_type: string;
+        };
+        /** VlmFindingDetail */
+        VlmFindingDetail: {
+            /** @default null */
+            acceptance: components["schemas"]["RiskAcceptanceView"] | null;
+            /**
+             * Approval State
+             * @default not_required
+             */
+            approval_state: string;
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /**
+             * Asset Name
+             * @default
+             */
+            asset_name: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceView"][];
+            /** Host */
+            host: string;
+            human: components["schemas"]["HumanLayer"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "P4";
+            risk: components["schemas"]["RiskExplanation"];
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /**
+             * Task Id
+             * @default null
+             */
+            task_id: string | null;
+            technical: components["schemas"]["TechnicalLayer"];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEvent"][];
+            /** Title */
+            title: string;
+        };
+        /** VlmOverview */
+        VlmOverview: {
+            /**
+             * Caveats
+             * @default []
+             */
+            caveats: string[];
+            /** Discovered Pending Authorization */
+            discovered_pending_authorization: number;
+            /** Engines Ready */
+            engines_ready: number;
+            /** Engines Total */
+            engines_total: number;
+            /** Exploited */
+            exploited: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Kev Open */
+            kev_open: number;
+            /**
+             * Last Scan At
+             * @default null
+             */
+            last_scan_at: string | null;
+            /** Open By Priority */
+            open_by_priority: {
+                [key: string]: number;
+            };
+            /** Overdue */
+            overdue: number;
+            /** Pending Acceptances */
+            pending_acceptances: number;
+            /** Pending Approvals */
+            pending_approvals: number;
+            /**
+             * Scanning
+             * @enum {string}
+             */
+            scanning: "enabled" | "disabled";
+            /** Stages */
+            stages: components["schemas"]["LifecycleStage"][];
+        };
+        /** VlmReport */
+        VlmReport: {
+            /**
+             * Caveats
+             * @default []
+             */
+            caveats: string[];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Sections */
+            sections: components["schemas"]["VlmReportSection"][];
+            /** Window Days */
+            window_days: number;
+        };
+        /** VlmReportSection */
+        VlmReportSection: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: {
+                [key: string]: string | number | null;
+            }[];
+            /** Title */
+            title: string;
+        };
+        /**
+         * VmsAssessmentCreate
+         * @description Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile.
+         */
+        VmsAssessmentCreate: {
+            /**
+             * Asset Ids
+             * @default []
+             */
+            asset_ids: string[];
+            /**
+             * Idempotency Key
+             * @description Client-chosen key; a repeat with the same key returns the first result
+             */
+            idempotency_key: string;
+            /**
+             * Profile
+             * @default standard
+             * @enum {string}
+             */
+            profile: "discovery" | "standard" | "full";
+            /**
+             * Targets
+             * @default []
+             */
+            targets: string[];
+        };
+        /** VmsAssessmentRefusal */
+        VmsAssessmentRefusal: {
+            /** Reason */
+            reason: string;
+            /** Target */
+            target: string;
+        };
+        /** VmsAssessmentResult */
+        VmsAssessmentResult: {
+            /**
+             * Refused
+             * @default []
+             */
+            refused: components["schemas"]["VmsAssessmentRefusal"][];
+            /** Scans */
+            scans: components["schemas"]["VmsScanView"][];
+        };
+        /**
+         * VmsAuthorizationGrant
+         * @description The organization's ONE standing scanning authorization (vms:scope; audited). It attests that the organization owns or may scan
+         *     its private networks; protected networks, rate and target limits, scan windows and the audit trail remain in force.
+         */
+        VmsAuthorizationGrant: {
+            /** Authorization Reference */
+            authorization_reference: string;
+            /**
+             * Confirm Ownership
+             * @description Explicit attestation of ownership; must be true
+             * @constant
+             */
+            confirm_ownership: true;
+            /**
+             * Valid Days
+             * @default 365
+             */
+            valid_days: number;
         };
         /** VmsEnrollmentEvaluation */
         VmsEnrollmentEvaluation: {
@@ -14488,6 +16187,11 @@ export interface components {
         /** VmsFindingView */
         VmsFindingView: {
             /**
+             * Also Reported By
+             * @description Other sources reporting the same vulnerability on the same asset (counted once)
+             */
+            also_reported_by?: string[];
+            /**
              * Asset Id
              * @description Consolidation: the canonical asset of the host
              * @default null
@@ -14509,6 +16213,13 @@ export interface components {
              */
             cves: string[];
             /**
+             * Detection State
+             * @description What the finding's OWN source reported at its last assessment
+             * @default detected
+             * @enum {string}
+             */
+            detection_state: "detected" | "not_detected" | "not_assessed";
+            /**
              * First Seen At
              * Format: date-time
              */
@@ -14527,10 +16238,20 @@ export interface components {
              */
             kev: boolean;
             /**
+             * Last Assessed At
+             * @default null
+             */
+            last_assessed_at: string | null;
+            /**
              * Last Seen At
              * Format: date-time
              */
             last_seen_at: string;
+            /**
+             * Not Detected Since
+             * @default null
+             */
+            not_detected_since: string | null;
             /** Occurrences */
             occurrences: number;
             /**
@@ -14553,6 +16274,17 @@ export interface components {
              * @default null
              */
             remediation_due_at: string | null;
+            /**
+             * Resolution Basis
+             * @default
+             * @enum {string}
+             */
+            resolution_basis: "" | "source_reassessment" | "scan_verification" | "operator" | "risk_accepted" | "false_positive" | "legacy";
+            /**
+             * Resolved At
+             * @default null
+             */
+            resolved_at: string | null;
             risk: components["schemas"]["RiskScore"];
             severity: components["schemas"]["Severity"];
             /** Source */
@@ -14698,7 +16430,7 @@ export interface components {
             configured: boolean;
             /** Enabled */
             enabled: boolean;
-            /** @default ports */
+            /** @default vuln_openvas */
             enroll_activity: components["schemas"]["ScanActivity"];
             /** In Window Now */
             in_window_now: boolean;
@@ -14732,6 +16464,27 @@ export interface components {
              * @default 7
              */
             rescan_interval_days: number;
+            /**
+             * Standing Active
+             * @description The organization's single standing scanning authorization is valid now
+             * @default false
+             */
+            standing_active: boolean;
+            /**
+             * Standing Authorized At
+             * @default null
+             */
+            standing_authorized_at: string | null;
+            /**
+             * Standing Authorized By Label
+             * @default null
+             */
+            standing_authorized_by_label: string | null;
+            /**
+             * Standing Valid Until
+             * @default null
+             */
+            standing_valid_until: string | null;
             /**
              * Timezone
              * @default UTC
@@ -14776,7 +16529,7 @@ export interface components {
             auto_enroll: boolean;
             /** Enabled */
             enabled: boolean;
-            /** @default ports */
+            /** @default vuln_openvas */
             enroll_activity: components["schemas"]["ScanActivity"];
             /**
              * Max Concurrent Scans
@@ -15080,54 +16833,50 @@ export interface components {
              */
             state: "ok" | "degraded" | "failing" | "unconfigured";
         };
-        /** VulnerabilityDetail */
-        VulnerabilityDetail: {
-            /** Actions */
-            actions: components["schemas"]["RemediationActionView"][];
-            /** Events */
-            events: components["schemas"]["VulnerabilityEvent"][];
-            finding: components["schemas"]["VulnerabilityView"];
-            guidance: components["schemas"]["GuidanceView"];
-            /**
-             * Observations
-             * @default []
-             */
-            observations: components["schemas"]["FindingObservation"][];
-        };
-        /** VulnerabilityEvent */
-        VulnerabilityEvent: {
-            /** Actor Label */
-            actor_label: string;
-            /** Details */
-            details: {
-                [key: string]: unknown;
-            };
-            /** From Status */
-            from_status: string;
-            /** Kind */
-            kind: string;
-            /**
-             * Occurred At
-             * Format: date-time
-             */
-            occurred_at: string;
-            /** To Status */
-            to_status: string;
-        };
-        /** VulnerabilityList */
-        VulnerabilityList: {
-            /** By Severity */
-            by_severity: {
+        /** VulnerabilityAnalytics */
+        VulnerabilityAnalytics: {
+            /** Age Buckets */
+            age_buckets: {
                 [key: string]: number;
             };
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
             /** By Status */
             by_status: {
                 [key: string]: number;
             };
-            /** Items */
-            items: components["schemas"]["VulnerabilityView"][];
-            /** Total */
-            total: number;
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Median Days To Fix
+             * @default null
+             */
+            median_days_to_fix: number | null;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /** Open Total */
+            open_total: number;
+            /** Overdue Remediation */
+            overdue_remediation: number;
+            /** Severity By Priority */
+            severity_by_priority: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Trend */
+            trend: components["schemas"]["TrendBucket"][];
         };
         /** VulnerabilitySummary */
         VulnerabilitySummary: {
@@ -15159,80 +16908,6 @@ export interface components {
              */
             total: number | null;
         };
-        /** VulnerabilityView */
-        VulnerabilityView: {
-            /**
-             * Asset Id
-             * Format: uuid
-             */
-            asset_id: string;
-            /**
-             * Asset Name
-             * @default
-             */
-            asset_name: string;
-            /**
-             * Confidence
-             * @enum {string}
-             */
-            confidence: "high" | "medium" | "low";
-            /** Cve Id */
-            cve_id: string;
-            /** Cvss */
-            cvss: number | null;
-            /** Detection Sources */
-            detection_sources: string[];
-            /** Ecosystem */
-            ecosystem: string;
-            /** Epss */
-            epss: number | null;
-            /**
-             * First Detected At
-             * Format: date-time
-             */
-            first_detected_at: string;
-            /** Fixed Version */
-            fixed_version: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Installed Version */
-            installed_version: string;
-            /**
-             * Justification
-             * @default
-             */
-            justification: string;
-            /** Kev */
-            kev: boolean;
-            /**
-             * Last Observed At
-             * Format: date-time
-             */
-            last_observed_at: string;
-            /** Match Reason */
-            match_reason: string;
-            /** Package Name */
-            package_name: string;
-            /**
-             * Priority
-             * @enum {string}
-             */
-            priority: "P1" | "P2" | "P3" | "P4";
-            /** Priority Factors */
-            priority_factors: string[];
-            /** Priority Score */
-            priority_score: number;
-            /** Severity */
-            severity: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "confirmed" | "prioritised" | "remediation_recommended" | "awaiting_approval" | "approved" | "scheduled" | "in_progress" | "failed" | "verification_pending" | "remediated" | "accepted_risk" | "false_positive" | "reopened";
-        };
         /** WatchSubject */
         WatchSubject: {
             /**
@@ -15250,9 +16925,35 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "paused" | "retired";
             type: components["schemas"]["WatchSubjectType"];
             /** Value */
             value: string;
+            /**
+             * Watchlist
+             * @default
+             */
+            watchlist: string;
         };
         /** WatchSubjectCreate */
         WatchSubjectCreate: {
@@ -15262,9 +16963,24 @@ export interface components {
              * @default null
              */
             consent_reference: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform: string;
             type: components["schemas"]["WatchSubjectType"];
             /** Value */
             value: string;
+            /**
+             * Watchlist
+             * @default
+             */
+            watchlist: string;
         };
         /** WatchSubjectList */
         WatchSubjectList: {
@@ -15276,6 +16992,32 @@ export interface components {
          * @enum {string}
          */
         WatchSubjectType: "brand_name" | "domain" | "executive" | "social_account" | "mobile_app" | "code_repository_term";
+        /**
+         * WatchSubjectUpdate
+         * @description Lifecycle and ownership of a subject. `take_ownership` makes the caller the owner.
+         */
+        WatchSubjectUpdate: {
+            /**
+             * Notes
+             * @default null
+             */
+            notes: string | null;
+            /**
+             * Status
+             * @default null
+             */
+            status: ("active" | "paused" | "retired") | null;
+            /**
+             * Take Ownership
+             * @default false
+             */
+            take_ownership: boolean;
+            /**
+             * Watchlist
+             * @default null
+             */
+            watchlist: string | null;
+        };
         /**
          * WazuhAgentContext
          * @description What the Wazuh connector reports for the asset's agent. `source` says where it came from (local fixture, live,
@@ -15312,6 +17054,11 @@ export interface components {
              * @default null
              */
             status: string | null;
+            /**
+             * Status Facts
+             * @default []
+             */
+            status_facts: components["schemas"]["StatusFact"][];
             /** @default null */
             vulnerabilities: components["schemas"]["VulnerabilitySummary"] | null;
         };
@@ -15425,19 +17172,25 @@ export interface components {
              */
             mitre_ids: string[];
         };
-        /** WorkerController */
-        WorkerController: {
-            /** Enabled */
-            enabled: boolean;
-            /** Endpoint Url */
-            endpoint_url: string;
+        /** Window */
+        Window: {
             /**
-             * Id
-             * Format: uuid
+             * Bucket
+             * @enum {string}
              */
-            id: string;
-            /** Name */
-            name: string;
+            bucket: "day" | "week";
+            /** Days */
+            days: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
         };
         /**
          * WorkerCredential
@@ -15453,7 +17206,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "snmp_v3" | "api_key" | "oauth_client";
             /** Secret */
             secret: string;
             /** Username */
