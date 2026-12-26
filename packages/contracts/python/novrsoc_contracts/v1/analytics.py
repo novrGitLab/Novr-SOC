@@ -136,3 +136,35 @@ class AnalyticsOverview(Window):
     assets: AssetAnalytics | None = None
     soar: SoarAnalytics | None = None
     posture: PostureHistory | None = None
+
+
+class EmailAnalytics(Window):
+    events: int
+    trend: list[TrendBucket]
+    by_action: dict[str, int]
+    authentication_failures: dict[str, int]
+    top_sender_domains: dict[str, int]
+    investigations_by_status: dict[str, int]
+    dmarc_messages: int
+    dmarc_failing: int
+    domains_by_policy: dict[str, int]
+
+
+class BrandAnalytics(Window):
+    findings: int
+    trend: list[TrendBucket]
+    by_severity: dict[str, int]
+    by_status: dict[str, int]
+    by_source: dict[str, int]
+    watch_subjects_active: int
+    monitoring_runs_by_outcome: dict[str, int]
+
+
+class CniiAnalytics(Window):
+    monitored_assets: int
+    assets_by_sector: dict[str, int]
+    checks: int
+    trend: list[TrendBucket]
+    by_outcome: dict[str, int]
+    availability_percent: float | None = Field(default=None, description="up divided by up, degraded and down checks; not_run checks are excluded. Absent when no check ran.")
+    median_latency_ms: float | None = None

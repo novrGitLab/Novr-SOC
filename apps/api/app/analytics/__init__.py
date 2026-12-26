@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-from novrsoc_contracts.v1.analytics import (AlertAnalytics, AssetAnalytics, CaseAnalytics, IntelAnalytics, PlaybookCount, PostureHistory, PosturePoint,
+from novrsoc_contracts.v1.analytics import (AlertAnalytics, AssetAnalytics, BrandAnalytics, CaseAnalytics, CniiAnalytics, EmailAnalytics, IntelAnalytics, PlaybookCount, PostureHistory, PosturePoint,
                                            ReportAnalytics, RuleCount, SoarAnalytics, TrendBucket, VulnerabilityAnalytics)
 
 _CLOSED_F = "('verified', 'risk_accepted', 'false_positive')"
@@ -168,3 +168,51 @@ def snapshot_posture(conn: Connection, p) -> bool:
                              VALUES (:o, current_date, :s, :st, :c, CAST(:m AS jsonb), :g) ON CONFLICT (org_id, taken_on) DO NOTHING"""),
                      {"o": p.org_id, "s": sc.score, "st": sc.state, "c": sc.coverage_percent, "m": json.dumps(slim), "g": n_gaps})
     return bool(r.rowcount)
+
+
+def email(conn: Connection, days: int, bucket: str) -> EmailAnalytics:
+    u, w = _unit(bucket), {"d": days}
+    since = "now() - make_interval(days => :d)"
+    n = conn.execute(text(f"SELECT count(*) FROM novrsoc.email_events WHERE received_at >= {since}"), w).scalar() or 0  # nosec B608
+    trend = _trend(conn, f"SELECT date_trunc('{u}', received_at)::date, action, count(*) FROM novrsoc.email_events WHERE received_at >= {since} GROUP BY 1, 2 ORDER BY 1", w, ["allow", "flag", "quarantine", "block"])  # nosec B608
+    by_action = _dist(conn.execute(text(f"SELECT action, count(*) FROM novrsoc.email_events WHERE received_at >= {since} GROUP BY 1"), w))  # nosec B608
+    f = conn.execute(text(f"""SELECT count(*) FILTER (WHERE spf IN ('fail', 'softfail')), count(*) FILTER (WHERE dkim = 'fail'), count(*) FILTER (WHERE dmarc = 'fail')
+                              FROM novrsoc.email_events WHERE received_at >= {since}"""), w).one()  # nosec B608
+    doms = _dist(conn.execute(text(f"SELECT sender_domain, count(*) FROM novrsoc.email_events WHERE received_at >= {since} AND sender_domain <> '' AND action <> 'allow' GROUP BY 1 ORDER BY 2 DESC LIMIT 10"), w))  # nosec B608
+    inv = _dist(conn.execute(text("SELECT status, count(*) FROM novrsoc.email_investigations WHERE last_seen_at >= now() - make_interval(days => :d) GROUP BY 1"), w))
+    dm = conn.execute(text("SELECT coalesce(sum(messages_total), 0), coalesce(sum(messages_failing), 0) FROM novrsoc.dmarc_reports WHERE period_end >= now() - make_interval(days => :d)"), w).one()
+    pol = _dist(conn.execute(text("SELECT coalesce(dmarc_policy, 'unknown'), count(*) FROM novrsoc.email_domains GROUP BY 1")))
+    return EmailAnalytics(days=days, bucket=bucket, generated_at=_now(), events=int(n), trend=trend, by_action=by_action,
+                          authentication_failures={"spf": int(f[0]), "dkim": int(f[1]), "dmarc": int(f[2])}, top_sender_domains=doms,
+                          investigations_by_status=inv, dmarc_messages=int(dm[0]), dmarc_failing=int(dm[1]), domains_by_policy=pol,
+                          notes=["Actions are those the mail provider recorded. A domain with no DMARC policy found is shown as unknown, not as protected."])
+
+
+def brand(conn: Connection, days: int, bucket: str) -> BrandAnalytics:
+    u, w = _unit(bucket), {"d": days}
+    since = "now() - make_interval(days => :d)"
+    n = conn.execute(text(f"SELECT count(*) FROM novrsoc.brand_findings WHERE observed_at >= {since}"), w).scalar() or 0  # nosec B608
+    trend = _trend(conn, f"SELECT date_trunc('{u}', observed_at)::date, severity, count(*) FROM novrsoc.brand_findings WHERE observed_at >= {since} GROUP BY 1, 2 ORDER BY 1", w, ["critical", "high", "medium", "low"])  # nosec B608
+    def dist(col: str) -> dict[str, int]:
+        return _dist(conn.execute(text(f"SELECT {col}, count(*) FROM novrsoc.brand_findings WHERE observed_at >= {since} GROUP BY 1 ORDER BY 2 DESC LIMIT 12"), w))  # nosec B608
+    subj = conn.execute(text("SELECT count(*) FROM novrsoc.brand_watch_subjects WHERE active")).scalar() or 0
+    runs = _dist(conn.execute(text(f"SELECT coalesce(outcome, 'running'), count(*) FROM novrsoc.brand_monitoring_runs WHERE started_at >= {since} GROUP BY 1"), w))  # nosec B608
+    return BrandAnalytics(days=days, bucket=bucket, generated_at=_now(), findings=int(n), trend=trend, by_severity=dist("severity"), by_status=dist("status"),
+                          by_source=dist("source"), watch_subjects_active=int(subj), monitoring_runs_by_outcome=runs,
+                          notes=["A source that is not configured is reported as a run outcome (source_unconfigured), never as a clean result."])
+
+
+def cnii(conn: Connection, days: int, bucket: str) -> CniiAnalytics:
+    u, w = _unit(bucket), {"d": days}
+    since = "now() - make_interval(days => :d)"
+    assets = conn.execute(text("SELECT count(*) FROM novrsoc.cnii_monitored_assets WHERE status = 'active'")).scalar() or 0
+    sect = _dist(conn.execute(text("SELECT sector, count(*) FROM novrsoc.cnii_monitored_assets WHERE status = 'active' GROUP BY 1 ORDER BY 2 DESC LIMIT 20")))
+    n = conn.execute(text(f"SELECT count(*) FROM novrsoc.cnii_checks WHERE observed_at >= {since}"), w).scalar() or 0  # nosec B608
+    trend = _trend(conn, f"SELECT date_trunc('{u}', observed_at)::date, outcome, count(*) FROM novrsoc.cnii_checks WHERE observed_at >= {since} GROUP BY 1, 2 ORDER BY 1", w, ["up", "degraded", "down", "not_run"])  # nosec B608
+    out = _dist(conn.execute(text(f"SELECT outcome, count(*) FROM novrsoc.cnii_checks WHERE observed_at >= {since} GROUP BY 1"), w))  # nosec B608
+    ran = out.get("up", 0) + out.get("degraded", 0) + out.get("down", 0)
+    lat = conn.execute(text(f"SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) FROM novrsoc.cnii_checks WHERE observed_at >= {since} AND outcome = 'up' AND latency_ms IS NOT NULL"), w).scalar()  # nosec B608
+    return CniiAnalytics(days=days, bucket=bucket, generated_at=_now(), monitored_assets=int(assets), assets_by_sector=sect, checks=int(n), trend=trend, by_outcome=out,
+                         availability_percent=round(100.0 * out.get("up", 0) / ran, 2) if ran else None,
+                         median_latency_ms=round(float(lat), 1) if lat is not None else None,
+                         notes=["Availability counts only checks that ran. Checks that did not run are shown separately and are not counted as up."])

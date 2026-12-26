@@ -13,7 +13,7 @@ from app.auth.deps import Principal, require
 from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.analytics import (AlertAnalytics, AnalyticsOverview, AssetAnalytics, CaseAnalytics, IntelAnalytics, OverviewSection,
+from novrsoc_contracts.v1.analytics import (AlertAnalytics, AnalyticsOverview, AssetAnalytics, BrandAnalytics, CaseAnalytics, CniiAnalytics, EmailAnalytics, IntelAnalytics, OverviewSection,
                                            PostureHistory, ReportAnalytics, SoarAnalytics, VulnerabilityAnalytics)
 
 MODULE = ModuleInfo(name="analytics", workstream="G", prefix="/api/v1/analytics", summary="Permission-aware analytics aggregations for reports and module pages")
@@ -80,3 +80,18 @@ def overview(days: int = Days, bucket: Literal["day", "week"] = Bkt, p: Principa
     out["posture"] = svc.posture_history(conn, min(days, 90))
     sections.append(OverviewSection(key="posture", state="ok"))
     return AnalyticsOverview(days=days, bucket=bucket, generated_at=svc._now(), sections=sections, **out)
+
+
+@router.get("/email", response_model=EmailAnalytics, summary="Email security: provider actions, authentication failures, investigations and DMARC")
+def email(days: int = Days, bucket: Literal["day", "week"] = Bkt, p: Principal = Depends(require("protection:read")), conn: Connection = Depends(request_connection)) -> EmailAnalytics:
+    return svc.email(conn, days, bucket)
+
+
+@router.get("/brand", response_model=BrandAnalytics, summary="Brand protection: findings by severity, status and source, and monitoring runs")
+def brand(days: int = Days, bucket: Literal["day", "week"] = Bkt, p: Principal = Depends(require("protection:read")), conn: Connection = Depends(request_connection)) -> BrandAnalytics:
+    return svc.brand(conn, days, bucket)
+
+
+@router.get("/cnii", response_model=CniiAnalytics, summary="CNII: monitored assets and availability from checks that ran")
+def cnii(days: int = Days, bucket: Literal["day", "week"] = Bkt, p: Principal = Depends(require("cnii:read")), conn: Connection = Depends(request_connection)) -> CniiAnalytics:
+    return svc.cnii(conn, days, bucket)
