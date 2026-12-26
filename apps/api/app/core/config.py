@@ -108,6 +108,12 @@ class Settings(BaseSettings):
                             pattern=r"^https://")
     ti_epss_url: str = Field(default="https://api.first.org/data/v1/epss", pattern=r"^https://")
     vms_max_running_greenbone: int = Field(default=1, ge=1, le=8)
+    # VLM discovery engines (scope-bound, run by the separate tool-bearing worker image services/vlm-engines): Nmap network
+    # discovery and service identification, and Subfinder/dnsx/httpx external attack-surface discovery. Off by default: with
+    # it off those activities are refused exactly as before and Greenbone stays the only scan activity.
+    vlm_discovery: bool = False
+    # Nuclei (web template checks). Off until the audit in docs/vlm/NUCLEI_AUDIT.md is accepted by the platform owner.
+    vlm_nuclei: bool = False
     # Wazuh agent groups that collect agents but never establish ownership (an agent's organization must come from a
     # group mapped to exactly one organization). Comma-separated; `default` is where Wazuh enrolls every new agent.
     wazuh_collection_groups: str = Field(default="default", pattern=r"^[A-Za-z0-9_.,-]{0,500}$")
