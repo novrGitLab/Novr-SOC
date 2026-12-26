@@ -29,11 +29,11 @@ export const FOUNDATION_NAV: NavSection[] = [
     {
         title: 'Workspace',
         items: [
-            live('overview', 'Executive overview', 'overview', '/app'),
+            live('overview', 'Overview', 'overview', '/app'),
             live('posture', 'Security posture', 'posture', '/app/posture'),
+            live('command', 'Command Center', 'command', '/app/command', 'platform:monitor'),
             live('onboarding', 'Onboarding', 'onboarding', '/app/onboarding', 'endpoints:read'),
             live('reports', 'Reports', 'reports', '/app/reports', 'reports:read'),
-            live('command', 'Command Center', 'command', '/app/command', 'platform:monitor'),
         ],
     },
     {
@@ -41,17 +41,27 @@ export const FOUNDATION_NAV: NavSection[] = [
         items: [
             live('alerts', 'Alerts', 'alerts', '/app/alerts', 'alerts:read'),
             live('cases', 'Cases', 'cases', '/app/cases', 'cases:read'),
-            live('soar', 'SOAR workspace', 'soar', '/app/soar', 'cases:read'),
-            live('secops', 'Management', 'sla', '/app/secops', 'cases:read'),
+            live('handover', 'Shift handover', 'handover', '/app/handover', 'handover:write'),
+            live('sla', 'SLA management', 'sla', '/app/sla', 'cases:read'),
         ],
     },
     {
-        title: 'Vulnerability management',
+        title: 'SIEM and SOAR',
+        items: [
+            live('soar', 'SOAR', 'soar', '/app/soar', 'cases:read'),
+            live('playbooks', 'Playbooks', 'playbooks', '/app/playbooks', 'cases:read'),
+            live('automation', 'Automation', 'soar', '/app/soar/automation', 'alerts:read'),
+            live('approvals', 'Approvals', 'handover', '/app/soar/approvals', 'cases:read'),
+            live('executions', 'Execution history', 'scans', '/app/soar/runs', 'cases:read'),
+        ],
+    },
+    {
+        title: 'Vulnerability lifecycle management',
         items: [
             live('vms', 'Overview', 'vms', '/app/vms', 'vms:read'),
             live('vms-surface', 'Attack surface', 'surface', '/app/vms/surface', 'vms:read'),
-            live('vms-findings', 'Findings', 'findings', '/app/vms/findings', 'vms:read'),
             live('vms-scans', 'Scans', 'scans', '/app/vms/scans', 'vms:read'),
+            live('vms-findings', 'Findings', 'findings', '/app/vms/findings', 'vms:read'),
             live('vms-risk', 'Risk intelligence', 'risk', '/app/vms/risk', 'vms:read'),
             live('vms-remediation', 'Remediation', 'remediation', '/app/vms/remediation', 'vms:read'),
             live('vms-vault', 'Credential vault', 'vault', '/app/vms/vault', 'vms:scope'),
@@ -60,9 +70,9 @@ export const FOUNDATION_NAV: NavSection[] = [
         ],
     },
     {
-        title: 'NHAAI threat intelligence',
+        title: 'Threat intelligence',
         items: [
-            live('insights', 'Threat Insights', 'insights', '/app/insights', 'intel:read'),
+            live('insights', 'Threat insights', 'insights', '/app/insights', 'intel:read'),
             live('actors', 'Threat actors', 'actors', '/app/insights/actors', 'intel:read'),
             live('advisories', 'Threat advisories', 'reports', '/app/insights/advisories', 'intel:read'),
             live('cves', 'CVE intelligence', 'cves', '/app/insights/cves', 'intel:read'),
@@ -79,9 +89,12 @@ export const FOUNDATION_NAV: NavSection[] = [
         ],
     },
     {
-        title: 'Assets',
-        items: [live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read'),
-            live('integrations', 'Integrations', 'collectors', '/app/integrations', 'org:read')],
+        title: 'Assets and integrations',
+        items: [
+            live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read'),
+            live('integrations', 'Integrations', 'collectors', '/app/integrations', 'org:read'),
+            live('admin-agent-groups', 'Agent management', 'wazuh', '/app/admin/agent-groups', 'endpoints:read'),
+        ],
     },
     {
         title: 'Assistant and continuity',
@@ -91,15 +104,15 @@ export const FOUNDATION_NAV: NavSection[] = [
         ],
     },
     {
-        title: 'Clients and administration',
+        title: 'Administration',
         items: [
             live('admin', 'Organizations', 'admin', '/app/admin', 'users:manage'),
             live('admin-users', 'Users and teams', 'users', '/app/admin/users', 'users:manage'),
             live('admin-analytics', 'Platform analytics', 'analytics', '/app/admin/analytics', 'platform:monitor'),
             live('admin-exports', 'Data exports', 'exports', '/app/admin/exports', 'exports:manage'),
-            live('admin-agent-groups', 'Wazuh agent group mappings', 'wazuh', '/app/admin/agent-groups', 'endpoints:read'),
             live('admin-health', 'Platform health', 'health', '/app/admin/health', 'platform:monitor'),
             live('audit', 'Audit log', 'audit', '/app/audit', 'audit:read'),
+            live('account', 'Account settings', 'users', '/app/account'),
         ],
     },
 ];

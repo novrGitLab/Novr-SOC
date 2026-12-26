@@ -121,9 +121,8 @@ function OrgSwitcher() {
     );
 }
 
-function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate: () => void }) {
+function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
     const Icon = ICONS[item.icon];
-    const active = isActive(item, pathname);
     return (
         <Link href={item.href as string} onClick={onNavigate} aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple/60 ${active
@@ -154,6 +153,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
     const [plannedOpen, setPlannedOpen] = useState(() => {
         try { const v = localStorage.getItem(PLANNED_OPEN_KEY); return v === null ? true : v === 'true'; } catch { return true; /* private mode */ }
     });
+    // Only the most specific item is current, so /app/soar/runs does not also light up SOAR.
+    const current = sections.flatMap((x) => x.items).filter((i) => isActive(i, pathname)).sort((a, b) => (b.href?.length ?? 0) - (a.href?.length ?? 0))[0]?.key;
+    // Groups expand and collapse; the group holding the current page is always open, the others keep the person's last choice.
+    const [closed, setClosed] = useState<string[]>(() => {
+        try { return JSON.parse(localStorage.getItem('novrsoc.nav.closed') ?? '[]') as string[]; } catch { return []; }
+    });
+    const toggleGroup = (t: string) => setClosed((c) => { const n = c.includes(t) ? c.filter((x) => x !== t) : [...c, t]; try { localStorage.setItem('novrsoc.nav.closed', JSON.stringify(n)); } catch { /* ignore */ } return n; });
     const togglePlanned = () => setPlannedOpen((v) => { try { localStorage.setItem(PLANNED_OPEN_KEY, String(!v)); } catch { /* ignore */ } return !v; });
 
     return (
@@ -172,8 +178,20 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                     if (!planned) {
                         return (
                             <div key={s.title}>
-                                <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-foreground-muted">{s.title}</p>
-                                <ul className="space-y-1">{s.items.map((i) => <li key={i.key}><NavLink item={i} pathname={pathname} onNavigate={onClose} /></li>)}</ul>
+                                {(() => {
+                                    const holdsCurrent = s.items.some((i) => i.key === current);
+                                    const expanded = holdsCurrent || !closed.includes(s.title);
+                                    const gid = `nav-group-${s.title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+                                    return (
+                                        <>
+                                            <button type="button" onClick={() => toggleGroup(s.title)} aria-expanded={expanded} aria-controls={gid} disabled={holdsCurrent} data-testid={`nav-group-toggle`}
+                                                className="w-full flex items-center justify-between px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-foreground-muted hover:text-foreground rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple/60">
+                                                {s.title}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? '' : '-rotate-90'}`} aria-hidden />
+                                            </button>
+                                            {expanded && <ul id={gid} className="space-y-1">{s.items.map((i) => <li key={i.key}><NavLink item={i} active={i.key === current} onNavigate={onClose} /></li>)}</ul>}
+                                        </>
+                                    );
+                                })()}
                             </div>
                         );
                     }
