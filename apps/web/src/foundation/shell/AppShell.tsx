@@ -121,6 +121,21 @@ function OrgSwitcher() {
     );
 }
 
+/** The report template that belongs to each module. The global centre owns generation; a module only links to it with its template preselected. */
+const MODULE_REPORT: [string, string][] = [
+    ['/app/vms', 'vms_technical'], ['/app/alerts', 'secops'], ['/app/cases', 'secops'], ['/app/handover', 'secops'], ['/app/soar', 'secops'], ['/app/playbooks', 'secops'],
+    ['/app/sla', 'sla'], ['/app/insights', 'threat_intel'], ['/app/nhai', 'threat_intel'], ['/app/cnii', 'cnii_sector'], ['/app/email', 'email_security'],
+    ['/app/brand', 'brand_protection'], ['/app/assets', 'organization_summary'], ['/app/integrations', 'organization_summary'], ['/app/posture', 'compliance_sca'], ['/app/audit', 'audit'],
+];
+
+function ModuleReportLink({ pathname }: { pathname: string }) {
+    const { can } = useSession();
+    const hit = MODULE_REPORT.find(([p]) => pathname === p || pathname.startsWith(`${p}/`));
+    const type = pathname === '/app' ? 'executive' : hit?.[1];
+    if (!type || !can('reports:manage')) return null;
+    return <Link href={`/app/reports/generate?type=${type}`} data-testid="module-report-link" className="hidden md:inline text-xs text-purple hover:underline whitespace-nowrap">Report on this module</Link>;
+}
+
 function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate: () => void }) {
     const Icon = ICONS[item.icon];
     return (
@@ -270,6 +285,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <span className="hidden md:inline text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-1 bg-purple-tint text-purple dark:text-white"
                             title="You are acting for another organization. Every request is audited.">Acting for another organization</span>
                     )}
+                    <ModuleReportLink pathname={pathname} />
                     <OrgSwitcher />
                     <NotificationsBell />
                     <ThemeToggle />

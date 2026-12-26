@@ -48,6 +48,7 @@ export const FOUNDATION_NAV: NavSection[] = [
     {
         title: 'SIEM and SOAR',
         items: [
+            live('siem', 'SIEM', 'wazuh', '/app/siem', 'alerts:read'),
             live('soar', 'SOAR', 'soar', '/app/soar', 'cases:read'),
             live('playbooks', 'Playbooks', 'playbooks', '/app/playbooks', 'cases:read'),
             live('automation', 'Automation', 'soar', '/app/soar/automation', 'alerts:read'),
@@ -108,6 +109,7 @@ export const FOUNDATION_NAV: NavSection[] = [
         items: [
             live('admin', 'Organizations', 'admin', '/app/admin', 'users:manage'),
             live('admin-users', 'Users and teams', 'users', '/app/admin/users', 'users:manage'),
+            live('admin-billing', 'Billing', 'billing', '/app/admin/billing', 'billing:manage'),
             live('admin-analytics', 'Platform analytics', 'analytics', '/app/admin/analytics', 'platform:monitor'),
             live('admin-exports', 'Data exports', 'exports', '/app/admin/exports', 'exports:manage'),
             live('admin-health', 'Platform health', 'health', '/app/admin/health', 'platform:monitor'),
