@@ -1,0 +1,2701 @@
+{
+  "$defs": {
+    "AssetServiceRow": {
+      "additionalProperties": false,
+      "properties": {
+        "last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Seen At"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "port": {
+          "title": "Port",
+          "type": "integer"
+        },
+        "product": {
+          "default": "",
+          "title": "Product",
+          "type": "string"
+        },
+        "protocol": {
+          "title": "Protocol",
+          "type": "string"
+        },
+        "source": {
+          "default": "",
+          "title": "Source",
+          "type": "string"
+        },
+        "version": {
+          "default": "",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "port",
+        "protocol"
+      ],
+      "title": "AssetServiceRow",
+      "type": "object"
+    },
+    "AssetVlmDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Addresses",
+          "type": "array"
+        },
+        "by_priority": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Priority",
+          "type": "object"
+        },
+        "credentialed": {
+          "default": false,
+          "title": "Credentialed",
+          "type": "boolean"
+        },
+        "criticality": {
+          "title": "Criticality",
+          "type": "string"
+        },
+        "display_name": {
+          "maxLength": 200,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "enrollment": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Enrollment",
+          "type": "string"
+        },
+        "exposure": {
+          "title": "Exposure",
+          "type": "string"
+        },
+        "findings": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_scanned_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Scanned At"
+        },
+        "open_findings": {
+          "title": "Open Findings",
+          "type": "integer"
+        },
+        "services": {
+          "items": {
+            "$ref": "#/$defs/AssetServiceRow"
+          },
+          "title": "Services",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "kind",
+        "criticality",
+        "exposure",
+        "addresses",
+        "sources",
+        "services",
+        "open_findings",
+        "by_priority",
+        "findings"
+      ],
+      "title": "AssetVlmDetail",
+      "type": "object"
+    },
+    "CredentialBindingCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "scope_id": {
+          "format": "uuid",
+          "title": "Scope Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope_id"
+      ],
+      "title": "CredentialBindingCreate",
+      "type": "object"
+    },
+    "CredentialBindingList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CredentialBindingView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "CredentialBindingList",
+      "type": "object"
+    },
+    "CredentialBindingView": {
+      "additionalProperties": false,
+      "properties": {
+        "credential_id": {
+          "format": "uuid",
+          "title": "Credential Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_test_detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Last Test Detail",
+          "type": "string"
+        },
+        "last_test_state": {
+          "enum": [
+            "untested",
+            "succeeded",
+            "failed"
+          ],
+          "title": "Last Test State",
+          "type": "string"
+        },
+        "last_tested_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Tested At"
+        },
+        "scope_id": {
+          "format": "uuid",
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "scope_label": {
+          "maxLength": 200,
+          "title": "Scope Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "credential_id",
+        "scope_id",
+        "scope_label",
+        "last_test_state"
+      ],
+      "title": "CredentialBindingView",
+      "type": "object"
+    },
+    "DiscoveredAck": {
+      "additionalProperties": false,
+      "properties": {
+        "pending_authorization": {
+          "title": "Pending Authorization",
+          "type": "integer"
+        },
+        "protected_network": {
+          "title": "Protected Network",
+          "type": "integer"
+        },
+        "received": {
+          "title": "Received",
+          "type": "integer"
+        },
+        "refused_out_of_scope": {
+          "title": "Refused Out Of Scope",
+          "type": "integer"
+        },
+        "registered": {
+          "title": "Registered",
+          "type": "integer"
+        },
+        "replayed": {
+          "default": false,
+          "title": "Replayed",
+          "type": "boolean"
+        },
+        "shared_address": {
+          "title": "Shared Address",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "received",
+        "registered",
+        "pending_authorization",
+        "protected_network",
+        "shared_address",
+        "refused_out_of_scope"
+      ],
+      "title": "DiscoveredAck",
+      "type": "object"
+    },
+    "DiscoveredBatch": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_id": {
+          "description": "Client-chosen key; a repeat with the same key returns the first result",
+          "maxLength": 128,
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Batch Id",
+          "type": "string"
+        },
+        "hosts": {
+          "items": {
+            "$ref": "#/$defs/DiscoveredHostObservation"
+          },
+          "maxItems": 500,
+          "title": "Hosts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "batch_id",
+        "hosts"
+      ],
+      "title": "DiscoveredBatch",
+      "type": "object"
+    },
+    "DiscoveredHostList": {
+      "additionalProperties": false,
+      "properties": {
+        "by_decision": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Decision",
+          "type": "object"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DiscoveredHostView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "by_decision"
+      ],
+      "title": "DiscoveredHostList",
+      "type": "object"
+    },
+    "DiscoveredHostObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Addresses",
+          "type": "array"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "default": {},
+          "title": "Attributes",
+          "type": "object"
+        },
+        "host": {
+          "maxLength": 253,
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "services": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DiscoveredService"
+          },
+          "maxItems": 64,
+          "title": "Services",
+          "type": "array"
+        },
+        "source": {
+          "enum": [
+            "nmap",
+            "subfinder",
+            "dnsx",
+            "httpx"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "source"
+      ],
+      "title": "DiscoveredHostObservation",
+      "type": "object"
+    },
+    "DiscoveredHostView": {
+      "additionalProperties": false,
+      "properties": {
+        "addresses": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Addresses",
+          "type": "array"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "default": {},
+          "title": "Attributes",
+          "type": "object"
+        },
+        "decision": {
+          "enum": [
+            "registered",
+            "pending_authorization",
+            "protected_network",
+            "shared_address"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "host": {
+          "maxLength": 200,
+          "title": "Host",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "format": "date-time",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 200,
+          "title": "Reason",
+          "type": "string"
+        },
+        "scope_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope Id"
+        },
+        "source": {
+          "enum": [
+            "nmap",
+            "subfinder",
+            "dnsx",
+            "httpx",
+            "greenbone",
+            "wazuh"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "host",
+        "addresses",
+        "source",
+        "decision",
+        "reason",
+        "first_seen_at",
+        "last_seen_at"
+      ],
+      "title": "DiscoveredHostView",
+      "type": "object"
+    },
+    "DiscoveredService": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        },
+        "port": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        },
+        "product": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Product",
+          "type": "string"
+        },
+        "protocol": {
+          "default": "tcp",
+          "enum": [
+            "tcp",
+            "udp"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        },
+        "version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "title": "DiscoveredService",
+      "type": "object"
+    },
+    "EngineLayer": {
+      "additionalProperties": false,
+      "description": "One verification layer. `unknown` means nothing has reported it: the platform never fills a layer in by assumption.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "degraded",
+            "fail",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "EngineLayer",
+      "type": "object"
+    },
+    "EngineMatrix": {
+      "additionalProperties": false,
+      "properties": {
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EngineRow"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "generated_at"
+      ],
+      "title": "EngineMatrix",
+      "type": "object"
+    },
+    "EngineReport": {
+      "additionalProperties": false,
+      "description": "What a worker itself verified about an engine: one layer, with its plain detail (never a secret or a raw response).",
+      "properties": {
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "nmap",
+            "subfinder",
+            "dnsx",
+            "httpx",
+            "greenbone",
+            "nuclei"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "layer": {
+          "enum": [
+            "installed",
+            "reachable",
+            "authenticated",
+            "functional"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "degraded",
+            "fail"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "version": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "layer",
+        "state"
+      ],
+      "title": "EngineReport",
+      "type": "object"
+    },
+    "EngineReportBatch": {
+      "additionalProperties": false,
+      "properties": {
+        "reports": {
+          "items": {
+            "$ref": "#/$defs/EngineReport"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Reports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reports"
+      ],
+      "title": "EngineReportBatch",
+      "type": "object"
+    },
+    "EngineRow": {
+      "additionalProperties": false,
+      "properties": {
+        "authenticated": {
+          "$ref": "#/$defs/EngineLayer"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "end_to_end": {
+          "$ref": "#/$defs/EngineLayer"
+        },
+        "engine": {
+          "enum": [
+            "nmap",
+            "subfinder",
+            "dnsx",
+            "httpx",
+            "greenbone",
+            "wazuh",
+            "nuclei"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "functional": {
+          "$ref": "#/$defs/EngineLayer"
+        },
+        "installed": {
+          "$ref": "#/$defs/EngineLayer"
+        },
+        "reachable": {
+          "$ref": "#/$defs/EngineLayer"
+        },
+        "role": {
+          "maxLength": 200,
+          "title": "Role",
+          "type": "string"
+        },
+        "version": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "role",
+        "enabled",
+        "installed",
+        "reachable",
+        "authenticated",
+        "functional",
+        "end_to_end"
+      ],
+      "title": "EngineRow",
+      "type": "object"
+    },
+    "EvidenceView": {
+      "additionalProperties": false,
+      "properties": {
+        "authenticated": {
+          "title": "Authenticated",
+          "type": "boolean"
+        },
+        "detail": {
+          "maxLength": 4000,
+          "title": "Detail",
+          "type": "string"
+        },
+        "engine": {
+          "maxLength": 200,
+          "title": "Engine",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "qod": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qod"
+        },
+        "solution": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Solution",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 200,
+          "title": "Source",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 2000,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "engine",
+        "authenticated",
+        "summary",
+        "detail",
+        "observed_at"
+      ],
+      "title": "EvidenceView",
+      "type": "object"
+    },
+    "FixReport": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "maxLength": 1000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "note"
+      ],
+      "title": "FixReport",
+      "type": "object"
+    },
+    "HumanLayer": {
+      "additionalProperties": false,
+      "description": "What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.",
+      "properties": {
+        "affected": {
+          "maxLength": 200,
+          "title": "Affected",
+          "type": "string"
+        },
+        "headline": {
+          "maxLength": 200,
+          "title": "Headline",
+          "type": "string"
+        },
+        "urgency": {
+          "maxLength": 200,
+          "title": "Urgency",
+          "type": "string"
+        },
+        "what_to_do": {
+          "maxLength": 1200,
+          "title": "What To Do",
+          "type": "string"
+        },
+        "why_it_matters": {
+          "maxLength": 1200,
+          "title": "Why It Matters",
+          "type": "string"
+        }
+      },
+      "required": [
+        "headline",
+        "why_it_matters",
+        "what_to_do",
+        "affected",
+        "urgency"
+      ],
+      "title": "HumanLayer",
+      "type": "object"
+    },
+    "LifecycleStage": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "key": {
+          "enum": [
+            "discover",
+            "assess",
+            "validate",
+            "prioritize",
+            "remediate",
+            "verify",
+            "close"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "count"
+      ],
+      "title": "LifecycleStage",
+      "type": "object"
+    },
+    "PlannedStage": {
+      "additionalProperties": false,
+      "properties": {
+        "activity": {
+          "title": "Activity",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Detail",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "nmap",
+            "subfinder",
+            "dnsx",
+            "httpx",
+            "greenbone",
+            "wazuh",
+            "nuclei"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "job_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Job Id"
+        },
+        "key": {
+          "maxLength": 40,
+          "title": "Key",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Reason",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "state": {
+          "enum": [
+            "planned",
+            "waiting",
+            "queued",
+            "running",
+            "completed",
+            "failed",
+            "cancelled",
+            "skipped"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "engine",
+        "activity",
+        "state"
+      ],
+      "title": "PlannedStage",
+      "type": "object"
+    },
+    "ProfileStage": {
+      "additionalProperties": false,
+      "properties": {
+        "activity": {
+          "enum": [
+            "discovery",
+            "ports",
+            "vuln_openvas",
+            "vuln_nuclei",
+            "wazuh_snapshot"
+          ],
+          "title": "Activity",
+          "type": "string"
+        },
+        "engine": {
+          "enum": [
+            "nmap",
+            "subfinder",
+            "dnsx",
+            "httpx",
+            "greenbone",
+            "wazuh",
+            "nuclei"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 40,
+          "title": "Key",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 200,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "engine",
+        "activity",
+        "purpose"
+      ],
+      "title": "ProfileStage",
+      "type": "object"
+    },
+    "RemediationApprovalDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "approve": {
+          "title": "Approve",
+          "type": "boolean"
+        },
+        "note": {
+          "maxLength": 1000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approve",
+        "note"
+      ],
+      "title": "RemediationApprovalDecision",
+      "type": "object"
+    },
+    "RemediationApprovalRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "maxLength": 1000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "note"
+      ],
+      "title": "RemediationApprovalRequest",
+      "type": "object"
+    },
+    "RemediationAssign": {
+      "additionalProperties": false,
+      "properties": {
+        "assignee_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignee Id"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Note",
+          "type": "string"
+        },
+        "owner_label": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Owner Label",
+          "type": "string"
+        }
+      },
+      "title": "RemediationAssign",
+      "type": "object"
+    },
+    "RemediationBoard": {
+      "additionalProperties": false,
+      "properties": {
+        "by_stage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Stage",
+          "type": "object"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RemediationBoardRow"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "overdue": {
+          "title": "Overdue",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "by_stage",
+        "overdue"
+      ],
+      "title": "RemediationBoard",
+      "type": "object"
+    },
+    "RemediationBoardRow": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_state": {
+          "title": "Approval State",
+          "type": "string"
+        },
+        "due_at": {
+          "format": "date-time",
+          "title": "Due At",
+          "type": "string"
+        },
+        "finding_id": {
+          "format": "uuid",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "host": {
+          "maxLength": 200,
+          "title": "Host",
+          "type": "string"
+        },
+        "overdue": {
+          "title": "Overdue",
+          "type": "boolean"
+        },
+        "owner_label": {
+          "default": "",
+          "title": "Owner Label",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "open",
+            "assigned",
+            "awaiting_approval",
+            "in_progress",
+            "fix_reported",
+            "awaiting_verification",
+            "verified",
+            "closed",
+            "risk_accepted"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "task_id": {
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "finding_id",
+        "title",
+        "host",
+        "priority",
+        "stage",
+        "due_at",
+        "overdue",
+        "approval_state"
+      ],
+      "title": "RemediationBoardRow",
+      "type": "object"
+    },
+    "RiskAcceptanceDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "approve": {
+          "title": "Approve",
+          "type": "boolean"
+        },
+        "note": {
+          "maxLength": 1000,
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approve",
+        "note"
+      ],
+      "title": "RiskAcceptanceDecision",
+      "type": "object"
+    },
+    "RiskAcceptanceRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "compensating_controls": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Compensating Controls",
+          "type": "string"
+        },
+        "justification": {
+          "maxLength": 2000,
+          "minLength": 10,
+          "title": "Justification",
+          "type": "string"
+        },
+        "valid_days": {
+          "default": 90,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Valid Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "justification"
+      ],
+      "title": "RiskAcceptanceRequest",
+      "type": "object"
+    },
+    "RiskAcceptanceView": {
+      "additionalProperties": false,
+      "properties": {
+        "compensating_controls": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Compensating Controls",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "decided_label": {
+          "default": "",
+          "title": "Decided Label",
+          "type": "string"
+        },
+        "decision_note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Decision Note",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "finding_id": {
+          "format": "uuid",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "justification": {
+          "maxLength": 2000,
+          "title": "Justification",
+          "type": "string"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "requested_label": {
+          "default": "",
+          "title": "Requested Label",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "expired",
+            "revoked"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "finding_id",
+        "state",
+        "justification",
+        "requested_at",
+        "expires_at"
+      ],
+      "title": "RiskAcceptanceView",
+      "type": "object"
+    },
+    "RiskExplanation": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "default": false,
+          "description": "True when the stored score and priority already come from this formula",
+          "title": "Applied",
+          "type": "boolean"
+        },
+        "asset_criticality": {
+          "default": "medium",
+          "title": "Asset Criticality",
+          "type": "string"
+        },
+        "base": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Base",
+          "type": "integer"
+        },
+        "cvss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cvss"
+        },
+        "epss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epss"
+        },
+        "exploitability": {
+          "default": "unknown",
+          "enum": [
+            "exploited_in_the_wild",
+            "public_exploit",
+            "no_known_exploit",
+            "unknown"
+          ],
+          "title": "Exploitability",
+          "type": "string"
+        },
+        "exposure": {
+          "default": "unknown",
+          "title": "Exposure",
+          "type": "string"
+        },
+        "factors": {
+          "items": {
+            "$ref": "#/$defs/RiskFactor"
+          },
+          "title": "Factors",
+          "type": "array"
+        },
+        "formula_version": {
+          "title": "Formula Version",
+          "type": "string"
+        },
+        "kev": {
+          "default": false,
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "missing": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "stored_priority": {
+          "default": "P4",
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "title": "Stored Priority",
+          "type": "string"
+        },
+        "stored_score": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Stored Score",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "score",
+        "priority",
+        "formula_version",
+        "base",
+        "factors"
+      ],
+      "title": "RiskExplanation",
+      "type": "object"
+    },
+    "RiskFactor": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 40,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        },
+        "points": {
+          "maximum": 100,
+          "minimum": -100,
+          "title": "Points",
+          "type": "integer"
+        },
+        "source": {
+          "maxLength": 200,
+          "title": "Source",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 200,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "value",
+        "points",
+        "source"
+      ],
+      "title": "RiskFactor",
+      "type": "object"
+    },
+    "RiskIntelOverview": {
+      "additionalProperties": false,
+      "description": "The prioritization picture: stored risk, the explained (formula 2.0) risk of the findings that matter most, and how much of the\nintelligence the explanation needs is actually present.",
+      "properties": {
+        "applied": {
+          "title": "Applied",
+          "type": "boolean"
+        },
+        "by_stored_priority": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "By Stored Priority",
+          "type": "object"
+        },
+        "caveats": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "cve_findings_open": {
+          "title": "Cve Findings Open",
+          "type": "integer"
+        },
+        "cve_findings_with_intel": {
+          "title": "Cve Findings With Intel",
+          "type": "integer"
+        },
+        "epss_high_open": {
+          "title": "Epss High Open",
+          "type": "integer"
+        },
+        "formula_version": {
+          "title": "Formula Version",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "internet_facing_open": {
+          "title": "Internet Facing Open",
+          "type": "integer"
+        },
+        "kev_open": {
+          "title": "Kev Open",
+          "type": "integer"
+        },
+        "open_total": {
+          "title": "Open Total",
+          "type": "integer"
+        },
+        "top": {
+          "items": {
+            "$ref": "#/$defs/RiskTopRow"
+          },
+          "title": "Top",
+          "type": "array"
+        },
+        "unexplained": {
+          "title": "Unexplained",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "generated_at",
+        "formula_version",
+        "applied",
+        "open_total",
+        "by_stored_priority",
+        "kev_open",
+        "epss_high_open",
+        "internet_facing_open",
+        "cve_findings_open",
+        "cve_findings_with_intel",
+        "unexplained",
+        "top"
+      ],
+      "title": "RiskIntelOverview",
+      "type": "object"
+    },
+    "RiskRefreshResult": {
+      "additionalProperties": false,
+      "properties": {
+        "explained": {
+          "title": "Explained",
+          "type": "integer"
+        },
+        "remaining": {
+          "title": "Remaining",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "explained",
+        "remaining"
+      ],
+      "title": "RiskRefreshResult",
+      "type": "object"
+    },
+    "RiskTopRow": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "epss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epss"
+        },
+        "explained_priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "title": "Explained Priority",
+          "type": "string"
+        },
+        "exploitability": {
+          "enum": [
+            "exploited_in_the_wild",
+            "public_exploit",
+            "no_known_exploit",
+            "unknown"
+          ],
+          "title": "Exploitability",
+          "type": "string"
+        },
+        "factors": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Factors",
+          "type": "array"
+        },
+        "finding_id": {
+          "format": "uuid",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "host": {
+          "maxLength": 200,
+          "title": "Host",
+          "type": "string"
+        },
+        "kev": {
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "score": {
+          "title": "Score",
+          "type": "integer"
+        },
+        "stored_priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "title": "Stored Priority",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "title",
+        "host",
+        "score",
+        "stored_priority",
+        "explained_priority",
+        "exploitability",
+        "kev",
+        "factors"
+      ],
+      "title": "RiskTopRow",
+      "type": "object"
+    },
+    "ScanPlan": {
+      "additionalProperties": false,
+      "description": "What a request would do, resolved and checked, before anything is queued. `blockers` stop the request; `warnings` do not.",
+      "properties": {
+        "blockers": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Blockers",
+          "type": "array"
+        },
+        "estimated_targets": {
+          "title": "Estimated Targets",
+          "type": "integer"
+        },
+        "profile": {
+          "enum": [
+            "quick_discovery",
+            "network_assessment",
+            "authenticated_assessment",
+            "deep_assessment",
+            "endpoint_intelligence",
+            "full_assessment"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "runnable": {
+          "title": "Runnable",
+          "type": "boolean"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/PlannedStage"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "targets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "stages",
+        "targets",
+        "blockers",
+        "warnings",
+        "estimated_targets",
+        "runnable"
+      ],
+      "title": "ScanPlan",
+      "type": "object"
+    },
+    "ScanPlanRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "credential_ids": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Credential Ids",
+          "type": "array"
+        },
+        "profile": {
+          "enum": [
+            "quick_discovery",
+            "network_assessment",
+            "authenticated_assessment",
+            "deep_assessment",
+            "endpoint_intelligence",
+            "full_assessment"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "scope_id": {
+          "format": "uuid",
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "maxLength": 253,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "scope_id",
+        "targets"
+      ],
+      "title": "ScanPlanRequest",
+      "type": "object"
+    },
+    "ScanProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "key": {
+          "enum": [
+            "quick_discovery",
+            "network_assessment",
+            "authenticated_assessment",
+            "deep_assessment",
+            "endpoint_intelligence",
+            "full_assessment"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "title": "Label",
+          "type": "string"
+        },
+        "needs_credential": {
+          "default": false,
+          "title": "Needs Credential",
+          "type": "boolean"
+        },
+        "sends_network_traffic": {
+          "default": true,
+          "title": "Sends Network Traffic",
+          "type": "boolean"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/ProfileStage"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "summary": {
+          "maxLength": 400,
+          "title": "Summary",
+          "type": "string"
+        },
+        "unavailable_reason": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Unavailable Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "summary",
+        "stages",
+        "available"
+      ],
+      "title": "ScanProfile",
+      "type": "object"
+    },
+    "ScanProfileList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ScanProfile"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ScanProfileList",
+      "type": "object"
+    },
+    "ScanRunCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "credential_ids": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Credential Ids",
+          "type": "array"
+        },
+        "idempotency_key": {
+          "description": "Client-chosen key; a repeat with the same key returns the first result",
+          "maxLength": 128,
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "quick_discovery",
+            "network_assessment",
+            "authenticated_assessment",
+            "deep_assessment",
+            "endpoint_intelligence",
+            "full_assessment"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "scope_id": {
+          "format": "uuid",
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "maxLength": 253,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "profile",
+        "scope_id",
+        "targets"
+      ],
+      "title": "ScanRunCreate",
+      "type": "object"
+    },
+    "ScanRunList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ScanRunView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ScanRunList",
+      "type": "object"
+    },
+    "ScanRunView": {
+      "additionalProperties": false,
+      "properties": {
+        "authenticated": {
+          "default": false,
+          "title": "Authenticated",
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "findings_found": {
+          "default": 0,
+          "title": "Findings Found",
+          "type": "integer"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "hosts_discovered": {
+          "default": 0,
+          "title": "Hosts Discovered",
+          "type": "integer"
+        },
+        "profile": {
+          "enum": [
+            "quick_discovery",
+            "network_assessment",
+            "authenticated_assessment",
+            "deep_assessment",
+            "endpoint_intelligence",
+            "full_assessment"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "requested_label": {
+          "default": "",
+          "title": "Requested Label",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scope_id": {
+          "format": "uuid",
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/PlannedStage"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "completed",
+            "failed",
+            "cancelled",
+            "partial"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "profile",
+        "state",
+        "scope_id",
+        "targets",
+        "stages",
+        "created_at"
+      ],
+      "title": "ScanRunView",
+      "type": "object"
+    },
+    "TechnicalLayer": {
+      "additionalProperties": false,
+      "properties": {
+        "authenticated_confirmation": {
+          "title": "Authenticated Confirmation",
+          "type": "boolean"
+        },
+        "check_ids": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Check Ids",
+          "type": "array"
+        },
+        "cves": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cves",
+          "type": "array"
+        },
+        "detection_state": {
+          "title": "Detection State",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "format": "date-time",
+          "title": "Last Seen At",
+          "type": "string"
+        },
+        "occurrences": {
+          "title": "Occurrences",
+          "type": "integer"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Port"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocol"
+        },
+        "sources": {
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "check_ids",
+        "cves",
+        "sources",
+        "authenticated_confirmation",
+        "detection_state",
+        "first_seen_at",
+        "last_seen_at",
+        "occurrences"
+      ],
+      "title": "TechnicalLayer",
+      "type": "object"
+    },
+    "TimelineEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Actor",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Detail",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "at"
+      ],
+      "title": "TimelineEvent",
+      "type": "object"
+    },
+    "VlmAuditList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/VlmAuditRow"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total"
+      ],
+      "title": "VlmAuditList",
+      "type": "object"
+    },
+    "VlmAuditRow": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "maxLength": 200,
+          "title": "Action",
+          "type": "string"
+        },
+        "actor": {
+          "maxLength": 200,
+          "title": "Actor",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "outcome": {
+          "maxLength": 200,
+          "title": "Outcome",
+          "type": "string"
+        },
+        "resource_id": {
+          "maxLength": 200,
+          "title": "Resource Id",
+          "type": "string"
+        },
+        "resource_type": {
+          "maxLength": 200,
+          "title": "Resource Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "action",
+        "actor",
+        "resource_type",
+        "resource_id",
+        "outcome"
+      ],
+      "title": "VlmAuditRow",
+      "type": "object"
+    },
+    "VlmFindingDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RiskAcceptanceView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "approval_state": {
+          "default": "not_required",
+          "title": "Approval State",
+          "type": "string"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "asset_name": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Asset Name",
+          "type": "string"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceView"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "host": {
+          "maxLength": 200,
+          "title": "Host",
+          "type": "string"
+        },
+        "human": {
+          "$ref": "#/$defs/HumanLayer"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "owner_label": {
+          "default": "",
+          "title": "Owner Label",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "risk": {
+          "$ref": "#/$defs/RiskExplanation"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Id"
+        },
+        "technical": {
+          "$ref": "#/$defs/TechnicalLayer"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/TimelineEvent"
+          },
+          "title": "Timeline",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "host",
+        "severity",
+        "status",
+        "priority",
+        "human",
+        "technical",
+        "risk",
+        "evidence",
+        "timeline"
+      ],
+      "title": "VlmFindingDetail",
+      "type": "object"
+    },
+    "VlmOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "caveats": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "discovered_pending_authorization": {
+          "title": "Discovered Pending Authorization",
+          "type": "integer"
+        },
+        "engines_ready": {
+          "title": "Engines Ready",
+          "type": "integer"
+        },
+        "engines_total": {
+          "title": "Engines Total",
+          "type": "integer"
+        },
+        "exploited": {
+          "title": "Exploited",
+          "type": "integer"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "kev_open": {
+          "title": "Kev Open",
+          "type": "integer"
+        },
+        "last_scan_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Scan At"
+        },
+        "open_by_priority": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Open By Priority",
+          "type": "object"
+        },
+        "overdue": {
+          "title": "Overdue",
+          "type": "integer"
+        },
+        "pending_acceptances": {
+          "title": "Pending Acceptances",
+          "type": "integer"
+        },
+        "pending_approvals": {
+          "title": "Pending Approvals",
+          "type": "integer"
+        },
+        "scanning": {
+          "enum": [
+            "enabled",
+            "disabled"
+          ],
+          "title": "Scanning",
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/LifecycleStage"
+          },
+          "title": "Stages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "generated_at",
+        "scanning",
+        "stages",
+        "open_by_priority",
+        "exploited",
+        "kev_open",
+        "overdue",
+        "pending_acceptances",
+        "pending_approvals",
+        "discovered_pending_authorization",
+        "engines_ready",
+        "engines_total"
+      ],
+      "title": "VlmOverview",
+      "type": "object"
+    },
+    "VlmReport": {
+      "additionalProperties": false,
+      "properties": {
+        "caveats": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "title": "Caveats",
+          "type": "array"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/VlmReportSection"
+          },
+          "title": "Sections",
+          "type": "array"
+        },
+        "window_days": {
+          "title": "Window Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "generated_at",
+        "window_days",
+        "sections"
+      ],
+      "title": "VlmReport",
+      "type": "object"
+    },
+    "VlmReportSection": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 200,
+          "title": "Key",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 200,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "rows"
+      ],
+      "title": "VlmReportSection",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/vlm.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: vlm",
+  "version": "1.0.0"
+}

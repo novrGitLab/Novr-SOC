@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import Depends, Query
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -13,12 +13,11 @@ from app.core.config import Settings, get_settings
 from app.core.errors import not_found
 from app.db.session import request_connection
 from app.modules import vms
-from app.routers._responses import ERRORS
 from app.vlm import engines as vengines
 from novrsoc_contracts.v1.vlm import (AssetServiceRow, AssetVlmDetail, LifecycleStage, VlmAuditList, VlmAuditRow, VlmOverview, VlmReport,
                                       VlmReportSection)
 
-router = APIRouter(responses=ERRORS)
+from app.modules.vlm.common import router  # noqa: E402
 _OPEN = "status NOT IN ('verified', 'risk_accepted', 'false_positive')"
 
 

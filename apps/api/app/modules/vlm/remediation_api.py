@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import Depends, Query, Request, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
@@ -19,12 +19,11 @@ from app.auth.deps import Principal, client_ip, require
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
 from app.modules.vlm.findings_api import acceptance_view
-from app.routers._responses import ERRORS
 from app.vlm import remediation as rem
 from novrsoc_contracts.v1.vlm import (FixReport, RemediationApprovalDecision, RemediationApprovalRequest, RemediationAssign, RemediationBoard,
                                       RemediationBoardRow, RiskAcceptanceDecision, RiskAcceptanceRequest, RiskAcceptanceView)
 
-router = APIRouter(responses=ERRORS)
+from app.modules.vlm.common import router  # noqa: E402
 _CLOSED = ("verified", "risk_accepted", "false_positive")
 
 

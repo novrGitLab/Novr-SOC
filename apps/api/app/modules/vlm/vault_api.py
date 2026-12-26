@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import Depends, Request, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -15,10 +15,9 @@ from app.audit import service as audit
 from app.auth.deps import Principal, client_ip, require
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
-from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.vlm import CredentialBindingCreate, CredentialBindingList, CredentialBindingView
 
-router = APIRouter(responses=ERRORS)
+from app.modules.vlm.common import router  # noqa: E402
 _SQL = """SELECT b.*, s.kind || ':' || s.value AS scope_label FROM novrsoc.vlm_credential_bindings b
           JOIN novrsoc.vms_scopes s ON s.id = b.scope_id AND s.org_id = b.org_id"""
 

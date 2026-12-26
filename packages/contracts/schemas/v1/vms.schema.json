@@ -405,6 +405,33 @@
           "default": null,
           "title": "Cvss V3"
         },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "detection_family": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected",
+          "title": "Detection Family"
+        },
         "evidence_ref": {
           "anyOf": [
             {
@@ -451,6 +478,21 @@
           "default": null,
           "title": "Protocol"
         },
+        "qod": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Greenbone quality of detection",
+          "title": "Qod"
+        },
         "severity": {
           "anyOf": [
             {
@@ -461,6 +503,19 @@
             }
           ],
           "default": null
+        },
+        "solution": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Solution"
         },
         "target": {
           "$ref": "#/$defs/ScopeEntry"

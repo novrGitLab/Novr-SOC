@@ -433,6 +433,7 @@
             "smb",
             "esxi",
             "snmp",
+            "snmp_v3",
             "api_key",
             "oauth_client"
           ],
@@ -565,6 +566,7 @@
             "smb",
             "esxi",
             "snmp",
+            "snmp_v3",
             "api_key",
             "oauth_client"
           ],
@@ -1788,6 +1790,7 @@
             "smb",
             "esxi",
             "snmp",
+            "snmp_v3",
             "api_key",
             "oauth_client"
           ],

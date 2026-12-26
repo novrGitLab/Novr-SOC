@@ -9,7 +9,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import Depends, Query, Request, Response
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -19,7 +19,6 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, not_found
 from app.db.session import request_connection
 from app.modules import vms
-from app.routers._responses import ERRORS
 from app.vlm import discovery, engines as vengines, profiles, runs
 from app.vms import policy as vpolicy
 from novrsoc_contracts.v1.vlm import (DiscoveredAck, DiscoveredBatch, DiscoveredHostList, DiscoveredHostView, EngineMatrix,
@@ -27,7 +26,7 @@ from novrsoc_contracts.v1.vlm import (DiscoveredAck, DiscoveredBatch, Discovered
                                       ScanRunView)
 from novrsoc_contracts.v1.vms import VmsScanCancel
 
-router = APIRouter(responses=ERRORS)
+from app.modules.vlm.common import router  # noqa: E402
 MAX_DISCOVERY_PREFIX_V4, MAX_DISCOVERY_PREFIX_V6 = 22, 118
 
 

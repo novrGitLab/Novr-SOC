@@ -4138,6 +4138,499 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vlm/acceptances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk acceptances, newest first */
+        get: operations["list_acceptances_api_v1_vlm_acceptances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/acceptances/{acceptance_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a risk acceptance (vms:scope; not the requester) */
+        post: operations["decide_acceptance_api_v1_vlm_acceptances__acceptance_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/acceptances/{acceptance_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End an approved risk acceptance now (vms:scope) */
+        post: operations["revoke_acceptance_api_v1_vlm_acceptances__acceptance_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One asset as the lifecycle sees it: identity, services, findings, scan coverage */
+        get: operations["asset_detail_api_v1_vlm_assets__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lifecycle audit trail: scans, scopes, credentials (never secrets), remediation, acceptances */
+        get: operations["audit_trail_api_v1_vlm_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/discovered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hosts discovery engines saw, and what was decided about each */
+        get: operations["list_discovered_api_v1_vlm_discovered_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/engines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Policies and engines: installed, reachable, authenticated, functional, end to end */
+        get: operations["engine_matrix_api_v1_vlm_engines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One finding: human and technical layers, per-source evidence, explained risk, timeline */
+        get: operations["finding_detail_api_v1_vlm_findings__finding_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/findings/{finding_id}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask to accept the risk of a finding, with a justification and an expiry (vms:manage) */
+        post: operations["request_acceptance_api_v1_vlm_findings__finding_id__acceptance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/findings/{finding_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for approval to remediate (vms:manage) */
+        post: operations["request_approval_api_v1_vlm_findings__finding_id__approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/findings/{finding_id}/approval/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject the remediation plan (vms:scope; not the requester) */
+        post: operations["decide_approval_api_v1_vlm_findings__finding_id__approval_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/findings/{finding_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the remediation owner (vms:manage) */
+        post: operations["assign_api_v1_vlm_findings__finding_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/findings/{finding_id}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report that the fix was applied: the finding waits for verification (vms:manage) */
+        post: operations["report_fix_api_v1_vlm_findings__finding_id__fix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lifecycle at a glance: Discover to Close, with what needs attention */
+        get: operations["overview_api_v1_vlm_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The six scan profiles and whether this installation can run them */
+        get: operations["list_profiles_api_v1_vlm_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/remediation/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every remediation task with the stage it is in (overdue first) */
+        get: operations["board_api_v1_vlm_remediation_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lifecycle report: exposure, ageing, coverage, throughput, governance */
+        get: operations["report_api_v1_vlm_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk intelligence: explained priorities, exploitation, exposure and intelligence coverage */
+        get: operations["risk_overview_api_v1_vlm_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/risk/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain the next batch of open findings (vms:manage) */
+        post: operations["risk_refresh_api_v1_vlm_risk_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scan runs, newest first */
+        get: operations["list_runs_api_v1_vlm_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One scan run with its stages */
+        get: operations["get_run_api_v1_vlm_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel every queued or running stage of a run (vms:scan) */
+        post: operations["cancel_run_api_v1_vlm_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a scan run from a profile (vms:scan) */
+        post: operations["create_run_api_v1_vlm_scans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/scans/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a scan request and show exactly what it would run (writes nothing) */
+        post: operations["plan_scan_api_v1_vlm_scans_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/vault/bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Credential-to-scope bindings and their last scan-proven test result (vms:scope) */
+        get: operations["list_bindings_api_v1_vlm_vault_bindings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/vault/credentials/{cred_id}/bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Allow a credential to be used against a scope (vms:scope) */
+        post: operations["bind_api_v1_vlm_vault_credentials__cred_id__bindings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/vault/credentials/{cred_id}/bindings/{scope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop allowing a credential against a scope (vms:scope) */
+        delete: operations["unbind_api_v1_vlm_vault_credentials__cred_id__bindings__scope_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/worker/engine-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scan worker: report the engine layers it verified itself */
+        post: operations["worker_engine_report_api_v1_vlm_worker_engine_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vlm/worker/jobs/{job_id}/discovered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discovery worker: report the hosts it saw (the API decides) */
+        post: operations["worker_discovered_api_v1_vlm_worker_jobs__job_id__discovered_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/assessments": {
         parameters: {
             query?: never;
@@ -5962,6 +6455,35 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AssetServiceRow */
+        AssetServiceRow: {
+            /** Last Seen At */
+            last_seen_at?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /** Protocol */
+            protocol: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
         /** AssetServiceView */
         AssetServiceView: {
             /**
@@ -6174,6 +6696,48 @@ export interface components {
             site_id?: string | null;
             /** Tags */
             tags?: string[] | null;
+        };
+        /** AssetVlmDetail */
+        AssetVlmDetail: {
+            /** Addresses */
+            addresses: string[];
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /**
+             * Credentialed
+             * @default false
+             */
+            credentialed: boolean;
+            /** Criticality */
+            criticality: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Enrollment
+             * @default
+             */
+            enrollment: string;
+            /** Exposure */
+            exposure: string;
+            /** Findings */
+            findings: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Last Scanned At */
+            last_scanned_at?: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /** Services */
+            services: components["schemas"]["AssetServiceRow"][];
+            /** Sources */
+            sources: string[];
         };
         /**
          * AssignmentRequest
@@ -8055,13 +8619,58 @@ export interface components {
              */
             edition: string;
         };
+        /** CredentialBindingCreate */
+        CredentialBindingCreate: {
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+        };
+        /** CredentialBindingList */
+        CredentialBindingList: {
+            /** Items */
+            items: components["schemas"]["CredentialBindingView"][];
+        };
+        /** CredentialBindingView */
+        CredentialBindingView: {
+            /**
+             * Credential Id
+             * Format: uuid
+             */
+            credential_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Test Detail
+             * @default
+             */
+            last_test_detail: string;
+            /**
+             * Last Test State
+             * @enum {string}
+             */
+            last_test_state: "untested" | "succeeded" | "failed";
+            /** Last Tested At */
+            last_tested_at?: string | null;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Scope Label */
+            scope_label: string;
+        };
         /** CredentialCreate */
         CredentialCreate: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "snmp_v3" | "api_key" | "oauth_client";
             /** Name */
             name: string;
             /**
@@ -8127,7 +8736,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "snmp_v3" | "api_key" | "oauth_client";
             /** Last Used At */
             last_used_at?: string | null;
             /** Name */
@@ -8494,6 +9103,145 @@ export interface components {
              * @default false
              */
             network_requested: boolean;
+        };
+        /** DiscoveredAck */
+        DiscoveredAck: {
+            /** Pending Authorization */
+            pending_authorization: number;
+            /** Protected Network */
+            protected_network: number;
+            /** Received */
+            received: number;
+            /** Refused Out Of Scope */
+            refused_out_of_scope: number;
+            /** Registered */
+            registered: number;
+            /**
+             * Replayed
+             * @default false
+             */
+            replayed: boolean;
+            /** Shared Address */
+            shared_address: number;
+        };
+        /** DiscoveredBatch */
+        DiscoveredBatch: {
+            /**
+             * Batch Id
+             * @description Client-chosen key; a repeat with the same key returns the first result
+             */
+            batch_id: string;
+            /** Hosts */
+            hosts: components["schemas"]["DiscoveredHostObservation"][];
+        };
+        /** DiscoveredHostList */
+        DiscoveredHostList: {
+            /** By Decision */
+            by_decision: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["DiscoveredHostView"][];
+            /** Total */
+            total: number;
+        };
+        /** DiscoveredHostObservation */
+        DiscoveredHostObservation: {
+            /**
+             * Addresses
+             * @default []
+             */
+            addresses: string[];
+            /**
+             * Attributes
+             * @default {}
+             */
+            attributes: {
+                [key: string]: string | number | boolean | string[];
+            };
+            /** Host */
+            host: string;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["DiscoveredService"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "nmap" | "subfinder" | "dnsx" | "httpx";
+        };
+        /** DiscoveredHostView */
+        DiscoveredHostView: {
+            /** Addresses */
+            addresses: string[];
+            /** Asset Id */
+            asset_id?: string | null;
+            /**
+             * Attributes
+             * @default {}
+             */
+            attributes: {
+                [key: string]: string | number | boolean | string[];
+            };
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "registered" | "pending_authorization" | "protected_network" | "shared_address";
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Host */
+            host: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Reason */
+            reason: string;
+            /** Scope Id */
+            scope_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh";
+        };
+        /** DiscoveredService */
+        DiscoveredService: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Protocol
+             * @default tcp
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /** DmarcRecord */
         DmarcRecord: {
@@ -8885,6 +9633,97 @@ export interface components {
              */
             status: "active" | "disconnected" | "never_connected" | "pending";
         };
+        /**
+         * EngineLayer
+         * @description One verification layer. `unknown` means nothing has reported it: the platform never fills a layer in by assumption.
+         */
+        EngineLayer: {
+            /** At */
+            at?: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "degraded" | "fail" | "unknown" | "not_applicable";
+        };
+        /** EngineMatrix */
+        EngineMatrix: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Items */
+            items: components["schemas"]["EngineRow"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * EngineReport
+         * @description What a worker itself verified about an engine: one layer, with its plain detail (never a secret or a raw response).
+         */
+        EngineReport: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "nuclei";
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "installed" | "reachable" | "authenticated" | "functional";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "degraded" | "fail";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /** EngineReportBatch */
+        EngineReportBatch: {
+            /** Reports */
+            reports: components["schemas"]["EngineReport"][];
+        };
+        /** EngineRow */
+        EngineRow: {
+            authenticated: components["schemas"]["EngineLayer"];
+            /** Enabled */
+            enabled: boolean;
+            end_to_end: components["schemas"]["EngineLayer"];
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh" | "nuclei";
+            functional: components["schemas"]["EngineLayer"];
+            installed: components["schemas"]["EngineLayer"];
+            reachable: components["schemas"]["EngineLayer"];
+            /** Role */
+            role: string;
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
         /** EnrichRequest */
         EnrichRequest: {
             /**
@@ -9017,6 +9856,36 @@ export interface components {
             escalated: number;
             /** Notified */
             notified: number;
+        };
+        /** EvidenceView */
+        EvidenceView: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Detail */
+            detail: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Qod */
+            qod?: number | null;
+            /**
+             * Solution
+             * @default
+             */
+            solution: string;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string;
         };
         /**
          * ExecutionMode
@@ -9338,6 +10207,11 @@ export interface components {
             reason: string;
             to_status: components["schemas"]["FindingStatus"];
         };
+        /** FixReport */
+        FixReport: {
+            /** Note */
+            note: string;
+        };
         /** GroupMapping */
         GroupMapping: {
             /**
@@ -9587,6 +10461,22 @@ export interface components {
          * @enum {string}
          */
         HealthState: "ok" | "degraded" | "failing" | "unconfigured";
+        /**
+         * HumanLayer
+         * @description What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.
+         */
+        HumanLayer: {
+            /** Affected */
+            affected: string;
+            /** Headline */
+            headline: string;
+            /** Urgency */
+            urgency: string;
+            /** What To Do */
+            what_to_do: string;
+            /** Why It Matters */
+            why_it_matters: string;
+        };
         /** HumanReview */
         HumanReview: {
             /**
@@ -10179,6 +11069,23 @@ export interface components {
              * @enum {string}
              */
             provider: "ipregistry" | "afrinic" | "ripestat";
+        };
+        /** LifecycleStage */
+        LifecycleStage: {
+            /** Count */
+            count: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "discover" | "assess" | "validate" | "prioritize" | "remediate" | "verify" | "close";
+            /** Label */
+            label: string;
         };
         /** LogSourceCreate */
         LogSourceCreate: {
@@ -11149,6 +12056,13 @@ export interface components {
             cves: string[];
             /** Cvss V3 */
             cvss_v3?: number | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Detection Family
+             * @description Scanner check family; Greenbone 'Local Security Checks' means the host itself was inspected
+             */
+            detection_family?: string | null;
             /** Evidence Ref */
             evidence_ref?: string | null;
             kind: components["schemas"]["ObservationKind"];
@@ -11156,7 +12070,14 @@ export interface components {
             port?: number | null;
             /** Protocol */
             protocol?: ("tcp" | "udp") | null;
+            /**
+             * Qod
+             * @description Greenbone quality of detection
+             */
+            qod?: number | null;
             severity?: components["schemas"]["Severity"] | null;
+            /** Solution */
+            solution?: string | null;
             target: components["schemas"]["ScopeEntry"];
             /** Title */
             title?: string | null;
@@ -11781,6 +12702,39 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PlannedStage */
+        PlannedStage: {
+            /** Activity */
+            activity: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh" | "nuclei";
+            /** Finished At */
+            finished_at?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "planned" | "waiting" | "queued" | "running" | "completed" | "failed" | "cancelled" | "skipped";
+        };
         /** PlatformAnalytics */
         PlatformAnalytics: {
             /**
@@ -12248,6 +13202,23 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ProfileStage */
+        ProfileStage: {
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "discovery" | "ports" | "vuln_openvas" | "vuln_nuclei" | "wazuh_snapshot";
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "nmap" | "subfinder" | "dnsx" | "httpx" | "greenbone" | "wazuh" | "nuclei";
+            /** Key */
+            key: string;
+            /** Purpose */
+            purpose: string;
+        };
         /** QuarantineSummary */
         QuarantineSummary: {
             /** By Reason */
@@ -12629,6 +13600,85 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** RemediationApprovalDecision */
+        RemediationApprovalDecision: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note: string;
+        };
+        /** RemediationApprovalRequest */
+        RemediationApprovalRequest: {
+            /** Note */
+            note: string;
+        };
+        /** RemediationAssign */
+        RemediationAssign: {
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+        };
+        /** RemediationBoard */
+        RemediationBoard: {
+            /** By Stage */
+            by_stage: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["RemediationBoardRow"][];
+            /** Overdue */
+            overdue: number;
+        };
+        /** RemediationBoardRow */
+        RemediationBoardRow: {
+            /** Approval State */
+            approval_state: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /** Host */
+            host: string;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "P4";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "open" | "assigned" | "awaiting_approval" | "in_progress" | "fix_reported" | "awaiting_verification" | "verified" | "closed" | "risk_accepted";
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
+        };
         /** RemediationTaskList */
         RemediationTaskList: {
             /**
@@ -12992,6 +14042,80 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** RiskAcceptanceDecision */
+        RiskAcceptanceDecision: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note: string;
+        };
+        /** RiskAcceptanceRequest */
+        RiskAcceptanceRequest: {
+            /**
+             * Compensating Controls
+             * @default
+             */
+            compensating_controls: string;
+            /** Justification */
+            justification: string;
+            /**
+             * Valid Days
+             * @default 90
+             */
+            valid_days: number;
+        };
+        /** RiskAcceptanceView */
+        RiskAcceptanceView: {
+            /**
+             * Compensating Controls
+             * @default
+             */
+            compensating_controls: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /**
+             * Decided Label
+             * @default
+             */
+            decided_label: string;
+            /**
+             * Decision Note
+             * @default
+             */
+            decision_note: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Justification */
+            justification: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "approved" | "rejected" | "expired" | "revoked";
+        };
         /** RiskAssetRow */
         RiskAssetRow: {
             /** Asset Id */
@@ -13010,6 +14134,135 @@ export interface components {
             open_findings: number;
             /** P1 */
             p1: number;
+        };
+        /** RiskExplanation */
+        RiskExplanation: {
+            /**
+             * Applied
+             * @description True when the stored score and priority already come from this formula
+             * @default false
+             */
+            applied: boolean;
+            /**
+             * Asset Criticality
+             * @default medium
+             */
+            asset_criticality: string;
+            /** Base */
+            base: number;
+            /** Cvss */
+            cvss?: number | null;
+            /** Epss */
+            epss?: number | null;
+            /**
+             * Exploitability
+             * @default unknown
+             * @enum {string}
+             */
+            exploitability: "exploited_in_the_wild" | "public_exploit" | "no_known_exploit" | "unknown";
+            /**
+             * Exposure
+             * @default unknown
+             */
+            exposure: string;
+            /** Factors */
+            factors: components["schemas"]["RiskFactor"][];
+            /** Formula Version */
+            formula_version: string;
+            /**
+             * Kev
+             * @default false
+             */
+            kev: boolean;
+            /**
+             * Missing
+             * @default []
+             */
+            missing: string[];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "P4";
+            /** Score */
+            score: number;
+            /**
+             * Stored Priority
+             * @default P4
+             * @enum {string}
+             */
+            stored_priority: "P1" | "P2" | "P3" | "P4";
+            /**
+             * Stored Score
+             * @default 0
+             */
+            stored_score: number;
+        };
+        /** RiskFactor */
+        RiskFactor: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Points */
+            points: number;
+            /** Source */
+            source: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * RiskIntelOverview
+         * @description The prioritization picture: stored risk, the explained (formula 2.0) risk of the findings that matter most, and how much of the
+         *     intelligence the explanation needs is actually present.
+         */
+        RiskIntelOverview: {
+            /** Applied */
+            applied: boolean;
+            /** By Stored Priority */
+            by_stored_priority: {
+                [key: string]: number;
+            };
+            /**
+             * Caveats
+             * @default []
+             */
+            caveats: string[];
+            /** Cve Findings Open */
+            cve_findings_open: number;
+            /** Cve Findings With Intel */
+            cve_findings_with_intel: number;
+            /** Epss High Open */
+            epss_high_open: number;
+            /** Formula Version */
+            formula_version: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Internet Facing Open */
+            internet_facing_open: number;
+            /** Kev Open */
+            kev_open: number;
+            /** Open Total */
+            open_total: number;
+            /** Top */
+            top: components["schemas"]["RiskTopRow"][];
+            /** Unexplained */
+            unexplained: number;
+        };
+        /** RiskRefreshResult */
+        RiskRefreshResult: {
+            /** Explained */
+            explained: number;
+            /** Remaining */
+            remaining: number;
         };
         /**
          * RiskScore
@@ -13033,6 +14286,43 @@ export interface components {
             kev: boolean;
             /** Score */
             score: number;
+        };
+        /** RiskTopRow */
+        RiskTopRow: {
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Epss */
+            epss?: number | null;
+            /**
+             * Explained Priority
+             * @enum {string}
+             */
+            explained_priority: "P1" | "P2" | "P3" | "P4";
+            /**
+             * Exploitability
+             * @enum {string}
+             */
+            exploitability: "exploited_in_the_wild" | "public_exploit" | "no_known_exploit" | "unknown";
+            /** Factors */
+            factors: string[];
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /** Host */
+            host: string;
+            /** Kev */
+            kev: boolean;
+            /** Score */
+            score: number;
+            /**
+             * Stored Priority
+             * @enum {string}
+             */
+            stored_priority: "P1" | "P2" | "P3" | "P4";
+            /** Title */
+            title: string;
         };
         /** RuleCatalogue */
         RuleCatalogue: {
@@ -13381,6 +14671,85 @@ export interface components {
             targets: components["schemas"]["ScopeEntry"][];
         };
         /**
+         * ScanPlan
+         * @description What a request would do, resolved and checked, before anything is queued. `blockers` stop the request; `warnings` do not.
+         */
+        ScanPlan: {
+            /** Blockers */
+            blockers: string[];
+            /** Estimated Targets */
+            estimated_targets: number;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /** Runnable */
+            runnable: boolean;
+            /** Stages */
+            stages: components["schemas"]["PlannedStage"][];
+            /** Targets */
+            targets: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ScanPlanRequest */
+        ScanPlanRequest: {
+            /**
+             * Credential Ids
+             * @default []
+             */
+            credential_ids: string[];
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Targets */
+            targets: string[];
+        };
+        /** ScanProfile */
+        ScanProfile: {
+            /** Available */
+            available: boolean;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /** Label */
+            label: string;
+            /**
+             * Needs Credential
+             * @default false
+             */
+            needs_credential: boolean;
+            /**
+             * Sends Network Traffic
+             * @default true
+             */
+            sends_network_traffic: boolean;
+            /** Stages */
+            stages: components["schemas"]["ProfileStage"][];
+            /** Summary */
+            summary: string;
+            /**
+             * Unavailable Reason
+             * @default
+             */
+            unavailable_reason: string;
+        };
+        /** ScanProfileList */
+        ScanProfileList: {
+            /** Items */
+            items: components["schemas"]["ScanProfile"][];
+        };
+        /**
          * ScanResultBatch
          * @description Worker -> API. No org field: the job (and so the organisation) comes from job_id + worker identity.
          */
@@ -13404,6 +14773,90 @@ export interface components {
             per_target_outcome: {
                 [key: string]: "completed" | "unreachable" | "refused_out_of_scope" | "failed" | "no_route";
             };
+        };
+        /** ScanRunCreate */
+        ScanRunCreate: {
+            /**
+             * Credential Ids
+             * @default []
+             */
+            credential_ids: string[];
+            /**
+             * Idempotency Key
+             * @description Client-chosen key; a repeat with the same key returns the first result
+             */
+            idempotency_key: string;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Targets */
+            targets: string[];
+        };
+        /** ScanRunList */
+        ScanRunList: {
+            /** Items */
+            items: components["schemas"]["ScanRunView"][];
+        };
+        /** ScanRunView */
+        ScanRunView: {
+            /**
+             * Authenticated
+             * @default false
+             */
+            authenticated: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Findings Found
+             * @default 0
+             */
+            findings_found: number;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Hosts Discovered
+             * @default 0
+             */
+            hosts_discovered: number;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "quick_discovery" | "network_assessment" | "authenticated_assessment" | "deep_assessment" | "endpoint_intelligence" | "full_assessment";
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Stages */
+            stages: components["schemas"]["PlannedStage"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "completed" | "failed" | "cancelled" | "partial";
+            /** Targets */
+            targets: string[];
         };
         /** ScanStage */
         ScanStage: {
@@ -14768,6 +16221,35 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TechnicalLayer */
+        TechnicalLayer: {
+            /** Authenticated Confirmation */
+            authenticated_confirmation: boolean;
+            /** Check Ids */
+            check_ids: string[];
+            /** Cves */
+            cves: string[];
+            /** Detection State */
+            detection_state: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Occurrences */
+            occurrences: number;
+            /** Port */
+            port?: number | null;
+            /** Protocol */
+            protocol?: string | null;
+            /** Sources */
+            sources: string[];
+        };
         /** TenantOnboarding */
         TenantOnboarding: {
             agent_group: components["schemas"]["AgentGroupView"];
@@ -15004,6 +16486,26 @@ export interface components {
              */
             trend: "rising" | "falling" | "stable" | "no_data";
         };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /**
+             * Actor
+             * @default
+             */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Kind */
+            kind: string;
+        };
         /**
          * Tlp
          * @enum {string}
@@ -15114,6 +16616,151 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** VlmAuditList */
+        VlmAuditList: {
+            /** Items */
+            items: components["schemas"]["VlmAuditRow"][];
+            /** Total */
+            total: number;
+        };
+        /** VlmAuditRow */
+        VlmAuditRow: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Outcome */
+            outcome: string;
+            /** Resource Id */
+            resource_id: string;
+            /** Resource Type */
+            resource_type: string;
+        };
+        /** VlmFindingDetail */
+        VlmFindingDetail: {
+            acceptance?: components["schemas"]["RiskAcceptanceView"] | null;
+            /**
+             * Approval State
+             * @default not_required
+             */
+            approval_state: string;
+            /** Asset Id */
+            asset_id?: string | null;
+            /**
+             * Asset Name
+             * @default
+             */
+            asset_name: string;
+            /** Due At */
+            due_at?: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceView"][];
+            /** Host */
+            host: string;
+            human: components["schemas"]["HumanLayer"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "P4";
+            risk: components["schemas"]["RiskExplanation"];
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Task Id */
+            task_id?: string | null;
+            technical: components["schemas"]["TechnicalLayer"];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEvent"][];
+            /** Title */
+            title: string;
+        };
+        /** VlmOverview */
+        VlmOverview: {
+            /**
+             * Caveats
+             * @default []
+             */
+            caveats: string[];
+            /** Discovered Pending Authorization */
+            discovered_pending_authorization: number;
+            /** Engines Ready */
+            engines_ready: number;
+            /** Engines Total */
+            engines_total: number;
+            /** Exploited */
+            exploited: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Kev Open */
+            kev_open: number;
+            /** Last Scan At */
+            last_scan_at?: string | null;
+            /** Open By Priority */
+            open_by_priority: {
+                [key: string]: number;
+            };
+            /** Overdue */
+            overdue: number;
+            /** Pending Acceptances */
+            pending_acceptances: number;
+            /** Pending Approvals */
+            pending_approvals: number;
+            /**
+             * Scanning
+             * @enum {string}
+             */
+            scanning: "enabled" | "disabled";
+            /** Stages */
+            stages: components["schemas"]["LifecycleStage"][];
+        };
+        /** VlmReport */
+        VlmReport: {
+            /**
+             * Caveats
+             * @default []
+             */
+            caveats: string[];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Sections */
+            sections: components["schemas"]["VlmReportSection"][];
+            /** Window Days */
+            window_days: number;
+        };
+        /** VlmReportSection */
+        VlmReportSection: {
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: {
+                [key: string]: string | number | null;
+            }[];
+            /** Title */
+            title: string;
         };
         /**
          * VmsAssessmentCreate
@@ -16090,7 +17737,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "api_key" | "oauth_client";
+            kind: "ssh_password" | "ssh_key" | "smb" | "esxi" | "snmp" | "snmp_v3" | "api_key" | "oauth_client";
             /** Secret */
             secret: string;
             /** Username */
@@ -35552,6 +37199,1970 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CredentialView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_acceptances_api_v1_vlm_acceptances_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAcceptanceView"][];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_acceptance_api_v1_vlm_acceptances__acceptance_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acceptance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskAcceptanceDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAcceptanceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_acceptance_api_v1_vlm_acceptances__acceptance_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acceptance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskAcceptanceDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAcceptanceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    asset_detail_api_v1_vlm_assets__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVlmDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_trail_api_v1_vlm_audit_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VlmAuditList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_discovered_api_v1_vlm_discovered_get: {
+        parameters: {
+            query?: {
+                decision?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveredHostList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    engine_matrix_api_v1_vlm_engines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineMatrix"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finding_detail_api_v1_vlm_findings__finding_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VlmFindingDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_acceptance_api_v1_vlm_findings__finding_id__acceptance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskAcceptanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskAcceptanceView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_approval_api_v1_vlm_findings__finding_id__approval_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemediationApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_approval_api_v1_vlm_findings__finding_id__approval_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemediationApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assign_api_v1_vlm_findings__finding_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemediationAssign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_fix_api_v1_vlm_findings__finding_id__fix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview_api_v1_vlm_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VlmOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_profiles_api_v1_vlm_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanProfileList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    board_api_v1_vlm_remediation_board_get: {
+        parameters: {
+            query?: {
+                stage?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemediationBoard"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_api_v1_vlm_report_get: {
+        parameters: {
+            query?: {
+                window_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VlmReport"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    risk_overview_api_v1_vlm_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskIntelOverview"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    risk_refresh_api_v1_vlm_risk_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskRefreshResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_vlm_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRunList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_vlm_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRunView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_vlm_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRunView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_run_api_v1_vlm_scans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanRunCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRunView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    plan_scan_api_v1_vlm_scans_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanPlan"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_bindings_api_v1_vlm_vault_bindings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBindingList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bind_api_v1_vlm_vault_credentials__cred_id__bindings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cred_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialBindingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialBindingView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unbind_api_v1_vlm_vault_credentials__cred_id__bindings__scope_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cred_id: string;
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    worker_engine_report_api_v1_vlm_worker_engine_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngineReportBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    worker_discovered_api_v1_vlm_worker_jobs__job_id__discovered_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoveredBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveredAck"];
                 };
             };
             /** @description Bad request */
