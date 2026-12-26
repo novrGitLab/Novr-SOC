@@ -81,6 +81,7 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         correlate_kev(engine, settings, org, totals)
         retention_dry_run(engine, settings, org, totals)
         maintain_vlm(engine, settings, org, totals)
+        maintain_reporting(engine, settings, org, totals)
     return totals
 
 
@@ -151,6 +152,36 @@ def maintain_vlm(engine: Engine, settings: Settings, org, totals: dict) -> None:
     except Exception:
         totals["vlm_errors"] = totals.get("vlm_errors", 0) + 1
         log.exception("VLM upkeep failed for an organization")
+
+
+def maintain_reporting(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """Reporting upkeep for one organization, each part in its own transaction so one failure never blocks the others: record today's posture
+    snapshot, run due report schedules, then deliver pending notifications (with retries)."""
+    from app import analytics as vlm_analytics, reporting
+    from app.auth.deps import Principal  # noqa: F401
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            org_row = conn.execute(text("SELECT slug, name FROM novrsoc.organizations WHERE id = :o"), {"o": org}).one()
+            from app.authz.catalog import permissions_for
+            from app.authz.org_resolution import Membership
+            home = Membership(org_id=org, org_slug=str(org_row.slug), org_name=org_row.name, role="super_admin", access_scope="home")
+            p = Principal(user_id=org, email="posture-snapshot@system", display_name="System", role="super_admin", home=home, memberships=[home], org_id=org,
+                          cross_org=False, permissions=permissions_for("super_admin"))
+            totals["posture_snapshots"] = totals.get("posture_snapshots", 0) + int(vlm_analytics.snapshot_posture(conn, p))
+    except Exception:
+        totals["reporting_errors"] = totals.get("reporting_errors", 0) + 1
+        log.exception("posture snapshot failed for an organization")
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            totals["report_schedules_run"] = totals.get("report_schedules_run", 0) + reporting.run_due(conn, settings)
+            d = reporting.deliver_pending(conn, settings)
+            totals["report_deliveries_sent"] = totals.get("report_deliveries_sent", 0) + d["sent"]
+            totals["report_deliveries_failed"] = totals.get("report_deliveries_failed", 0) + d["failed"]
+    except Exception:
+        totals["reporting_errors"] = totals.get("reporting_errors", 0) + 1
+        log.exception("report scheduling failed for an organization")
 
 
 def retention_dry_run(engine: Engine, settings: Settings, org, totals: dict) -> None:

@@ -148,6 +148,21 @@ def upgrade() -> None:
     CREATE UNIQUE INDEX vlm_risk_history_run_finding ON novrsoc.vlm_risk_history (run_id, finding_id) WHERE run_id IS NOT NULL;
     CREATE INDEX vlm_risk_history_finding ON novrsoc.vlm_risk_history (org_id, finding_id, recorded_at DESC);
 
+    -- Members of the active organization (ids, labels, role): recipients are chosen from this list and report delivery reads email addresses through it.
+    CREATE FUNCTION novrsoc.org_members() RETURNS TABLE (user_id uuid, email citext, display_name text, role_key text)
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = novrsoc, pg_temp AS
+      $$ SELECT u.id, u.email, u.display_name, m.role_key FROM novrsoc.memberships m JOIN novrsoc.users u ON u.id = m.user_id
+          WHERE m.org_id = novrsoc.app_org() AND u.status = 'active' ORDER BY u.email $$;
+    REVOKE ALL ON FUNCTION novrsoc.org_members() FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION novrsoc.org_members() TO novrsoc_app;
+    -- A member's notification choices, readable by the jobs worker inside the organization (prefs rows are otherwise private to their owner).
+    CREATE FUNCTION novrsoc.notification_pref(p_user uuid) RETURNS TABLE (email_enabled boolean, in_app_enabled boolean, muted_kinds text[])
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = novrsoc, pg_temp AS
+      $$ SELECT p.email_enabled, p.in_app_enabled, p.muted_kinds FROM novrsoc.user_notification_prefs p
+          WHERE p.user_id = p_user AND EXISTS (SELECT 1 FROM novrsoc.memberships m WHERE m.user_id = p_user AND m.org_id = novrsoc.app_org()) $$;
+    REVOKE ALL ON FUNCTION novrsoc.notification_pref(uuid) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION novrsoc.notification_pref(uuid) TO novrsoc_app;
+
     CREATE INDEX cases_org_status_closed ON novrsoc.cases (org_id, status, closed_at);
     CREATE INDEX alerts_org_severity_observed ON novrsoc.alerts (org_id, severity, observed_at DESC);
     CREATE INDEX soar_runs_org_state_created ON novrsoc.soar_runs (org_id, state, created_at DESC);
@@ -168,4 +183,7 @@ def downgrade() -> None:
     DROP TABLE IF EXISTS novrsoc.vlm_risk_history, novrsoc.vlm_risk_runs, novrsoc.posture_snapshots, novrsoc.user_notification_prefs,
       novrsoc.report_deliveries, novrsoc.report_recipients, novrsoc.report_schedules;
     DROP FUNCTION IF EXISTS novrsoc.report_recipient_member();
+    DROP FUNCTION IF EXISTS novrsoc.org_members();
+    DROP FUNCTION IF EXISTS novrsoc.notification_pref(uuid);
+    DROP TABLE IF EXISTS novrsoc.user_notification_prefs;
     """)
