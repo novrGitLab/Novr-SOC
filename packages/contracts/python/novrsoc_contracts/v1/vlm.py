@@ -299,6 +299,43 @@ class VlmFindingDetail(Contract):
     due_at: datetime | None = None
 
 
+class RiskTopRow(Contract):
+    finding_id: uuid.UUID
+    title: ShortText
+    host: ShortText
+    asset_id: uuid.UUID | None = None
+    score: int
+    stored_priority: Literal["P1", "P2", "P3", "P4"]
+    explained_priority: Literal["P1", "P2", "P3", "P4"]
+    exploitability: Exploitability
+    kev: bool
+    epss: float | None = None
+    factors: list[ShortText]
+
+
+class RiskRefreshResult(Contract):
+    explained: int
+    remaining: int
+
+
+class RiskIntelOverview(Contract):
+    """The prioritization picture: stored risk, the explained (formula 2.0) risk of the findings that matter most, and how much of the
+    intelligence the explanation needs is actually present."""
+    generated_at: datetime
+    formula_version: str
+    applied: bool
+    open_total: int
+    by_stored_priority: dict[str, int]
+    kev_open: int
+    epss_high_open: int
+    internet_facing_open: int
+    cve_findings_open: int
+    cve_findings_with_intel: int
+    unexplained: int
+    top: list[RiskTopRow]
+    caveats: list[ShortText] = []
+
+
 # ---------------------------------------------------------------- remediation, risk acceptance
 class RiskAcceptanceRequest(Contract):
     justification: Annotated[str, Field(min_length=10, max_length=2000)]
