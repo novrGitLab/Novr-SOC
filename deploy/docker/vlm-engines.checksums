@@ -1,0 +1,6 @@
+# SHA-256 of the pinned ProjectDiscovery release archives (linux amd64), copied from each release's own *_checksums.txt.
+# scripts/vlm/build_engines.sh passes these to the image build, and the build fails if a download does not match.
+# To update a tool: change the version and the hash together, from the new release's checksum file, in one commit.
+subfinder 2.6.6 6fda32fe1f5750e63fa07c112b1b615d033e425c6dc6659ed8ec61035eb8eba2
+dnsx 1.2.1 7ff88172c1b108d0ccb25a315bcf3f267be4b9d360586b7e9f8799ad89727478
+httpx 1.6.9 c8d36461b5d736e88c3f9104fed15f2112eb7263dbda35fd08aa5a771bddfb5f

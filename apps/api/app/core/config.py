@@ -109,7 +109,7 @@ class Settings(BaseSettings):
     ti_epss_url: str = Field(default="https://api.first.org/data/v1/epss", pattern=r"^https://")
     vms_max_running_greenbone: int = Field(default=1, ge=1, le=8)
     # VLM discovery engines (scope-bound, run by the separate tool-bearing worker image services/vlm-engines): Nmap network
-    # discovery and service identification, and Subfinder/dnsx/httpx external attack-surface discovery. Off by default: with
+    # discovery and service identification, and Subfinder/dnsx/httpx external attack-surface discovery.
     # Default on (owner decision 2026-12-26); with it off those activities are refused exactly as before and Greenbone stays the only scan activity.
     vlm_discovery: bool = True
     # Store formula 2.0 (explained risk: EPSS, exploitation, exposure, criticality, corroboration) as the finding score and priority.
