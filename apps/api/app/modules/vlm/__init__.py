@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.modules import ModuleInfo
-from app.modules.vlm import findings_api, scans, vault_api
+from app.modules.vlm import findings_api, remediation_api, scans, vault_api
 
 MODULE = ModuleInfo(name="vlm", workstream="B", prefix="/api/v1/vlm",
                     summary="Vulnerability lifecycle: scan profiles and runs, discovery, credentials, evidence, risk, remediation, engines")
@@ -18,3 +18,4 @@ router = APIRouter(prefix="/api/v1/vlm", tags=["vlm"])
 router.include_router(scans.router)
 router.include_router(vault_api.router)
 router.include_router(findings_api.router)
+router.include_router(remediation_api.router)

@@ -80,6 +80,7 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         enrich_cves(engine, settings, org, totals)
         correlate_kev(engine, settings, org, totals)
         retention_dry_run(engine, settings, org, totals)
+        maintain_vlm(engine, settings, org, totals)
     return totals
 
 
@@ -130,6 +131,21 @@ def correlate_kev(engine: Engine, settings: Settings, org, totals: dict) -> None
     except Exception:
         totals["kev_errors"] = totals.get("kev_errors", 0) + 1
         log.exception("KEV correlation failed for an organization")
+
+
+def maintain_vlm(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """VLM upkeep for one organization, in its own transaction: end risk acceptances that reached their expiry (the finding is open
+    again), and, when formula 2.0 is stored (NOVRSOC_VLM_RISK_V2), explain the next batch of open findings."""
+    from app.vlm import remediation as vlm_rem, scoring as vlm_scoring
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            totals["acceptances_expired"] = totals.get("acceptances_expired", 0) + vlm_rem.expire_acceptances(conn)
+            if settings.vlm_risk_v2:
+                totals["risk_explained"] = totals.get("risk_explained", 0) + vlm_scoring.refresh_stale_batch(conn, 500)
+    except Exception:
+        totals["vlm_errors"] = totals.get("vlm_errors", 0) + 1
+        log.exception("VLM upkeep failed for an organization")
 
 
 def retention_dry_run(engine: Engine, settings: Settings, org, totals: dict) -> None:

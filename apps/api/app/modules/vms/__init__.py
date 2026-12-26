@@ -423,6 +423,11 @@ def transition(finding_id: uuid.UUID, body: FindingTransition, request: Request,
         raise not_found("Finding not found")
     if body.to_status not in MANUAL_TRANSITIONS[FindingStatus(f.status)]:
         raise ApiError(409, "conflict", f"A finding cannot move from {f.status} to {body.to_status.value} by hand")
+    if body.to_status.value == "risk_accepted":   # VLM governance: a risk is accepted by an approved, unexpired acceptance, not by one click
+        from app.vlm import remediation as vlm_rem
+        if not vlm_rem.has_approved_acceptance(conn, finding_id):
+            raise ApiError(409, "acceptance_required", "Accepting a risk needs an approved risk acceptance with a justification and an expiry "
+                                                        "(VMS > Remediation > Risk acceptance)")
     basis = {"risk_accepted": "risk_accepted", "false_positive": "false_positive"}.get(body.to_status.value)
     conn.execute(text("""UPDATE novrsoc.vms_findings SET status = :s,
                            resolution_basis = CASE WHEN CAST(:b AS text) IS NOT NULL THEN :b WHEN :s = 'open' THEN '' ELSE resolution_basis END,

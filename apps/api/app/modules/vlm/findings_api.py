@@ -67,6 +67,9 @@ def finding_detail(finding_id: uuid.UUID, p: Principal = Depends(require("vms:re
     events = conn.execute(text("SELECT * FROM novrsoc.vlm_remediation_events WHERE finding_id = :i ORDER BY at DESC LIMIT 100"), {"i": finding_id}).all()
     timeline = [TimelineEvent(kind=e.kind, at=e.at, actor=e.actor_label, detail=e.detail) for e in events]
     timeline.append(TimelineEvent(kind="first_seen", at=f.first_seen_at, detail=f"First reported by {f.source}"))
+    for v in conn.execute(text("SELECT status, requested_label, note, created_at FROM novrsoc.vms_verification_requests WHERE finding_id = :i ORDER BY created_at DESC LIMIT 20"),
+                          {"i": finding_id}):
+        timeline.append(TimelineEvent(kind=f"retest_{v.status}", at=v.created_at, actor=v.requested_label, detail=(v.note or "")[:1000]))
     timeline.sort(key=lambda t: t.at, reverse=True)
     acc = conn.execute(text("SELECT * FROM novrsoc.vlm_risk_acceptances WHERE finding_id = :i ORDER BY requested_at DESC LIMIT 1"), {"i": finding_id}).first()
     rd = {"exploitability": risk_x.exploitability, "epss": risk_x.epss, "exposure": risk_x.exposure, "asset_criticality": risk_x.asset_criticality}
