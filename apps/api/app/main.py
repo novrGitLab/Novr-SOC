@@ -17,7 +17,7 @@ from sqlalchemy import text
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.db import session as db
-from app.routers import auth, platform, tenant
+from app.routers import account, auth, platform, tenant
 from novrsoc_contracts.v1.common import CONTRACT_VERSION
 from novrsoc_contracts.v1.platform import HealthResponse, ReadinessCheck, ReadinessResponse
 
@@ -89,7 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         body = ReadinessResponse(status="ready" if ready else "not_ready", checks=checks)
         return JSONResponse(body.model_dump(), status_code=200 if ready else 503)
 
-    for r in (auth.router, auth.orgs_router, tenant.sites, tenant.audit_router, tenant.service, tenant.cnii, platform.router):
+    for r in (auth.router, account.router, auth.orgs_router, tenant.sites, tenant.audit_router, tenant.service, tenant.cnii, platform.router):
         app.include_router(r)
     # Workstream modules (app/modules/<name>/) are discovered and validated; see app/modules/__init__.py.
     from app.modules import discover

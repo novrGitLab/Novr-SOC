@@ -163,6 +163,23 @@ def upgrade() -> None:
     REVOKE ALL ON FUNCTION novrsoc.notification_pref(uuid) FROM PUBLIC;
     GRANT EXECUTE ON FUNCTION novrsoc.notification_pref(uuid) TO novrsoc_app;
 
+    -- A person's own sessions. The sessions table has no policy for the app role, so these functions are the only way in, and each one is
+    -- bound to the signed-in user (app_user()): a caller can list or revoke only their own sessions, never the current one by mistake.
+    CREATE FUNCTION novrsoc.my_sessions(p_current bytea) RETURNS TABLE (id uuid, created_at timestamptz, expires_at timestamptz, is_current boolean)
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = novrsoc, pg_temp AS
+      $$ SELECT s.id, s.created_at, s.expires_at, (s.token_hash = p_current) FROM novrsoc.sessions s
+          WHERE s.user_id = novrsoc.app_user() AND s.revoked_at IS NULL AND s.expires_at > now() ORDER BY s.created_at DESC LIMIT 100 $$;
+    CREATE FUNCTION novrsoc.revoke_my_session(p_id uuid, p_current bytea) RETURNS integer
+      LANGUAGE sql SECURITY DEFINER SET search_path = novrsoc, pg_temp AS
+      $$ WITH r AS (UPDATE novrsoc.sessions SET revoked_at = now() WHERE id = p_id AND user_id = novrsoc.app_user()
+                      AND revoked_at IS NULL AND token_hash <> p_current RETURNING 1) SELECT count(*)::integer FROM r $$;
+    CREATE FUNCTION novrsoc.revoke_my_other_sessions(p_current bytea) RETURNS integer
+      LANGUAGE sql SECURITY DEFINER SET search_path = novrsoc, pg_temp AS
+      $$ WITH r AS (UPDATE novrsoc.sessions SET revoked_at = now() WHERE user_id = novrsoc.app_user()
+                      AND revoked_at IS NULL AND token_hash <> p_current RETURNING 1) SELECT count(*)::integer FROM r $$;
+    REVOKE ALL ON FUNCTION novrsoc.my_sessions(bytea), novrsoc.revoke_my_session(uuid, bytea), novrsoc.revoke_my_other_sessions(bytea) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION novrsoc.my_sessions(bytea), novrsoc.revoke_my_session(uuid, bytea), novrsoc.revoke_my_other_sessions(bytea) TO novrsoc_app;
+
     CREATE INDEX cases_org_status_closed ON novrsoc.cases (org_id, status, closed_at);
     CREATE INDEX alerts_org_severity_observed ON novrsoc.alerts (org_id, severity, observed_at DESC);
     CREATE INDEX soar_runs_org_state_created ON novrsoc.soar_runs (org_id, state, created_at DESC);
@@ -183,6 +200,9 @@ def downgrade() -> None:
     DROP TABLE IF EXISTS novrsoc.vlm_risk_history, novrsoc.vlm_risk_runs, novrsoc.posture_snapshots, novrsoc.user_notification_prefs,
       novrsoc.report_deliveries, novrsoc.report_recipients, novrsoc.report_schedules;
     DROP FUNCTION IF EXISTS novrsoc.report_recipient_member();
+    DROP FUNCTION IF EXISTS novrsoc.my_sessions(bytea);
+    DROP FUNCTION IF EXISTS novrsoc.revoke_my_session(uuid, bytea);
+    DROP FUNCTION IF EXISTS novrsoc.revoke_my_other_sessions(bytea);
     DROP FUNCTION IF EXISTS novrsoc.org_members();
     DROP FUNCTION IF EXISTS novrsoc.notification_pref(uuid);
     DROP TABLE IF EXISTS novrsoc.user_notification_prefs;
