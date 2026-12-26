@@ -32,7 +32,7 @@ export default function SurfacePage() {
                 <div className="lg:col-span-2">
                     <Loaded title="Exposure" hint="Internet-facing first" data={assets.data} error={assets.error} reload={assets.reload}>
                         {(d) => <DataTable rows={[...d.items].sort((a, b) => EXPO[a.exposure] - EXPO[b.exposure])} rowKey={(a) => a.id} empty="No assets in the inventory." columns={[
-                            { key: 'n', header: 'Asset', render: (a) => <Link className="font-semibold text-purple hover:underline" href={`/app/assets/${a.id}`}>{a.display_name}</Link> },
+                            { key: 'n', header: 'Asset', render: (a) => <Link className="font-semibold text-purple hover:underline" href={`/app/vms/surface/${a.id}`}>{a.display_name}</Link> },
                             { key: 'e', header: 'Exposure', render: (a) => <Tag strong={a.exposure === 'internet_facing'}>{a.exposure.replace('_', ' ')}</Tag> },
                             { key: 'c', header: 'Criticality', render: (a) => <SeverityBadge severity={a.criticality} /> },
                             { key: 'f', header: 'Open findings', render: (a) => a.open_findings },

@@ -7,7 +7,7 @@
 
 export type NavIcon = 'overview' | 'posture' | 'reports' | 'alerts' | 'cases' | 'playbooks' | 'soar' | 'handover' | 'sla'
     | 'vms' | 'surface' | 'findings' | 'scans' | 'risk' | 'remediation' | 'vmsreport' | 'insights' | 'actors' | 'cves' | 'nhai'
-    | 'cnii' | 'email' | 'brand' | 'assets' | 'chat' | 'recovery' | 'admin' | 'users' | 'billing' | 'analytics' | 'exports'
+    | 'vault' | 'cnii' | 'email' | 'brand' | 'assets' | 'chat' | 'recovery' | 'admin' | 'users' | 'billing' | 'analytics' | 'exports'
     | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors' | 'command' | 'policy' | 'onboarding';
 
 export interface NavItem {
@@ -48,14 +48,15 @@ export const FOUNDATION_NAV: NavSection[] = [
     {
         title: 'Vulnerability management',
         items: [
-            live('vms', 'VMS overview', 'vms', '/app/vms', 'vms:read'),
+            live('vms', 'Overview', 'vms', '/app/vms', 'vms:read'),
             live('vms-surface', 'Attack surface', 'surface', '/app/vms/surface', 'vms:read'),
             live('vms-findings', 'Findings', 'findings', '/app/vms/findings', 'vms:read'),
-            live('vms-scans', 'Scans and schedules', 'scans', '/app/vms/scans', 'vms:read'),
-            live('vms-policy', 'Scan policy and enrollment', 'policy', '/app/vms/policy', 'vms:read'),
-            live('vms-risk', 'Risk prioritization', 'risk', '/app/vms/risk', 'vms:read'),
+            live('vms-scans', 'Scans', 'scans', '/app/vms/scans', 'vms:read'),
+            live('vms-risk', 'Risk intelligence', 'risk', '/app/vms/risk', 'vms:read'),
             live('vms-remediation', 'Remediation', 'remediation', '/app/vms/remediation', 'vms:read'),
-            live('vms-reports', 'Reporting and audit', 'vmsreport', '/app/vms/reports', 'vms:read'),
+            live('vms-vault', 'Credential vault', 'vault', '/app/vms/vault', 'vms:scope'),
+            live('vms-policy', 'Policies and engines', 'policy', '/app/vms/policy', 'vms:read'),
+            live('vms-reports', 'Reports and audit', 'vmsreport', '/app/vms/reports', 'vms:read'),
         ],
     },
     {

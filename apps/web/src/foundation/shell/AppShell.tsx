@@ -28,7 +28,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
     handover: ArrowRightLeft, sla: Timer, vms: ShieldAlert, surface: Network, findings: Bug, scans: ScanSearch, risk: Target, remediation: Wrench,
     vmsreport: ClipboardCheck, insights: Radar, actors: Fingerprint, cves: Database, nhai: Sparkles, cnii: Landmark, email: Mail, brand: ShieldCheck,
     assets: Boxes, chat: MessageSquare, recovery: LifeBuoy, admin: Building2, users: UserCog, billing: CreditCard, analytics: BarChart3,
-    exports: Download, wazuh: Activity, health: HeartPulse, audit: ScrollText, sites: MapPin, endpoints: Monitor, collectors: ClipboardList, command: Globe2, policy: ShieldCheck, onboarding: Rocket,
+    exports: Download, wazuh: Activity, health: HeartPulse, audit: ScrollText, sites: MapPin, endpoints: Monitor, collectors: ClipboardList, command: Globe2, policy: ShieldCheck, vault: KeyRound, onboarding: Rocket,
 };
 
 function NotificationsBell() {

@@ -17,7 +17,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { NhaiSubjectPanel } from '../../insights/NhaiSubjectPanel';
 
 const NEXT: Record<string, string[]> = {
-    open: ['acknowledged', 'in_progress', 'risk_accepted', 'false_positive'], acknowledged: ['in_progress', 'risk_accepted', 'false_positive'],
+    open: ['acknowledged', 'in_progress', 'false_positive'], acknowledged: ['in_progress', 'false_positive'],
     in_progress: ['fixed_pending_verification'], reopened: ['in_progress', 'acknowledged', 'false_positive'], risk_accepted: ['open'],
     false_positive: ['open'], fixed_pending_verification: [], verified: [],
 };
@@ -38,6 +38,7 @@ function FindingDrawer({ id, onClose, onChanged }: { id: string; onClose: () => 
     return (
         <Drawer open onClose={onClose} title={d.data?.finding.title ?? 'Finding'} subtitle={d.data ? `${d.data.finding.host}${d.data.finding.port ? `:${d.data.finding.port}` : ''}` : undefined}>
             {act.notice}
+            <p className="text-xs mb-2"><Link className="text-purple hover:underline" href={`/app/vms/findings/${id}`} data-testid="finding-full-page">Open the full finding page</Link> (evidence, explained risk, remediation approvals and risk acceptance)</p>
             <Loaded title="Finding" data={d.data} error={d.error} reload={d.reload} testid="finding-detail">
                 {(x) => (
                     <div className="space-y-4 text-sm">

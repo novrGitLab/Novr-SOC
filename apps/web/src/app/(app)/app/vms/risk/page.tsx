@@ -11,7 +11,8 @@ import { Card, SectionTitle } from '@/components/features/vms/ui';
 import { vmsxApi } from '@/foundation/api/modules';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Loaded } from '@/foundation/ui/pilot';
-import { useResource } from '@/foundation/ui/useResource';
+import { useResource } from '@/foundation/ui/useResource';
+import { RiskIntel } from '../_vlm/RiskIntel';
 
 export default function RiskPage() {
     const { orgId } = useSession();
@@ -21,6 +22,7 @@ export default function RiskPage() {
         <>
             <PageHeader title="Risk prioritization" icon={Target}
                 description="Which findings to fix first: priority from the scanner's evidence, raised in importance by known exploitation (KEV), internet exposure and asset criticality." />
+            <RiskIntel />
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <KpiCard label="Open P1" value={r?.by_priority.P1 ?? (r ? 0 : undefined)} loading={!r && !risk.error} reason="Unavailable" href="/app/vms/findings?priority=P1" />
                 <KpiCard label="Known exploited (KEV)" value={r?.kev_findings} loading={!r && !risk.error} reason="Unavailable" tone={r?.kev_findings ? 'critical' : 'neutral'} />
