@@ -1,9 +1,9 @@
 'use client';
 
-// Network assessments (Greenbone): one standing scanning authorization per organization, then pick assets or addresses and a profile.
-// Protected networks, rate limits, scan windows and the audit trail still apply to every scan; explicit scopes remain only for
-// public addresses and recurring schedules (Advanced).
-import { activityName, assessmentProfileName } from '@/foundation/ui/names';
+// Network assessments (Vulnerability Assessment): pick assets or addresses and a profile. The organization's standing authorization,
+// approved scope and scanner readiness are set up on Policies and engines; protected networks, rate limits, scan windows and the audit trail
+// still apply to every scan.
+import { activityName, assessmentProfileName, customerText } from '@/foundation/ui/names';
 import { useCallback, useState, type FormEvent } from 'react';
 import { ScanSearch } from 'lucide-react';
 import { PageHeader, Tag, btn } from '@/components/features/vms/kit';
@@ -16,7 +16,9 @@ import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot'
 import { StateTag, selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
 import { useOpenParam } from '@/components/features/vms/kit';
+import Link from 'next/link';
 import { ScanDetail } from './ScanDetail';
+import { ScannerPanel } from '../_vlm/Authorization';
 import { NewScan } from '../_vlm/NewScan';
 import { RunsTable } from '../_vlm/RunsPanel';
 import { VaultPanel, useScanCredentials } from './VaultPanel';
@@ -32,9 +34,7 @@ export default function ScansPage() {
     const scopes = useResource(useCallback(() => vmsxApi.scopes(orgId), [orgId]));
     const scans = useResource(useCallback(() => vmsxApi.scans(orgId), [orgId]));
     const schedules = useResource(useCallback(() => vmsxApi.schedules(orgId), [orgId]));
-    const [auth, setAuth] = useState({ ref: '', confirm: false });
     const [run, setRun] = useState({ assetIds: [] as string[], targets: '', profile: 'standard' as 'discovery' | 'standard' | 'full' });
-    const [scope, setScope] = useState({ kind: 'domain' as 'ip' | 'cidr' | 'domain', value: '', ref: '', days: 30 });
     const [sch, setSch] = useState({ scopeId: '', name: '', targets: '', activity: 'vuln_openvas' as Activity, cadence: 'weekly' as 'daily' | 'weekly' | 'monthly' });
     const runs = useResource(useCallback(() => vlmApi.runs(orgId), [orgId]));
     const creds = useScanCredentials();
@@ -42,22 +42,12 @@ export default function ScansPage() {
     const all = () => { policy.reload(); scopes.reload(); scans.reload(); schedules.reload(); };
     const standing = policy.data?.standing_active ?? false;
 
-    async function grant(e: FormEvent) {
-        e.preventDefault();
-        if (await act.run(() => vmsxApi.grantAuthorization(orgId, { authorization_reference: auth.ref.trim(), confirm_ownership: true, valid_days: 365 }),
-            'Standing authorization recorded. Private networks of your assets can now be assessed without per-scan approval.')) all();
-    }
     async function runAssessment(e: FormEvent) {
         e.preventDefault();
         const r = await act.run(() => vmsxApi.createAssessment(orgId, { idempotency_key: newIdempotencyKey('assess'), asset_ids: run.assetIds,
             targets: run.targets.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean), profile: run.profile }),
             (x) => `${x.scans.length} assessment(s) queued${x.refused.length ? `; ${x.refused.length} target(s) refused: ${x.refused.slice(0, 3).map((f) => `${f.target} (${f.reason})`).join('; ')}` : ''}.`);
         if (r) { setRun({ ...run, assetIds: [], targets: '' }); all(); }
-    }
-    async function addScope(e: FormEvent) {
-        e.preventDefault();
-        if (await act.run(() => vmsxApi.createScope(orgId, { entry: { kind: scope.kind, value: scope.value.trim(), site_id: null }, allowed_activities: ['vuln_openvas'],
-            authorization_reference: scope.ref.trim(), valid_days: scope.days }), 'Scope approved.')) all();
     }
     async function addSchedule(e: FormEvent) {
         e.preventDefault();
@@ -69,29 +59,18 @@ export default function ScansPage() {
     return (
         <>
             <PageHeader title="Network assessments" icon={ScanSearch}
-                description="Greenbone assessments of your network: hosts, open ports, services and vulnerabilities. One standing authorization covers your private networks; protected networks, rate limits, scan windows and the audit trail still apply to every scan." />
-            {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {status.data.reason}</p>}
+                description="Vulnerability assessments of your network: hosts, open ports, services and vulnerabilities. Authorization, scope and readiness are managed on Policies and engines; protected networks, rate limits, scan windows and the audit trail still apply to every scan." />
+            {status.data && <p className="text-xs flex items-center gap-2" data-testid="vms-scanning"><StatusPill tone={status.data.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${status.data.scanning}`} /> {customerText(status.data.reason)}</p>}
             {act.notice}
             <NewScan />
             <Loaded title="Scan runs" hint="Profile-based runs, newest first" data={runs.data} error={runs.error} reload={runs.reload} testid="vlm-runs-panel">
                 {(d) => <RunsTable runs={d.items} />}
             </Loaded>
-            <Loaded title="Scanning authorization" data={policy.data} error={policy.error} reload={policy.reload} testid="vms-authorization">
-                {(p) => p.standing_active ? (
-                    <div className="text-sm flex flex-wrap items-center gap-3">
-                        <StatusPill tone="good" label="Standing authorization active" />
-                        <span className="text-xs">Reference: {p.authorization_reference} · granted {fmt(p.standing_authorized_at)} by {p.standing_authorized_by_label ?? 'an administrator'} · valid until {fmt(p.standing_valid_until)}</span>
-                        {can('vms:scope') && <button className={btn('secondary')} disabled={act.busy} onClick={() => void act.run(() => vmsxApi.revokeAuthorization(orgId), 'Authorization withdrawn: standing scopes expired.').then(all)}>Withdraw</button>}
-                    </div>
-                ) : can('vms:scope') ? (
-                    <form onSubmit={grant} className="flex flex-wrap items-end gap-3">
-                        <p className="text-xs text-foreground-muted basis-full">Without a standing authorization nothing is scanned. Granting it attests that your organization owns, or may assess, its private networks. Public addresses still need an explicit scope under Advanced.</p>
-                        <Field label="Authorization reference"><TextInput required minLength={3} maxLength={200} value={auth.ref} placeholder="Ticket, contract or policy id" onChange={(e) => setAuth({ ...auth, ref: e.target.value })} /></Field>
-                        <label className="text-xs flex items-center gap-2"><input type="checkbox" checked={auth.confirm} onChange={(e) => setAuth({ ...auth, confirm: e.target.checked })} /> I confirm ownership of these networks</label>
-                        <button className={btn('primary')} type="submit" disabled={act.busy || !auth.confirm}>Grant authorization</button>
-                    </form>
-                ) : <p className="text-xs text-foreground-muted">An administrator with the scan-scope permission must grant the organization&apos;s standing authorization before assessments can run.</p>}
-            </Loaded>
+            <p className="text-xs flex flex-wrap items-center gap-2" data-testid="vms-authorization">
+                <StatusPill tone={standing ? 'good' : 'warning'} label={standing ? 'Authorization active' : 'Authorization needed'} />
+                <span className="text-foreground-muted">{standing ? `Valid until ${fmt(policy.data?.standing_valid_until)}. ` : 'Assessments run once the organization grants its standing authorization. '}
+                    <Link href="/app/vms/policy" className="text-purple hover:underline">Open Policies and engines</Link></span>
+            </p>
             {can('vms:scan') && (
                 <Card>
                     <SectionTitle title="Run an assessment" hint="Pick assets and/or addresses; the safe default profile is chosen for you" />
@@ -107,7 +86,7 @@ export default function ScansPage() {
                             <button className={btn('primary')} type="submit" disabled={act.busy || !standing || (run.assetIds.length === 0 && !run.targets.trim())}>Run assessment</button>
                         </div>
                     </form>
-                    {!standing && <p className="mt-2 text-xs text-foreground-muted">Grant the standing authorization above to enable assessments.</p>}
+                    {!standing && <p className="mt-2 text-xs text-foreground-muted">Grant the standing authorization on Policies and engines to enable assessments of managed endpoints.</p>}
                 </Card>
             )}
             <Loaded title="Assessments" hint="Newest first; open one for per-target progress, stages and results" data={scans.data} error={scans.error} reload={scans.reload}>
@@ -121,36 +100,13 @@ export default function ScansPage() {
                 ]} />}
             </Loaded>
             <VaultPanel />
-            <details className="rounded-xl border border-border p-3" data-testid="vms-advanced">
-                <summary className="cursor-pointer font-semibold text-sm">Advanced: explicit scopes for public addresses, credential-based scans</summary>
-                <div className="mt-3 space-y-4">
-                    <Loaded title="Explicit scopes" hint="Standing scopes (maintained by the platform) and scopes approved by hand" data={scopes.data} error={scopes.error} reload={scopes.reload}>
-                        {(d) => (
-                            <>
-                                <DataTable testid="vms-scopes" rows={d.items} rowKey={(s) => s.id} empty="No scope." columns={[
-                                    { key: 'v', header: 'Scope', render: (s) => <span><Tag>{s.entry.kind}</Tag> <span className="font-mono break-all">{s.entry.value}</span></span> },
-                                    { key: 'r', header: 'Authorization', render: (s) => <span className="text-xs">{s.authorization_reference} · until {fmt(s.valid_until)}</span> },
-                                ]} />
-                                {can('vms:scope') && (
-                                    <form onSubmit={addScope} className="mt-3 flex flex-wrap items-end gap-2">
-                                        <Field label="Kind"><select className={selectCls} value={scope.kind} onChange={(e) => setScope({ ...scope, kind: e.target.value as 'ip' | 'cidr' | 'domain' })}><option value="domain">domain</option><option value="ip">ip</option><option value="cidr">range (CIDR)</option></select></Field>
-                                        <Field label="Address, range or name"><TextInput required value={scope.value} placeholder="203.0.113.0/28 · app.example.com" onChange={(e) => setScope({ ...scope, value: e.target.value })} /></Field>
-                                        <Field label="Authorization reference"><TextInput required minLength={3} value={scope.ref} onChange={(e) => setScope({ ...scope, ref: e.target.value })} /></Field>
-                                        <Field label="Valid (days)"><TextInput type="number" min={1} max={365} value={scope.days} onChange={(e) => setScope({ ...scope, days: Number(e.target.value) })} /></Field>
-                                        <button className={btn('primary')} type="submit" disabled={act.busy}>Approve scope</button>
-                                    </form>
-                                )}
-                            </>
-                        )}
-                    </Loaded>
-                    <p className="text-xs text-foreground-muted">Credential-based scans pick a credential vault entry when you request a scan through the API ({(creds.data?.items ?? []).filter((c) => !c.revoked_at).length} credential(s) available).</p>
-                </div>
-            </details>
+            <p className="text-xs text-foreground-muted" data-testid="vms-advanced">Explicit scopes for public addresses are approved on <Link href="/app/vms/policy" className="text-purple hover:underline">Policies and engines</Link>
+                ({(creds.data?.items ?? []).filter((c) => !c.revoked_at).length} scan credential(s) available for authenticated assessments).</p>
             <Loaded title="Schedules" hint="Recurring scans; a due schedule creates a job only where scanning is enabled" data={schedules.data} error={schedules.error} reload={schedules.reload} testid="vms-schedules">
                 {(d) => (
                     <>
                         <DataTable rows={d.items} rowKey={(s) => s.id} empty="No schedules." columns={[
-                            { key: 'n', header: 'Schedule', render: (s) => <span><strong>{s.name}</strong><span className="block text-[11px] text-foreground-muted">{s.cadence} · {s.activity} · {s.targets.join(', ')}</span></span> },
+                            { key: 'n', header: 'Schedule', render: (s) => <span><strong>{s.name}</strong><span className="block text-[11px] text-foreground-muted">{s.cadence} · {activityName(s.activity)} · {s.targets.join(', ')}</span></span> },
                             { key: 'x', header: 'What runs', render: (s) => <span className="text-xs">{s.execution}</span> },
                             { key: 'nx', header: 'Next run', render: (s) => <span className="text-xs">{fmt(s.next_run_at)}</span> },
                             { key: 'e', header: '', render: (s) => (can('vms:scope') ? <button className={btn('secondary')} disabled={act.busy}
@@ -170,29 +126,7 @@ export default function ScansPage() {
                     </>
                 )}
             </Loaded>
-            {status.data && status.data.workers.length > 0 && (
-                <Loaded title="Scanner connectivity" hint="What each scanner can reach, as its own heartbeat declares it" data={status.data} error={null} testid="vms-connectivity">
-                    {(s) => (
-                        <div className="space-y-3 text-sm">
-                            <ul className="space-y-2">{s.workers.map((w) => (
-                                <li key={w.identity_name} className="rounded-xl border border-border p-3 min-w-0">
-                                    <p className="flex flex-wrap items-center gap-2"><strong className="wrap-any">{w.identity_name}</strong>
-                                        <StatusPill tone={w.stale ? 'critical' : w.state === 'ok' ? 'good' : 'warning'} label={w.stale ? 'not reporting' : w.state} />
-                                        {w.engine && <Tag>{w.engine.replace('engine.', '')}</Tag>}<span className="text-[11px] text-foreground-muted">v{w.component_version} · {fmt(w.last_heartbeat_at)}</span></p>
-                                    {w.engine_detail && <p className="text-[11px] text-foreground-muted mt-1 wrap-any">{w.engine_detail}</p>}
-                                </li>))}</ul>
-                            <details className="rounded-xl border border-border p-3">
-                                <summary className="cursor-pointer font-semibold">Scanning a target: public or private</summary>
-                                <ul className="mt-2 list-disc pl-5 space-y-1 text-[13px] text-foreground-muted">
-                                    <li><strong>Public address:</strong> a scanner whose declared networks include it scans it, once the address is inside an approved scope and outside protected networks.</li>
-                                    <li><strong>Private network:</strong> it needs a scanner with a route into that network: a WireGuard tunnel from the scanner host, or a NovrVMS scanner installed inside the network with its own organization-bound credential. A target outside every scanner&apos;s declared networks is reported <em>no route</em> and never probed.</li>
-                                    <li><strong>Setting up a route</strong> is an administrator task on the scanner host (WireGuard peer, route, the scanner&apos;s declared networks), reviewed and audited outside the web application. NovrSOC never changes host networking from this page and never displays private keys.</li>
-                                </ul>
-                            </details>
-                        </div>
-                    )}
-                </Loaded>
-            )}
+            <ScannerPanel />
             {open && <ScanDetail scanId={open} onClose={() => setOpen(null)} onChanged={() => scans.reload()} />}
         </>
     );

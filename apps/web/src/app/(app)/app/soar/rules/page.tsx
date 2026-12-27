@@ -33,7 +33,7 @@ export default function AlertRulesPage() {
         <>
             {act.notice}
             <PageHeader title="Alert rules" icon={ListChecks}
-                description="The NovrSOC-operated Wazuh rules that open or update cases, how they correlate into incidents, and the organization's suppressions. Alerts outside the catalogue stay searchable and feed Threat Insights; they never open a case on their own." />
+                description="The NovrSOC-operated Endpoint Intelligence rules that open or update cases, how they correlate into incidents, and the organization's suppressions. Alerts outside the catalogue stay searchable and feed Threat Insights; they never open a case on their own." />
             <Loaded title="Verified rule catalogue" data={rules.data} error={rules.error} reload={rules.reload} testid="rule-catalogue"
                 action={platformAdmin ? <button className={btn('secondary')} onClick={() => setEdit({ ...EMPTY })}>Add rule</button> : undefined}>
                 {(d) => (
@@ -64,7 +64,7 @@ export default function AlertRulesPage() {
             </Loaded>
             {edit && platformAdmin && (
                 <Card>
-                    <SectionTitle title={edit.rule_id ? `Rule ${edit.rule_id}` : 'New rule'} hint="Verify against the real Wazuh definition before activating" />
+                    <SectionTitle title={edit.rule_id ? `Rule ${edit.rule_id}` : 'New rule'} hint="Verify against the real Endpoint Intelligence definition before activating" />
                     <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                         <Field label="Rule id"><TextInput value={edit.rule_id} onChange={(e) => setEdit({ ...edit, rule_id: e.target.value.trim() })} /></Field>
                         <Field label="Meaning"><TextInput value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>

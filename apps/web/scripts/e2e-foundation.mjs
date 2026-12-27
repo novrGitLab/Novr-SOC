@@ -202,6 +202,23 @@ try {
         return m.querySelector('[data-testid=vms-scans]') ? 'table' : /No assessment has run yet/.test(m.innerText) ? 'empty' : null; })()`);
     const scanErrs = await A.tab.eval(`[...document.querySelectorAll('main [role=alert]')].map((e) => e.textContent.trim().slice(0, 80))`);
     step('assessments page lists assessments, or says none ran, without error states', !!scans && scanErrs.length === 0, `${scans ?? 'not shown'} ${scanErrs.join(' | ')}`);
+    // Policies and engines: one setup page (readiness, organization authorization, approved scope, profiles, capabilities, scanners), no vendor names.
+    const scanForm = await A.tab.eval(`!!document.querySelector('[data-testid=vlm-new-scan]') && /Start a scan/.test(document.querySelector('main').innerText)`);
+    step('scan configuration (profile, approved scope, targets) is present on the assessments page', scanForm);
+    await go(A.tab, '/app/vms/policy');
+    const polIds = ['vlm-readiness', 'vms-authorization', 'vms-scopes-panel', 'vlm-profiles', 'vlm-engines', 'vms-connectivity', 'vms-policy-form'];
+    const polReady = await waitFor(A.tab, `(() => { const m = document.querySelector('main'); if (!m || m.querySelector('[aria-busy=true]')) return null;
+        return ${JSON.stringify(polIds)}.every((id) => m.querySelector('[data-testid=' + id + ']')) ? 'all' : null; })()`, 30000);
+    const polMissing = polReady ? [] : await A.tab.eval(`${JSON.stringify(polIds)}.filter((id) => !document.querySelector('[data-testid=' + id + ']'))`);
+    const polErrs = await A.tab.eval(`[...document.querySelectorAll('main [role=alert]')].map((e) => e.textContent.trim().slice(0, 80))`);
+    step('Policies and engines shows readiness, authorization, approved scope, profiles, capabilities, scanners and limits without error states',
+        !!polReady && polErrs.length === 0, `missing: ${JSON.stringify(polMissing)} ${polErrs.join(' | ')}`);
+    const polText = await A.tab.eval(`document.querySelector('main').innerText`);
+    step('the authorization panel states the expiry choice or the active expiry, and there is no separate scan policy to create',
+        /Valid for|expires|Authorization active|Withdraw|An administrator with the scan-scope permission/.test(polText) && /no separate (scan )?policy/i.test(polText));
+    step('the profiles and capabilities use plain capability names', /Vulnerability Assessment|Network Discovery/.test(polText) && /Assessment capabilities/.test(polText));
+    step('no vendor or tool name is shown on Policies and engines', !/greenbone|nmap|subfinder|dnsx|httpx|wazuh|nuclei|openvas/i.test(polText), (polText.match(/greenbone|nmap|subfinder|dnsx|httpx|wazuh|nuclei|openvas/gi) ?? []).join(','));
+    await A.tab.screenshot(join(OUT, 'desktop-vlm-policies.png'));
     await go(A.tab, `/app/alerts/${alertId}`);
     const back = await waitFor(A.tab, `document.querySelector('[data-testid=open-case]')?.getAttribute('href') || null`);
     step('the alert now links to its case (no second case offered)', back === `/app/cases/${caseId}` && !(await A.tab.eval(`!!document.querySelector('[data-testid=create-case]')`)), String(back));

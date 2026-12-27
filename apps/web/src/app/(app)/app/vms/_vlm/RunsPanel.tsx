@@ -1,6 +1,7 @@
 'use client';
 
 // Scan runs (profile based): the list, and the shared stage list used by the run detail page.
+import { capability, customerText } from '@/foundation/ui/names';
 import Link from 'next/link';
 import type { Schemas } from '@/foundation/api/client';
 import { Tag } from '@/components/features/vms/kit';
@@ -16,9 +17,9 @@ export function StageTable({ stages }: { stages: Stage[] }) {
     return (
         <DataTable rows={stages} rowKey={(s) => s.key} empty="No stages." columns={[
             { key: 'k', header: 'Stage', render: (s) => <span className="font-semibold">{s.key.replace(/_/g, ' ')}</span> },
-            { key: 'e', header: 'Engine', render: (s) => <Tag>{s.engine}</Tag> },
+            { key: 'e', header: 'Capability', render: (s) => <Tag>{capability(s.engine).name}</Tag> },
             { key: 's', header: 'State', render: (s) => <StateTag state={s.state} /> },
-            { key: 'd', header: 'Detail', render: (s) => <span className="text-xs text-foreground-muted">{s.reason || s.detail || '—'}</span> },
+            { key: 'd', header: 'Detail', render: (s) => <span className="text-xs text-foreground-muted">{customerText(s.reason || s.detail) || '—'}</span> },
             { key: 't', header: 'Started', className: 'hidden md:table-cell', render: (s) => <span className="text-xs">{fmt(s.started_at)}</span> },
             { key: 'f', header: 'Finished', className: 'hidden md:table-cell', render: (s) => <span className="text-xs">{fmt(s.finished_at)}</span> },
         ]} />

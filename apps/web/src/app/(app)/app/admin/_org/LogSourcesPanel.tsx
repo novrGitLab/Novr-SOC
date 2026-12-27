@@ -1,6 +1,6 @@
 'use client';
 
-// Syslog and agentless sources of ONE organization. The Wazuh manager records the events it receives itself under
+// Syslog and agentless sources of ONE organization. The Endpoint Intelligence manager records the events it receives itself under
 // agent 000; NovrSOC attributes them only through these registrations (the sender IP for syslog, the configured host for
 // agentless). Unregistered, disabled and manager-local events are quarantined, never assigned to a tenant by default.
 import Link from 'next/link';

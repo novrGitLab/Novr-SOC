@@ -365,6 +365,7 @@ apps/web/src/app/(app)/app/soar/rules/page.tsx
 apps/web/src/app/(app)/app/soar/runs/[id]/page.tsx
 apps/web/src/app/(app)/app/soar/runs/page.tsx
 apps/web/src/app/(app)/app/soar/tabs.ts
+apps/web/src/app/(app)/app/vms/_vlm/Authorization.tsx
 apps/web/src/app/(app)/app/vms/_vlm/Bindings.tsx
 apps/web/src/app/(app)/app/vms/_vlm/Board.tsx
 apps/web/src/app/(app)/app/vms/_vlm/Engines.tsx

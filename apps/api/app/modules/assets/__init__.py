@@ -247,6 +247,9 @@ def sync_wazuh(conn: Connection, settings: Settings, org_id: uuid.UUID, label: s
             outcome, detail = "source_unavailable", failed_state(manager_state, e).detail
     if skipped_foreign:
         detail = f"{skipped_foreign} agent(s) bound to another organization were not imported. {detail}".strip()
+    if outcome == "completed" and counts["observed"]:
+        from app.vms import policy as vms_policy       # newly enrolled, reporting endpoints become eligible for assessment at once
+        vms_policy.refresh_after_sync(conn, local_test_only=settings.vms_scanning == "local_test_targets")
     return conn.execute(text("""INSERT INTO novrsoc.asset_sync_runs (org_id, source, source_state, finished_at, outcome, observed, created,
                                                                      updated, conflicts, detail, requested_label)
                                 VALUES (:o, 'wazuh', :st, clock_timestamp(), :oc, :n, :c, :u, :x, :d, :l) RETURNING *"""),

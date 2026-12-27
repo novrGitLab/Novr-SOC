@@ -1,6 +1,6 @@
 'use client';
 
-// A Wazuh agent is an asset. This route resolves an agent id to its asset and opens the asset page (kept so existing links work).
+// A Endpoint Intelligence agent is an asset. This route resolves an agent id to its asset and opens the asset page (kept so existing links work).
 import Link from 'next/link';
 import { useCallback, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -24,7 +24,7 @@ export default function EndpointToAssetRedirect() {
             <PageHeader title="Endpoint" icon={Monitor} />
             {found.error ? <ApiErrorState error={found.error} onRetry={found.reload} />
                 : found.data === undefined || asset ? <LoadingState label="Opening the asset" />
-                    : <Card><p className="text-sm">Wazuh agent #{agentId} is not in this organization&apos;s asset inventory yet. Run a Wazuh sync from the asset inventory, then open it there.</p>
+                    : <Card><p className="text-sm">Endpoint Intelligence agent #{agentId} is not in this organization&apos;s asset inventory yet. Run a Endpoint Intelligence sync from the asset inventory, then open it there.</p>
                         <Link href="/app/assets" className={`${btn('secondary')} mt-3 inline-flex`}>Open the asset inventory</Link></Card>}
         </>
     );

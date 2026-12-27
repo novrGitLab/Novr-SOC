@@ -1,4 +1,4 @@
-// The Asset inventory module's internal tabs (shared by its own pages and the Wazuh endpoints and Sites pages).
+// The Asset inventory module's internal tabs (shared by its own pages and the Endpoint Intelligence endpoints and Sites pages).
 import type { ModuleTab } from '@/foundation/ui/module';
 
 export const ASSET_TABS: ModuleTab[] = [

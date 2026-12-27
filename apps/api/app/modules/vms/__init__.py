@@ -331,6 +331,18 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
     outside = [t for t in body.targets if not in_scope(t, s.kind, s.value)]
     if outside:
         raise ApiError(422, "target_out_of_scope", f"{len(outside)} target(s) are outside the approved scope", {"targets": outside[:20]})
+    if getattr(s, "origin", "manual") == "standing":      # a standing scope covers managed endpoints only
+        managed = vpolicy.managed_addresses(conn)
+        unmanaged = []
+        for t in body.targets:
+            try:
+                if str(ipaddress.ip_address(t.strip().lower())) not in managed:
+                    unmanaged.append(t)
+            except ValueError:
+                unmanaged.append(t)
+        if unmanaged:
+            raise ApiError(422, "target_not_managed", f"{len(unmanaged)} target(s) are not managed endpoints: the standing authorization covers managed "
+                           "endpoints only; approve an explicit scope for them", {"targets": unmanaged[:20]})
     if body.credential_id is not None:
         if body.activity.value != "vuln_openvas":
             raise ApiError(422, "validation_error", "Credential-based scanning applies to vulnerability scans (vuln_openvas)")
@@ -1151,7 +1163,8 @@ def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal 
         raise ApiError(422, "validation_error", "Choose at least one asset or address")
     if len(wanted) > pol["max_targets_per_scan"] * 8:
         raise ApiError(422, "too_many_targets", "Too many targets for one request")
-    vpolicy.ensure_standing_scopes(conn, pol, [t for t, _ in wanted])              # private addresses only; never public ones
+    managed = vpolicy.managed_addresses(conn)                                       # the standing authorization covers managed endpoints only
+    vpolicy.ensure_standing_scopes(conn, pol, [t for t, _ in wanted if t in managed])   # private addresses only; never public ones
     scopes = vpolicy._scopes(conn, "vuln_openvas")                                   # noqa: SLF001  (valid ip/cidr scopes, most specific first)
     by_scope: dict[uuid.UUID, list[tuple[str, uuid.UUID | None]]] = {}
     for target, asset_id in dict.fromkeys(wanted):
@@ -1163,9 +1176,12 @@ def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal 
         if vpolicy.protected(target, pol["protected_networks"]) or not _target_allowed(settings, target):
             refused.append(VmsAssessmentRefusal(target=target, reason="inside a protected network or not a scannable address"))
             continue
-        hit = next((r for net, r in scopes if addr.version == net.version and addr in net), None)
+        is_managed = str(addr) in managed
+        hit = next((r for net, r in scopes if addr.version == net.version and addr in net and vpolicy.scope_covers(r, is_managed)), None)
         if hit is None:
-            refused.append(VmsAssessmentRefusal(target=target, reason="public or unknown network: approve an explicit scope for it first"))
+            refused.append(VmsAssessmentRefusal(target=target, reason=(
+                "public or unknown network: approve an explicit scope for it first" if addr.is_global or not addr.is_private else
+                "not a managed endpoint: approve an explicit scope for it first (the standing authorization covers managed endpoints only)")))
             continue
         by_scope.setdefault(hit.id, []).append((target, asset_id))
     scans: list[VmsScanView] = []

@@ -73,7 +73,7 @@ export function ThreatWorkspace() {
                 </ChartCard>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <Card><SectionTitle title="Wazuh rule trends" hint="Most frequent rules, with the change against the previous period" />
+                <Card><SectionTitle title="Endpoint Intelligence rule trends" hint="Most frequent rules, with the change against the previous period" />
                     <div className="mt-3 max-h-96 overflow-y-auto">
                         <BarList label="Rules" items={data.top_rules.map((r) => ({ key: r.key, value: r.count, note: change(r.count, r.previous),
                             label: <span><span className="font-mono">{r.key}</span> {r.label}</span>,

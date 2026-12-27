@@ -1,6 +1,6 @@
 'use client';
 
-// Platform health: measured component states only (database, migrations, Wazuh connectors, NHAAI, the SOAR bridge, local
+// Platform health: measured component states only (database, migrations, Endpoint Intelligence connectors, NHAAI, the SOAR bridge, local
 // VMS workers, the forwarder, queues, backups, the jobs worker). A state that cannot be established is "unknown" or
 // "unconfigured", never "ok". Refreshes every 30 s.
 import { useCallback, useEffect, useState } from 'react';
@@ -37,7 +37,7 @@ export default function HealthPage() {
                         : <ul className="text-xs">{d.failures_24h.map((f) => <li key={String(f.action)}><span className="font-mono">{String(f.action)}</span> × {String(f.count)}</li>)}</ul>)}
                 </Loaded>
             </div>
-            <Loaded title="Greenbone scan worker" hint="Heartbeats from the scan worker" data={h.data} error={h.error}>
+            <Loaded title="Assessment scanner" hint="Heartbeats from the assessment scanner" data={h.data} error={h.error}>
                 {(d) => (d.workers.length === 0 ? <p className="text-xs text-foreground-muted">The scan worker has not reported.</p>
                     : <ul className="text-xs">{d.workers.map((w) => <li key={String(w.name)}>{String(w.name)} ({String(w.organization)}) · {String(w.state)} · v{String(w.version)} · {fmt(String(w.received_at))}</li>)}</ul>)}
             </Loaded>

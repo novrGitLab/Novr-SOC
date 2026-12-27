@@ -1,6 +1,6 @@
 'use client';
 
-// Guided onboarding of the active organization: Wazuh agent on endpoints (one-hour installer commands for Windows, Linux
+// Guided onboarding of the active organization: Endpoint Intelligence agent on endpoints (one-hour installer commands for Windows, Linux
 // and macOS), network devices over syslog (device guides, sender registration verified by NovrSOC), and progress:
 // agent installation status, telemetry received, assets in the inventory shared with vulnerability management.
 import Link from 'next/link';
@@ -84,14 +84,14 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
     const a = d.agents;
     return (
         <Card>
-            <h2 className="font-bold flex items-center gap-2 mb-1"><TerminalSquare className="w-4 h-4" aria-hidden />Endpoints: install Wazuh agent</h2>
+            <h2 className="font-bold flex items-center gap-2 mb-1"><TerminalSquare className="w-4 h-4" aria-hidden />Endpoints: install Endpoint Intelligence agent</h2>
             <p className="text-xs text-foreground-muted mb-3">
                 Agent data: {AGENT_STATE[a.state] ?? a.state} · {nf.format(a.total)} installed · {a.active} active · {a.disconnected} disconnected
                 {a.never_connected ? ` · ${a.never_connected} never connected` : ''}</p>
             {d.enrollment && (
                 <p className="text-xs text-foreground-muted mb-3" data-testid="enrollment-info">
                     NovrSOC registers each endpoint itself, in this organization&apos;s agent group; no password is used.
-                    {d.enrollment.manager_version && ` NovrSIEM ${d.enrollment.manager_version}`}{d.enrollment.agent_version && ` · Wazuh agent ${d.enrollment.agent_version}`}
+                    {d.enrollment.manager_version && ` NovrSIEM ${d.enrollment.manager_version}`}{d.enrollment.agent_version && ` · Endpoint Intelligence agent ${d.enrollment.agent_version}`}
                     {` · ${d.enrollment.enrolled_agents} enrolled · ${d.enrollment.open_tickets} open command(s)`}</p>
             )}
             {!d.installer_available ? <p className="text-sm" data-testid="installer-unavailable">{d.installer_reason}</p> : (
@@ -99,8 +99,8 @@ function Agents({ d, canManage, onIssued }: { d: Schemas['TenantOnboarding']; ca
                     {canManage && <div className="mb-5 space-y-2">
                         <Field label="What to request"><select className={selectCls} value={network ? 'network' : 'agent'}
                             onChange={(e) => { setNetwork(e.target.value === 'network'); setLink(null); }}>
-                            <option value="agent">Wazuh agent only</option>
-                            {can('vms:scan') && <option value="network">Wazuh agent + request a Greenbone network assessment</option>}
+                            <option value="agent">Endpoint Intelligence agent only</option>
+                            {can('vms:scan') && <option value="network">Endpoint Intelligence agent + request a Vulnerability Assessment network assessment</option>}
                         </select></Field>
                         {network && <p className="text-xs">The scan team needs a route to this device and an approved scan scope.</p>}
                         <button className={btn('primary')} disabled={act.busy}
@@ -181,7 +181,7 @@ function Tickets({ list, canManage }: { list: { data: TicketList | undefined; er
 function AssetSync({ s }: { s: Schemas['TenantOnboarding']['asset_sync'] }) {
     return (
         <Card>
-            <h2 className="font-bold mb-2">Wazuh asset and vulnerability sync</h2>
+            <h2 className="font-bold mb-2">Endpoint Intelligence asset and vulnerability sync</h2>
             {!s ? <p className="text-sm text-foreground-muted">Not available.</p> : (
                 <dl className="grid grid-cols-2 gap-3 text-sm" data-testid="asset-sync">
                     <div><dt className="text-[11px] text-foreground-muted">Schedule</dt><dd>Automatic, every {s.interval_minutes} minutes</dd></div>
