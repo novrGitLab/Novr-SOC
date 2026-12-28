@@ -82,6 +82,7 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         retention_dry_run(engine, settings, org, totals)
         maintain_vlm(engine, settings, org, totals)
         maintain_reporting(engine, settings, org, totals)
+        maintain_networks(engine, settings, org, totals)
     return totals
 
 
@@ -152,6 +153,21 @@ def maintain_vlm(engine: Engine, settings: Settings, org, totals: dict) -> None:
     except Exception:
         totals["vlm_errors"] = totals.get("vlm_errors", 0) + 1
         log.exception("VLM upkeep failed for an organization")
+
+
+def maintain_networks(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """Private network upkeep for one organization, in its own transaction: record connectors that stopped reporting, and finish the peer
+    cleanup of revoked connectors whose removal failed earlier."""
+    from app.modules.private_networks import service as networks
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            totals["connectors_offline"] = totals.get("connectors_offline", 0) + networks.sweep_offline(conn, settings)
+            if conn.execute(text("SELECT 1 FROM novrsoc.network_connectors WHERE status = 'revoked' AND NOT overlay_cleaned LIMIT 1")).first():
+                totals["peers_cleaned"] = totals.get("peers_cleaned", 0) + networks.retry_cleanups(conn, settings)
+    except Exception:
+        totals["network_errors"] = totals.get("network_errors", 0) + 1
+        log.exception("private network upkeep failed for an organization")
 
 
 def maintain_reporting(engine: Engine, settings: Settings, org, totals: dict) -> None:

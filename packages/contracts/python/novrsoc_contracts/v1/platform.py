@@ -174,7 +174,7 @@ class ServiceWhoAmI(Contract):
     identity_id: uuid.UUID
     org_id: uuid.UUID
     site_id: uuid.UUID | None
-    kind: Literal["collector", "vms_worker", "forwarder", "email_gateway", "backup_agent", "ti_feeder"]
+    kind: Literal["collector", "vms_worker", "forwarder", "email_gateway", "backup_agent", "ti_feeder", "network_connector"]
     scopes: list[str]
 
 
@@ -208,7 +208,7 @@ PlatformStatus.model_rebuild()
 
 # ---------------------------------------------------------------- Phase 6 pilot (additive): administration
 RoleName = Literal["super_admin", "soc_manager", "analyst", "executive", "portal_user", "client_admin"]
-ServiceKind = Literal["collector", "vms_worker", "forwarder", "email_gateway", "backup_agent", "ti_feeder"]
+ServiceKind = Literal["collector", "vms_worker", "forwarder", "email_gateway", "backup_agent", "ti_feeder", "network_connector"]
 # The ONE definition of machine identity kinds and the scopes each may hold. The API (admin), the operator CLI and the
 # database CHECK on service_identities.kind must agree with it (tests/test_identity_kinds.py). Every kind is bound to
 # one organization; a forwarder belongs to the platform organization (it delivers for every mapped organization).
@@ -219,6 +219,8 @@ SERVICE_KIND_SCOPES: dict[str, frozenset[str]] = {
     "collector": frozenset({"telemetry:ingest"}),
     "email_gateway": frozenset({"email:verdicts"}),
     "backup_agent": frozenset({"backups:report"}),
+    # Issued by connector enrollment (migration 0044); it authenticates only the private network connector heartbeat.
+    "network_connector": frozenset({"network:connector"}),
 }
 PLATFORM_ONLY_KINDS = frozenset({"forwarder"})
 

@@ -60,7 +60,7 @@ def _tls_failure(exc: BaseException) -> bool:
 
 
 
-_SHOWN = {"WAZUH": "NovrSIEM", "WAZUH_INDEXER": "NovrSIEM event store"}
+_SHOWN = {"WAZUH": "NovrSIEM", "WAZUH_INDEXER": "NovrSIEM event store", "NETBIRD": "The private network service"}
 
 
 def shown(endpoint_name: str) -> str:

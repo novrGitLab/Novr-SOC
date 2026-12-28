@@ -3307,6 +3307,73 @@ export interface components {
              */
             role: "system" | "user" | "assistant";
         };
+        /** CidrCreate */
+        CidrCreate: {
+            /**
+             * Cidr
+             * @description IPv4 range in CIDR notation, e.g. 192.168.10.0/24
+             */
+            cidr: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CidrDecision */
+        CidrDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CidrView */
+        CidrView: {
+            /** Cidr */
+            cidr: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Decided At
+             * @default null
+             */
+            decided_at: string | null;
+            /**
+             * Decided Label
+             * @default
+             */
+            decided_label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Routed
+             * @description True when the access path for this approved range exists in the private network service
+             * @default false
+             */
+            routed: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+        };
         /** Citation */
         Citation: {
             /**
@@ -4407,6 +4474,84 @@ export interface components {
             provider: "microsoft_graph" | "google_workspace" | "cisco_umbrella" | "cisco_duo" | "cisco_meraki" | "cisco_secure_endpoint";
         };
         /**
+         * ConnectorEnrollRequest
+         * @description Sent by the installer on the connector host (public; the single-use ticket is the only key).
+         */
+        ConnectorEnrollRequest: {
+            /** Hostname */
+            hostname: string;
+            /** Os */
+            os: string;
+            /** Ticket */
+            ticket: string;
+            /** Version */
+            version: string;
+        };
+        /** ConnectorEnrollResult */
+        ConnectorEnrollResult: {
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /**
+             * Credential
+             * @description The connector's machine credential; returned once over TLS and never stored by NovrSOC in the clear
+             */
+            credential: string;
+            /** Heartbeat Seconds */
+            heartbeat_seconds: number;
+            overlay: components["schemas"]["OverlayEnrollment"];
+        };
+        /** ConnectorHeartbeat */
+        ConnectorHeartbeat: {
+            /**
+             * Advertised Routes
+             * @default []
+             */
+            advertised_routes: string[];
+            /**
+             * Sequence
+             * @description Strictly increasing; a repeated or older value is refused (replay protection)
+             */
+            sequence: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "starting" | "connected" | "degraded" | "stopping";
+            /** Version */
+            version: string;
+        };
+        /** ConnectorHeartbeatResult */
+        ConnectorHeartbeatResult: {
+            /** Approved Routes */
+            approved_routes: string[];
+            /**
+             * Desired State
+             * @enum {string}
+             */
+            desired_state: "active" | "revoked";
+            /** Interval Seconds */
+            interval_seconds: number;
+        };
+        /**
+         * ConnectorInstall
+         * @description Returned once: the command contains the single-use enrollment ticket, which is never shown again.
+         */
+        ConnectorInstall: {
+            /** Command */
+            command: string;
+            connector: components["schemas"]["ConnectorView"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Notes */
+            notes: string[];
+        };
+        /**
          * ConnectorState
          * @description State of one internal connector, as established by the API. Never claims a connection it has not made.
          */
@@ -4449,6 +4594,78 @@ export interface components {
              * Format: date-time
              */
             tested_at: string;
+        };
+        /** ConnectorView */
+        ConnectorView: {
+            /**
+             * Advertised Routes
+             * @default []
+             */
+            advertised_routes: string[];
+            /**
+             * Enrolled At
+             * @default null
+             */
+            enrolled_at: string | null;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * @default null
+             */
+            last_seen_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Os
+             * @default
+             */
+            os: string;
+            /**
+             * Revoked At
+             * @default null
+             */
+            revoked_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "online" | "offline" | "revoked";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "enrolled" | "revoked";
+            /**
+             * Ticket Expires At
+             * @description While not yet enrolled: when the enrollment command stops working
+             * @default null
+             */
+            ticket_expires_at: string | null;
+            /**
+             * Unapproved Routes
+             * @description Ranges the connector advertises that are NOT approved; they carry no traffic
+             * @default []
+             */
+            unapproved_routes: string[];
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /**
          * ContextBundle
@@ -8685,6 +8902,220 @@ export interface components {
             /** Items */
             items: components["schemas"]["MonitoringRun"][];
         };
+        /** NetworkAssetList */
+        NetworkAssetList: {
+            /** Items */
+            items: components["schemas"]["NetworkAssetView"][];
+        };
+        /** NetworkAssetView */
+        NetworkAssetView: {
+            /** Address */
+            address: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Cidr */
+            cidr: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+        };
+        /** NetworkConnectorCreate */
+        NetworkConnectorCreate: {
+            /** Name */
+            name: string;
+        };
+        /** NetworkCreate */
+        NetworkCreate: {
+            /** Cidrs */
+            cidrs: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "office" | "data_centre" | "cloud_vpc" | "laboratory" | "other";
+            /** Name */
+            name: string;
+        };
+        /** NetworkDetail */
+        NetworkDetail: {
+            /** Cidrs */
+            cidrs: components["schemas"]["CidrView"][];
+            /** Connectors */
+            connectors: components["schemas"]["ConnectorView"][];
+            network: components["schemas"]["NetworkSummary"];
+            service: components["schemas"]["ServiceState"];
+        };
+        /** NetworkEventList */
+        NetworkEventList: {
+            /** Items */
+            items: components["schemas"]["NetworkEventView"][];
+        };
+        /** NetworkEventView */
+        NetworkEventView: {
+            /**
+             * Actor Label
+             * @default
+             */
+            actor_label: string;
+            /**
+             * Connector Id
+             * @default null
+             */
+            connector_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** NetworkList */
+        NetworkList: {
+            /** Items */
+            items: components["schemas"]["NetworkSummary"][];
+            service: components["schemas"]["ServiceState"];
+            totals: components["schemas"]["NetworkTotals"];
+        };
+        /**
+         * NetworkScanScope
+         * @description Read-only view of scanning authorization for this network. Registering or approving a range never grants it.
+         */
+        NetworkScanScope: {
+            /** Connector Online */
+            connector_online: boolean;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Scanning Authorized
+             * @description True only when an explicit approved scope covers an approved range of this network
+             */
+            scanning_authorized: boolean;
+            /**
+             * Scopes
+             * @description Approved scan scopes (as ranges) that overlap this network's approved ranges
+             * @default []
+             */
+            scopes: string[];
+            /** Standing Authorization Active */
+            standing_authorization_active: boolean;
+        };
+        /** NetworkSummary */
+        NetworkSummary: {
+            /** Cidrs Approved */
+            cidrs_approved: number;
+            /** Cidrs Pending */
+            cidrs_pending: number;
+            /**
+             * Connection
+             * @enum {string}
+             */
+            connection: "no_connector" | "pending" | "connected" | "offline" | "disabled";
+            /** Connectors Online */
+            connectors_online: number;
+            /** Connectors Total */
+            connectors_total: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "office" | "data_centre" | "cloud_vpc" | "laboratory" | "other";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * @default null
+             */
+            last_seen_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "disabled";
+        };
+        /** NetworkTotals */
+        NetworkTotals: {
+            /** Connected */
+            connected: number;
+            /** Connectors */
+            connectors: number;
+            /** Connectors Online */
+            connectors_online: number;
+            /** Networks */
+            networks: number;
+            /** Offline */
+            offline: number;
+            /** Pending */
+            pending: number;
+        };
+        /** NetworkUpdate */
+        NetworkUpdate: {
+            /**
+             * Description
+             * @default null
+             */
+            description: string | null;
+            /**
+             * Environment
+             * @default null
+             */
+            environment: ("office" | "data_centre" | "cloud_vpc" | "laboratory" | "other") | null;
+            /**
+             * Name
+             * @default null
+             */
+            name: string | null;
+            /**
+             * Status
+             * @default null
+             */
+            status: ("active" | "disabled") | null;
+        };
         /** NhaiAdminStatus */
         NhaiAdminStatus: {
             backend: components["schemas"]["NhaiStatusCheck"];
@@ -9979,6 +10410,21 @@ export interface components {
          * @enum {string}
          */
         OutcomeStatus: "succeeded" | "skipped_not_configured" | "failed" | "cancelled" | "dry_run";
+        /** OverlayEnrollment */
+        OverlayEnrollment: {
+            /** Management Url */
+            management_url: string;
+            /**
+             * Peer Name
+             * @description The name this connector registers under in the private network service
+             */
+            peer_name: string;
+            /**
+             * Setup Key
+             * @description One-time key; the installer uses it once and discards it
+             */
+            setup_key: string;
+        };
         /** OverviewSection */
         OverviewSection: {
             /**
@@ -13320,7 +13766,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder";
+            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder" | "network_connector";
             /** Name */
             name: string;
             /**
@@ -13364,7 +13810,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder";
+            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder" | "network_connector";
             /**
              * Last Used At
              * @default null
@@ -13430,6 +13876,22 @@ export interface components {
             version: string;
         };
         /**
+         * ServiceState
+         * @description Whether the private network service can provision connectors now (never claims more than it has verified).
+         */
+        ServiceState: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "unconfigured" | "unavailable";
+        };
+        /**
          * ServiceWhoAmI
          * @description GET /api/v1/service/whoami. Everything here comes from the identity record, nothing from the request.
          */
@@ -13443,7 +13905,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder";
+            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder" | "network_connector";
             /**
              * Org Id
              * Format: uuid

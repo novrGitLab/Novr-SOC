@@ -36,6 +36,7 @@ apps/api/app/connectors/fixtures/local_wazuh.json
 apps/api/app/connectors/inference.py
 apps/api/app/connectors/inference_errors.py
 apps/api/app/connectors/insights_telemetry.py
+apps/api/app/connectors/netbird.py
 apps/api/app/connectors/nim.py
 apps/api/app/connectors/provider_policy.py
 apps/api/app/connectors/registry.py
@@ -90,6 +91,10 @@ apps/api/app/modules/onboarding/__init__.py
 apps/api/app/modules/portal/__init__.py
 apps/api/app/modules/posture/__init__.py
 apps/api/app/modules/presence/__init__.py
+apps/api/app/modules/private_networks/__init__.py
+apps/api/app/modules/private_networks/connector/install.sh.tmpl
+apps/api/app/modules/private_networks/connector/novrsoc-connector.py
+apps/api/app/modules/private_networks/service.py
 apps/api/app/modules/protection/__init__.py
 apps/api/app/modules/reports/__init__.py
 apps/api/app/modules/reports/schedules.py
@@ -203,6 +208,9 @@ apps/api/tests/modules/nhai/test_nhai_worker_role.py
 apps/api/tests/modules/portal/test_hardening.py
 apps/api/tests/modules/portal/test_portals.py
 apps/api/tests/modules/posture/test_posture.py
+apps/api/tests/modules/private_networks/conftest.py
+apps/api/tests/modules/private_networks/fake_netbird.py
+apps/api/tests/modules/private_networks/test_private_networks.py
 apps/api/tests/modules/protection/test_email_cases.py
 apps/api/tests/modules/protection/test_email_investigations.py
 apps/api/tests/modules/protection/test_protection.py
@@ -324,6 +332,11 @@ apps/web/src/app/(app)/app/insights/layout.tsx
 apps/web/src/app/(app)/app/insights/page.tsx
 apps/web/src/app/(app)/app/insights/sources/page.tsx
 apps/web/src/app/(app)/app/integrations/page.tsx
+apps/web/src/app/(app)/app/networks/[networkId]/page.tsx
+apps/web/src/app/(app)/app/networks/_components/InstallPanel.tsx
+apps/web/src/app/(app)/app/networks/api.ts
+apps/web/src/app/(app)/app/networks/new/page.tsx
+apps/web/src/app/(app)/app/networks/page.tsx
 apps/web/src/app/(app)/app/nhai/page.tsx
 apps/web/src/app/(app)/app/nhai/status/page.tsx
 apps/web/src/app/(app)/app/onboarding/guides.ts
@@ -535,6 +548,7 @@ packages/contracts/python/novrsoc_contracts/v1/governance.py
 packages/contracts/python/novrsoc_contracts/v1/insights.py
 packages/contracts/python/novrsoc_contracts/v1/inventory.py
 packages/contracts/python/novrsoc_contracts/v1/mssp.py
+packages/contracts/python/novrsoc_contracts/v1/networks.py
 packages/contracts/python/novrsoc_contracts/v1/nhai.py
 packages/contracts/python/novrsoc_contracts/v1/operations.py
 packages/contracts/python/novrsoc_contracts/v1/platform.py
@@ -563,6 +577,7 @@ packages/contracts/schemas/v1/governance.schema.json
 packages/contracts/schemas/v1/insights.schema.json
 packages/contracts/schemas/v1/inventory.schema.json
 packages/contracts/schemas/v1/mssp.schema.json
+packages/contracts/schemas/v1/networks.schema.json
 packages/contracts/schemas/v1/nhai.schema.json
 packages/contracts/schemas/v1/novragent.schema.json
 packages/contracts/schemas/v1/novrvms.schema.json
@@ -631,6 +646,7 @@ packages/db/migrations/versions/0040_brand_protection_lifecycle.py
 packages/db/migrations/versions/0041_ti_enrichment.py
 packages/db/migrations/versions/0042_vlm_core.py
 packages/db/migrations/versions/0043_backend_completion.py
+packages/db/migrations/versions/0044_private_networks.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

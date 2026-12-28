@@ -343,6 +343,11 @@ def create_scan(body: VmsScanCreate, request: Request, p: Principal = Depends(re
         if unmanaged:
             raise ApiError(422, "target_not_managed", f"{len(unmanaged)} target(s) are not managed endpoints: the standing authorization covers managed "
                            "endpoints only; approve an explicit scope for them", {"targets": unmanaged[:20]})
+    from app.modules.private_networks import service as pnet     # a target inside a registered private network needs that network's connector online
+    unreachable = [t for t in body.targets if (n := pnet.covering_network(conn, t.strip().lower(), pnet.stale_seconds(settings))) is not None and not n.online]
+    if unreachable:
+        raise ApiError(409, "network_connector_offline", f"{len(unreachable)} target(s) are inside a private network that has no online connector, so they cannot be reached now",
+                       {"targets": unreachable[:20]})
     if body.credential_id is not None:
         if body.activity.value != "vuln_openvas":
             raise ApiError(422, "validation_error", "Credential-based scanning applies to vulnerability scans (vuln_openvas)")
@@ -1165,6 +1170,7 @@ def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal 
         raise ApiError(422, "too_many_targets", "Too many targets for one request")
     managed = vpolicy.managed_addresses(conn)                                       # the standing authorization covers managed endpoints only
     vpolicy.ensure_standing_scopes(conn, pol, [t for t, _ in wanted if t in managed])   # private addresses only; never public ones
+    from app.modules.private_networks import service as pnet
     scopes = vpolicy._scopes(conn, "vuln_openvas")                                   # noqa: SLF001  (valid ip/cidr scopes, most specific first)
     by_scope: dict[uuid.UUID, list[tuple[str, uuid.UUID | None]]] = {}
     for target, asset_id in dict.fromkeys(wanted):
@@ -1182,6 +1188,10 @@ def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal 
             refused.append(VmsAssessmentRefusal(target=target, reason=(
                 "public or unknown network: approve an explicit scope for it first" if addr.is_global or not addr.is_private else
                 "not a managed endpoint: approve an explicit scope for it first (the standing authorization covers managed endpoints only)")))
+            continue
+        net = pnet.covering_network(conn, target, pnet.stale_seconds(settings))
+        if net is not None and not net.online:
+            refused.append(VmsAssessmentRefusal(target=target, reason=f"the private network '{net.name}' has no online connector, so it cannot be reached now"))
             continue
         by_scope.setdefault(hit.id, []).append((target, asset_id))
     scans: list[VmsScanView] = []

@@ -219,6 +219,55 @@ try {
     step('the profiles and capabilities use plain capability names', /Vulnerability Assessment|Network Discovery/.test(polText) && /Assessment capabilities/.test(polText));
     step('no vendor or tool name is shown on Policies and engines', !/greenbone|nmap|subfinder|dnsx|httpx|wazuh|nuclei|openvas/i.test(polText), (polText.match(/greenbone|nmap|subfinder|dnsx|httpx|wazuh|nuclei|openvas/gi) ?? []).join(','));
     await A.tab.screenshot(join(OUT, 'desktop-vlm-policies.png'));
+    // Private networks: overview, the add-network wizard, honest install state, separate range approval and scan scope, clean-up.
+    const netName = 'E2E network ' + Math.random().toString(36).slice(2, 8);
+    const netRange = `10.${100 + Math.floor(Math.random() * 100)}.${Math.floor(Math.random() * 250)}.0/24`;
+    await go(A.tab, '/app/networks');
+    const netOv = await waitFor(A.tab, `(() => { const m = document.querySelector('main'); if (!m || m.querySelector('[aria-busy=true]')) return null;
+        return m.querySelector('[data-testid=networks-totals]') && m.querySelector('[data-testid=networks-table]') ? 'ready' : null; })()`);
+    const netErrs = await A.tab.eval(`[...document.querySelectorAll('main [role=alert]')].map((e) => e.textContent.trim().slice(0, 80))`);
+    step('Private networks overview shows its totals and table without error states', !!netOv && netErrs.length === 0, netErrs.join(' | '));
+    await go(A.tab, '/app/networks/new');
+    await waitFor(A.tab, `!!document.querySelector('[data-testid=network-name]')`);
+    await setInput(A.tab, '[data-testid=network-name]', netName);
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
+    await waitFor(A.tab, `!!document.querySelector('input[name=env]')`);
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
+    await waitFor(A.tab, `!!document.querySelector('[data-testid=network-ranges]')`);
+    await setInput(A.tab, '[data-testid=network-ranges]', '203.0.113.0/24');
+    const badRange = await waitFor(A.tab, `document.querySelector('main [role=alert]')?.textContent || null`);
+    const nextBlocked = await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').disabled`);
+    step('the wizard refuses a public range before anything is sent', /private/i.test(badRange ?? '') && nextBlocked === true, badRange ?? '');
+    await setInput(A.tab, '[data-testid=network-ranges]', netRange);
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
+    const review = await waitFor(A.tab, `document.querySelector('[data-testid=wizard-review]')?.innerText || null`);
+    step('the wizard review shows the name and range and says registration does not authorize scanning', !!review && review.includes(netName) && review.includes(netRange) && /does not authorize scanning/.test(review));
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-create]').click()`);
+    const gen = await waitFor(A.tab, `!!document.querySelector('[data-testid=generate-command]')`);
+    step('creating the network registers it and offers the connector install step', !!gen);
+    await A.tab.eval(`document.querySelector('[data-testid=generate-command]').click()`);
+    const installMsg = await waitFor(A.tab, `document.querySelector('[data-testid=connector-command]')?.textContent || document.querySelector('main [role=alert]')?.textContent || null`);
+    step('the install command is either a real single-use command or an honest "not available" message (never a fake command)',
+        !!installMsg && (/^curl -fsSLo .*sudo sh/.test(installMsg) || /not enabled|not available|not configured/i.test(installMsg)), (installMsg ?? '').slice(0, 120));
+    await A.tab.eval(`document.querySelector('[data-testid=open-network]').click()`);
+    const rangesTxt = await waitFor(A.tab, `document.querySelector('[data-testid=network-ranges]')?.innerText?.includes(${JSON.stringify(netRange)}) ? document.querySelector('[data-testid=network-ranges]').innerText : null`);
+    step('the network page lists the range as waiting for approval', !!rangesTxt && /Waiting for approval/.test(rangesTxt), (rangesTxt ?? '').slice(0, 100));
+    const approveBtn = await A.tab.eval(`!!document.querySelector('[data-testid=approve-range]')`);
+    if (approveBtn) {
+        await A.tab.eval(`document.querySelector('[data-testid=approve-range]').click()`);
+        const approved = await waitFor(A.tab, `/Approved/.test(document.querySelector('[data-testid=network-ranges]')?.innerText ?? '') ? 'yes' : null`);
+        step('a platform administrator approves the range, separately from registration', approved === 'yes');
+    }
+    const scopeTxt = await waitFor(A.tab, `document.querySelector('[data-testid=network-scan-scope]')?.innerText || null`);
+    step('the scan scope states that registering and approving a range never authorizes scanning', !!scopeTxt && /Not authorized/.test(scopeTxt) && /never authorizes scanning/.test(scopeTxt), (scopeTxt ?? '').slice(0, 120));
+    const netText = await A.tab.eval(`document.querySelector('main').innerText`);
+    step('no vendor or tool name is shown on the private network pages', !/netbird|wireguard|greenbone|wazuh/i.test(netText), (netText.match(/netbird|wireguard|greenbone|wazuh/gi) ?? []).join(','));
+    await A.tab.screenshot(join(OUT, 'desktop-private-network.png'));
+    await A.tab.eval(`document.querySelector('[data-testid=delete-network]').click()`);
+    await waitFor(A.tab, `[...document.querySelectorAll('[role=alertdialog] button')].some((b) => b.textContent === 'Delete network')`);
+    await A.tab.eval(`[...document.querySelectorAll('[role=alertdialog] button')].find((b) => b.textContent === 'Delete network').click()`);
+    const gone = await waitFor(A.tab, `location.pathname === '/app/networks' ? 'yes' : null`);
+    step('deleting the test network returns to the overview (clean-up)', gone === 'yes');
     await go(A.tab, `/app/alerts/${alertId}`);
     const back = await waitFor(A.tab, `document.querySelector('[data-testid=open-case]')?.getAttribute('href') || null`);
     step('the alert now links to its case (no second case offered)', back === `/app/cases/${caseId}` && !(await A.tab.eval(`!!document.querySelector('[data-testid=create-case]')`)), String(back));

@@ -8,7 +8,7 @@
 export type NavIcon = 'overview' | 'posture' | 'reports' | 'alerts' | 'cases' | 'playbooks' | 'soar' | 'handover' | 'sla'
     | 'vms' | 'surface' | 'findings' | 'scans' | 'risk' | 'remediation' | 'vmsreport' | 'insights' | 'actors' | 'cves' | 'nhai'
     | 'vault' | 'cnii' | 'email' | 'brand' | 'assets' | 'chat' | 'recovery' | 'admin' | 'users' | 'billing' | 'analytics' | 'exports'
-    | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors' | 'command' | 'policy' | 'onboarding';
+    | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors' | 'command' | 'policy' | 'onboarding' | 'networks';
 
 export interface NavItem {
     key: string;
@@ -93,6 +93,7 @@ export const FOUNDATION_NAV: NavSection[] = [
         title: 'Assets and integrations',
         items: [
             live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read'),
+            live('networks', 'Private networks', 'networks', '/app/networks', 'networks:read'),
             live('integrations', 'Integrations', 'collectors', '/app/integrations', 'org:read'),
             live('admin-agent-groups', 'Agent management', 'wazuh', '/app/admin/agent-groups', 'endpoints:read'),
         ],

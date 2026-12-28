@@ -1,0 +1,971 @@
+{
+  "$defs": {
+    "CidrCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "cidr": {
+          "description": "IPv4 range in CIDR notation, e.g. 192.168.10.0/24",
+          "maxLength": 18,
+          "minLength": 7,
+          "title": "Cidr",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cidr"
+      ],
+      "title": "CidrCreate",
+      "type": "object"
+    },
+    "CidrDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "approve",
+            "reject"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "title": "CidrDecision",
+      "type": "object"
+    },
+    "CidrView": {
+      "additionalProperties": false,
+      "properties": {
+        "cidr": {
+          "title": "Cidr",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decided At"
+        },
+        "decided_label": {
+          "default": "",
+          "title": "Decided Label",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "routed": {
+          "default": false,
+          "description": "True when the access path for this approved range exists in the private network service",
+          "title": "Routed",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "cidr",
+        "status",
+        "created_at"
+      ],
+      "title": "CidrView",
+      "type": "object"
+    },
+    "ConnectorEnrollRequest": {
+      "additionalProperties": false,
+      "description": "Sent by the installer on the connector host (public; the single-use ticket is the only key).",
+      "properties": {
+        "hostname": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Hostname",
+          "type": "string"
+        },
+        "os": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Os",
+          "type": "string"
+        },
+        "ticket": {
+          "maxLength": 80,
+          "minLength": 30,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Ticket",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ticket",
+        "hostname",
+        "os",
+        "version"
+      ],
+      "title": "ConnectorEnrollRequest",
+      "type": "object"
+    },
+    "ConnectorEnrollResult": {
+      "additionalProperties": false,
+      "properties": {
+        "connector_id": {
+          "format": "uuid",
+          "title": "Connector Id",
+          "type": "string"
+        },
+        "credential": {
+          "description": "The connector's machine credential; returned once over TLS and never stored by NovrSOC in the clear",
+          "title": "Credential",
+          "type": "string"
+        },
+        "heartbeat_seconds": {
+          "title": "Heartbeat Seconds",
+          "type": "integer"
+        },
+        "overlay": {
+          "$ref": "#/$defs/OverlayEnrollment"
+        }
+      },
+      "required": [
+        "connector_id",
+        "credential",
+        "heartbeat_seconds",
+        "overlay"
+      ],
+      "title": "ConnectorEnrollResult",
+      "type": "object"
+    },
+    "ConnectorHeartbeat": {
+      "additionalProperties": false,
+      "properties": {
+        "advertised_routes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Advertised Routes",
+          "type": "array"
+        },
+        "sequence": {
+          "description": "Strictly increasing; a repeated or older value is refused (replay protection)",
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "starting",
+            "connected",
+            "degraded",
+            "stopping"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence",
+        "version",
+        "state"
+      ],
+      "title": "ConnectorHeartbeat",
+      "type": "object"
+    },
+    "ConnectorHeartbeatResult": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_routes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Approved Routes",
+          "type": "array"
+        },
+        "desired_state": {
+          "enum": [
+            "active",
+            "revoked"
+          ],
+          "title": "Desired State",
+          "type": "string"
+        },
+        "interval_seconds": {
+          "title": "Interval Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "desired_state",
+        "interval_seconds",
+        "approved_routes"
+      ],
+      "title": "ConnectorHeartbeatResult",
+      "type": "object"
+    },
+    "ConnectorInstall": {
+      "additionalProperties": false,
+      "description": "Returned once: the command contains the single-use enrollment ticket, which is never shown again.",
+      "properties": {
+        "command": {
+          "title": "Command",
+          "type": "string"
+        },
+        "connector": {
+          "$ref": "#/$defs/ConnectorView"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "connector",
+        "command",
+        "expires_at",
+        "notes"
+      ],
+      "title": "ConnectorInstall",
+      "type": "object"
+    },
+    "ConnectorView": {
+      "additionalProperties": false,
+      "properties": {
+        "advertised_routes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Advertised Routes",
+          "type": "array"
+        },
+        "enrolled_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enrolled At"
+        },
+        "hostname": {
+          "default": "",
+          "title": "Hostname",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Seen At"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "network_id": {
+          "format": "uuid",
+          "title": "Network Id",
+          "type": "string"
+        },
+        "os": {
+          "default": "",
+          "title": "Os",
+          "type": "string"
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revoked At"
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "online",
+            "offline",
+            "revoked"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "enrolled",
+            "revoked"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "ticket_expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "While not yet enrolled: when the enrollment command stops working",
+          "title": "Ticket Expires At"
+        },
+        "unapproved_routes": {
+          "default": [],
+          "description": "Ranges the connector advertises that are NOT approved; they carry no traffic",
+          "items": {
+            "type": "string"
+          },
+          "title": "Unapproved Routes",
+          "type": "array"
+        },
+        "version": {
+          "default": "",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "network_id",
+        "name",
+        "status",
+        "state"
+      ],
+      "title": "ConnectorView",
+      "type": "object"
+    },
+    "NetworkAssetList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/NetworkAssetView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "NetworkAssetList",
+      "type": "object"
+    },
+    "NetworkAssetView": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "title": "Address",
+          "type": "string"
+        },
+        "asset_id": {
+          "format": "uuid",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "cidr": {
+          "title": "Cidr",
+          "type": "string"
+        },
+        "kind": {
+          "default": "",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "asset_id",
+        "name",
+        "address",
+        "cidr"
+      ],
+      "title": "NetworkAssetView",
+      "type": "object"
+    },
+    "NetworkConnectorCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NetworkConnectorCreate",
+      "type": "object"
+    },
+    "NetworkCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "cidrs": {
+          "items": {
+            "description": "IPv4 range in CIDR notation, e.g. 192.168.10.0/24",
+            "maxLength": 18,
+            "minLength": 7,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Cidrs",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "office",
+            "data_centre",
+            "cloud_vpc",
+            "laboratory",
+            "other"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "environment",
+        "cidrs"
+      ],
+      "title": "NetworkCreate",
+      "type": "object"
+    },
+    "NetworkDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "cidrs": {
+          "items": {
+            "$ref": "#/$defs/CidrView"
+          },
+          "title": "Cidrs",
+          "type": "array"
+        },
+        "connectors": {
+          "items": {
+            "$ref": "#/$defs/ConnectorView"
+          },
+          "title": "Connectors",
+          "type": "array"
+        },
+        "network": {
+          "$ref": "#/$defs/NetworkSummary"
+        },
+        "service": {
+          "$ref": "#/$defs/ServiceState"
+        }
+      },
+      "required": [
+        "network",
+        "cidrs",
+        "connectors",
+        "service"
+      ],
+      "title": "NetworkDetail",
+      "type": "object"
+    },
+    "NetworkEventList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/NetworkEventView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "NetworkEventList",
+      "type": "object"
+    },
+    "NetworkEventView": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_label": {
+          "default": "",
+          "title": "Actor Label",
+          "type": "string"
+        },
+        "connector_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connector Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "created_at"
+      ],
+      "title": "NetworkEventView",
+      "type": "object"
+    },
+    "NetworkList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/NetworkSummary"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "service": {
+          "$ref": "#/$defs/ServiceState"
+        },
+        "totals": {
+          "$ref": "#/$defs/NetworkTotals"
+        }
+      },
+      "required": [
+        "items",
+        "totals",
+        "service"
+      ],
+      "title": "NetworkList",
+      "type": "object"
+    },
+    "NetworkScanScope": {
+      "additionalProperties": false,
+      "description": "Read-only view of scanning authorization for this network. Registering or approving a range never grants it.",
+      "properties": {
+        "connector_online": {
+          "title": "Connector Online",
+          "type": "boolean"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "scanning_authorized": {
+          "description": "True only when an explicit approved scope covers an approved range of this network",
+          "title": "Scanning Authorized",
+          "type": "boolean"
+        },
+        "scopes": {
+          "default": [],
+          "description": "Approved scan scopes (as ranges) that overlap this network's approved ranges",
+          "items": {
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        },
+        "standing_authorization_active": {
+          "title": "Standing Authorization Active",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "standing_authorization_active",
+        "scanning_authorized",
+        "connector_online"
+      ],
+      "title": "NetworkScanScope",
+      "type": "object"
+    },
+    "NetworkSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "cidrs_approved": {
+          "title": "Cidrs Approved",
+          "type": "integer"
+        },
+        "cidrs_pending": {
+          "title": "Cidrs Pending",
+          "type": "integer"
+        },
+        "connection": {
+          "enum": [
+            "no_connector",
+            "pending",
+            "connected",
+            "offline",
+            "disabled"
+          ],
+          "title": "Connection",
+          "type": "string"
+        },
+        "connectors_online": {
+          "title": "Connectors Online",
+          "type": "integer"
+        },
+        "connectors_total": {
+          "title": "Connectors Total",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "office",
+            "data_centre",
+            "cloud_vpc",
+            "laboratory",
+            "other"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Seen At"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "disabled"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "environment",
+        "status",
+        "connection",
+        "cidrs_approved",
+        "cidrs_pending",
+        "connectors_online",
+        "connectors_total",
+        "created_at"
+      ],
+      "title": "NetworkSummary",
+      "type": "object"
+    },
+    "NetworkTotals": {
+      "additionalProperties": false,
+      "properties": {
+        "connected": {
+          "title": "Connected",
+          "type": "integer"
+        },
+        "connectors": {
+          "title": "Connectors",
+          "type": "integer"
+        },
+        "connectors_online": {
+          "title": "Connectors Online",
+          "type": "integer"
+        },
+        "networks": {
+          "title": "Networks",
+          "type": "integer"
+        },
+        "offline": {
+          "title": "Offline",
+          "type": "integer"
+        },
+        "pending": {
+          "title": "Pending",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "networks",
+        "connected",
+        "offline",
+        "pending",
+        "connectors",
+        "connectors_online"
+      ],
+      "title": "NetworkTotals",
+      "type": "object"
+    },
+    "NetworkUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "office",
+                "data_centre",
+                "cloud_vpc",
+                "laboratory",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "active",
+                "disabled"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        }
+      },
+      "title": "NetworkUpdate",
+      "type": "object"
+    },
+    "OverlayEnrollment": {
+      "additionalProperties": false,
+      "properties": {
+        "management_url": {
+          "title": "Management Url",
+          "type": "string"
+        },
+        "peer_name": {
+          "description": "The name this connector registers under in the private network service",
+          "title": "Peer Name",
+          "type": "string"
+        },
+        "setup_key": {
+          "description": "One-time key; the installer uses it once and discards it",
+          "title": "Setup Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "management_url",
+        "peer_name",
+        "setup_key"
+      ],
+      "title": "OverlayEnrollment",
+      "type": "object"
+    },
+    "ServiceState": {
+      "additionalProperties": false,
+      "description": "Whether the private network service can provision connectors now (never claims more than it has verified).",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "unconfigured",
+            "unavailable"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "ServiceState",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/networks.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: networks",
+  "version": "1.0.0"
+}

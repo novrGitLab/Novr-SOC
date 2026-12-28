@@ -1,0 +1,580 @@
+"""Private networks: a customer registers a network, declares the ranges it owns, installs a Linux connector inside it, and watches
+its health (migration 0044).
+
+  * Registering a network or a range authorizes NOTHING. A range is `pending` until a platform administrator approves it
+    (networks:approve); a route and an access policy exist in the private network service only for approved ranges; and scanning
+    authorization (VLM) stays a separate, explicit decision.
+  * A connector enrolls with a single-use, expiring, revocable ticket (only its SHA-256 is stored), receives ONE machine credential
+    (a service identity of kind network_connector, revocable like every other) and a one-time key to join the private network.
+  * The connector reports every minute with a strictly increasing sequence number (replays are refused). Revocation invalidates its
+    credential at once and removes its peer; the connector then leaves the network and deletes its credential.
+  * Every change is audited (audit_events) and shown in the network's own activity timeline (network_events).
+No browser ever reaches the private network service; the API holds its credentials.
+"""
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path as FilePath
+
+from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi.responses import JSONResponse, Response
+from sqlalchemy import text
+from sqlalchemy.engine import Connection
+from sqlalchemy.exc import IntegrityError
+
+from app import portal as portals
+from app.audit import service as audit
+from app.auth.deps import Principal, ServicePrincipal, client_ip, current_service, require
+from app.connectors.base import ConnectorError
+from app.core.config import Settings, get_settings
+from app.core.errors import ApiError, forbidden, not_found
+from app.core.ratelimit import limited
+from app.core.security import new_machine_credential, new_token, sha256
+from app.db.session import request_connection, set_context
+from app.modules import ModuleInfo
+from app.modules.private_networks import service as svc
+from app.routers._responses import ERRORS
+from novrsoc_contracts.v1.networks import (CidrCreate, CidrDecision, CidrView, NetworkConnectorCreate, ConnectorEnrollRequest, ConnectorEnrollResult,
+                                           ConnectorHeartbeat, ConnectorHeartbeatResult, ConnectorInstall, ConnectorView, NetworkAssetList,
+                                           NetworkAssetView, NetworkCreate, NetworkDetail, NetworkEventList, NetworkEventView, NetworkList,
+                                           NetworkScanScope, NetworkSummary, NetworkTotals, NetworkUpdate, OverlayEnrollment, ServiceState)
+
+MODULE = ModuleInfo(name="private_networks", workstream="C", prefix="/api/v1/private-networks",
+                    summary="Customer private networks: registered ranges (approved separately), Linux connectors and their health")
+router = APIRouter(prefix="/api/v1/private-networks", tags=["private_networks"], responses=ERRORS)
+
+_DIR = FilePath(__file__).parent / "connector"
+_GONE = "This installation link is not valid, has expired or was already used. Generate a new one in your portal."
+NetworkId = Path(...)
+SCOPE = "network:connector"
+
+_CONNECTOR_STATE = """CASE WHEN k.status = 'revoked' THEN 'revoked' WHEN k.status = 'pending' THEN 'pending'
+                           WHEN k.last_seen_at > now() - make_interval(secs => :stale) THEN 'online' ELSE 'offline' END"""
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# ---------------------------------------------------------------- views
+def _network_row(conn: Connection, network_id: uuid.UUID):
+    r = conn.execute(text("SELECT * FROM novrsoc.private_networks WHERE id = :i"), {"i": network_id}).mappings().first()
+    if r is None:
+        raise not_found("Network not found")
+    return r
+
+
+def _summaries(conn: Connection, settings: Settings, network_id: uuid.UUID | None = None) -> list[NetworkSummary]:
+    rows = conn.execute(text("""
+        SELECT n.id, n.name, n.description, n.environment, n.status, n.created_at,
+          (SELECT count(*) FROM novrsoc.network_cidrs c WHERE c.network_id = n.id AND c.status = 'approved') AS cidrs_approved,
+          (SELECT count(*) FROM novrsoc.network_cidrs c WHERE c.network_id = n.id AND c.status = 'pending') AS cidrs_pending,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status <> 'revoked') AS total,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled') AS enrolled,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled'
+              AND k.last_seen_at > now() - make_interval(secs => :stale)) AS online,
+          (SELECT max(k.last_seen_at) FROM novrsoc.network_connectors k WHERE k.network_id = n.id) AS last_seen_at
+        FROM novrsoc.private_networks n WHERE (CAST(:id AS uuid) IS NULL OR n.id = :id) ORDER BY lower(n.name)"""),
+        {"stale": svc.stale_seconds(settings), "id": network_id}).mappings().all()
+    return [NetworkSummary(id=r["id"], name=r["name"], description=r["description"], environment=r["environment"], status=r["status"],
+                           connection=svc.connection(r, r["enrolled"], r["online"], r["total"]), cidrs_approved=r["cidrs_approved"],
+                           cidrs_pending=r["cidrs_pending"], connectors_online=r["online"], connectors_total=r["total"],
+                           last_seen_at=r["last_seen_at"], created_at=r["created_at"]) for r in rows]
+
+
+def _cidr_views(conn: Connection, network_id: uuid.UUID) -> list[CidrView]:
+    rows = conn.execute(text("""SELECT id, cidr::text AS cidr, status, note, decided_label, decided_at, created_at, netbird_route_id <> '' AS routed
+                                FROM novrsoc.network_cidrs WHERE network_id = :n ORDER BY cidr"""), {"n": network_id}).mappings().all()
+    return [CidrView(**r) for r in rows]
+
+
+def _connector_views(conn: Connection, settings: Settings, network_id: uuid.UUID, connector_id: uuid.UUID | None = None) -> list[ConnectorView]:
+    approved = {r[0] for r in conn.execute(text("SELECT cidr::text FROM novrsoc.network_cidrs WHERE network_id = :n AND status = 'approved'"), {"n": network_id})}
+    rows = conn.execute(text(f"""
+        SELECT k.id, k.network_id, k.name, k.status, ({_CONNECTOR_STATE}) AS state, k.hostname, k.os, k.version, k.last_seen_at,
+               k.enrolled_at, k.revoked_at, k.advertised_routes,
+               (SELECT max(t.expires_at) FROM novrsoc.connector_enrollment_tickets t
+                 WHERE t.connector_id = k.id AND t.used_at IS NULL AND t.revoked_at IS NULL AND t.expires_at > now()) AS ticket_expires_at
+          FROM novrsoc.network_connectors k WHERE k.network_id = :n AND (CAST(:c AS uuid) IS NULL OR k.id = :c)
+         ORDER BY k.created_at"""), {"n": network_id, "c": connector_id, "stale": svc.stale_seconds(settings)}).mappings().all()  # nosec B608
+    return [ConnectorView(**{**r, "advertised_routes": list(r["advertised_routes"] or []),
+                             "unapproved_routes": sorted(set(r["advertised_routes"] or []) - approved) if r["status"] == "enrolled" else []}) for r in rows]
+
+
+def _detail(conn: Connection, settings: Settings, network_id: uuid.UUID) -> NetworkDetail:
+    s = _summaries(conn, settings, network_id)
+    if not s:
+        raise not_found("Network not found")
+    state, detail = svc.service_state(settings)
+    return NetworkDetail(network=s[0], cidrs=_cidr_views(conn, network_id), connectors=_connector_views(conn, settings, network_id),
+                         service=ServiceState(state=state, detail=detail))
+
+
+def _audit(request: Request, p: Principal, action: str, network_id: uuid.UUID | str, details: dict, outcome: str = "success") -> None:
+    audit.record(action, outcome, org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="private_network",
+                 resource_id=str(network_id), request_id=request.state.request_id, ip=client_ip(request), details=details)
+
+
+def _add_cidr(conn: Connection, settings: Settings, p: Principal, network_id: uuid.UUID, raw: str, note: str) -> uuid.UUID:
+    cidr = svc.normalize_cidr(raw, settings.private_networks_reserved)
+    try:
+        with conn.begin_nested():
+            cid = conn.execute(text("""INSERT INTO novrsoc.network_cidrs (org_id, network_id, cidr, note, requested_by)
+                                       VALUES (novrsoc.app_org(), :n, CAST(:c AS cidr), :t, :u) RETURNING id"""),
+                               {"n": network_id, "c": cidr, "t": note.strip(), "u": p.user_id}).scalar_one()
+    except IntegrityError as e:
+        state = getattr(e.orig, "sqlstate", "")
+        if state == "23P01":
+            raise ApiError(409, "range_overlaps", f"{cidr} overlaps a range that is already registered. Each address range can belong to one network "
+                           "only. If you own this range, contact support.") from None
+        if state == "23505":
+            raise ApiError(409, "range_exists", f"{cidr} is already registered in this network.") from None
+        raise
+    svc.event(conn, network_id, "range_requested", actor=p.email, detail=f"{cidr} requested; waiting for approval")
+    return cid
+
+
+# ---------------------------------------------------------------- list, create, read, update, delete
+@router.get("", response_model=NetworkList, summary="The organization's private networks with their connection state (networks:read)")
+def list_networks(p: Principal = Depends(require("networks:read")), conn: Connection = Depends(request_connection),
+                  settings: Settings = Depends(get_settings)) -> NetworkList:
+    items = _summaries(conn, settings)
+    connectors = conn.execute(text("""SELECT count(*) FILTER (WHERE status <> 'revoked') AS total,
+                                             count(*) FILTER (WHERE status = 'enrolled' AND last_seen_at > now() - make_interval(secs => :s)) AS online
+                                      FROM novrsoc.network_connectors"""), {"s": svc.stale_seconds(settings)}).one()
+    state, detail = svc.service_state(settings)
+    return NetworkList(items=items, service=ServiceState(state=state, detail=detail),
+                       totals=NetworkTotals(networks=len(items), connected=sum(i.connection == "connected" for i in items),
+                                            offline=sum(i.connection == "offline" for i in items), pending=sum(i.connection in ("pending", "no_connector") for i in items),
+                                            connectors=connectors.total, connectors_online=connectors.online))
+
+
+@router.post("", response_model=NetworkDetail, status_code=201,
+             summary="Register a private network and request approval of its ranges (networks:manage; authorizes nothing)")
+def create_network(body: NetworkCreate, request: Request, p: Principal = Depends(require("networks:manage")),
+                   conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
+    try:
+        with conn.begin_nested():
+            nid = conn.execute(text("""INSERT INTO novrsoc.private_networks (org_id, name, description, environment, created_by, created_label)
+                                       VALUES (novrsoc.app_org(), :n, :d, :e, :u, :l) RETURNING id"""),
+                               {"n": body.name.strip(), "d": body.description.strip(), "e": body.environment, "u": p.user_id, "l": p.email}).scalar_one()
+    except IntegrityError:
+        raise ApiError(409, "name_taken", "A network with this name already exists.") from None
+    seen = set()
+    for raw in body.cidrs:
+        key = svc.normalize_cidr(raw, settings.private_networks_reserved)
+        if key in seen:
+            continue
+        seen.add(key)
+        _add_cidr(conn, settings, p, nid, key, "")
+    svc.event(conn, nid, "network_registered", actor=p.email, detail=body.name.strip())
+    _audit(request, p, "PRIVATE_NETWORK_REGISTERED", nid, {"name": body.name.strip(), "environment": body.environment, "ranges": sorted(seen)})
+    return _detail(conn, settings, nid)
+
+
+@router.get("/{network_id}", response_model=NetworkDetail, summary="One network with its ranges and connectors (networks:read)")
+def get_network(network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:read")),
+                conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
+    return _detail(conn, settings, network_id)
+
+
+@router.patch("/{network_id}", response_model=NetworkDetail, summary="Rename, describe, enable or disable a network (networks:manage)")
+def update_network(body: NetworkUpdate, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                   conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
+    n = _network_row(conn, network_id)
+    changes = body.model_dump(exclude_none=True)
+    if not changes:
+        return _detail(conn, settings, network_id)
+    try:
+        with conn.begin_nested():
+            conn.execute(text("""UPDATE novrsoc.private_networks SET name = COALESCE(:n, name), description = COALESCE(:d, description),
+                                 environment = COALESCE(:e, environment), status = COALESCE(:s, status), updated_at = now() WHERE id = :i"""),
+                         {"n": changes.get("name", "").strip() or None, "d": changes.get("description"), "e": changes.get("environment"),
+                          "s": changes.get("status"), "i": network_id})
+    except IntegrityError:
+        raise ApiError(409, "name_taken", "A network with this name already exists.") from None
+    if "status" in changes and changes["status"] != n["status"]:
+        svc.event(conn, network_id, "network_" + ("disabled" if changes["status"] == "disabled" else "enabled"), actor=p.email)
+        svc.try_sync(conn, settings, network_id, p.email)      # a disabled network keeps no route and no access policy
+    _audit(request, p, "PRIVATE_NETWORK_UPDATED", network_id, {k: v for k, v in changes.items()})
+    return _detail(conn, settings, network_id)
+
+
+@router.delete("/{network_id}", status_code=204, summary="Delete a network that has no enrolled connector (networks:manage)")
+def delete_network(request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                   conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> Response:
+    n = _network_row(conn, network_id)
+    if conn.execute(text("SELECT count(*) FROM novrsoc.network_connectors WHERE network_id = :i AND status = 'enrolled'"), {"i": network_id}).scalar():
+        raise ApiError(409, "connectors_enrolled", "Revoke this network's connectors first.")
+    cidrs = conn.execute(text("SELECT netbird_route_id FROM novrsoc.network_cidrs WHERE network_id = :i AND netbird_route_id <> ''"), {"i": network_id}).all()
+    if n["netbird_group_id"] or n["netbird_policy_id"] or cidrs:
+        client = svc.get_client(settings)
+        if client is None:
+            raise ApiError(409, "service_unavailable", "The private network service is not available, so this network's access paths cannot be removed yet.")
+        try:
+            for r in cidrs:
+                client.delete_route(r[0])
+            if n["netbird_policy_id"]:
+                client.delete_policy(n["netbird_policy_id"])
+            if n["netbird_group_id"]:
+                client.delete_group(n["netbird_group_id"])
+        except ConnectorError as e:
+            raise ApiError(502, "service_unavailable", "The private network service could not remove this network's access paths. Nothing was deleted. " + str(e)[:160]) from None
+    conn.execute(text("DELETE FROM novrsoc.private_networks WHERE id = :i"), {"i": network_id})
+    _audit(request, p, "PRIVATE_NETWORK_DELETED", network_id, {"name": n["name"]})
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------- ranges
+@router.post("/{network_id}/cidrs", response_model=CidrView, status_code=201, summary="Request another range (networks:manage; pending until approved)")
+def add_cidr(body: CidrCreate, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+             conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> CidrView:
+    _network_row(conn, network_id)
+    cid = _add_cidr(conn, settings, p, network_id, body.cidr, body.note)
+    _audit(request, p, "PRIVATE_NETWORK_RANGE_REQUESTED", network_id, {"cidr": body.cidr.strip()})
+    return next(v for v in _cidr_views(conn, network_id) if v.id == cid)
+
+
+@router.post("/{network_id}/cidrs/{cidr_id}/decision", response_model=NetworkDetail,
+             summary="Approve or reject a registered range (networks:approve, a platform decision; approval creates the access path, never scan authorization)")
+def decide_cidr(body: CidrDecision, request: Request, network_id: uuid.UUID = NetworkId, cidr_id: uuid.UUID = Path(...),
+                p: Principal = Depends(require("networks:approve")), conn: Connection = Depends(request_connection),
+                settings: Settings = Depends(get_settings)) -> NetworkDetail:
+    _network_row(conn, network_id)
+    row = conn.execute(text("SELECT cidr::text AS cidr, status FROM novrsoc.network_cidrs WHERE id = :c AND network_id = :n FOR UPDATE"),
+                       {"c": cidr_id, "n": network_id}).first()
+    if row is None:
+        raise not_found("Range not found")
+    status = "approved" if body.decision == "approve" else "rejected"
+    if row.status == status:
+        return _detail(conn, settings, network_id)
+    try:
+        with conn.begin_nested():
+            conn.execute(text("""UPDATE novrsoc.network_cidrs SET status = :s, note = CASE WHEN :t = '' THEN note ELSE :t END, decided_by = :u,
+                                 decided_label = :l, decided_at = now() WHERE id = :c"""),
+                         {"s": status, "t": body.note.strip(), "u": p.user_id, "l": p.email, "c": cidr_id})
+    except IntegrityError:
+        raise ApiError(409, "range_overlaps", "This range now overlaps another registered range and cannot be approved.") from None
+    svc.event(conn, network_id, "range_" + status, actor=p.email, detail=row.cidr)
+    synced = svc.try_sync(conn, settings, network_id, p.email)
+    _audit(request, p, "PRIVATE_NETWORK_RANGE_" + status.upper(), network_id, {"cidr": row.cidr, "overlay_synced": synced, "note": body.note.strip()[:300]})
+    return _detail(conn, settings, network_id)
+
+
+@router.delete("/{network_id}/cidrs/{cidr_id}", status_code=204, summary="Remove a range and its access path (networks:manage)")
+def delete_cidr(request: Request, network_id: uuid.UUID = NetworkId, cidr_id: uuid.UUID = Path(...), p: Principal = Depends(require("networks:manage")),
+                conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> Response:
+    _network_row(conn, network_id)
+    row = conn.execute(text("SELECT cidr::text AS cidr, netbird_route_id FROM novrsoc.network_cidrs WHERE id = :c AND network_id = :n"),
+                       {"c": cidr_id, "n": network_id}).first()
+    if row is None:
+        raise not_found("Range not found")
+    if row.netbird_route_id:
+        client = svc.get_client(settings)
+        try:
+            if client is None:
+                raise ConnectorError("the private network service is not configured")
+            client.delete_route(row.netbird_route_id)
+        except ConnectorError as e:
+            raise ApiError(502, "service_unavailable", "The access path for this range could not be removed, so the range was kept. " + str(e)[:160]) from None
+    conn.execute(text("DELETE FROM novrsoc.network_cidrs WHERE id = :c"), {"c": cidr_id})
+    svc.event(conn, network_id, "range_removed", actor=p.email, detail=row.cidr)
+    svc.try_sync(conn, settings, network_id, p.email)
+    _audit(request, p, "PRIVATE_NETWORK_RANGE_REMOVED", network_id, {"cidr": row.cidr})
+    return Response(status_code=204)
+
+
+@router.post("/{network_id}/sync", response_model=NetworkDetail,
+             summary="Retry matching the private network service to the approved ranges and finish pending peer cleanups (networks:manage)")
+def sync_network(request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                 conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
+    _network_row(conn, network_id)
+    state, detail = svc.service_state(settings, live=True)
+    if state != "ready":
+        raise ApiError(409, "service_unavailable", detail or "The private network service is not available.")
+    if not svc.try_sync(conn, settings, network_id, p.email):
+        raise ApiError(502, "sync_failed", "The private network service did not accept the change. It was recorded in this network's activity; try again shortly.")
+    svc.retry_cleanups(conn, settings)
+    _audit(request, p, "PRIVATE_NETWORK_SYNCED", network_id, {})
+    return _detail(conn, settings, network_id)
+
+
+# ---------------------------------------------------------------- connectors (portal side)
+def _issue_ticket(conn: Connection, request: Request, settings: Settings, p: Principal, network_id: uuid.UUID, connector_id: uuid.UUID) -> tuple[str, datetime]:
+    """A new single-use enrollment ticket for a PENDING connector; earlier unused tickets stop working. Returns (command, expiry)."""
+    state, detail = svc.service_state(settings, live=True)
+    if state != "ready":
+        raise ApiError(409, "service_unavailable", detail or "The private network service is not available, so connectors cannot be enrolled now.")
+    conn.execute(text("UPDATE novrsoc.connector_enrollment_tickets SET revoked_at = now() WHERE connector_id = :c AND used_at IS NULL AND revoked_at IS NULL"),
+                 {"c": connector_id})
+    token = new_token()
+    expires = _now() + timedelta(minutes=settings.connector_ticket_ttl_minutes)
+    conn.execute(text("""INSERT INTO novrsoc.connector_enrollment_tickets (org_id, network_id, connector_id, token_hash, expires_at, created_by, created_label)
+                         VALUES (novrsoc.app_org(), :n, :c, :h, :e, :u, :l)"""),
+                 {"n": network_id, "c": connector_id, "h": sha256(token), "e": expires, "u": p.user_id, "l": p.email})
+    org = conn.execute(text("SELECT portal_subdomain::text AS sub, portal_enabled FROM novrsoc.organizations WHERE id = :o"), {"o": p.org_id}).one()
+    url = f"{portals.base_url(settings, org.sub, org.portal_enabled)}/api/v1/private-networks/connector/install.sh?t={token}"
+    return f'curl -fsSLo novrsoc-connector-install.sh "{url}" && sudo sh novrsoc-connector-install.sh', expires
+
+
+_NOTES = ["Run the command as an administrator on a Linux server (Ubuntu or Debian) inside the network. The server needs outbound HTTPS only.",
+          "The command works once and expires at the time shown. If it expires, generate a new one.",
+          "The installer adds the private network client's signed software repository, installs the NovrSOC connector service and turns on IPv4 forwarding on that server. Read the file first to see exactly what it does.",
+          "Registering this network does not authorize scanning. Ranges must be approved, and scanning is authorized separately.",
+          "You can download the file first and read it before running it."]
+
+
+@router.post("/{network_id}/connectors", response_model=ConnectorInstall, status_code=201,
+             summary="Add a connector and get its single-use install command, shown once (networks:manage)")
+def add_connector(body: NetworkConnectorCreate, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                  conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ConnectorInstall:
+    n = _network_row(conn, network_id)
+    if n["status"] != "active":
+        raise ApiError(409, "network_disabled", "This network is disabled. Enable it before adding a connector.")
+    if conn.execute(text("SELECT count(*) FROM novrsoc.network_connectors WHERE network_id = :i AND status <> 'revoked'"), {"i": network_id}).scalar() >= 8:
+        raise ApiError(409, "connector_limit", "A network can have up to 8 connectors. Revoke one first.")
+    kid = conn.execute(text("""INSERT INTO novrsoc.network_connectors (org_id, network_id, name, created_by, created_label)
+                               VALUES (novrsoc.app_org(), :n, :nm, :u, :l) RETURNING id"""),
+                       {"n": network_id, "nm": body.name.strip(), "u": p.user_id, "l": p.email}).scalar_one()
+    command, expires = _issue_ticket(conn, request, settings, p, network_id, kid)
+    svc.event(conn, network_id, "connector_added", connector_id=kid, actor=p.email, detail=body.name.strip())
+    _audit(request, p, "NETWORK_CONNECTOR_ADDED", network_id, {"connector": str(kid), "name": body.name.strip(), "expires_at": expires.isoformat()})
+    return ConnectorInstall(connector=_connector_views(conn, settings, network_id, kid)[0], command=command, expires_at=expires, notes=_NOTES)
+
+
+@router.post("/{network_id}/connectors/{connector_id}/ticket", response_model=ConnectorInstall,
+             summary="A new install command for a connector that has not enrolled yet; earlier commands stop working (networks:manage)")
+def reissue_ticket(request: Request, network_id: uuid.UUID = NetworkId, connector_id: uuid.UUID = Path(...), p: Principal = Depends(require("networks:manage")),
+                   conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ConnectorInstall:
+    k = conn.execute(text("SELECT status FROM novrsoc.network_connectors WHERE id = :c AND network_id = :n FOR UPDATE"), {"c": connector_id, "n": network_id}).first()
+    if k is None:
+        raise not_found("Connector not found")
+    if k.status != "pending":
+        raise ApiError(409, "not_pending", "This connector is already enrolled or revoked. To re-enroll, revoke it and add a new connector.")
+    command, expires = _issue_ticket(conn, request, settings, p, network_id, connector_id)
+    svc.event(conn, network_id, "ticket_reissued", connector_id=connector_id, actor=p.email)
+    _audit(request, p, "NETWORK_CONNECTOR_TICKET_REISSUED", network_id, {"connector": str(connector_id), "expires_at": expires.isoformat()})
+    return ConnectorInstall(connector=_connector_views(conn, settings, network_id, connector_id)[0], command=command, expires_at=expires, notes=_NOTES)
+
+
+@router.post("/{network_id}/connectors/{connector_id}/revoke", response_model=ConnectorView,
+             summary="Revoke a connector: its credential stops working at once and its peer is removed (networks:manage)")
+def revoke_connector(request: Request, network_id: uuid.UUID = NetworkId, connector_id: uuid.UUID = Path(...), p: Principal = Depends(require("networks:manage")),
+                     conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ConnectorView:
+    k = conn.execute(text("SELECT * FROM novrsoc.network_connectors WHERE id = :c AND network_id = :n FOR UPDATE"), {"c": connector_id, "n": network_id}).mappings().first()
+    if k is None:
+        raise not_found("Connector not found")
+    if k["status"] != "revoked":
+        conn.execute(text("UPDATE novrsoc.connector_enrollment_tickets SET revoked_at = now() WHERE connector_id = :c AND revoked_at IS NULL"), {"c": connector_id})
+        if k["service_identity_id"]:                       # the credential stops authenticating before anything else happens
+            conn.execute(text("UPDATE novrsoc.service_identities SET status = 'revoked', revoked_at = now() WHERE id = :i"), {"i": k["service_identity_id"]})
+        cleaned = svc.release_connector(conn, settings, k)
+        conn.execute(text("""UPDATE novrsoc.network_connectors SET status = 'revoked', revoked_at = now(), revoked_label = :l, overlay_cleaned = :cl,
+                             netbird_peer_id = CASE WHEN :cl THEN '' ELSE netbird_peer_id END,
+                             netbird_setup_key_id = CASE WHEN :cl THEN '' ELSE netbird_setup_key_id END WHERE id = :c"""),
+                     {"l": p.email, "cl": cleaned, "c": connector_id})
+        svc.event(conn, network_id, "connector_revoked", connector_id=connector_id, actor=p.email,
+                  detail=k["name"] + ("" if cleaned else "; its peer could not be removed yet and will be retried"))
+        _audit(request, p, "NETWORK_CONNECTOR_REVOKED", network_id, {"connector": str(connector_id), "peer_removed": cleaned})
+    return _connector_views(conn, settings, network_id, connector_id)[0]
+
+
+@router.get("/{network_id}/events", response_model=NetworkEventList, summary="The network's activity timeline, newest first (networks:read)")
+def events(network_id: uuid.UUID = NetworkId, limit: int = Query(100, ge=1, le=500), p: Principal = Depends(require("networks:read")),
+           conn: Connection = Depends(request_connection)) -> NetworkEventList:
+    _network_row(conn, network_id)
+    rows = conn.execute(text("""SELECT id, connector_id, kind, actor_label, detail, created_at FROM novrsoc.network_events
+                                WHERE network_id = :n ORDER BY created_at DESC, id LIMIT :l"""), {"n": network_id, "l": limit}).mappings().all()
+    return NetworkEventList(items=[NetworkEventView(**r) for r in rows])
+
+
+@router.get("/{network_id}/assets", response_model=NetworkAssetList, summary="Assets whose address is inside an approved range of this network (assets:read)")
+def network_assets(network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("assets:read")), conn: Connection = Depends(request_connection)) -> NetworkAssetList:
+    _network_row(conn, network_id)
+    rows = conn.execute(text("""
+        SELECT a.id AS asset_id, a.display_name AS name, host(a.primary_ip) AS address, a.kind, c.cidr::text AS cidr,
+               COALESCE((SELECT array_agg(DISTINCT s) FROM novrsoc.asset_identifiers i, LATERAL unnest(i.sources) s WHERE i.asset_id = a.id), '{}') AS sources
+          FROM novrsoc.assets a JOIN novrsoc.network_cidrs c ON c.network_id = :n AND c.status = 'approved' AND a.primary_ip <<= c.cidr
+         WHERE a.status = 'active' AND a.merged_into IS NULL ORDER BY a.primary_ip LIMIT 500"""), {"n": network_id}).mappings().all()
+    return NetworkAssetList(items=[NetworkAssetView(**{**r, "sources": list(r["sources"])}) for r in rows])
+
+
+@router.get("/{network_id}/scan-scope", response_model=NetworkScanScope,
+            summary="Whether scanning is authorized for this network: explicit scopes only; registration never grants it (vms:read)")
+def scan_scope(network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection),
+               settings: Settings = Depends(get_settings)) -> NetworkScanScope:
+    _network_row(conn, network_id)
+    nets = [ipaddress.ip_network(r[0]) for r in conn.execute(text("SELECT cidr::text FROM novrsoc.network_cidrs WHERE network_id = :n AND status = 'approved'"), {"n": network_id})]
+    scopes = []
+    for r in conn.execute(text("SELECT value FROM novrsoc.vms_scopes WHERE valid_until > now() AND origin <> 'standing' AND kind IN ('ip', 'cidr')")):
+        try:
+            s = ipaddress.ip_network(r[0], strict=False)
+        except ValueError:
+            continue
+        if any(s.overlaps(n) for n in nets):
+            scopes.append(str(s))
+    standing = bool(conn.execute(text("SELECT standing_valid_until > now() FROM novrsoc.vms_scan_policies WHERE org_id = novrsoc.app_org()")).scalar())
+    online = bool(conn.execute(text("SELECT 1 FROM novrsoc.network_connectors WHERE network_id = :n AND status = 'enrolled' AND last_seen_at > now() - make_interval(secs => :s) LIMIT 1"),
+                                {"n": network_id, "s": svc.stale_seconds(settings)}).first())
+    if not nets:
+        detail = "No range of this network is approved yet, so nothing can be scanned."
+    elif not scopes:
+        detail = "No scan scope covers this network. Registering and approving a range does not authorize scanning; create an explicit scope in Vulnerability Management."
+    elif not online:
+        detail = "A scope covers this network, but no connector is online, so scans cannot reach it."
+    else:
+        detail = "A scope covers this network and a connector is online."
+    return NetworkScanScope(standing_authorization_active=standing, scanning_authorized=bool(scopes), scopes=sorted(set(scopes)), connector_online=online, detail=detail)
+
+
+# ---------------------------------------------------------------- connector side (public with a ticket, machine with a credential)
+def _ticket(conn: Connection, token: str, *, lock: bool = False):
+    """(ticket, connector, network, organization) for a valid, unused, unexpired, unrevoked ticket; ApiError(404) otherwise."""
+    gone = ApiError(404, "not_found", _GONE)
+    if not portals.TICKET.match(token):
+        raise gone
+    org_id = conn.execute(text("SELECT novrsoc.connector_ticket_org(:h)"), {"h": sha256(token)}).scalar()
+    if org_id is None:
+        raise gone
+    set_context(conn, org_id=org_id)
+    t = conn.execute(text("SELECT * FROM novrsoc.connector_enrollment_tickets WHERE token_hash = :h" + (" FOR UPDATE" if lock else "")),  # nosec B608  # fixed suffix; hash bound
+                     {"h": sha256(token)}).mappings().one()
+    if t["used_at"] is not None or t["revoked_at"] is not None or conn.execute(text("SELECT clock_timestamp() >= :e"), {"e": t["expires_at"]}).scalar():
+        raise gone
+    k = conn.execute(text("SELECT * FROM novrsoc.network_connectors WHERE id = :c" + (" FOR UPDATE" if lock else "")), {"c": t["connector_id"]}).mappings().one()  # nosec B608
+    n = conn.execute(text("SELECT * FROM novrsoc.private_networks WHERE id = :n"), {"n": t["network_id"]}).mappings().one()
+    org = conn.execute(text("SELECT id, name, brand_display_name, portal_subdomain::text AS sub, portal_enabled, status FROM novrsoc.organizations WHERE id = :o"),
+                       {"o": org_id}).mappings().one()
+    if k["status"] != "pending" or n["status"] != "active" or org["status"] != "active":
+        raise gone
+    return t, k, n, org
+
+
+@router.get("/connector/install.sh", response_class=Response, dependencies=[Depends(limited("installer"))],
+            summary="The connector installer for one enrollment ticket (public; the ticket is the only key)")
+def install_script(request: Request, t: str = Query(..., min_length=30, max_length=80), conn: Connection = Depends(request_connection),
+                   settings: Settings = Depends(get_settings)) -> Response:
+    ticket, k, n, org = _ticket(conn, t)
+    agent = (_DIR / "novrsoc-connector.py").read_text(encoding="utf-8")
+    api = portals.base_url(settings, org["sub"], org["portal_enabled"])
+    org_name = "".join(ch for ch in (org["brand_display_name"] or org["name"]) if ch.isalnum() or ch in " .-_")[:80]
+    body = ((_DIR / "install.sh.tmpl").read_text(encoding="utf-8")
+            .replace("@@ORG@@", org_name).replace("@@EXPIRES@@", ticket["expires_at"].astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M"))
+            .replace("@@API@@", api).replace("@@TICKET@@", t).replace("@@SHA256@@", hashlib.sha256(agent.encode()).hexdigest())
+            .replace("@@AGENT@@", agent.rstrip("\n")))
+    audit.record("NETWORK_CONNECTOR_INSTALLER_DOWNLOADED", "success", org_id=org["id"], actor_type="system", actor_label="connector ticket",
+                 resource_type="private_network", resource_id=str(n["id"]), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"connector": str(k["id"])})
+    return Response(body, media_type="text/plain; charset=utf-8",
+                    headers={"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="novrsoc-connector-install.sh"', "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/connector/enroll", response_model=ConnectorEnrollResult, status_code=201, dependencies=[Depends(limited("enroll"))],
+             summary="The installer enrolls this connector with its single-use ticket (public; the ticket is the only key)")
+def enroll(body: ConnectorEnrollRequest, request: Request, conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)):
+    ticket, k, n, org = _ticket(conn, body.ticket, lock=True)
+    client = svc.get_client(settings)
+    state, detail = svc.service_state(settings, live=True)
+    if client is None or state != "ready":
+        raise ApiError(409, "enrollment_unavailable", "Connector enrollment is not available now. Try again later or contact support.")
+    key_id = None
+    try:
+        group = n["netbird_group_id"] or client.ensure_group(svc.group_name(org["id"], n["id"]))
+        key_id, setup_key = client.create_setup_key(f"nv-k-{k['id'].hex[:12]}", group, settings.connector_ticket_ttl_minutes * 60)
+    except ConnectorError as e:
+        audit.record("NETWORK_CONNECTOR_ENROLLMENT_FAILED", "failure", org_id=org["id"], actor_type="system", actor_label="connector ticket",
+                     resource_type="private_network", resource_id=str(n["id"]), request_id=request.state.request_id, ip=client_ip(request),
+                     details={"connector": str(k["id"]), "reason": str(e)[:200]})
+        raise ApiError(502, "enrollment_failed", "NovrSOC could not enroll this connector now. The command was not used; try again shortly.") from None
+    ident = uuid.uuid4()
+    credential, secret_hash = new_machine_credential(ident)
+    # Single use: the ticket is consumed in the same transaction that creates the credential (a concurrent second request waits on the row lock above).
+    used = conn.execute(text("UPDATE novrsoc.connector_enrollment_tickets SET used_at = now() WHERE id = :t AND used_at IS NULL"), {"t": ticket["id"]}).rowcount
+    if used != 1:
+        _release_key(client, key_id)
+        raise ApiError(404, "not_found", _GONE)
+    conn.execute(text("""INSERT INTO novrsoc.service_identities (id, org_id, kind, name, secret_hash, scopes)
+                         VALUES (:i, :o, 'network_connector', :n, :h, ARRAY[:s])"""),
+                 {"i": ident, "o": org["id"], "n": f"connector {k['id'].hex[:12]}", "h": secret_hash, "s": SCOPE})
+    conn.execute(text("""UPDATE novrsoc.network_connectors SET status = 'enrolled', service_identity_id = :i, netbird_setup_key_id = :k,
+                         hostname = :h, os = :os, version = :v, enrolled_at = now(), last_seen_at = now(), last_state = 'starting' WHERE id = :c"""),
+                 {"i": ident, "k": key_id, "h": body.hostname.strip()[:64], "os": body.os.strip()[:80], "v": body.version.strip()[:40], "c": k["id"]})
+    conn.execute(text("UPDATE novrsoc.private_networks SET netbird_group_id = :g WHERE id = :n"), {"g": group, "n": n["id"]})
+    svc.event(conn, n["id"], "connector_enrolled", connector_id=k["id"], actor="enrollment ticket", detail=f"{k['name']} ({body.hostname.strip()[:64]})")
+    svc.try_sync(conn, settings, n["id"], "enrollment ticket")
+    audit.record("NETWORK_CONNECTOR_ENROLLED", "success", org_id=org["id"], actor_type="system", actor_label="enrollment ticket",
+                 resource_type="private_network", resource_id=str(n["id"]), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"connector": str(k["id"]), "ticket": str(ticket["id"]), "version": body.version.strip()[:40]})
+    return JSONResponse(ConnectorEnrollResult(connector_id=k["id"], credential=credential, heartbeat_seconds=settings.connector_heartbeat_seconds,
+                                              overlay=OverlayEnrollment(management_url=client.management_url, peer_name=svc.peer_name(k["id"]),
+                                                                        setup_key=setup_key)).model_dump(mode="json"),
+                        status_code=201, headers={"Cache-Control": "no-store"})
+
+
+def _release_key(client, key_id: str | None) -> None:
+    if key_id:
+        try:
+            client.revoke_setup_key(key_id)
+        except ConnectorError:
+            pass
+
+
+def _routes(values: list[str]) -> list[str]:
+    out = []
+    for v in values:
+        try:
+            out.append(str(ipaddress.ip_network(v, strict=False)))
+        except ValueError:
+            continue
+    return sorted(set(out))
+
+
+@router.post("/connector/heartbeat", response_model=ConnectorHeartbeatResult, dependencies=[Depends(limited("device"))],
+             summary="A connector reports its health (machine identity with the network:connector scope)")
+def heartbeat(body: ConnectorHeartbeat, request: Request, s: ServicePrincipal = Depends(current_service), conn: Connection = Depends(request_connection),
+              settings: Settings = Depends(get_settings)) -> ConnectorHeartbeatResult:
+    if s.kind != "network_connector" or SCOPE not in s.scopes:
+        raise forbidden("This credential is not a network connector")
+    k = conn.execute(text("SELECT * FROM novrsoc.network_connectors WHERE service_identity_id = :i FOR UPDATE"), {"i": s.identity_id}).mappings().first()
+    if k is None or k["status"] != "enrolled":
+        raise forbidden("This connector is not active")
+    if body.sequence <= k["last_sequence"]:
+        audit.record("NETWORK_CONNECTOR_REPLAY_REFUSED", "denied", org_id=s.org_id, actor_type="service", actor_id=s.identity_id,
+                     resource_type="network_connector", resource_id=str(k["id"]), request_id=request.state.request_id, ip=client_ip(request))
+        raise ApiError(409, "stale_sequence", "This report is older than one already received.")
+    n = conn.execute(text("SELECT * FROM novrsoc.private_networks WHERE id = :n"), {"n": k["network_id"]}).mappings().one()
+    approved = [r[0] for r in conn.execute(text("SELECT cidr::text FROM novrsoc.network_cidrs WHERE network_id = :n AND status = 'approved' ORDER BY cidr"), {"n": n["id"]})] \
+        if n["status"] == "active" else []
+    routes = _routes(body.advertised_routes)
+    unapproved = sorted(set(routes) - set(approved))
+    was_offline = k["last_state"] == "offline"
+    first = k["last_state"] == "starting" and body.state == "connected"
+    conn.execute(text("""UPDATE novrsoc.network_connectors SET last_seen_at = now(), last_sequence = :q, version = :v, last_state = :st, advertised_routes = :r
+                         WHERE id = :c"""), {"q": body.sequence, "v": body.version.strip()[:40], "st": body.state, "r": routes, "c": k["id"]})
+    if was_offline:
+        svc.event(conn, n["id"], "connector_reconnected", connector_id=k["id"], actor="system", detail=k["name"])
+    if set(routes) != set(k["advertised_routes"] or []) and unapproved:
+        svc.event(conn, n["id"], "route_unapproved", connector_id=k["id"], actor="system", detail="advertises ranges that are not approved: " + ", ".join(unapproved[:5]))
+        audit.record("NETWORK_ROUTE_NOT_APPROVED", "denied", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="network_connector",
+                     resource_id=str(k["id"]), request_id=request.state.request_id, ip=client_ip(request), details={"ranges": unapproved[:16]})
+    if first:
+        svc.event(conn, n["id"], "connector_online", connector_id=k["id"], actor="system", detail=k["name"])
+        _after_first_contact(conn, settings, k)
+    return ConnectorHeartbeatResult(desired_state="active", interval_seconds=settings.connector_heartbeat_seconds, approved_routes=approved)
+
+
+def _after_first_contact(conn: Connection, settings: Settings, k) -> None:
+    """The connector joined the private network: record its peer and retire the one-time setup key (best effort; revocation cleans up either way)."""
+    client = svc.get_client(settings)
+    if client is None:
+        return
+    try:
+        peer = client.find_peer(svc.peer_name(k["id"])) or ""
+        if k["netbird_setup_key_id"]:
+            client.revoke_setup_key(k["netbird_setup_key_id"])
+        conn.execute(text("UPDATE novrsoc.network_connectors SET netbird_peer_id = :p, netbird_setup_key_id = '' WHERE id = :c"), {"p": peer, "c": k["id"]})
+    except ConnectorError:
+        pass
