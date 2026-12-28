@@ -19,6 +19,8 @@ CidrStatus = Literal["pending", "approved", "rejected"]
 ConnectorStatus = Literal["pending", "enrolled", "revoked"]
 ConnectorState = Literal["pending", "online", "offline", "revoked"]
 NetworkConnection = Literal["no_connector", "pending", "connected", "offline", "disabled"]
+NetworkState = Literal["registered", "pending_enrollment", "enrolled", "provisioning", "ready", "degraded", "offline", "error", "removed"]
+LanState = Literal["none", "passed", "failed"]
 Cidr = Annotated[str, Field(min_length=7, max_length=18, description="IPv4 range in CIDR notation, e.g. 192.168.10.0/24")]
 Text = Annotated[str, Field(max_length=500)]
 
@@ -49,6 +51,13 @@ class ConnectorView(Contract):
     advertised_routes: list[str] = []
     unapproved_routes: list[str] = Field(default=[], description="Ranges the connector advertises that are NOT approved; they carry no traffic")
     ticket_expires_at: datetime | None = Field(default=None, description="While not yet enrolled: when the enrollment command stops working")
+    peer_joined: bool = Field(default=False, description="The connector's peer has joined the private network service")
+    peer_connected: bool | None = Field(default=None, description="As last observed in the private network service; None until first observed")
+    peer_checked_at: datetime | None = None
+    routing_peer: bool = Field(default=False, description="This connector is configured as the routing peer for the network")
+    lan_state: LanState = Field(default="none", description="The connector's own check that it can reach the verification host in the LAN")
+    lan_detail: str = ""
+    lan_checked_at: datetime | None = None
 
 
 class NetworkSummary(Contract):
@@ -64,6 +73,13 @@ class NetworkSummary(Contract):
     connectors_total: int
     last_seen_at: datetime | None = None
     created_at: datetime
+    state: NetworkState = Field(default="registered", description="Operational state, derived from observations; `ready` needs a connected routing peer, configured access and a passed connectivity check")
+    state_reason: str = Field(default="", description="Plain-language explanation of the state")
+    routing_model: Literal["current", "legacy"] = "current"
+    last_sync_at: datetime | None = None
+    last_sync_error: str = ""
+    verify_target: str | None = Field(default=None, description="The one LAN host (inside an approved range) the connector probes to prove the range is reachable")
+    verify_port: int | None = None
 
 
 class NetworkTotals(Contract):
@@ -92,6 +108,11 @@ class NetworkDetail(Contract):
     cidrs: list[CidrView]
     connectors: list[ConnectorView]
     service: ServiceState
+
+
+class NetworkVerification(Contract):
+    target: Annotated[str, Field(min_length=7, max_length=15, description="IPv4 address of one host inside an approved range of this network")]
+    port: Annotated[int, Field(ge=1, le=65535, description="A TCP port that host listens on (the connector opens one connection, nothing more)")]
 
 
 class NetworkCreate(Contract):
@@ -186,14 +207,29 @@ class ConnectorEnrollResult(MachineOutbound):
     overlay: OverlayEnrollment
 
 
+class LanCheckReport(MachineInbound):
+    """The connector's own TCP connection test to the verification host it was told to use (never any other address)."""
+    target: Annotated[str, Field(min_length=7, max_length=15)]
+    port: Annotated[int, Field(ge=1, le=65535)]
+    ok: bool
+    detail: Annotated[str, Field(max_length=120)] = ""
+
+
 class ConnectorHeartbeat(MachineInbound):
     sequence: int = Field(ge=1, description="Strictly increasing; a repeated or older value is refused (replay protection)")
     version: Annotated[str, Field(min_length=1, max_length=40)]
     state: Literal["starting", "connected", "degraded", "stopping"]
     advertised_routes: Annotated[list[str], Field(max_length=64)] = []
+    lan_check: LanCheckReport | None = None
+
+
+class VerifyHost(MachineOutbound):
+    target: str
+    port: int
 
 
 class ConnectorHeartbeatResult(MachineOutbound):
     desired_state: Literal["active", "revoked"]
     interval_seconds: int
     approved_routes: list[str]
+    verify: VerifyHost | None = Field(default=None, description="The single LAN host to probe, always inside an approved range")

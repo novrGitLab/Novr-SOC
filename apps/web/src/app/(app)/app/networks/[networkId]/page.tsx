@@ -13,7 +13,7 @@ import { ApiErrorState, LoadingState } from '@/foundation/ui/states';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
-import { CONNECTION, CONNECTOR_STATE, EVENT_LABEL, RANGE_STATE, envLabel, eventTone, networksApi, rangeProblem, type CidrView, type ConnectorInstall, type ConnectorView } from '../api';
+import { CONNECTION, CONNECTOR_STATE, EVENT_LABEL, LAN_STATE, NETWORK_STATE, RANGE_STATE, envLabel, eventTone, networksApi, rangeProblem, type CidrView, type ConnectorInstall, type ConnectorView } from '../api';
 import { InstallPanel } from '../_components/InstallPanel';
 
 export default function NetworkDetailPage() {
@@ -29,6 +29,8 @@ export default function NetworkDetailPage() {
     const [confirm, setConfirm] = useState<null | { kind: 'revoke'; c: ConnectorView } | { kind: 'delete' } | { kind: 'reject'; r: CidrView }>(null);
     const [newRange, setNewRange] = useState('');
     const [connName, setConnName] = useState('');
+    const [vHost, setVHost] = useState('');
+    const [vPort, setVPort] = useState('22');
     const manage = can('networks:manage');
     const approve = can('networks:approve');
     const d = detail.data;
@@ -77,6 +79,33 @@ export default function NetworkDetailPage() {
                     {manage && <button className={btn('danger')} onClick={() => setConfirm({ kind: 'delete' })} data-testid="delete-network">Delete</button>}
                 </>} />
             {act.notice}
+            <Card data-testid="network-state">
+                <SectionTitle title="Readiness" hint="Ready only when a connector reports in, its peer is connected, access exists for every approved range and the connector reached a host in the network" />
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <StatusPill tone={NETWORK_STATE[n.state].tone} label={NETWORK_STATE[n.state].label} />
+                    <span className="text-xs text-foreground-muted" data-testid="network-state-reason">{n.state_reason}</span>
+                </div>
+                <p className="mt-2 text-[11px] text-foreground-muted">
+                    {n.last_sync_at ? `Access last matched ${fmt(n.last_sync_at)}.` : 'Access has not been matched yet.'}
+                    {n.last_sync_error ? ` The last attempt failed: ${n.last_sync_error}` : ''}
+                </p>
+                {n.routing_model === 'legacy' && manage && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="network-upgrade">
+                        <span className="text-xs">This network still uses the first routing model.</span>
+                        <button className={btn('secondary')} disabled={act.busy}
+                            onClick={() => void act.run(async () => { await networksApi.upgrade(orgId, n.id); refreshAll(); }, 'Routing model upgraded. The earlier access path was removed after the new one was created.')}>Upgrade routing</button>
+                    </div>
+                )}
+                {manage && n.cidrs_approved > 0 && (
+                    <form className="mt-3 flex flex-wrap items-end gap-2" data-testid="network-verification"
+                        onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await networksApi.setVerification(orgId, n.id, vHost.trim(), Number(vPort)); refreshAll(); }, 'Verification host saved. The connector checks it on its next report.'); }}>
+                        <Field label="Verification host (inside an approved range)"><TextInput value={vHost} onChange={(e) => setVHost(e.target.value)} placeholder={n.verify_target ?? '192.168.10.20'} data-testid="verify-host" /></Field>
+                        <Field label="TCP port"><TextInput value={vPort} onChange={(e) => setVPort(e.target.value)} placeholder={String(n.verify_port ?? 22)} inputMode="numeric" data-testid="verify-port" /></Field>
+                        <button className={btn('secondary', 'md')} disabled={act.busy || !vHost.trim() || !/^\d{1,5}$/.test(vPort)}>Save and check</button>
+                        {n.verify_target && <span className="text-[11px] text-foreground-muted">Current: {n.verify_target}:{n.verify_port}</span>}
+                    </form>
+                )}
+            </Card>
             {d.service.state !== 'ready' && <Card><p className="text-xs"><strong>Connectors are not available yet.</strong> <span className="text-foreground-muted">{d.service.detail}</span></p></Card>}
 
             <Card data-testid="network-ranges">
@@ -112,6 +141,8 @@ export default function NetworkDetailPage() {
                         { key: 'name', header: 'Connector', render: (c) => <span><span className="font-semibold">{c.name}</span>{c.hostname && <span className="block text-[11px] text-foreground-muted">{c.hostname}{c.os ? ` · ${c.os}` : ''}</span>}</span> },
                         { key: 'st', header: 'Health', render: (c) => <StatusPill tone={CONNECTOR_STATE[c.state].tone} label={CONNECTOR_STATE[c.state].label} /> },
                         { key: 'hb', header: 'Last heartbeat', render: (c) => fmt(c.last_seen_at) },
+                        { key: 'peer', header: 'Routing peer', render: (c) => c.status !== 'enrolled' ? '—' : !c.peer_joined ? 'Not joined yet' : c.peer_connected === false ? 'Not connected' : c.peer_connected ? (c.routing_peer ? 'Connected' : 'Connected, being set up') : 'Checking' },
+                        { key: 'lan', header: 'Network check', render: (c) => c.status !== 'enrolled' ? '—' : <span title={c.lan_detail || undefined}><StatusPill tone={LAN_STATE[c.lan_state].tone} label={LAN_STATE[c.lan_state].label} /></span> },
                         { key: 'v', header: 'Version', render: (c) => c.version || '—' },
                         { key: 'u', header: 'Notes', render: (c) => (c.unapproved_routes.length ? <span className="text-[11px] text-red">Advertises ranges that are not approved: {c.unapproved_routes.join(', ')}. They carry no traffic.</span>
                             : c.state === 'pending' && c.ticket_expires_at ? <span className="text-[11px] text-foreground-muted">Install command valid until {fmt(c.ticket_expires_at)}</span> : '') },

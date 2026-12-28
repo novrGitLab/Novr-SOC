@@ -9,7 +9,7 @@ import { Card, StatusPill } from '@/components/features/vms/ui';
 import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Loaded, fmt } from '@/foundation/ui/pilot';
 import { useResource } from '@/foundation/ui/useResource';
-import { CONNECTION, envLabel, networksApi, type NetworkSummary } from './api';
+import { CONNECTION, NETWORK_STATE, envLabel, networksApi, type NetworkSummary } from './api';
 
 export default function NetworksPage() {
     const { orgId, can } = useSession();
@@ -39,6 +39,7 @@ export default function NetworksPage() {
                         { key: 'name', header: 'Network', render: (n) => <Link href={`/app/networks/${n.id}`} className="font-semibold text-purple hover:underline">{n.name}</Link> },
                         { key: 'env', header: 'Type', render: (n) => envLabel(n.environment) },
                         { key: 'status', header: 'Status', render: (n) => <StatusPill tone={CONNECTION[n.connection].tone} label={CONNECTION[n.connection].label} /> },
+                        { key: 'state', header: 'Readiness', render: (n) => <span title={n.state_reason}><StatusPill tone={NETWORK_STATE[n.state].tone} label={NETWORK_STATE[n.state].label} /></span> },
                         { key: 'ranges', header: 'Ranges', render: (n) => <span className="tabular-nums">{n.cidrs_approved} approved{n.cidrs_pending ? `, ${n.cidrs_pending} waiting` : ''}</span> },
                         { key: 'conn', header: 'Connectors', render: (n) => <span className="tabular-nums">{n.connectors_online} of {n.connectors_total} online</span> },
                         { key: 'seen', header: 'Last seen', render: (n) => fmt(n.last_seen_at) },

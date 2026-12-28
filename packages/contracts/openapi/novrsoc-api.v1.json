@@ -8495,6 +8495,16 @@
             "title": "Advertised Routes",
             "type": "array"
           },
+          "lan_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LanCheckReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sequence": {
             "description": "Strictly increasing; a repeated or older value is refused (replay protection)",
             "minimum": 1.0,
@@ -8547,6 +8557,17 @@
           "interval_seconds": {
             "title": "Interval Seconds",
             "type": "integer"
+          },
+          "verify": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerifyHost"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The single LAN host to probe, always inside an approved range"
           }
         },
         "required": [
@@ -8713,6 +8734,34 @@
             "title": "Id",
             "type": "string"
           },
+          "lan_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lan Checked At"
+          },
+          "lan_detail": {
+            "default": "",
+            "title": "Lan Detail",
+            "type": "string"
+          },
+          "lan_state": {
+            "default": "none",
+            "description": "The connector's own check that it can reach the verification host in the LAN",
+            "enum": [
+              "none",
+              "passed",
+              "failed"
+            ],
+            "title": "Lan State",
+            "type": "string"
+          },
           "last_seen_at": {
             "anyOf": [
               {
@@ -8739,6 +8788,36 @@
             "title": "Os",
             "type": "string"
           },
+          "peer_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Checked At"
+          },
+          "peer_connected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As last observed in the private network service; None until first observed",
+            "title": "Peer Connected"
+          },
+          "peer_joined": {
+            "default": false,
+            "description": "The connector's peer has joined the private network service",
+            "title": "Peer Joined",
+            "type": "boolean"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -8750,6 +8829,12 @@
               }
             ],
             "title": "Revoked At"
+          },
+          "routing_peer": {
+            "default": false,
+            "description": "This connector is configured as the routing peer for the network",
+            "title": "Routing Peer",
+            "type": "boolean"
           },
           "state": {
             "enum": [
@@ -15041,6 +15126,41 @@
         "title": "IpObservation",
         "type": "object"
       },
+      "LanCheckReport": {
+        "additionalProperties": false,
+        "description": "The connector's own TCP connection test to the verification host it was told to use (never any other address).",
+        "properties": {
+          "detail": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Detail",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "target": {
+            "maxLength": 15,
+            "minLength": 7,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "port",
+          "ok"
+        ],
+        "title": "LanCheckReport",
+        "type": "object"
+      },
       "LifecycleStage": {
         "additionalProperties": false,
         "properties": {
@@ -16776,8 +16896,57 @@
             ],
             "title": "Last Seen At"
           },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "last_sync_error": {
+            "default": "",
+            "title": "Last Sync Error",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "routing_model": {
+            "default": "current",
+            "enum": [
+              "current",
+              "legacy"
+            ],
+            "title": "Routing Model",
+            "type": "string"
+          },
+          "state": {
+            "default": "registered",
+            "description": "Operational state, derived from observations; `ready` needs a connected routing peer, configured access and a passed connectivity check",
+            "enum": [
+              "registered",
+              "pending_enrollment",
+              "enrolled",
+              "provisioning",
+              "ready",
+              "degraded",
+              "offline",
+              "error",
+              "removed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_reason": {
+            "default": "",
+            "description": "Plain-language explanation of the state",
+            "title": "State Reason",
             "type": "string"
           },
           "status": {
@@ -16787,6 +16956,29 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "verify_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Port"
+          },
+          "verify_target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The one LAN host (inside an approved range) the connector probes to prove the range is reachable",
+            "title": "Verify Target"
           }
         },
         "required": [
@@ -16906,6 +17098,31 @@
           }
         },
         "title": "NetworkUpdate",
+        "type": "object"
+      },
+      "NetworkVerification": {
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "description": "A TCP port that host listens on (the connector opens one connection, nothing more)",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "target": {
+            "description": "IPv4 address of one host inside an approved range of this network",
+            "maxLength": 15,
+            "minLength": 7,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "port"
+        ],
+        "title": "NetworkVerification",
         "type": "object"
       },
       "NhaiAdminStatus": {
@@ -30247,6 +30464,25 @@
           "updated_at"
         ],
         "title": "VerificationRequestView",
+        "type": "object"
+      },
+      "VerifyHost": {
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "port"
+        ],
+        "title": "VerifyHost",
         "type": "object"
       },
       "VlmAuditList": {
@@ -53272,6 +53508,89 @@
         ]
       }
     },
+    "/api/v1/private-networks/{network_id}/overlay/upgrade": {
+      "post": {
+        "operationId": "upgrade_network_api_v1_private_networks__network_id__overlay_upgrade_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "network_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Network Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Move a network from the first routing model to the current one; the old access path is removed only after the new one exists (networks:manage)",
+        "tags": [
+          "private_networks"
+        ]
+      }
+    },
     "/api/v1/private-networks/{network_id}/scan-scope": {
       "get": {
         "operationId": "scan_scope_api_v1_private_networks__network_id__scan_scope_get",
@@ -53433,6 +53752,99 @@
           }
         },
         "summary": "Retry matching the private network service to the approved ranges and finish pending peer cleanups (networks:manage)",
+        "tags": [
+          "private_networks"
+        ]
+      }
+    },
+    "/api/v1/private-networks/{network_id}/verification": {
+      "put": {
+        "operationId": "set_verification_api_v1_private_networks__network_id__verification_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "network_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Network Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkVerification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Choose the one LAN host the connector probes to prove the approved range is reachable (networks:manage)",
         "tags": [
           "private_networks"
         ]

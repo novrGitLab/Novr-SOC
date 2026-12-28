@@ -63,7 +63,7 @@ def test_0042_downgrade_and_reupgrade(scratch):
     cfg = alembic_config(owner_url)
     command.upgrade(cfg, "head")
     before = _tables(owner_url)
-    command.downgrade(cfg, "-2")                      # 0043 then 0042
+    command.downgrade(cfg, "0042_vlm_core")        # every migration above 0042 (0043, 0044, 0045) is unwound and re-applied
     assert before - _tables(owner_url) >= NEW_0043
     command.upgrade(cfg, "head")
     assert _tables(owner_url) == before

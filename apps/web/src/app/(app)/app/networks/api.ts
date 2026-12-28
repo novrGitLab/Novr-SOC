@@ -23,6 +23,8 @@ const P = {
     events: '/api/v1/private-networks/{network_id}/events',
     assets: '/api/v1/private-networks/{network_id}/assets',
     scanScope: '/api/v1/private-networks/{network_id}/scan-scope',
+    verification: '/api/v1/private-networks/{network_id}/verification',
+    upgrade: '/api/v1/private-networks/{network_id}/overlay/upgrade',
 } as const satisfies Record<string, ApiPath>;
 
 type O = string | null;
@@ -47,6 +49,25 @@ export const networksApi = {
     events: (o: O, id: string) => request<Schemas['NetworkEventList']>(fillPath(P.events, n(id)), { orgId: o }),
     assets: (o: O, id: string) => request<Schemas['NetworkAssetList']>(fillPath(P.assets, n(id)), { orgId: o }),
     scanScope: (o: O, id: string) => request<Schemas['NetworkScanScope']>(fillPath(P.scanScope, n(id)), { orgId: o }),
+    setVerification: (o: O, id: string, target: string, port: number) =>
+        request<NetworkDetail>(fillPath(P.verification, n(id)), { method: 'PUT', orgId: o, body: { target, port } }),
+    upgrade: (o: O, id: string) => request<NetworkDetail>(fillPath(P.upgrade, n(id)), { method: 'POST', orgId: o, body: {} }),
+};
+
+type Tone = 'good' | 'warning' | 'critical' | 'neutral';
+export const NETWORK_STATE: Record<NetworkSummary['state'], { label: string; tone: Tone }> = {
+    registered: { label: 'Registered', tone: 'neutral' },
+    pending_enrollment: { label: 'Waiting for connector', tone: 'warning' },
+    enrolled: { label: 'Connector enrolled', tone: 'warning' },
+    provisioning: { label: 'Setting up', tone: 'warning' },
+    ready: { label: 'Ready', tone: 'good' },
+    degraded: { label: 'Degraded', tone: 'warning' },
+    offline: { label: 'Offline', tone: 'critical' },
+    error: { label: 'Needs attention', tone: 'critical' },
+    removed: { label: 'Disabled', tone: 'neutral' },
+};
+export const LAN_STATE: Record<ConnectorView['lan_state'], { label: string; tone: Tone }> = {
+    none: { label: 'Not checked', tone: 'neutral' }, passed: { label: 'Reached', tone: 'good' }, failed: { label: 'Not reachable', tone: 'critical' },
 };
 
 export const ENVIRONMENTS: readonly (readonly [NetworkCreate['environment'], string, string])[] = [
@@ -80,9 +101,12 @@ export const EVENT_LABEL: Record<string, string> = {
     connector_added: 'Connector added', connector_enrolled: 'Connector enrolled', connector_online: 'Connector online',
     connector_offline: 'Connector stopped reporting', connector_reconnected: 'Connector reconnected', connector_revoked: 'Connector revoked',
     ticket_reissued: 'New install command issued', route_unapproved: 'Unapproved range advertised', overlay_sync_failed: 'Access path update failed',
-    peer_cleanup_done: 'Connector cleanup finished',
+    peer_cleanup_done: 'Connector cleanup finished', verification_target_set: 'Verification host set',
+    connectivity_check_passed: 'Connectivity check passed', connectivity_check_failed: 'Connectivity check failed',
+    routing_peer_connected: 'Routing peer connected', routing_peer_disconnected: 'Routing peer disconnected',
+    overlay_upgraded: 'Routing model upgraded', overlay_upgrade_failed: 'Routing model upgrade failed',
 };
-const BAD = new Set(['connector_offline', 'route_unapproved', 'overlay_sync_failed', 'range_rejected', 'connector_revoked']);
+const BAD = new Set(['connector_offline', 'route_unapproved', 'overlay_sync_failed', 'range_rejected', 'connector_revoked', 'connectivity_check_failed', 'routing_peer_disconnected', 'overlay_upgrade_failed']);
 export const eventTone = (k: string): 'critical' | 'good' | 'neutral' => (BAD.has(k) ? 'critical' : k.includes('online') || k.includes('approved') || k.includes('enrolled') || k.includes('reconnected') ? 'good' : 'neutral');
 
 /** A range as typed by a person: private IPv4 with a prefix from /16 to /32. The API validates it again and is the authority. */

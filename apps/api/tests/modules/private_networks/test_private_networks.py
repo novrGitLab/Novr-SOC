@@ -93,18 +93,20 @@ def test_approval_is_separate_and_creates_the_access_path_only_for_approved_rang
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     detail = create(a, tenant, cidrs=[rng(), rng()]).json()
     nid, (c1, c2) = detail["network"]["id"], [x["id"] for x in detail["cidrs"]]
-    assert nb.routes == {} and nb.policies == {}, "registering a network creates no access path"
+    assert nb.networks == {} and nb.policies == {}, "registering a network creates no access path"
     d = sm.post(f"{BASE}/{nid}/cidrs/{c1}/decision", {"decision": "approve", "note": "verified with the customer"}, org=tenant["org"])
     assert d.status_code == 200, d.text
-    assert len(nb.routes) == 1 and len(nb.policies) == 1
-    route = next(iter(nb.routes.values()))
-    assert route["groups"] == [nb.scanner] and route["masquerade"] is True and len(route["peer_groups"]) == 1      # distributed to the scanner group only
+    assert len(nb.networks) == 1 and len(nb.policies) == 1 and nb.routes == {}, "the current model creates a network and a policy, never a legacy route"
+    net = next(iter(nb.networks.values()))
+    assert len(net["resources"]) == 1 and net["routers"] == {}, "one resource for the one approved range; no routing peer until a connector joins"
+    res = next(iter(net["resources"].values()))
+    assert res["address"].endswith("/24") and res["enabled"] is True
     rule = next(iter(nb.policies.values()))["rules"][0]
-    assert rule["sources"] == [nb.scanner] and rule["destinations"] == route["peer_groups"] and rule["bidirectional"] is False
+    assert rule["sources"] == [nb.scanner] and rule["destinationResource"] == {"id": res["id"], "type": "subnet"} and rule["bidirectional"] is False
     assert [x["routed"] for x in d.json()["cidrs"] if x["id"] == c1] == [True] and [x["routed"] for x in d.json()["cidrs"] if x["id"] == c2] == [False]
     # rejecting removes the access path again
     r = sm.post(f"{BASE}/{nid}/cidrs/{c1}/decision", {"decision": "reject"}, org=tenant["org"])
-    assert r.status_code == 200 and nb.routes == {} and nb.policies == {}
+    assert r.status_code == 200 and nb.networks == {} and nb.policies == {}
     assert {"PRIVATE_NETWORK_RANGE_APPROVED", "PRIVATE_NETWORK_RANGE_REJECTED", "PRIVATE_NETWORK_REGISTERED"} <= {x["action"] for x in audit_actions(owner, tenant["org"])}
 
 
@@ -113,26 +115,26 @@ def test_disabled_network_keeps_no_route(app_on, nb, tenant):
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
     sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
-    assert len(nb.routes) == 1
+    assert len(nb.policies) == 1
     assert a.patch(f"{BASE}/{nid}", {"status": "disabled"}).json()["network"]["connection"] == "disabled"
-    assert nb.routes == {} and nb.policies == {}
+    assert nb.networks == {} and nb.policies == {}
     assert a.post(f"{BASE}/{nid}/connectors", {"name": "gw"}).status_code == 409
     a.patch(f"{BASE}/{nid}", {"status": "active"})
-    assert len(nb.routes) == 1
+    assert len(nb.networks) == 1 and len(nb.policies) == 1
 
 
 def test_sync_failure_keeps_the_decision_and_can_be_retried(app_on, nb, tenant):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    nb.fail["POST /api/routes"] = 500
+    nb.fail["POST /api/networks"] = 500
     r = sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     assert r.status_code == 200 and r.json()["cidrs"][0]["status"] == "approved" and r.json()["cidrs"][0]["routed"] is False
     events = a.get(f"{BASE}/{nid}/events").json()["items"]
     assert "overlay_sync_failed" in [e["kind"] for e in events]
     nb.fail.clear()
     s = a.post(f"{BASE}/{nid}/sync")
-    assert s.status_code == 200 and s.json()["cidrs"][0]["routed"] is True and len(nb.routes) == 1
+    assert s.status_code == 200 and s.json()["cidrs"][0]["routed"] is True and len(nb.policies) == 1
 
 
 def test_registration_and_approval_never_authorize_scanning(app_on, nb, tenant, owner):

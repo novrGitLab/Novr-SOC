@@ -118,6 +118,37 @@ def connection(n: Mapping, enrolled: int, online: int, total: int) -> str:
     return "connected" if online else "offline"
 
 
+def operational_state(n: Mapping, f: Mapping) -> tuple[str, str]:
+    """(state, reason). `ready` is reported only when every one of these is observed: a connector reporting in, its peer connected in the
+    private network service, an access path (resource, policy and routing peer) for every approved range, and a connectivity check
+    that the connector itself ran against a host in the LAN. An object merely existing proves none of that."""
+    if n["status"] == "disabled":
+        return "removed", "This network is disabled; its access path was removed."
+    if f["total"] == 0:
+        return "registered", "Registered. Add a connector and run its install command inside the network."
+    if f["enrolled"] == 0:
+        return "pending_enrollment", "Waiting for the install command to be run on a server inside the network."
+    if f["approved"] == 0:
+        return "enrolled", "A connector is enrolled. It carries no traffic until a range is approved."
+    if n["overlay_model"] != "networks":
+        return "degraded", "This network still uses the first routing model, which has no routing peer. Upgrade it to the current model."
+    if n["last_sync_error"]:
+        return "error", "The last attempt to set up access failed: " + n["last_sync_error"][:160]
+    if f["peers_joined"] == 0:
+        return "enrolled", "The connector is enrolled; waiting for it to join the private network service."
+    if f["resources"] < f["approved"] or f["routers"] == 0:
+        return "provisioning", "Setting up access for the approved ranges and the routing peer."
+    if f["online"] == 0:
+        return "offline", "No connector has reported in recently. Check that the connector service is running."
+    if f["peers_connected"] == 0:
+        return "degraded", "A connector is reporting in, but its peer is not connected to the private network service."
+    if f["lan_passed"] == 0:
+        if f["lan_failed"]:
+            return "degraded", "The connector cannot reach the verification host in the network. Check the host, port and the LAN firewall."
+        return "provisioning", "Waiting for a connectivity check: set a verification host inside an approved range."
+    return "ready", "A connected routing peer, configured access and a passed connectivity check."
+
+
 def short(u: uuid.UUID) -> str:
     return u.hex[:8]
 
@@ -138,7 +169,19 @@ def event(conn: Connection, network_id: uuid.UUID, kind: str, *, connector_id: u
 
 # ---------------------------------------------------------------- overlay (the private network service)
 def sync_overlay(conn: Connection, settings: Settings, network_id: uuid.UUID) -> dict:
-    """Make the private network service match the database for one network, idempotently:
+    """Reconcile one network with the private network service, idempotently, using the network's own routing model (see `overlay_model`).
+    Networks created before migration 0045 keep the first release's routes until an operator upgrades them (`upgrade_overlay`)."""
+    client = get_client(settings)
+    if client is None:
+        raise ConnectorUnconfigured("the private network service is not configured")
+    n = conn.execute(text("SELECT * FROM novrsoc.private_networks WHERE id = :i FOR UPDATE"), {"i": network_id}).mappings().one()
+    done = _sync_networks(conn, client, n) if n["overlay_model"] == "networks" else _sync_routes(conn, settings, network_id)
+    conn.execute(text("UPDATE novrsoc.private_networks SET last_sync_at = now(), last_sync_error = '' WHERE id = :i"), {"i": network_id})
+    return done
+
+
+def _sync_routes(conn: Connection, settings: Settings, network_id: uuid.UUID) -> dict:
+    """The first release's model (legacy routes), unchanged, for networks that have not been upgraded.
     a group for its connectors; ONE access policy (scanner group -> that group, one direction) while any range is approved; one route
     per APPROVED range of an ACTIVE network; routes and the policy removed when nothing is approved or the network is disabled.
     Raises ConnectorError (callers keep the decision and report the sync as pending)."""
@@ -173,6 +216,143 @@ def sync_overlay(conn: Connection, settings: Settings, network_id: uuid.UUID) ->
     return done
 
 
+def _sync_networks(conn: Connection, client: Netbird, n: Mapping) -> dict:
+    """The Networks model. A network exists in the service only while it has an approved range; each approved range is ONE resource with ONE
+    one-direction scanner policy; every enrolled connector whose peer has joined is a routing peer. Missing objects are recreated, objects
+    of ranges that are no longer approved are removed, and nothing is created twice (all creates look the object up by its name first)."""
+    nid_row = n["id"]
+    cidrs = conn.execute(text("SELECT id, cidr::text AS cidr, status, netbird_resource_id, netbird_policy_id FROM novrsoc.network_cidrs WHERE network_id = :i"),
+                         {"i": nid_row}).mappings().all()
+    connectors = conn.execute(text("SELECT id, status, netbird_peer_id, netbird_router_id FROM novrsoc.network_connectors WHERE network_id = :i"),
+                              {"i": nid_row}).mappings().all()
+    wanted = {c["id"] for c in cidrs if c["status"] == "approved"} if n["status"] == "active" else set()
+    done = {"resources_created": 0, "resources_removed": 0, "routers_created": 0, "policies_created": 0}
+    group = n["netbird_group_id"] or client.ensure_group(group_name(n["org_id"], nid_row))
+    if group != n["netbird_group_id"]:
+        conn.execute(text("UPDATE novrsoc.private_networks SET netbird_group_id = :g WHERE id = :i"), {"g": group, "i": nid_row})
+    net = n["netbird_network_id"]
+    if net and not client.network_exists(net):
+        net = ""                                           # deleted outside NovrSOC: everything under it must be recreated
+        conn.execute(text("UPDATE novrsoc.network_cidrs SET netbird_resource_id = '' WHERE network_id = :i"), {"i": nid_row})
+        conn.execute(text("UPDATE novrsoc.network_connectors SET netbird_router_id = '' WHERE network_id = :i"), {"i": nid_row})
+        cidrs = [{**c, "netbird_resource_id": ""} for c in cidrs]
+        connectors = [{**k, "netbird_router_id": ""} for k in connectors]
+    if wanted and not net:
+        net = client.ensure_network(f"nv-n-{nid_row.hex[:12]}")
+    if net != n["netbird_network_id"]:
+        conn.execute(text("UPDATE novrsoc.private_networks SET netbird_network_id = :x WHERE id = :i"), {"x": net, "i": nid_row})
+    for c in cidrs:
+        res, pol = c["netbird_resource_id"], c["netbird_policy_id"]
+        if c["id"] in wanted:
+            if res and not client.resource_exists(net, res):
+                res, pol = "", ""
+            if not res:
+                res = client.ensure_resource(net, f"nv-s-{c['id'].hex[:16]}", c["cidr"], group)
+                done["resources_created"] += 1
+            if pol and not client.policy_exists(pol):
+                pol = ""
+            if not pol:
+                pol = client.ensure_resource_policy(f"nv-p-{c['id'].hex[:16]}", res)
+                done["policies_created"] += 1
+        else:
+            if pol:
+                client.delete_policy(pol)                  # access is withdrawn before the resource it points at
+                pol = ""
+            if res and net:
+                client.delete_resource(net, res)
+                done["resources_removed"] += 1
+            res = ""
+        if (res, pol) != (c["netbird_resource_id"], c["netbird_policy_id"]):
+            conn.execute(text("UPDATE novrsoc.network_cidrs SET netbird_resource_id = :r, netbird_policy_id = :p WHERE id = :i"), {"r": res, "p": pol, "i": c["id"]})
+    for k in connectors:
+        router = k["netbird_router_id"]
+        peer = k["netbird_peer_id"]
+        if k["status"] != "enrolled" or not wanted or not net or not peer:
+            continue
+        if router and not client.router_exists(net, router):
+            router = ""
+        if not router:
+            router = client.ensure_router(net, peer)
+            done["routers_created"] += 1
+            conn.execute(text("UPDATE novrsoc.network_connectors SET netbird_router_id = :r WHERE id = :i"), {"r": router, "i": k["id"]})
+    if not wanted and net:                                 # nothing approved or the network is disabled: no network, no routers
+        client.delete_network(net)
+        conn.execute(text("UPDATE novrsoc.private_networks SET netbird_network_id = '' WHERE id = :i"), {"i": nid_row})
+        conn.execute(text("UPDATE novrsoc.network_connectors SET netbird_router_id = '' WHERE network_id = :i"), {"i": nid_row})
+    return done
+
+
+def upgrade_overlay(conn: Connection, settings: Settings, network_id: uuid.UUID) -> dict:
+    """Move a network from the first release's legacy routes to the Networks model, make-before-break: the new objects are created first
+    and the legacy route and policy are removed only after that succeeded. Raises ConnectorError (nothing legacy was removed)."""
+    client = get_client(settings)
+    if client is None:
+        raise ConnectorUnconfigured("the private network service is not configured")
+    n = conn.execute(text("SELECT * FROM novrsoc.private_networks WHERE id = :i FOR UPDATE"), {"i": network_id}).mappings().one()
+    if n["overlay_model"] == "networks":
+        return {"already": True}
+    done = _sync_networks(conn, client, {**n, "overlay_model": "networks"})
+    legacy = conn.execute(text("SELECT id, netbird_route_id FROM novrsoc.network_cidrs WHERE network_id = :i AND netbird_route_id <> ''"), {"i": network_id}).all()
+    for r in legacy:
+        client.delete_route(r.netbird_route_id)
+        conn.execute(text("UPDATE novrsoc.network_cidrs SET netbird_route_id = '' WHERE id = :i"), {"i": r.id})
+    if n["netbird_policy_id"]:
+        client.delete_policy(n["netbird_policy_id"])
+    conn.execute(text("UPDATE novrsoc.private_networks SET overlay_model = 'networks', netbird_policy_id = '', last_sync_at = now(), last_sync_error = '' WHERE id = :i"),
+                 {"i": network_id})
+    return done | {"legacy_routes_removed": len(legacy)}
+
+
+def has_overlay_objects(conn: Connection, n: Mapping) -> bool:
+    if n["netbird_group_id"] or n["netbird_policy_id"] or n["netbird_network_id"]:
+        return True
+    return conn.execute(text("SELECT 1 FROM novrsoc.network_cidrs WHERE network_id = :i AND (netbird_route_id <> '' OR netbird_policy_id <> '' OR netbird_resource_id <> '') LIMIT 1"),
+                        {"i": n["id"]}).first() is not None
+
+
+def teardown_overlay(conn: Connection, client: Netbird, n: Mapping) -> None:
+    """Remove everything NovrSOC created in the private network service for this network (used when the network is deleted)."""
+    for c in conn.execute(text("SELECT netbird_route_id, netbird_policy_id FROM novrsoc.network_cidrs WHERE network_id = :i"), {"i": n["id"]}).all():
+        if c.netbird_route_id:
+            client.delete_route(c.netbird_route_id)
+        if c.netbird_policy_id:
+            client.delete_policy(c.netbird_policy_id)
+    if n["netbird_policy_id"]:
+        client.delete_policy(n["netbird_policy_id"])
+    if n["netbird_network_id"]:
+        client.delete_network(n["netbird_network_id"])
+    if n["netbird_group_id"]:
+        client.delete_group(n["netbird_group_id"])
+
+
+def refresh_health(conn: Connection, settings: Settings) -> dict:
+    """Jobs worker: observe each enrolled connector's peer in the service (joined? connected?), then reconcile every active network so a
+    missing or stale object is repaired. Never marks anything healthy by itself; the state is derived from these observations."""
+    client = get_client(settings)
+    out = {"peers_checked": 0, "networks_synced": 0, "sync_errors": 0}
+    if client is None:
+        return out
+    for k in conn.execute(text("SELECT * FROM novrsoc.network_connectors WHERE status = 'enrolled'")).mappings().all():
+        try:
+            peer = k["netbird_peer_id"] or client.find_peer(peer_name(k["id"])) or ""
+            seen = client.peer_status(peer) if peer else None
+        except ConnectorError as e:
+            log.warning("peer check failed: %s", str(e)[:160])
+            continue
+        out["peers_checked"] += 1
+        connected, last_seen = (seen if seen else (False, None))
+        if k["peer_connected"] is not None and bool(k["peer_connected"]) != connected:
+            event(conn, k["network_id"], "routing_peer_connected" if connected else "routing_peer_disconnected", connector_id=k["id"], actor="system", detail=k["name"])
+        conn.execute(text("""UPDATE novrsoc.network_connectors SET netbird_peer_id = :p, peer_connected = :c, peer_last_seen = CAST(:l AS timestamptz),
+                             peer_checked_at = now() WHERE id = :i"""), {"p": peer, "c": connected if peer else False, "l": last_seen, "i": k["id"]})
+    for nid in conn.execute(text("SELECT id FROM novrsoc.private_networks WHERE overlay_model = 'networks'")).scalars().all():
+        if try_sync(conn, settings, nid, "system"):
+            out["networks_synced"] += 1
+        else:
+            out["sync_errors"] += 1
+    return out
+
+
 def try_sync(conn: Connection, settings: Settings, network_id: uuid.UUID, actor: str) -> bool:
     """sync_overlay that never fails the caller's decision: a failure is recorded and reported as False (retry with POST .../sync)."""
     if get_client(settings) is None:
@@ -184,6 +364,7 @@ def try_sync(conn: Connection, settings: Settings, network_id: uuid.UUID, actor:
     except ConnectorError as e:
         log.warning("private network sync failed: %s", str(e)[:200])
         event(conn, network_id, "overlay_sync_failed", actor=actor, detail=str(e))
+        conn.execute(text("UPDATE novrsoc.private_networks SET last_sync_error = :e WHERE id = :i"), {"e": str(e)[:300], "i": network_id})
         return False
 
 
@@ -195,6 +376,9 @@ def release_connector(conn: Connection, settings: Settings, k: Mapping) -> bool:
     if client is None:
         return False
     try:
+        net = conn.execute(text("SELECT netbird_network_id FROM novrsoc.private_networks WHERE id = :i"), {"i": k["network_id"]}).scalar() or ""
+        if k.get("netbird_router_id") and net:
+            client.delete_router(net, k["netbird_router_id"])
         peer = k["netbird_peer_id"] or client.find_peer(peer_name(k["id"]))
         if peer:
             client.delete_peer(peer)

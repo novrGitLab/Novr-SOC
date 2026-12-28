@@ -154,6 +154,72 @@ class Netbird:
     def delete_route(self, route_id: str) -> None:
         self._call("DELETE", f"/api/routes/{self._safe(route_id)}", ok_missing=True)
 
+    # ---------------------------------------------------------------- Networks model (the supported routing model)
+    # network -> resource (one per approved range) -> routing peer (the enrolled connector) + one scanner->resource policy per range.
+    def ensure_network(self, name: str) -> str:
+        self._owned(name)
+        for n in self._call("GET", "/api/networks") or []:
+            if isinstance(n, dict) and n.get("name") == name:
+                return self._id(n)
+        return self._id(self._call("POST", "/api/networks", json={"name": name, "description": "Managed by NovrSOC"}))
+
+    def network_exists(self, network_id: str) -> bool:
+        return self._call("GET", f"/api/networks/{self._safe(network_id)}", ok_missing=True) is not None
+
+    def delete_network(self, network_id: str) -> None:
+        """Deleting a network removes its resources and routers in the service; policies are removed by NovrSOC first."""
+        self._call("DELETE", f"/api/networks/{self._safe(network_id)}", ok_missing=True)
+
+    def ensure_resource(self, network_id: str, name: str, cidr: str, group_id: str) -> str:
+        self._owned(name)
+        base = f"/api/networks/{self._safe(network_id)}/resources"
+        for r in self._call("GET", base) or []:
+            if isinstance(r, dict) and r.get("name") == name:
+                return self._id(r)
+        body = {"name": name, "description": "Managed by NovrSOC", "address": cidr, "enabled": True, "groups": [self._safe(group_id)]}
+        return self._id(self._call("POST", base, json=body))
+
+    def resource_exists(self, network_id: str, resource_id: str) -> bool:
+        return self._call("GET", f"/api/networks/{self._safe(network_id)}/resources/{self._safe(resource_id)}", ok_missing=True) is not None
+
+    def delete_resource(self, network_id: str, resource_id: str) -> None:
+        self._call("DELETE", f"/api/networks/{self._safe(network_id)}/resources/{self._safe(resource_id)}", ok_missing=True)
+
+    def ensure_router(self, network_id: str, peer_id: str) -> str:
+        """The connector's own peer is the routing peer (masquerade on: the customer LAN needs no return route)."""
+        base = f"/api/networks/{self._safe(network_id)}/routers"
+        for r in self._call("GET", base) or []:
+            if isinstance(r, dict) and r.get("peer") == self._safe(peer_id):
+                return self._id(r)
+        return self._id(self._call("POST", base, json={"peer": self._safe(peer_id), "metric": 100, "masquerade": True, "enabled": True}))
+
+    def router_exists(self, network_id: str, router_id: str) -> bool:
+        return self._call("GET", f"/api/networks/{self._safe(network_id)}/routers/{self._safe(router_id)}", ok_missing=True) is not None
+
+    def delete_router(self, network_id: str, router_id: str) -> None:
+        self._call("DELETE", f"/api/networks/{self._safe(network_id)}/routers/{self._safe(router_id)}", ok_missing=True)
+
+    def ensure_resource_policy(self, name: str, resource_id: str) -> str:
+        """ONE-direction access from the platform scanner group to ONE resource (a subnet); nothing else."""
+        self._owned(name)
+        for p in self._call("GET", "/api/policies") or []:
+            if isinstance(p, dict) and p.get("name") == name:
+                return self._id(p)
+        rule = {"name": name, "description": "NovrSOC scanner access to one approved range", "enabled": True, "action": "accept",
+                "bidirectional": False, "protocol": "all", "sources": [self.scanner_group_id()], "destinations": [],
+                "destinationResource": {"id": self._safe(resource_id), "type": "subnet"}}
+        return self._id(self._call("POST", "/api/policies", json={"name": name, "description": "Managed by NovrSOC", "enabled": True, "rules": [rule]}))
+
+    def policy_exists(self, policy_id: str) -> bool:
+        return self._call("GET", f"/api/policies/{self._safe(policy_id)}", ok_missing=True) is not None
+
+    def peer_status(self, peer_id: str) -> tuple[bool, str | None] | None:
+        """(connected, last_seen) of one peer as the service reports it, or None when the peer no longer exists."""
+        p = self._call("GET", f"/api/peers/{self._safe(peer_id)}", ok_missing=True)
+        if not isinstance(p, dict):
+            return None
+        return bool(p.get("connected")), (str(p.get("last_seen")) if p.get("last_seen") else None)
+
     @staticmethod
     def _safe(object_id: str) -> str:
         if not OBJECT_ID.match(object_id or ""):

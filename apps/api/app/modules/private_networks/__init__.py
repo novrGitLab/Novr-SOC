@@ -40,7 +40,8 @@ from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.networks import (CidrCreate, CidrDecision, CidrView, NetworkConnectorCreate, ConnectorEnrollRequest, ConnectorEnrollResult,
                                            ConnectorHeartbeat, ConnectorHeartbeatResult, ConnectorInstall, ConnectorView, NetworkAssetList,
                                            NetworkAssetView, NetworkCreate, NetworkDetail, NetworkEventList, NetworkEventView, NetworkList,
-                                           NetworkScanScope, NetworkSummary, NetworkTotals, NetworkUpdate, OverlayEnrollment, ServiceState)
+                                           NetworkScanScope, NetworkSummary, NetworkTotals, NetworkUpdate, NetworkVerification, OverlayEnrollment, ServiceState,
+                                           VerifyHost)
 
 MODULE = ModuleInfo(name="private_networks", workstream="C", prefix="/api/v1/private-networks",
                     summary="Customer private networks: registered ranges (approved separately), Linux connectors and their health")
@@ -69,24 +70,43 @@ def _network_row(conn: Connection, network_id: uuid.UUID):
 
 def _summaries(conn: Connection, settings: Settings, network_id: uuid.UUID | None = None) -> list[NetworkSummary]:
     rows = conn.execute(text("""
-        SELECT n.id, n.name, n.description, n.environment, n.status, n.created_at,
+        SELECT n.id, n.name, n.description, n.environment, n.status, n.created_at, n.overlay_model, n.last_sync_at, n.last_sync_error,
+          host(n.verify_target) AS verify_target, n.verify_port,
           (SELECT count(*) FROM novrsoc.network_cidrs c WHERE c.network_id = n.id AND c.status = 'approved') AS cidrs_approved,
+          (SELECT count(*) FROM novrsoc.network_cidrs c WHERE c.network_id = n.id AND c.status = 'approved'
+              AND c.netbird_resource_id <> '' AND c.netbird_policy_id <> '') AS resources,
           (SELECT count(*) FROM novrsoc.network_cidrs c WHERE c.network_id = n.id AND c.status = 'pending') AS cidrs_pending,
           (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status <> 'revoked') AS total,
           (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled') AS enrolled,
           (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled'
               AND k.last_seen_at > now() - make_interval(secs => :stale)) AS online,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled' AND k.netbird_peer_id <> '') AS peers_joined,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled' AND k.peer_connected
+              AND k.peer_checked_at > now() - make_interval(secs => :peer_stale)) AS peers_connected,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled' AND k.netbird_router_id <> '') AS routers,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled' AND k.lan_state = 'passed'
+              AND k.lan_target = n.verify_target AND k.lan_checked_at > now() - make_interval(secs => :lan_stale)) AS lan_passed,
+          (SELECT count(*) FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled' AND k.lan_state = 'failed'
+              AND k.lan_target = n.verify_target) AS lan_failed,
           (SELECT max(k.last_seen_at) FROM novrsoc.network_connectors k WHERE k.network_id = n.id) AS last_seen_at
         FROM novrsoc.private_networks n WHERE (CAST(:id AS uuid) IS NULL OR n.id = :id) ORDER BY lower(n.name)"""),
-        {"stale": svc.stale_seconds(settings), "id": network_id}).mappings().all()
-    return [NetworkSummary(id=r["id"], name=r["name"], description=r["description"], environment=r["environment"], status=r["status"],
-                           connection=svc.connection(r, r["enrolled"], r["online"], r["total"]), cidrs_approved=r["cidrs_approved"],
-                           cidrs_pending=r["cidrs_pending"], connectors_online=r["online"], connectors_total=r["total"],
-                           last_seen_at=r["last_seen_at"], created_at=r["created_at"]) for r in rows]
+        {"stale": svc.stale_seconds(settings), "peer_stale": 10 * 60, "lan_stale": 15 * 60, "id": network_id}).mappings().all()
+    out = []
+    for r in rows:
+        facts = {"total": r["total"], "enrolled": r["enrolled"], "approved": r["cidrs_approved"], "peers_joined": r["peers_joined"], "resources": r["resources"],
+                 "routers": r["routers"], "online": r["online"], "peers_connected": r["peers_connected"], "lan_passed": r["lan_passed"], "lan_failed": r["lan_failed"]}
+        state, reason = svc.operational_state(r, facts)
+        out.append(NetworkSummary(id=r["id"], name=r["name"], description=r["description"], environment=r["environment"], status=r["status"],
+                                  connection=svc.connection(r, r["enrolled"], r["online"], r["total"]), cidrs_approved=r["cidrs_approved"],
+                                  cidrs_pending=r["cidrs_pending"], connectors_online=r["online"], connectors_total=r["total"],
+                                  last_seen_at=r["last_seen_at"], created_at=r["created_at"], state=state, state_reason=reason,
+                                  routing_model="current" if r["overlay_model"] == "networks" else "legacy", last_sync_at=r["last_sync_at"],
+                                  last_sync_error=r["last_sync_error"], verify_target=r["verify_target"], verify_port=r["verify_port"]))
+    return out
 
 
 def _cidr_views(conn: Connection, network_id: uuid.UUID) -> list[CidrView]:
-    rows = conn.execute(text("""SELECT id, cidr::text AS cidr, status, note, decided_label, decided_at, created_at, netbird_route_id <> '' AS routed
+    rows = conn.execute(text("""SELECT id, cidr::text AS cidr, status, note, decided_label, decided_at, created_at, (netbird_route_id <> '' OR (netbird_resource_id <> '' AND netbird_policy_id <> '')) AS routed
                                 FROM novrsoc.network_cidrs WHERE network_id = :n ORDER BY cidr"""), {"n": network_id}).mappings().all()
     return [CidrView(**r) for r in rows]
 
@@ -95,7 +115,8 @@ def _connector_views(conn: Connection, settings: Settings, network_id: uuid.UUID
     approved = {r[0] for r in conn.execute(text("SELECT cidr::text FROM novrsoc.network_cidrs WHERE network_id = :n AND status = 'approved'"), {"n": network_id})}
     rows = conn.execute(text(f"""
         SELECT k.id, k.network_id, k.name, k.status, ({_CONNECTOR_STATE}) AS state, k.hostname, k.os, k.version, k.last_seen_at,
-               k.enrolled_at, k.revoked_at, k.advertised_routes,
+               k.enrolled_at, k.revoked_at, k.advertised_routes, (k.netbird_peer_id <> '') AS peer_joined, k.peer_connected, k.peer_checked_at,
+               (k.netbird_router_id <> '') AS routing_peer, k.lan_state, k.lan_detail, k.lan_checked_at,
                (SELECT max(t.expires_at) FROM novrsoc.connector_enrollment_tickets t
                  WHERE t.connector_id = k.id AND t.used_at IS NULL AND t.revoked_at IS NULL AND t.expires_at > now()) AS ticket_expires_at
           FROM novrsoc.network_connectors k WHERE k.network_id = :n AND (CAST(:c AS uuid) IS NULL OR k.id = :c)
@@ -209,18 +230,12 @@ def delete_network(request: Request, network_id: uuid.UUID = NetworkId, p: Princ
     n = _network_row(conn, network_id)
     if conn.execute(text("SELECT count(*) FROM novrsoc.network_connectors WHERE network_id = :i AND status = 'enrolled'"), {"i": network_id}).scalar():
         raise ApiError(409, "connectors_enrolled", "Revoke this network's connectors first.")
-    cidrs = conn.execute(text("SELECT netbird_route_id FROM novrsoc.network_cidrs WHERE network_id = :i AND netbird_route_id <> ''"), {"i": network_id}).all()
-    if n["netbird_group_id"] or n["netbird_policy_id"] or cidrs:
+    if svc.has_overlay_objects(conn, n):
         client = svc.get_client(settings)
         if client is None:
             raise ApiError(409, "service_unavailable", "The private network service is not available, so this network's access paths cannot be removed yet.")
         try:
-            for r in cidrs:
-                client.delete_route(r[0])
-            if n["netbird_policy_id"]:
-                client.delete_policy(n["netbird_policy_id"])
-            if n["netbird_group_id"]:
-                client.delete_group(n["netbird_group_id"])
+            svc.teardown_overlay(conn, client, n)
         except ConnectorError as e:
             raise ApiError(502, "service_unavailable", "The private network service could not remove this network's access paths. Nothing was deleted. " + str(e)[:160]) from None
     conn.execute(text("DELETE FROM novrsoc.private_networks WHERE id = :i"), {"i": network_id})
@@ -290,19 +305,67 @@ def delete_cidr(request: Request, network_id: uuid.UUID = NetworkId, cidr_id: uu
 @router.post("/{network_id}/sync", response_model=NetworkDetail,
              summary="Retry matching the private network service to the approved ranges and finish pending peer cleanups (networks:manage)")
 def sync_network(request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
-                 conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
+                 conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail | JSONResponse:
     _network_row(conn, network_id)
     state, detail = svc.service_state(settings, live=True)
     if state != "ready":
         raise ApiError(409, "service_unavailable", detail or "The private network service is not available.")
     if not svc.try_sync(conn, settings, network_id, p.email):
-        raise ApiError(502, "sync_failed", "The private network service did not accept the change. It was recorded in this network's activity; try again shortly.")
+        # Returned, not raised: the failure (its activity entry and the recorded reason) must be committed with this request.
+        return _recorded_failure(request, "sync_failed", "The private network service did not accept the change. It was recorded in this network's activity; try again shortly.")
     svc.retry_cleanups(conn, settings)
     _audit(request, p, "PRIVATE_NETWORK_SYNCED", network_id, {})
     return _detail(conn, settings, network_id)
 
 
 # ---------------------------------------------------------------- connectors (portal side)
+@router.put("/{network_id}/verification", response_model=NetworkDetail,
+            summary="Choose the one LAN host the connector probes to prove the approved range is reachable (networks:manage)")
+def set_verification(body: NetworkVerification, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                     conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
+    _network_row(conn, network_id)
+    try:
+        addr = ipaddress.ip_address(body.target.strip())
+    except ValueError:
+        raise ApiError(422, "invalid_target", "Enter an IPv4 address such as 192.168.10.20.") from None
+    if addr.version != 4:
+        raise ApiError(422, "invalid_target", "Only IPv4 addresses are supported.")
+    inside = conn.execute(text("SELECT 1 FROM novrsoc.network_cidrs WHERE network_id = :n AND status = 'approved' AND CAST(:a AS inet) <<= cidr LIMIT 1"),
+                          {"n": network_id, "a": str(addr)}).first()
+    if inside is None:
+        raise ApiError(422, "target_outside_ranges", "The verification host must be inside an approved range of this network.")
+    conn.execute(text("UPDATE novrsoc.private_networks SET verify_target = CAST(:a AS inet), verify_port = :p, updated_at = now() WHERE id = :i"),
+                 {"a": str(addr), "p": body.port, "i": network_id})
+    conn.execute(text("UPDATE novrsoc.network_connectors SET lan_state = 'none', lan_detail = '', lan_checked_at = NULL, lan_target = NULL WHERE network_id = :i"), {"i": network_id})
+    svc.event(conn, network_id, "verification_target_set", actor=p.email, detail=f"{addr}:{body.port}")
+    _audit(request, p, "PRIVATE_NETWORK_VERIFICATION_SET", network_id, {"target": str(addr), "port": body.port})
+    return _detail(conn, settings, network_id)
+
+
+@router.post("/{network_id}/overlay/upgrade", response_model=NetworkDetail,
+             summary="Move a network from the first routing model to the current one; the old access path is removed only after the new one exists (networks:manage)")
+def upgrade_network(request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                    conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail | JSONResponse:
+    _network_row(conn, network_id)
+    state, detail = svc.service_state(settings, live=True)
+    if state != "ready":
+        raise ApiError(409, "service_unavailable", detail or "The private network service is not available.")
+    try:
+        with conn.begin_nested():
+            result = svc.upgrade_overlay(conn, settings, network_id)
+    except ConnectorError as e:
+        svc.event(conn, network_id, "overlay_upgrade_failed", actor=p.email, detail=str(e))
+        conn.execute(text("UPDATE novrsoc.private_networks SET last_sync_error = :e WHERE id = :i"), {"e": str(e)[:300], "i": network_id})
+        return _recorded_failure(request, "upgrade_failed", "The upgrade did not complete; the existing access path was left in place. " + str(e)[:160])
+    svc.event(conn, network_id, "overlay_upgraded", actor=p.email, detail="now uses the current routing model")
+    _audit(request, p, "PRIVATE_NETWORK_UPGRADED", network_id, result)
+    return _detail(conn, settings, network_id)
+
+
+def _recorded_failure(request: Request, code: str, message: str) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, "message": message, "request_id": getattr(request.state, "request_id", "")}}, status_code=502)
+
+
 def _issue_ticket(conn: Connection, request: Request, settings: Settings, p: Principal, network_id: uuid.UUID, connector_id: uuid.UUID) -> tuple[str, datetime]:
     """A new single-use enrollment ticket for a PENDING connector; earlier unused tickets stop working. Returns (command, expiry)."""
     state, detail = svc.service_state(settings, live=True)
@@ -379,6 +442,7 @@ def revoke_connector(request: Request, network_id: uuid.UUID = NetworkId, connec
         svc.event(conn, network_id, "connector_revoked", connector_id=connector_id, actor=p.email,
                   detail=k["name"] + ("" if cleaned else "; its peer could not be removed yet and will be retried"))
         _audit(request, p, "NETWORK_CONNECTOR_REVOKED", network_id, {"connector": str(connector_id), "peer_removed": cleaned})
+        svc.try_sync(conn, settings, network_id, p.email)
     return _connector_views(conn, settings, network_id, connector_id)[0]
 
 
@@ -563,7 +627,24 @@ def heartbeat(body: ConnectorHeartbeat, request: Request, s: ServicePrincipal = 
     if first:
         svc.event(conn, n["id"], "connector_online", connector_id=k["id"], actor="system", detail=k["name"])
         _after_first_contact(conn, settings, k)
-    return ConnectorHeartbeatResult(desired_state="active", interval_seconds=settings.connector_heartbeat_seconds, approved_routes=approved)
+    verify = None
+    if n["status"] == "active" and n["verify_target"] is not None and n["verify_port"]:
+        target = str(n["verify_target"]).split("/")[0]
+        if any(ipaddress.ip_address(target) in ipaddress.ip_network(a) for a in approved):     # only ever a host inside an approved range
+            verify = VerifyHost(target=target, port=n["verify_port"])
+            _record_lan_check(conn, n, k, body.lan_check, target)
+    return ConnectorHeartbeatResult(desired_state="active", interval_seconds=settings.connector_heartbeat_seconds, approved_routes=approved, verify=verify)
+
+
+def _record_lan_check(conn: Connection, n, k, report, target: str) -> None:
+    """Keep the connector's own LAN reachability result, but only for the host it was told to probe (a report for any other address is ignored)."""
+    if report is None or report.target != target or report.port != n["verify_port"]:
+        return
+    state = "passed" if report.ok else "failed"
+    if state != k["lan_state"] or str(k["lan_target"] or "").split("/")[0] != target:
+        svc.event(conn, n["id"], "connectivity_check_" + state, connector_id=k["id"], actor="connector", detail=f"{target}:{report.port} {report.detail[:80]}".strip())
+    conn.execute(text("""UPDATE novrsoc.network_connectors SET lan_state = :s, lan_target = CAST(:t AS inet), lan_detail = :d, lan_checked_at = now() WHERE id = :c"""),
+                 {"s": state, "t": target, "d": report.detail[:200], "c": k["id"]})
 
 
 def _after_first_contact(conn: Connection, settings: Settings, k) -> None:
@@ -576,5 +657,7 @@ def _after_first_contact(conn: Connection, settings: Settings, k) -> None:
         if k["netbird_setup_key_id"]:
             client.revoke_setup_key(k["netbird_setup_key_id"])
         conn.execute(text("UPDATE novrsoc.network_connectors SET netbird_peer_id = :p, netbird_setup_key_id = '' WHERE id = :c"), {"p": peer, "c": k["id"]})
+        if peer:
+            svc.try_sync(conn, settings, k["network_id"], "system")      # the joined peer becomes the routing peer
     except ConnectorError:
         pass

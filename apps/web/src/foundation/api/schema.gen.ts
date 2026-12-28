@@ -3444,6 +3444,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/private-networks/{network_id}/overlay/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a network from the first routing model to the current one; the old access path is removed only after the new one exists (networks:manage) */
+        post: operations["upgrade_network_api_v1_private_networks__network_id__overlay_upgrade_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/private-networks/{network_id}/scan-scope": {
         parameters: {
             query?: never;
@@ -3472,6 +3489,23 @@ export interface paths {
         put?: never;
         /** Retry matching the private network service to the approved ranges and finish pending peer cleanups (networks:manage) */
         post: operations["sync_network_api_v1_private_networks__network_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/private-networks/{network_id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the one LAN host the connector probes to prove the approved range is reachable (networks:manage) */
+        put: operations["set_verification_api_v1_private_networks__network_id__verification_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9721,6 +9755,7 @@ export interface components {
              * @default []
              */
             advertised_routes: string[];
+            lan_check?: components["schemas"]["LanCheckReport"] | null;
             /**
              * Sequence
              * @description Strictly increasing; a repeated or older value is refused (replay protection)
@@ -9745,6 +9780,8 @@ export interface components {
             desired_state: "active" | "revoked";
             /** Interval Seconds */
             interval_seconds: number;
+            /** @description The single LAN host to probe, always inside an approved range */
+            verify?: components["schemas"]["VerifyHost"] | null;
         };
         /**
          * ConnectorInstall
@@ -9824,6 +9861,20 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Lan Checked At */
+            lan_checked_at?: string | null;
+            /**
+             * Lan Detail
+             * @default
+             */
+            lan_detail: string;
+            /**
+             * Lan State
+             * @description The connector's own check that it can reach the verification host in the LAN
+             * @default none
+             * @enum {string}
+             */
+            lan_state: "none" | "passed" | "failed";
             /** Last Seen At */
             last_seen_at?: string | null;
             /** Name */
@@ -9838,8 +9889,27 @@ export interface components {
              * @default
              */
             os: string;
+            /** Peer Checked At */
+            peer_checked_at?: string | null;
+            /**
+             * Peer Connected
+             * @description As last observed in the private network service; None until first observed
+             */
+            peer_connected?: boolean | null;
+            /**
+             * Peer Joined
+             * @description The connector's peer has joined the private network service
+             * @default false
+             */
+            peer_joined: boolean;
             /** Revoked At */
             revoked_at?: string | null;
+            /**
+             * Routing Peer
+             * @description This connector is configured as the routing peer for the network
+             * @default false
+             */
+            routing_peer: boolean;
             /**
              * State
              * @enum {string}
@@ -12580,6 +12650,23 @@ export interface components {
              */
             provider: "ipregistry" | "afrinic" | "ripestat";
         };
+        /**
+         * LanCheckReport
+         * @description The connector's own TCP connection test to the verification host it was told to use (never any other address).
+         */
+        LanCheckReport: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Port */
+            port: number;
+            /** Target */
+            target: string;
+        };
         /** LifecycleStage */
         LifecycleStage: {
             /** Count */
@@ -13291,13 +13378,46 @@ export interface components {
             id: string;
             /** Last Seen At */
             last_seen_at?: string | null;
+            /** Last Sync At */
+            last_sync_at?: string | null;
+            /**
+             * Last Sync Error
+             * @default
+             */
+            last_sync_error: string;
             /** Name */
             name: string;
+            /**
+             * Routing Model
+             * @default current
+             * @enum {string}
+             */
+            routing_model: "current" | "legacy";
+            /**
+             * State
+             * @description Operational state, derived from observations; `ready` needs a connected routing peer, configured access and a passed connectivity check
+             * @default registered
+             * @enum {string}
+             */
+            state: "registered" | "pending_enrollment" | "enrolled" | "provisioning" | "ready" | "degraded" | "offline" | "error" | "removed";
+            /**
+             * State Reason
+             * @description Plain-language explanation of the state
+             * @default
+             */
+            state_reason: string;
             /**
              * Status
              * @enum {string}
              */
             status: "active" | "disabled";
+            /** Verify Port */
+            verify_port?: number | null;
+            /**
+             * Verify Target
+             * @description The one LAN host (inside an approved range) the connector probes to prove the range is reachable
+             */
+            verify_target?: string | null;
         };
         /** NetworkTotals */
         NetworkTotals: {
@@ -13324,6 +13444,19 @@ export interface components {
             name?: string | null;
             /** Status */
             status?: ("active" | "disabled") | null;
+        };
+        /** NetworkVerification */
+        NetworkVerification: {
+            /**
+             * Port
+             * @description A TCP port that host listens on (the connector opens one connection, nothing more)
+             */
+            port: number;
+            /**
+             * Target
+             * @description IPv4 address of one host inside an approved range of this network
+             */
+            target: string;
         };
         /** NhaiAdminStatus */
         NhaiAdminStatus: {
@@ -19251,6 +19384,13 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** VerifyHost */
+        VerifyHost: {
+            /** Port */
+            port: number;
+            /** Target */
+            target: string;
         };
         /** VlmAuditList */
         VlmAuditList: {
@@ -36618,6 +36758,73 @@ export interface operations {
             };
         };
     };
+    upgrade_network_api_v1_private_networks__network_id__overlay_upgrade_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     scan_scope_api_v1_private_networks__network_id__scan_scope_get: {
         parameters: {
             query?: never;
@@ -36695,6 +36902,77 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_verification_api_v1_private_networks__network_id__verification_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkVerification"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

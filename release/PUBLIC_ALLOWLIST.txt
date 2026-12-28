@@ -211,6 +211,7 @@ apps/api/tests/modules/posture/test_posture.py
 apps/api/tests/modules/private_networks/conftest.py
 apps/api/tests/modules/private_networks/fake_netbird.py
 apps/api/tests/modules/private_networks/test_private_networks.py
+apps/api/tests/modules/private_networks/test_routing.py
 apps/api/tests/modules/protection/test_email_cases.py
 apps/api/tests/modules/protection/test_email_investigations.py
 apps/api/tests/modules/protection/test_protection.py
@@ -647,6 +648,7 @@ packages/db/migrations/versions/0041_ti_enrichment.py
 packages/db/migrations/versions/0042_vlm_core.py
 packages/db/migrations/versions/0043_backend_completion.py
 packages/db/migrations/versions/0044_private_networks.py
+packages/db/migrations/versions/0045_private_network_routing.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

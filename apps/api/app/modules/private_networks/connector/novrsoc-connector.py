@@ -119,9 +119,29 @@ def teardown():
     log("warning", "this connector was revoked; it has left the private network and removed its credential")
 
 
-def beat(conf, cred, seq, state):
-    return post(conf["api"] + API + "/heartbeat", {"sequence": seq, "version": VERSION, "state": state, "advertised_routes": []},
-                headers={"Authorization": "Bearer " + cred})
+def lan_probe(verify, approved):
+    """ONE TCP connection to the single verification host NovrSOC named, and only if that host is inside a range approved for this
+    network (checked here as well as on the server). It sends no data. Returns the report for the next heartbeat, or None."""
+    import ipaddress
+    try:
+        target, port = str(verify["target"]), int(verify["port"])
+        addr = ipaddress.ip_address(target)
+        if addr.version != 4 or not any(addr in ipaddress.ip_network(a, strict=False) for a in approved) or not 1 <= port <= 65535:
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    try:
+        with socket.create_connection((target, port), timeout=5):
+            return {"target": target, "port": port, "ok": True, "detail": "connected"}
+    except OSError as e:
+        return {"target": target, "port": port, "ok": False, "detail": type(e).__name__[:60]}
+
+
+def beat(conf, cred, seq, state, lan_check=None):
+    body = {"sequence": seq, "version": VERSION, "state": state, "advertised_routes": []}
+    if lan_check:
+        body["lan_check"] = lan_check
+    return post(conf["api"] + API + "/heartbeat", body, headers={"Authorization": "Bearer " + cred})
 
 
 def on_signal(_n, _f):
@@ -143,17 +163,21 @@ def run():
     seq, failures, refused = int(time.time() * 1000), 0, 0     # a restart always continues above any earlier value
     log("info", "started", version=VERSION)
     state = "starting"
+    lan = None
     while not stop:
         seq = max(seq + 1, int(time.time() * 1000))
         wait = interval
         try:
-            _, out = beat(conf, cred, seq, state)
+            _, out = beat(conf, cred, seq, state, lan)
+            lan = None
             failures = refused = 0
             interval = max(15, min(300, int(out.get("interval_seconds", interval))))
             wait = interval
             if out.get("desired_state") == "revoked":
                 teardown(); return 0
             state = "connected" if overlay_connected() else "degraded"
+            if out.get("verify") and state == "connected":
+                lan = lan_probe(out["verify"], out.get("approved_routes") or [])
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 refused += 1

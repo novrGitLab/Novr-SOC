@@ -9909,6 +9909,17 @@
             "title": "Advertised Routes",
             "type": "array"
           },
+          "lan_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LanCheckReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "sequence": {
             "description": "Strictly increasing; a repeated or older value is refused (replay protection)",
             "minimum": 1,
@@ -9963,6 +9974,18 @@
           "interval_seconds": {
             "title": "Interval Seconds",
             "type": "integer"
+          },
+          "verify": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerifyHost"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The single LAN host to probe, always inside an approved range"
           }
         },
         "required": [
@@ -10139,6 +10162,35 @@
             "title": "Id",
             "type": "string"
           },
+          "lan_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lan Checked At"
+          },
+          "lan_detail": {
+            "default": "",
+            "title": "Lan Detail",
+            "type": "string"
+          },
+          "lan_state": {
+            "default": "none",
+            "description": "The connector's own check that it can reach the verification host in the LAN",
+            "enum": [
+              "none",
+              "passed",
+              "failed"
+            ],
+            "title": "Lan State",
+            "type": "string"
+          },
           "last_seen_at": {
             "anyOf": [
               {
@@ -10166,6 +10218,38 @@
             "title": "Os",
             "type": "string"
           },
+          "peer_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Peer Checked At"
+          },
+          "peer_connected": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "As last observed in the private network service; None until first observed",
+            "title": "Peer Connected"
+          },
+          "peer_joined": {
+            "default": false,
+            "description": "The connector's peer has joined the private network service",
+            "title": "Peer Joined",
+            "type": "boolean"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -10178,6 +10262,12 @@
             ],
             "default": null,
             "title": "Revoked At"
+          },
+          "routing_peer": {
+            "default": false,
+            "description": "This connector is configured as the routing peer for the network",
+            "title": "Routing Peer",
+            "type": "boolean"
           },
           "state": {
             "enum": [
@@ -18065,6 +18155,43 @@
         "title": "KeyScope",
         "type": "string"
       },
+      "LanCheckReport": {
+        "additionalProperties": false,
+        "description": "The connector's own TCP connection test to the verification host it was told to use (never any other address).",
+        "properties": {
+          "detail": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Detail",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Port",
+            "type": "integer"
+          },
+          "target": {
+            "maxLength": 15,
+            "minLength": 7,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "port",
+          "ok"
+        ],
+        "title": "LanCheckReport",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "networks"
+      },
       "Lane": {
         "enum": [
           "general",
@@ -20042,8 +20169,58 @@
             "default": null,
             "title": "Last Seen At"
           },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Sync At"
+          },
+          "last_sync_error": {
+            "default": "",
+            "title": "Last Sync Error",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "routing_model": {
+            "default": "current",
+            "enum": [
+              "current",
+              "legacy"
+            ],
+            "title": "Routing Model",
+            "type": "string"
+          },
+          "state": {
+            "default": "registered",
+            "description": "Operational state, derived from observations; `ready` needs a connected routing peer, configured access and a passed connectivity check",
+            "enum": [
+              "registered",
+              "pending_enrollment",
+              "enrolled",
+              "provisioning",
+              "ready",
+              "degraded",
+              "offline",
+              "error",
+              "removed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_reason": {
+            "default": "",
+            "description": "Plain-language explanation of the state",
+            "title": "State Reason",
             "type": "string"
           },
           "status": {
@@ -20053,6 +20230,31 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "verify_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Verify Port"
+          },
+          "verify_target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The one LAN host (inside an approved range) the connector probes to prove the range is reachable",
+            "title": "Verify Target"
           }
         },
         "required": [
@@ -20180,6 +20382,33 @@
           }
         },
         "title": "NetworkUpdate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "NetworkVerification": {
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "description": "A TCP port that host listens on (the connector opens one connection, nothing more)",
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Port",
+            "type": "integer"
+          },
+          "target": {
+            "description": "IPv4 address of one host inside an approved range of this network",
+            "maxLength": 15,
+            "minLength": 7,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "port"
+        ],
+        "title": "NetworkVerification",
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "networks"
@@ -35645,6 +35874,27 @@
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "vms"
+      },
+      "VerifyHost": {
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "port"
+        ],
+        "title": "VerifyHost",
+        "type": "object",
+        "x-novrsoc-direction": "machine_outbound",
+        "x-novrsoc-module": "networks"
       },
       "VlmAuditList": {
         "additionalProperties": false,
