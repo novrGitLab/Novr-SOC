@@ -80,7 +80,7 @@ class Netbird:
 
     # ---------------------------------------------------------------- groups
     def _group_named(self, name: str) -> dict | None:
-        for g in self._call("GET", "/api/groups", params={"name": name}) or []:
+        for g in self._call("GET", "/api/groups", params={"name": name}, ok_missing=True) or []:
             if isinstance(g, dict) and g.get("name") == name:
                 return g
         return None
@@ -119,7 +119,7 @@ class Netbird:
         self._call("DELETE", f"/api/setup-keys/{self._safe(key_id)}", ok_missing=True)
 
     def find_peer(self, name: str) -> str | None:
-        for p in self._call("GET", "/api/peers", params={"name": name}) or []:
+        for p in self._call("GET", "/api/peers", params={"name": name}, ok_missing=True) or []:
             if isinstance(p, dict) and p.get("name") == name:
                 return self._id(p)
         return None

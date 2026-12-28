@@ -47,7 +47,11 @@ class FakeNetbird:
             return httpx.Response(404, json={"message": "not found"})
         coll, item = kind[m.group(1)], m.group(2)
         if method == "GET" and item is None:
-            return httpx.Response(200, json=[v for v in coll.values() if name is None or v.get("name") == name])
+            found = [v for v in coll.values() if name is None or v.get("name") == name]
+            if name is not None and not found and m.group(1) in ("groups", "peers"):
+                # the real service answers a name filter with no match as 404, not an empty list
+                return httpx.Response(404, json={"message": f"{m.group(1)[:-1]}: {name} not found"})
+            return httpx.Response(200, json=found)
         if method == "DELETE":
             if item not in coll:
                 return httpx.Response(404, json={"message": "not found"})
