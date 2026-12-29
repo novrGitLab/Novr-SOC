@@ -199,7 +199,7 @@ def test_expired_revoked_or_unknown_tickets_are_refused(app_on, nb, tenant, owne
     t3 = ticket_of(a.post(f"{BASE}/{nid}/connectors/{kid}/ticket"))                              # a new command replaces the old one
     assert enroll(t2).status_code == 404 and enroll("x" * 43).status_code == 404 and enroll("short").status_code == 422
     assert enroll(t3).status_code == 201
-    assert nb.peers == {} and len(nb.keys) == 1
+    assert set(nb.peers) == {nb.scanner_peer} and len(nb.keys) == 1
 
 
 def test_enrollment_is_refused_without_consuming_the_ticket_when_the_service_is_unavailable(app_on, nb, tenant, owner):
@@ -275,7 +275,7 @@ def test_a_silent_connector_goes_offline_and_comes_back(app_on, nb, tenant, owne
     with owner.begin() as c:
         c.execute(text("UPDATE novrsoc.network_connectors SET last_seen_at = now() - interval '1 hour' WHERE id = :i"), {"i": kid})
         c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(tenant["org"])})
-        assert svc.sweep_offline(c, settings) == 1
+        assert svc.sweep_offline(c, settings) >= 1                                       # the owner connection bypasses RLS: other tests' stale connectors count too
         assert svc.sweep_offline(c, settings) == 0                                                 # once per outage
     d = a.get(BASE).json()
     assert d["items"][0]["connection"] == "offline" and d["totals"]["offline"] == 1 and d["totals"]["connectors_online"] == 0
@@ -294,7 +294,7 @@ def test_revoking_a_connector_stops_its_credential_and_removes_its_peer(app_on, 
     assert hb(app_on, cred, 1).status_code == 200
     r = a.post(f"{BASE}/{nid}/connectors/{kid}/revoke")
     assert r.status_code == 200 and r.json()["state"] == "revoked" and r.json()["status"] == "revoked"
-    assert nb.peers == {}
+    assert set(nb.peers) == {nb.scanner_peer}
     assert hb(app_on, cred, 2).status_code == 401                                              # the credential no longer authenticates
     assert a.post(f"{BASE}/{nid}/connectors/{kid}/revoke").status_code == 200                    # idempotent
     assert a.post(f"{BASE}/{nid}/connectors/{kid}/ticket").status_code == 409
@@ -309,12 +309,12 @@ def test_revocation_holds_even_when_the_peer_cannot_be_removed_yet(app_on, nb, t
     nb.fail["DELETE /api/peers"] = 500
     r = a.post(f"{BASE}/{nid}/connectors/{kid}/revoke")
     assert r.status_code == 200 and hb(app_on, cred, 1).status_code == 401                      # revoked in NovrSOC regardless
-    assert len(nb.peers) == 1
+    assert len(nb.peers) == 2
     nb.fail.clear()
     with owner.begin() as c:
         c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(tenant["org"])})
         assert svc.retry_cleanups(c, settings.model_copy(update={"private_networks_mode": "netbird"})) == 1
-    assert nb.peers == {} and any(e["kind"] == "peer_cleanup_done" for e in a.get(f"{BASE}/{nid}/events").json()["items"])
+    assert set(nb.peers) == {nb.scanner_peer} and any(e["kind"] == "peer_cleanup_done" for e in a.get(f"{BASE}/{nid}/events").json()["items"])
 
 
 def test_delete_network_needs_revoked_connectors_and_removes_its_access_path(app_on, nb, tenant):

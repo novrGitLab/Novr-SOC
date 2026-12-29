@@ -17,6 +17,8 @@ class FakeNetbird:
         self.calls: list[tuple[str, str]] = []
         self.fail: dict[str, int] = {}                     # "METHOD /api/path-prefix" -> status to answer with
         self.scanner = self.add_group(scanner_group)
+        self.scanner_peer = self.add_peer("scanner-host")
+        self.groups[self.scanner]["peers"] = [{"id": self.scanner_peer, "name": "scanner-host"}]
 
     def add_group(self, name):
         gid = oid()

@@ -207,7 +207,7 @@ def test_removing_a_connector_removes_its_routing_peer_and_the_network_keeps_its
     net = next(iter(nb.networks.values()))
     assert len(net["routers"]) == 1
     assert a.post(f"{BASE}/{nid}/connectors/{kid}/revoke").status_code == 200
-    assert net["routers"] == {} and nb.peers == {} and len(net["resources"]) == 1
+    assert net["routers"] == {} and set(nb.peers) == {nb.scanner_peer} and len(net["resources"]) == 1
     st, _ = state(a, nid)
     assert st in ("pending_enrollment", "registered")
 
@@ -217,7 +217,7 @@ def test_deleting_a_network_removes_every_object_it_created(app_on, nb, tenant):
     kid, cred, peer, _ = beat_until_joined(app_on, nb, a, nid)
     a.post(f"{BASE}/{nid}/connectors/{kid}/revoke")
     assert a.delete(f"{BASE}/{nid}").status_code == 204
-    assert nb.networks == {} and nb.policies == {} and nb.routes == {} and nb.peers == {}
+    assert nb.networks == {} and nb.policies == {} and nb.routes == {} and set(nb.peers) == {nb.scanner_peer}
     assert not [g for g in nb.groups.values() if g["name"].startswith("nv-")]
 
 
@@ -290,3 +290,19 @@ def test_verification_and_upgrade_need_manage_permission(app_on, nb, tenant):
     assert an.put(f"{BASE}/{nid}/verification", {"target": "10.1.1.1", "port": 22}).status_code == 403
     assert an.post(f"{BASE}/{nid}/overlay/upgrade").status_code == 403
     assert an.get(f"{BASE}/{nid}").status_code == 200                       # read-only roles can see the state
+
+
+def test_a_network_is_not_ready_while_the_platform_scanner_is_disconnected(app_on, nb, tenant, owner, settings):
+    a, sm, nid, cid, cidr = approved_network(app_on, tenant)
+    kid, cred, peer, _ = beat_until_joined(app_on, nb, a, nid)
+    host = cidr.split("/")[0].rsplit(".", 1)[0] + ".20"
+    a.put(f"{BASE}/{nid}/verification", {"target": host, "port": 22}); hb(app_on, cred, 2); lan_hb(app_on, cred, 3, host, 22)
+    refresh(owner, settings, tenant)
+    assert state(a, nid)[0] == "ready"
+    nb.peers[nb.scanner_peer]["connected"] = False                          # e.g. the scanner host's login expired
+    svc._scanner = None                                                      # the 60 s cache
+    st, why = state(a, nid)
+    assert st == "degraded" and "scanner is not connected" in why
+    nb.peers[nb.scanner_peer]["connected"] = True
+    svc._scanner = None
+    assert state(a, nid)[0] == "ready"

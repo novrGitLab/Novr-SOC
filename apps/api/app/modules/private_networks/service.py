@@ -31,12 +31,13 @@ _lock = threading.Lock()
 _client: Netbird | None = None
 _error: str | None = None
 _health: tuple[float, str, str] | None = None
+_scanner: tuple[float, bool | None] | None = None
 
 
 def reset() -> None:
-    global _client, _error, _health
+    global _client, _error, _health, _scanner
     with _lock:
-        _client, _error, _health = None, None, None
+        _client, _error, _health, _scanner = None, None, None, None
 
 
 def get_client(settings: Settings) -> Netbird | None:
@@ -79,6 +80,25 @@ def service_state(settings: Settings, *, live: bool = False) -> tuple[str, str]:
     if cached is None:
         return "ready", "Configured; not checked just now."
     return cached[1], cached[2]
+
+
+def scanner_state(settings: Settings) -> bool | None:
+    """Whether the platform scanner's peer is connected in the private network service (cached 60 s); None when it cannot be told."""
+    global _scanner
+    c = get_client(settings)
+    if c is None:
+        return None
+    now = clock()
+    with _lock:
+        if _scanner and now - _scanner[0] < HEALTH_TTL:
+            return _scanner[1]
+    try:
+        value: bool | None = c.scanner_connected()
+    except ConnectorError:
+        value = None
+    with _lock:
+        _scanner = (now, value)
+    return value
 
 
 # ---------------------------------------------------------------- ranges
@@ -142,6 +162,8 @@ def operational_state(n: Mapping, f: Mapping) -> tuple[str, str]:
         return "offline", "No connector has reported in recently. Check that the connector service is running."
     if f["peers_connected"] == 0:
         return "degraded", "A connector is reporting in, but its peer is not connected to the private network service."
+    if f.get("scanner") is False:
+        return "degraded", "The platform scanner is not connected to the private network service, so scans cannot reach this network. This is a platform issue; contact support."
     if f["lan_passed"] == 0:
         if f["lan_failed"]:
             return "degraded", "The connector cannot reach the verification host in the network. Check the host, port and the LAN firewall."

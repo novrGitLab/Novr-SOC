@@ -3238,6 +3238,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/private-networks/connector/discovery/{run_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A connector delivers one batch of discovery observations (machine identity with the network:connector scope) */
+        post: operations["discovery_results_api_v1_private_networks_connector_discovery__run_id__results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/private-networks/connector/enroll": {
         parameters: {
             query?: never;
@@ -3427,6 +3444,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/private-networks/{network_id}/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discovery runs of this network, newest first (networks:read) */
+        get: operations["list_discovery_api_v1_private_networks__network_id__discovery_get"];
+        put?: never;
+        /** Start a discovery run inside approved ranges; a connector of this network performs it (networks:manage) */
+        post: operations["start_discovery_api_v1_private_networks__network_id__discovery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/private-networks/{network_id}/discovery/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a queued or running discovery run (networks:manage) */
+        post: operations["cancel_discovery_api_v1_private_networks__network_id__discovery__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/private-networks/{network_id}/events": {
         parameters: {
             query?: never;
@@ -3436,6 +3488,57 @@ export interface paths {
         };
         /** The network's activity timeline, newest first (networks:read) */
         get: operations["events_api_v1_private_networks__network_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/private-networks/{network_id}/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hosts discovered in this network, with services and findings counts (networks:read) */
+        get: operations["list_hosts_api_v1_private_networks__network_id__hosts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/private-networks/{network_id}/hosts/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add discovered hosts to the asset inventory; repeating it never duplicates (networks:manage and assets:manage) */
+        post: operations["add_hosts_to_inventory_api_v1_private_networks__network_id__hosts_inventory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/private-networks/{network_id}/hosts/{host_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One discovered host: services, history and findings (networks:read) */
+        get: operations["get_host_api_v1_private_networks__network_id__hosts__host_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6359,6 +6462,20 @@ export interface components {
         AdminUserList: {
             /** Items */
             items: components["schemas"]["AdminUser"][];
+        };
+        /** AdoptResult */
+        AdoptResult: {
+            /**
+             * Assets
+             * @description host id to inventory asset id
+             */
+            assets: {
+                [key: string]: string;
+            };
+            /** Created */
+            created: number;
+            /** Linked */
+            linked: number;
         };
         /** AdvisoryCveContext */
         AdvisoryCveContext: {
@@ -9778,6 +9895,14 @@ export interface components {
              * @enum {string}
              */
             desired_state: "active" | "revoked";
+            /** @description A user-started discovery run assigned to this connector */
+            discovery?: components["schemas"]["DiscoveryTask"] | null;
+            /**
+             * Discovery Cancel
+             * @description Runs this connector must stop
+             * @default []
+             */
+            discovery_cancel: string[];
             /** Interval Seconds */
             interval_seconds: number;
             /** @description The single LAN host to probe, always inside an approved range */
@@ -10668,6 +10793,30 @@ export interface components {
              */
             source: "nmap" | "subfinder" | "dnsx" | "httpx";
         };
+        /** DiscoveredHostReport */
+        DiscoveredHostReport: {
+            /** Address */
+            address: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Mac
+             * @default
+             */
+            mac: string;
+            /** Rtt Ms */
+            rtt_ms?: number | null;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["DiscoveredServiceReport"][];
+            /** Ttl */
+            ttl?: number | null;
+        };
         /** DiscoveredHostView */
         DiscoveredHostView: {
             /** Addresses */
@@ -10738,6 +10887,145 @@ export interface components {
              * @default
              */
             version: string;
+        };
+        /** DiscoveredServiceReport */
+        DiscoveredServiceReport: {
+            /**
+             * Banner
+             * @default
+             */
+            banner: string;
+            /** Port */
+            port: number;
+            /**
+             * Protocol
+             * @default tcp
+             * @constant
+             */
+            protocol: "tcp";
+        };
+        /** DiscoveryAck */
+        DiscoveryAck: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+        };
+        /**
+         * DiscoveryRunCreate
+         * @description Start one discovery run. It probes only addresses inside approved ranges, from the connector, and authorizes no scanning.
+         */
+        DiscoveryRunCreate: {
+            /**
+             * Cidrs
+             * @description Approved ranges to discover; empty means every approved range
+             * @default []
+             */
+            cidrs: string[];
+            /**
+             * Confirm
+             * @description Explicit confirmation that the network owner expects this discovery
+             * @constant
+             */
+            confirm: true;
+            /**
+             * Profile
+             * @description hosts = find live hosts only; common/web/extended also test a fixed list of TCP ports
+             * @default common
+             * @enum {string}
+             */
+            profile: "hosts" | "common" | "web" | "extended";
+        };
+        /** DiscoveryRunList */
+        DiscoveryRunList: {
+            /** Items */
+            items: components["schemas"]["DiscoveryRunView"][];
+        };
+        /** DiscoveryRunView */
+        DiscoveryRunView: {
+            /**
+             * Addresses Probed
+             * @default 0
+             */
+            addresses_probed: number;
+            /**
+             * Addresses Total
+             * @default 0
+             */
+            addresses_total: number;
+            /** Cidrs */
+            cidrs: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Hosts Up
+             * @default 0
+             */
+            hosts_up: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Progress At */
+            last_progress_at?: string | null;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "hosts" | "common" | "web" | "extended";
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * Services Open
+             * @default 0
+             */
+            services_open: number;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
+        };
+        /**
+         * DiscoveryTask
+         * @description What a connector is asked to do. Bounded and fixed-shape: ranges (always inside approved ranges), a fixed list of TCP ports, a host limit.
+         */
+        DiscoveryTask: {
+            /** Cidrs */
+            cidrs: string[];
+            /** Max Addresses */
+            max_addresses: number;
+            /** Ports */
+            ports: number[];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
         };
         /** DmarcRecord */
         DmarcRecord: {
@@ -12005,6 +12293,137 @@ export interface components {
          * @enum {string}
          */
         HealthState: "ok" | "degraded" | "failing" | "unconfigured";
+        /** HostDetail */
+        HostDetail: {
+            /** Events */
+            events: components["schemas"]["HostEventView"][];
+            /** Findings */
+            findings: components["schemas"]["HostFinding"][];
+            host: components["schemas"]["HostView"];
+            /** Services */
+            services: components["schemas"]["ServiceView"][];
+        };
+        /** HostEventView */
+        HostEventView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Run Id */
+            run_id?: string | null;
+        };
+        /** HostFinding */
+        HostFinding: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Port */
+            port?: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** HostList */
+        HostList: {
+            /** Items */
+            items: components["schemas"]["HostView"][];
+            /** Total */
+            total: number;
+        };
+        /** HostSelection */
+        HostSelection: {
+            /** Host Ids */
+            host_ids: string[];
+        };
+        /** HostView */
+        HostView: {
+            /** Address */
+            address: string;
+            /**
+             * Asset Id
+             * @description The inventory asset this host was added to
+             */
+            asset_id?: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Mac Address */
+            mac_address?: string | null;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            /**
+             * Os Confidence
+             * @default none
+             * @enum {string}
+             */
+            os_confidence: "none" | "low" | "medium" | "high";
+            /**
+             * Os Guess
+             * @default
+             */
+            os_guess: string;
+            /**
+             * Services Open
+             * @default 0
+             */
+            services_open: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "up" | "not_seen";
+        };
         /**
          * HumanLayer
          * @description What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.
@@ -13275,6 +13694,34 @@ export interface components {
             connectors: components["schemas"]["ConnectorView"][];
             network: components["schemas"]["NetworkSummary"];
             service: components["schemas"]["ServiceState"];
+        };
+        /**
+         * NetworkDiscoveryReport
+         * @description One batch of observations. `batch` strictly increases; `final` ends the run.
+         */
+        NetworkDiscoveryReport: {
+            /**
+             * Addresses Probed
+             * @default 0
+             */
+            addresses_probed: number;
+            /** Batch */
+            batch: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Final
+             * @default false
+             */
+            final: boolean;
+            /**
+             * Hosts
+             * @default []
+             */
+            hosts: components["schemas"]["DiscoveredHostReport"][];
         };
         /** NetworkEventList */
         NetworkEventList: {
@@ -17396,6 +17843,66 @@ export interface components {
              * @enum {string}
              */
             state: "ready" | "unconfigured" | "unavailable";
+        };
+        /** ServiceView */
+        ServiceView: {
+            /**
+             * Banner
+             * @default
+             */
+            banner: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /**
+             * Service
+             * @default
+             */
+            service: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /**
          * ServiceWhoAmI
@@ -35800,6 +36307,77 @@ export interface operations {
             };
         };
     };
+    discovery_results_api_v1_private_networks_connector_discovery__run_id__results_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkDiscoveryReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryAck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     enroll_api_v1_private_networks_connector_enroll_post: {
         parameters: {
             query?: never;
@@ -36689,6 +37267,214 @@ export interface operations {
             };
         };
     };
+    list_discovery_api_v1_private_networks__network_id__discovery_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRunList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_discovery_api_v1_private_networks__network_id__discovery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoveryRunCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRunView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_discovery_api_v1_private_networks__network_id__discovery__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRunView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     events_api_v1_private_networks__network_id__events_get: {
         parameters: {
             query?: {
@@ -36709,6 +37495,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NetworkEventList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_hosts_api_v1_private_networks__network_id__hosts_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_hosts_to_inventory_api_v1_private_networks__network_id__hosts_inventory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdoptResult"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_host_api_v1_private_networks__network_id__hosts__host_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+                host_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDetail"];
                 };
             };
             /** @description Bad request */

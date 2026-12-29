@@ -12,19 +12,23 @@ anything it receives: the only things a server answer can change are the reporti
 Standard library only. Logs are one JSON object per line on stdout (journald). The credential and the one-time overlay key are
 never logged, printed or passed on a command line.
 """
+import concurrent.futures
+import ipaddress
 import json
 import os
 import random
 import signal
 import socket
 import ssl
+import re
 import subprocess  # nosec B404 - fixed argument lists only, never a shell
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CONF_DIR = "/etc/novrsoc-connector"
 CONF = os.path.join(CONF_DIR, "config.json")
 CRED = os.path.join(CONF_DIR, "credential")
@@ -137,6 +141,182 @@ def lan_probe(verify, approved):
         return {"target": target, "port": port, "ok": False, "detail": type(e).__name__[:60]}
 
 
+# ---------------------------------------------------------------- discovery (a user-started, bounded task)
+# NovrSOC can ask this connector to look at addresses inside ranges approved for THIS network. What it does is fixed: a ping, a plain TCP
+# connection to a fixed list of ports with a short banner read, a reverse-DNS lookup and a read of the local ARP table. It never runs
+# anything it is sent, never leaves the approved ranges (checked again here), and never sends exploit or credential traffic.
+HTTP_PORTS = {80, 81, 3000, 5000, 8000, 8008, 8080, 8081, 8888, 9000, 9090, 10000}
+TLS_PORTS = {443, 465, 636, 993, 995, 8443}
+SENTINELS = (80, 443, 22, 445, 3389, 135)
+WORKERS = 24
+MAX_SECONDS = 20 * 60
+discovery_state = {"thread": None, "cancel": set()}
+
+
+def arp_mac(addr):
+    try:
+        with open("/proc/net/arp") as f:
+            for line in f.read().splitlines()[1:]:
+                parts = line.split()
+                if len(parts) >= 4 and parts[0] == addr and parts[2] != "0x0" and parts[3] != "00:00:00:00:00:00":
+                    return parts[3].lower()
+    except OSError:
+        pass
+    return ""
+
+
+def ping(addr):
+    """(alive, ttl, rtt_ms) from one echo request (fixed argument list)."""
+    try:
+        r = subprocess.run(["ping", "-c", "1", "-W", "1", addr], capture_output=True, timeout=4)  # nosec B603 B607
+    except (OSError, subprocess.SubprocessError):
+        return False, None, None
+    out = r.stdout.decode(errors="replace")
+    t = re.search(r"ttl=(\d+)", out, re.I)
+    rtt = re.search(r"time[=<]([\d.]+)", out, re.I)
+    return r.returncode == 0, int(t.group(1)) if t else None, float(rtt.group(1)) if rtt else None
+
+
+def grab(addr, port, timeout=1.2):
+    """None when the port is closed or filtered; otherwise the (possibly empty) banner. Refused counts as 'host alive' for the caller."""
+    try:
+        sock = socket.create_connection((addr, port), timeout=timeout)
+    except ConnectionRefusedError:
+        return "refused"
+    except OSError:
+        return None
+    try:
+        sock.settimeout(1.5)
+        tls = None
+        if port in TLS_PORTS:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE                   # observation only: the certificate of a LAN host is never trusted for anything
+            try:
+                sock = ctx.wrap_socket(sock, server_hostname=None)
+                tls = sock.version() or "TLS"
+            except (ssl.SSLError, OSError):
+                return ""
+        data = b""
+        try:
+            if port in HTTP_PORTS or (port in TLS_PORTS and port in (443, 8443)):
+                sock.sendall(b"HEAD / HTTP/1.0\r\nHost: " + addr.encode() + b"\r\nUser-Agent: novrsoc-discovery\r\n\r\n")
+            data = sock.recv(600)
+        except OSError:
+            pass
+        text_ = re.sub(r"[^\x20-\x7e]+", " | ", data.decode("latin-1")).strip(" |")
+        if tls:
+            text_ = (text_ + " | " if text_ else "") + "TLS " + tls
+        return text_[:280]
+    finally:
+        try:
+            sock.close()
+        except OSError:
+            pass
+
+
+def probe(addr, ports):
+    alive, ttl, rtt = ping(addr)
+    services = []
+    if ports or not alive:
+        for p in (SENTINELS if (not alive and ports) else ()):
+            r = grab(addr, p, 0.6)
+            if r is not None:
+                alive = True
+                break
+        if alive and ports:
+            for p in ports:
+                r = grab(addr, p)
+                if r is not None and r != "refused":
+                    services.append({"port": p, "protocol": "tcp", "banner": r})
+    if not alive:
+        return None
+    name = ""
+    try:
+        name = socket.gethostbyaddr(addr)[0]
+    except (OSError, UnicodeError):
+        pass
+    return {"address": addr, "ttl": ttl, "rtt_ms": rtt, "hostname": name[:253], "mac": arp_mac(addr), "services": services}
+
+
+def run_discovery(conf, cred, task, approved):
+    url = conf["api"] + API + "/discovery/" + task["run_id"] + "/results"
+    hdr = {"Authorization": "Bearer " + cred}
+    try:
+        nets = [ipaddress.ip_network(c, strict=False) for c in task["cidrs"]]
+        allowed = [ipaddress.ip_network(a, strict=False) for a in approved]
+        ports = [int(p) for p in task.get("ports", [])]
+        if len(ports) > 64 or any(not 1 <= p <= 65535 for p in ports):
+            raise ValueError("port list")
+        if not nets or not all(n.version == 4 and any(n.subnet_of(a) for a in allowed) for n in nets):
+            raise ValueError("range is not approved for this network")
+        addresses = [str(a) for n in nets for a in (n.hosts() if n.prefixlen <= 30 else n)]
+        if len(addresses) > int(task.get("max_addresses", 1024)):
+            raise ValueError("too many addresses")
+    except (ValueError, TypeError, KeyError) as e:
+        log("warning", "discovery refused", reason=str(e)[:80])
+        try:
+            post(url, {"batch": 1, "addresses_probed": 0, "hosts": [], "final": True, "error": "refused by the connector: " + str(e)[:120]}, hdr)
+        except (urllib.error.URLError, OSError, ValueError):
+            pass
+        return
+    log("info", "discovery started", addresses=len(addresses), ports=len(ports))
+    started, batch, probed, pending, last = time.time(), 0, 0, [], time.time()
+    error = ""
+
+    def flush(final=False):
+        nonlocal batch, pending, last
+        batch += 1
+        _, ack = post(url, {"batch": batch, "addresses_probed": probed, "hosts": pending[:256], "final": final, "error": error}, hdr, timeout=30)
+        pending, last = pending[256:], time.time()
+        return ack
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = iter(pool.submit(probe, a, ports) for a in addresses)
+        window = []
+        try:
+            while True:
+                while len(window) < WORKERS * 2:
+                    f = next(futures, None)
+                    if f is None:
+                        break
+                    window.append(f)
+                if not window:
+                    break
+                done, _ = concurrent.futures.wait(window, return_when=concurrent.futures.FIRST_COMPLETED, timeout=5)
+                for f in list(done):
+                    window.remove(f)
+                    probed += 1
+                    try:
+                        h = f.result()
+                    except Exception:  # noqa: BLE001 - one bad host never stops the run
+                        h = None
+                    if h:
+                        pending.append(h)
+                if time.time() - started > MAX_SECONDS:
+                    error = "time limit reached"
+                if task["run_id"] in discovery_state["cancel"] or error:
+                    break
+                if len(pending) >= 100 or time.time() - last > 15:
+                    ack = flush(final=False)
+                    if ack.get("cancelled"):
+                        discovery_state["cancel"].add(task["run_id"])
+                        break
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            error = "NovrSOC was unreachable (" + type(e).__name__ + ")"
+        for f in window:
+            f.cancel()
+    try:
+        if task["run_id"] in discovery_state["cancel"]:
+            return
+        while len(pending) > 256:
+            flush(final=False)
+        flush(final=True)
+        log("info", "discovery finished", probed=probed)
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        log("warning", "discovery result could not be delivered", reason=type(e).__name__)
+
+
 def beat(conf, cred, seq, state, lan_check=None):
     body = {"sequence": seq, "version": VERSION, "state": state, "advertised_routes": []}
     if lan_check:
@@ -178,6 +358,12 @@ def run():
             state = "connected" if overlay_connected() else "degraded"
             if out.get("verify") and state == "connected":
                 lan = lan_probe(out["verify"], out.get("approved_routes") or [])
+            discovery_state["cancel"] |= set(out.get("discovery_cancel") or [])
+            t = out.get("discovery")
+            if t and state == "connected" and not (discovery_state["thread"] and discovery_state["thread"].is_alive()):
+                th = threading.Thread(target=run_discovery, args=(conf, cred, t, out.get("approved_routes") or []), daemon=True)
+                discovery_state["thread"] = th
+                th.start()
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 refused += 1

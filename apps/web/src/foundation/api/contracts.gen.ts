@@ -271,6 +271,20 @@ export interface components {
             /** Items */
             items: components["schemas"]["AdminUser"][];
         };
+        /** AdoptResult */
+        AdoptResult: {
+            /**
+             * Assets
+             * @description host id to inventory asset id
+             */
+            assets: {
+                [key: string]: string;
+            };
+            /** Created */
+            created: number;
+            /** Linked */
+            linked: number;
+        };
         /** AdvisoryCveContext */
         AdvisoryCveContext: {
             /** Cve Id */
@@ -4534,6 +4548,17 @@ export interface components {
              * @enum {string}
              */
             desired_state: "active" | "revoked";
+            /**
+             * @description A user-started discovery run assigned to this connector
+             * @default null
+             */
+            discovery: components["schemas"]["DiscoveryTask"] | null;
+            /**
+             * Discovery Cancel
+             * @description Runs this connector must stop
+             * @default []
+             */
+            discovery_cancel: string[];
             /** Interval Seconds */
             interval_seconds: number;
             /**
@@ -5621,6 +5646,36 @@ export interface components {
              */
             source: "nmap" | "subfinder" | "dnsx" | "httpx";
         };
+        /** DiscoveredHostReport */
+        DiscoveredHostReport: {
+            /** Address */
+            address: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Mac
+             * @default
+             */
+            mac: string;
+            /**
+             * Rtt Ms
+             * @default null
+             */
+            rtt_ms: number | null;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["DiscoveredServiceReport"][];
+            /**
+             * Ttl
+             * @default null
+             */
+            ttl: number | null;
+        };
         /** DiscoveredHostView */
         DiscoveredHostView: {
             /** Addresses */
@@ -5698,6 +5753,32 @@ export interface components {
              */
             version: string;
         };
+        /** DiscoveredServiceReport */
+        DiscoveredServiceReport: {
+            /**
+             * Banner
+             * @default
+             */
+            banner: string;
+            /** Port */
+            port: number;
+            /**
+             * Protocol
+             * @default tcp
+             * @constant
+             */
+            protocol: "tcp";
+        };
+        /** DiscoveryAck */
+        DiscoveryAck: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+        };
         /** DiscoveryReport */
         DiscoveryReport: {
             /** Hosts */
@@ -5707,6 +5788,128 @@ export interface components {
              * @description Client-chosen key; a repeat with the same key returns the first result
              */
             report_id: string;
+        };
+        /**
+         * DiscoveryRunCreate
+         * @description Start one discovery run. It probes only addresses inside approved ranges, from the connector, and authorizes no scanning.
+         */
+        DiscoveryRunCreate: {
+            /**
+             * Cidrs
+             * @description Approved ranges to discover; empty means every approved range
+             * @default []
+             */
+            cidrs: string[];
+            /**
+             * Confirm
+             * @description Explicit confirmation that the network owner expects this discovery
+             * @constant
+             */
+            confirm: true;
+            /**
+             * Profile
+             * @description hosts = find live hosts only; common/web/extended also test a fixed list of TCP ports
+             * @default common
+             * @enum {string}
+             */
+            profile: "hosts" | "common" | "web" | "extended";
+        };
+        /** DiscoveryRunList */
+        DiscoveryRunList: {
+            /** Items */
+            items: components["schemas"]["DiscoveryRunView"][];
+        };
+        /** DiscoveryRunView */
+        DiscoveryRunView: {
+            /**
+             * Addresses Probed
+             * @default 0
+             */
+            addresses_probed: number;
+            /**
+             * Addresses Total
+             * @default 0
+             */
+            addresses_total: number;
+            /** Cidrs */
+            cidrs: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /**
+             * Hosts Up
+             * @default 0
+             */
+            hosts_up: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Progress At
+             * @default null
+             */
+            last_progress_at: string | null;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "hosts" | "common" | "web" | "extended";
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * Services Open
+             * @default 0
+             */
+            services_open: number;
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
+        };
+        /**
+         * DiscoveryTask
+         * @description What a connector is asked to do. Bounded and fixed-shape: ranges (always inside approved ranges), a fixed list of TCP ports, a host limit.
+         */
+        DiscoveryTask: {
+            /** Cidrs */
+            cidrs: string[];
+            /** Max Addresses */
+            max_addresses: number;
+            /** Ports */
+            ports: number[];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
         };
         /** DmarcAggregateReport */
         DmarcAggregateReport: {
@@ -7478,6 +7681,147 @@ export interface components {
              */
             server_time: string;
         };
+        /** HostDetail */
+        HostDetail: {
+            /** Events */
+            events: components["schemas"]["HostEventView"][];
+            /** Findings */
+            findings: components["schemas"]["HostFinding"][];
+            host: components["schemas"]["HostView"];
+            /** Services */
+            services: components["schemas"]["ServiceView"][];
+        };
+        /** HostEventView */
+        HostEventView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Run Id
+             * @default null
+             */
+            run_id: string | null;
+        };
+        /** HostFinding */
+        HostFinding: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Port
+             * @default null
+             */
+            port: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** HostList */
+        HostList: {
+            /** Items */
+            items: components["schemas"]["HostView"][];
+            /** Total */
+            total: number;
+        };
+        /** HostSelection */
+        HostSelection: {
+            /** Host Ids */
+            host_ids: string[];
+        };
+        /** HostView */
+        HostView: {
+            /** Address */
+            address: string;
+            /**
+             * Asset Id
+             * @description The inventory asset this host was added to
+             * @default null
+             */
+            asset_id: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Mac Address
+             * @default null
+             */
+            mac_address: string | null;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            /**
+             * Os Confidence
+             * @default none
+             * @enum {string}
+             */
+            os_confidence: "none" | "low" | "medium" | "high";
+            /**
+             * Os Guess
+             * @default
+             */
+            os_guess: string;
+            /**
+             * Services Open
+             * @default 0
+             */
+            services_open: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "up" | "not_seen";
+        };
         /**
          * HumanLayer
          * @description What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.
@@ -9025,6 +9369,34 @@ export interface components {
             connectors: components["schemas"]["ConnectorView"][];
             network: components["schemas"]["NetworkSummary"];
             service: components["schemas"]["ServiceState"];
+        };
+        /**
+         * NetworkDiscoveryReport
+         * @description One batch of observations. `batch` strictly increases; `final` ends the run.
+         */
+        NetworkDiscoveryReport: {
+            /**
+             * Addresses Probed
+             * @default 0
+             */
+            addresses_probed: number;
+            /** Batch */
+            batch: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Final
+             * @default false
+             */
+            final: boolean;
+            /**
+             * Hosts
+             * @default []
+             */
+            hosts: components["schemas"]["DiscoveredHostReport"][];
         };
         /** NetworkEventList */
         NetworkEventList: {
@@ -14007,6 +14379,66 @@ export interface components {
              * @enum {string}
              */
             state: "ready" | "unconfigured" | "unavailable";
+        };
+        /** ServiceView */
+        ServiceView: {
+            /**
+             * Banner
+             * @default
+             */
+            banner: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /**
+             * Service
+             * @default
+             */
+            service: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /**
          * ServiceWhoAmI

@@ -165,6 +165,8 @@ def maintain_networks(engine: Engine, settings: Settings, org, totals: dict) -> 
             totals["connectors_offline"] = totals.get("connectors_offline", 0) + networks.sweep_offline(conn, settings)
             if conn.execute(text("SELECT 1 FROM novrsoc.network_connectors WHERE status = 'revoked' AND NOT overlay_cleaned LIMIT 1")).first():
                 totals["peers_cleaned"] = totals.get("peers_cleaned", 0) + networks.retry_cleanups(conn, settings)
+            from app.modules.private_networks import discovery as net_discovery
+            totals["discovery_runs_failed"] = totals.get("discovery_runs_failed", 0) + net_discovery.sweep_runs(conn)
             h = networks.refresh_health(conn, settings)
             totals["network_peers_checked"] = totals.get("network_peers_checked", 0) + h["peers_checked"]
             totals["network_sync_errors"] = totals.get("network_sync_errors", 0) + h["sync_errors"]

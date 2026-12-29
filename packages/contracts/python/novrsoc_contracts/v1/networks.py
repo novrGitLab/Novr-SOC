@@ -233,3 +233,151 @@ class ConnectorHeartbeatResult(MachineOutbound):
     interval_seconds: int
     approved_routes: list[str]
     verify: VerifyHost | None = Field(default=None, description="The single LAN host to probe, always inside an approved range")
+    discovery: DiscoveryTask | None = Field(default=None, description="A user-started discovery run assigned to this connector")
+    discovery_cancel: list[uuid.UUID] = Field(default=[], description="Runs this connector must stop")
+
+
+# ---------------------------------------------------------------- discovery (migration 0046)
+DiscoveryProfile = Literal["hosts", "common", "web", "extended"]
+DiscoveryStatus = Literal["queued", "running", "completed", "partial", "failed", "cancelled"]
+HostStatus = Literal["up", "not_seen"]
+Confidence = Literal["none", "low", "medium", "high"]
+
+
+class DiscoveryRunCreate(Contract):
+    """Start one discovery run. It probes only addresses inside approved ranges, from the connector, and authorizes no scanning."""
+    profile: DiscoveryProfile = Field(default="common", description="hosts = find live hosts only; common/web/extended also test a fixed list of TCP ports")
+    cidrs: Annotated[list[Cidr], Field(max_length=16)] = Field(default=[], description="Approved ranges to discover; empty means every approved range")
+    confirm: Literal[True] = Field(description="Explicit confirmation that the network owner expects this discovery")
+
+
+class DiscoveryRunView(Contract):
+    id: uuid.UUID
+    network_id: uuid.UUID
+    status: DiscoveryStatus
+    profile: DiscoveryProfile
+    cidrs: list[str]
+    requested_label: str = ""
+    created_at: datetime
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    last_progress_at: datetime | None = None
+    addresses_total: int = 0
+    addresses_probed: int = 0
+    hosts_up: int = 0
+    services_open: int = 0
+    detail: str = ""
+
+
+class DiscoveryRunList(Contract):
+    items: list[DiscoveryRunView]
+
+
+class ServiceView(Contract):
+    id: uuid.UUID
+    port: int
+    protocol: Literal["tcp", "udp"]
+    state: Literal["open", "closed"]
+    service: str = ""
+    product: str = ""
+    version: str = ""
+    banner: str = ""
+    confidence: Literal["low", "medium", "high"]
+    evidence: str = ""
+    first_seen_at: datetime
+    last_seen_at: datetime
+
+
+class HostView(Contract):
+    id: uuid.UUID
+    network_id: uuid.UUID
+    address: str
+    hostname: str = ""
+    mac_address: str | None = None
+    os_guess: str = ""
+    os_confidence: Confidence = "none"
+    status: HostStatus
+    first_seen_at: datetime
+    last_seen_at: datetime
+    asset_id: uuid.UUID | None = Field(default=None, description="The inventory asset this host was added to")
+    services_open: int = 0
+    open_findings: int = 0
+
+
+class HostList(Contract):
+    items: list[HostView]
+    total: int
+
+
+class HostEventView(Contract):
+    id: uuid.UUID
+    run_id: uuid.UUID | None = None
+    kind: str
+    detail: str = ""
+    created_at: datetime
+
+
+class HostFinding(Contract):
+    id: uuid.UUID
+    title: str
+    severity: Literal["critical", "high", "medium", "low", "info"]
+    status: str
+    port: int | None = None
+    last_seen_at: datetime
+
+
+class HostDetail(Contract):
+    host: HostView
+    services: list[ServiceView]
+    events: list[HostEventView]
+    findings: list[HostFinding]
+
+
+class HostSelection(Contract):
+    host_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=256)]
+
+
+class AdoptResult(Contract):
+    created: int
+    linked: int
+    assets: dict[str, uuid.UUID] = Field(description="host id to inventory asset id")
+
+
+class DiscoveryTask(MachineOutbound):
+    """What a connector is asked to do. Bounded and fixed-shape: ranges (always inside approved ranges), a fixed list of TCP ports, a host limit."""
+    run_id: uuid.UUID
+    cidrs: list[str]
+    ports: list[int]
+    max_addresses: int
+
+
+class DiscoveredServiceReport(MachineInbound):
+    port: Annotated[int, Field(ge=1, le=65535)]
+    protocol: Literal["tcp"] = "tcp"
+    banner: Annotated[str, Field(max_length=300)] = ""
+
+
+class DiscoveredHostReport(MachineInbound):
+    address: Annotated[str, Field(min_length=7, max_length=15)]
+    ttl: Annotated[int, Field(ge=1, le=255)] | None = None
+    rtt_ms: Annotated[float, Field(ge=0, le=60000)] | None = None
+    hostname: Annotated[str, Field(max_length=253)] = ""
+    mac: Annotated[str, Field(max_length=17)] = ""
+    services: Annotated[list[DiscoveredServiceReport], Field(max_length=96)] = []
+
+
+class NetworkDiscoveryReport(MachineInbound):
+    """One batch of observations. `batch` strictly increases; `final` ends the run."""
+    batch: int = Field(ge=1)
+    addresses_probed: Annotated[int, Field(ge=0, le=1_000_000)] = 0
+    hosts: Annotated[list[DiscoveredHostReport], Field(max_length=256)] = []
+    final: bool = False
+    error: Annotated[str, Field(max_length=200)] = ""
+
+
+class DiscoveryAck(MachineOutbound):
+    accepted: int
+    cancelled: bool = False
+
+
+ConnectorHeartbeatResult.model_rebuild()

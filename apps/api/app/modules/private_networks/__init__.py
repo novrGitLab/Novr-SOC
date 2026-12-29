@@ -35,13 +35,14 @@ from app.core.ratelimit import limited
 from app.core.security import new_machine_credential, new_token, sha256
 from app.db.session import request_connection, set_context
 from app.modules import ModuleInfo
-from app.modules.private_networks import service as svc
+from app.modules.private_networks import discovery, service as svc
 from app.routers._responses import ERRORS
 from novrsoc_contracts.v1.networks import (CidrCreate, CidrDecision, CidrView, NetworkConnectorCreate, ConnectorEnrollRequest, ConnectorEnrollResult,
                                            ConnectorHeartbeat, ConnectorHeartbeatResult, ConnectorInstall, ConnectorView, NetworkAssetList,
                                            NetworkAssetView, NetworkCreate, NetworkDetail, NetworkEventList, NetworkEventView, NetworkList,
                                            NetworkScanScope, NetworkSummary, NetworkTotals, NetworkUpdate, NetworkVerification, OverlayEnrollment, ServiceState,
-                                           VerifyHost)
+                                           VerifyHost, AdoptResult, DiscoveryAck, NetworkDiscoveryReport, DiscoveryRunCreate, DiscoveryRunList, DiscoveryRunView,
+                                           DiscoveryTask, HostDetail, HostEventView, HostFinding, HostList, HostSelection, HostView, ServiceView)
 
 MODULE = ModuleInfo(name="private_networks", workstream="C", prefix="/api/v1/private-networks",
                     summary="Customer private networks: registered ranges (approved separately), Linux connectors and their health")
@@ -92,9 +93,11 @@ def _summaries(conn: Connection, settings: Settings, network_id: uuid.UUID | Non
         FROM novrsoc.private_networks n WHERE (CAST(:id AS uuid) IS NULL OR n.id = :id) ORDER BY lower(n.name)"""),
         {"stale": svc.stale_seconds(settings), "peer_stale": 10 * 60, "lan_stale": 15 * 60, "id": network_id}).mappings().all()
     out = []
+    scanner = svc.scanner_state(settings) if any(r["resources"] for r in rows) else None
     for r in rows:
         facts = {"total": r["total"], "enrolled": r["enrolled"], "approved": r["cidrs_approved"], "peers_joined": r["peers_joined"], "resources": r["resources"],
-                 "routers": r["routers"], "online": r["online"], "peers_connected": r["peers_connected"], "lan_passed": r["lan_passed"], "lan_failed": r["lan_failed"]}
+                 "routers": r["routers"], "online": r["online"], "peers_connected": r["peers_connected"], "lan_passed": r["lan_passed"], "lan_failed": r["lan_failed"],
+                 "scanner": scanner}
         state, reason = svc.operational_state(r, facts)
         out.append(NetworkSummary(id=r["id"], name=r["name"], description=r["description"], environment=r["environment"], status=r["status"],
                                   connection=svc.connection(r, r["enrolled"], r["online"], r["total"]), cidrs_approved=r["cidrs_approved"],
@@ -633,7 +636,12 @@ def heartbeat(body: ConnectorHeartbeat, request: Request, s: ServicePrincipal = 
         if any(ipaddress.ip_address(target) in ipaddress.ip_network(a) for a in approved):     # only ever a host inside an approved range
             verify = VerifyHost(target=target, port=n["verify_port"])
             _record_lan_check(conn, n, k, body.lan_check, target)
-    return ConnectorHeartbeatResult(desired_state="active", interval_seconds=settings.connector_heartbeat_seconds, approved_routes=approved, verify=verify)
+    task = None
+    if n["status"] == "active" and approved and body.state == "connected":
+        t = discovery.claim_task(conn, k, approved)
+        task = DiscoveryTask(**t) if t else None
+    return ConnectorHeartbeatResult(desired_state="active", interval_seconds=settings.connector_heartbeat_seconds, approved_routes=approved, verify=verify,
+                                    discovery=task, discovery_cancel=discovery.cancelled_for(conn, k))
 
 
 def _record_lan_check(conn: Connection, n, k, report, target: str) -> None:
@@ -661,3 +669,95 @@ def _after_first_contact(conn: Connection, settings: Settings, k) -> None:
             svc.try_sync(conn, settings, k["network_id"], "system")      # the joined peer becomes the routing peer
     except ConnectorError:
         pass
+
+
+# ---------------------------------------------------------------- discovery (user-started, run by the connector inside approved ranges)
+def _run_view(r) -> DiscoveryRunView:
+    return DiscoveryRunView(**discovery.view(r))
+
+
+@router.post("/{network_id}/discovery", response_model=DiscoveryRunView, status_code=201,
+             summary="Start a discovery run inside approved ranges; a connector of this network performs it (networks:manage)")
+def start_discovery(body: DiscoveryRunCreate, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                    conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> DiscoveryRunView:
+    _network_row(conn, network_id)
+    run = discovery.start_run(conn, network_id, body.cidrs, body.profile, p.user_id, p.email, svc.stale_seconds(settings))
+    svc.event(conn, network_id, "discovery_requested", actor=p.email, detail=f"{body.profile}: {', '.join(run['cidrs'])}"[:300])
+    _audit(request, p, "PRIVATE_NETWORK_DISCOVERY_REQUESTED", network_id, {"run": str(run["id"]), "profile": body.profile, "ranges": list(run["cidrs"])})
+    return _run_view(run)
+
+
+@router.get("/{network_id}/discovery", response_model=DiscoveryRunList, summary="Discovery runs of this network, newest first (networks:read)")
+def list_discovery(network_id: uuid.UUID = NetworkId, limit: int = Query(25, ge=1, le=100), p: Principal = Depends(require("networks:read")),
+                   conn: Connection = Depends(request_connection)) -> DiscoveryRunList:
+    _network_row(conn, network_id)
+    rows = conn.execute(text("SELECT * FROM novrsoc.network_discovery_runs WHERE network_id = :n ORDER BY created_at DESC LIMIT :l"), {"n": network_id, "l": limit}).mappings().all()
+    return DiscoveryRunList(items=[_run_view(r) for r in rows])
+
+
+@router.post("/{network_id}/discovery/{run_id}/cancel", response_model=DiscoveryRunView, summary="Cancel a queued or running discovery run (networks:manage)")
+def cancel_discovery(request: Request, network_id: uuid.UUID = NetworkId, run_id: uuid.UUID = Path(...), p: Principal = Depends(require("networks:manage")),
+                     conn: Connection = Depends(request_connection)) -> DiscoveryRunView:
+    r = discovery.cancel_run(conn, run_id, network_id, p.email)
+    _audit(request, p, "PRIVATE_NETWORK_DISCOVERY_CANCELLED", network_id, {"run": str(run_id)})
+    return _run_view(r)
+
+
+_HOST_SQL = """SELECT h.id, h.network_id, host(h.address) AS address, h.hostname, h.mac_address::text AS mac_address, h.os_guess, h.os_confidence, h.status,
+                      h.first_seen_at, h.last_seen_at, h.asset_id,
+                      (SELECT count(*) FROM novrsoc.network_services s WHERE s.host_id = h.id AND s.state = 'open') AS services_open,
+                      (SELECT count(*) FROM novrsoc.vms_findings f WHERE f.host = host(h.address) AND f.status NOT IN ('verified', 'risk_accepted')) AS open_findings
+                 FROM novrsoc.network_hosts h WHERE h.network_id = :n"""
+
+
+@router.get("/{network_id}/hosts", response_model=HostList, summary="Hosts discovered in this network, with services and findings counts (networks:read)")
+def list_hosts(network_id: uuid.UUID = NetworkId, status: str | None = Query(None, pattern="^(up|not_seen)$"), q: str = Query("", max_length=80),
+               limit: int = Query(500, ge=1, le=1000), p: Principal = Depends(require("networks:read")), conn: Connection = Depends(request_connection)) -> HostList:
+    _network_row(conn, network_id)
+    rows = conn.execute(text(_HOST_SQL + """ AND (CAST(:st AS text) IS NULL OR h.status = :st)
+                                   AND (:q = '' OR host(h.address) LIKE :like OR lower(h.hostname) LIKE :like OR h.mac_address::text LIKE :like OR lower(h.os_guess) LIKE :like)
+                                 ORDER BY h.address LIMIT :l"""), {"n": network_id, "st": status, "q": q.strip(), "like": f"%{q.strip().lower()}%", "l": limit}).mappings().all()  # nosec B608
+    return HostList(items=[HostView(**r) for r in rows], total=len(rows))
+
+
+@router.get("/{network_id}/hosts/{host_id}", response_model=HostDetail, summary="One discovered host: services, history and findings (networks:read)")
+def get_host(network_id: uuid.UUID = NetworkId, host_id: uuid.UUID = Path(...), p: Principal = Depends(require("networks:read")),
+             conn: Connection = Depends(request_connection)) -> HostDetail:
+    h = conn.execute(text(_HOST_SQL + " AND h.id = :h"), {"n": network_id, "h": host_id}).mappings().first()
+    if h is None:
+        raise not_found("Host not found")
+    services = conn.execute(text("""SELECT id, port, protocol, state, service, product, version, banner, confidence, evidence, first_seen_at, last_seen_at
+                                      FROM novrsoc.network_services WHERE host_id = :h ORDER BY port"""), {"h": host_id}).mappings().all()
+    events_ = conn.execute(text("SELECT id, run_id, kind, detail, created_at FROM novrsoc.network_host_events WHERE host_id = :h ORDER BY created_at DESC LIMIT 100"), {"h": host_id}).mappings().all()
+    findings = conn.execute(text("""SELECT id, title, severity, status, port, last_seen_at FROM novrsoc.vms_findings
+                                     WHERE host = :a AND status NOT IN ('verified') ORDER BY risk_score DESC LIMIT 100"""), {"a": h["address"]}).mappings().all()
+    return HostDetail(host=HostView(**h), services=[ServiceView(**s) for s in services], events=[HostEventView(**e) for e in events_],
+                      findings=[HostFinding(**f) for f in findings])
+
+
+@router.post("/{network_id}/hosts/inventory", response_model=AdoptResult, summary="Add discovered hosts to the asset inventory; repeating it never duplicates (networks:manage and assets:manage)")
+def add_hosts_to_inventory(body: HostSelection, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
+                           conn: Connection = Depends(request_connection)) -> AdoptResult:
+    if not p.has("assets:manage"):
+        raise forbidden("Adding assets to the inventory needs the assets:manage permission")
+    _network_row(conn, network_id)
+    res = discovery.adopt(conn, network_id, list(body.host_ids), p.email)
+    svc.event(conn, network_id, "hosts_added_to_inventory", actor=p.email, detail=f"{res['created']} new, {res['linked']} already known")
+    _audit(request, p, "PRIVATE_NETWORK_HOSTS_ADDED", network_id, {"created": res["created"], "linked": res["linked"], "hosts": len(body.host_ids)})
+    return AdoptResult(**res)
+
+
+@router.post("/connector/discovery/{run_id}/results", response_model=DiscoveryAck, dependencies=[Depends(limited("device"))],
+             summary="A connector delivers one batch of discovery observations (machine identity with the network:connector scope)")
+def discovery_results(body: NetworkDiscoveryReport, run_id: uuid.UUID, request: Request, s: ServicePrincipal = Depends(current_service),
+                      conn: Connection = Depends(request_connection)) -> DiscoveryAck:
+    if s.kind != "network_connector" or SCOPE not in s.scopes:
+        raise forbidden("This credential is not a network connector")
+    k = conn.execute(text("SELECT * FROM novrsoc.network_connectors WHERE service_identity_id = :i FOR UPDATE"), {"i": s.identity_id}).mappings().first()
+    if k is None or k["status"] != "enrolled":
+        raise forbidden("This connector is not active")
+    out = discovery.ingest(conn, k, run_id, body)
+    if body.final:
+        audit.record("NETWORK_DISCOVERY_FINISHED", "success", org_id=s.org_id, actor_type="service", actor_id=s.identity_id, resource_type="private_network",
+                     resource_id=str(k["network_id"]), request_id=request.state.request_id, ip=client_ip(request), details={"run": str(run_id)})
+    return DiscoveryAck(**out)

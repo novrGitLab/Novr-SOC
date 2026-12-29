@@ -15,6 +15,7 @@ import { useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
 import { CONNECTION, CONNECTOR_STATE, EVENT_LABEL, LAN_STATE, NETWORK_STATE, RANGE_STATE, envLabel, eventTone, networksApi, rangeProblem, type CidrView, type ConnectorInstall, type ConnectorView } from '../api';
 import { InstallPanel } from '../_components/InstallPanel';
+import { Discovery } from '../_components/Discovery';
 
 export default function NetworkDetailPage() {
     const { networkId } = useParams<{ networkId: string }>();
@@ -106,6 +107,14 @@ export default function NetworkDetailPage() {
                     </form>
                 )}
             </Card>
+            <Card data-testid="network-workflow">
+                <ol className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                    {([['Connect the network', d.connectors.length > 0], ['Verify the connector', n.connectors_online > 0], ['Verify LAN reachability', n.state === 'ready'],
+                        ['Discover assets', (events.data?.items ?? []).some((e) => e.kind === 'discovery_requested')], ['Review and add to inventory', false], ['Approve a scan scope', false],
+                        ['Scan selected hosts', false], ['Review findings', false]] as [string, boolean][]).map(([label, done], i) => (
+                        <li key={label} className={done ? 'text-green font-semibold' : 'text-foreground-muted'}>{i + 1}. {label}{done ? ' ✓' : ''}</li>))}
+                </ol>
+            </Card>
             {d.service.state !== 'ready' && <Card><p className="text-xs"><strong>Connectors are not available yet.</strong> <span className="text-foreground-muted">{d.service.detail}</span></p></Card>}
 
             <Card data-testid="network-ranges">
@@ -163,6 +172,8 @@ export default function NetworkDetailPage() {
                 </div>
             </Card>
             {install && <InstallPanel install={install} current={d.connectors.find((c) => c.id === install.connector.id)} reload={() => { detail.reload(); events.reload(); }} />}
+
+            <Discovery orgId={orgId} detail={d} can={can} onChange={refreshAll} />
 
             <Loaded title="Network assets" hint="Assets whose address is inside an approved range" data={assets.data === null ? undefined : assets.data} error={assets.error} reload={assets.reload} testid="network-assets">
                 {(a) => <DataTable rows={a.items} rowKey={(x) => x.asset_id} caption="Network assets" empty="No assets found inside the approved ranges yet." columns={[

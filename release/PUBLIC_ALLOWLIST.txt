@@ -94,6 +94,7 @@ apps/api/app/modules/presence/__init__.py
 apps/api/app/modules/private_networks/__init__.py
 apps/api/app/modules/private_networks/connector/install.sh.tmpl
 apps/api/app/modules/private_networks/connector/novrsoc-connector.py
+apps/api/app/modules/private_networks/discovery.py
 apps/api/app/modules/private_networks/service.py
 apps/api/app/modules/protection/__init__.py
 apps/api/app/modules/reports/__init__.py
@@ -210,6 +211,7 @@ apps/api/tests/modules/portal/test_portals.py
 apps/api/tests/modules/posture/test_posture.py
 apps/api/tests/modules/private_networks/conftest.py
 apps/api/tests/modules/private_networks/fake_netbird.py
+apps/api/tests/modules/private_networks/test_discovery.py
 apps/api/tests/modules/private_networks/test_private_networks.py
 apps/api/tests/modules/private_networks/test_routing.py
 apps/api/tests/modules/protection/test_email_cases.py
@@ -333,7 +335,9 @@ apps/web/src/app/(app)/app/insights/layout.tsx
 apps/web/src/app/(app)/app/insights/page.tsx
 apps/web/src/app/(app)/app/insights/sources/page.tsx
 apps/web/src/app/(app)/app/integrations/page.tsx
+apps/web/src/app/(app)/app/networks/[networkId]/hosts/[hostId]/page.tsx
 apps/web/src/app/(app)/app/networks/[networkId]/page.tsx
+apps/web/src/app/(app)/app/networks/_components/Discovery.tsx
 apps/web/src/app/(app)/app/networks/_components/InstallPanel.tsx
 apps/web/src/app/(app)/app/networks/api.ts
 apps/web/src/app/(app)/app/networks/new/page.tsx
@@ -649,6 +653,7 @@ packages/db/migrations/versions/0042_vlm_core.py
 packages/db/migrations/versions/0043_backend_completion.py
 packages/db/migrations/versions/0044_private_networks.py
 packages/db/migrations/versions/0045_private_network_routing.py
+packages/db/migrations/versions/0046_network_discovery.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

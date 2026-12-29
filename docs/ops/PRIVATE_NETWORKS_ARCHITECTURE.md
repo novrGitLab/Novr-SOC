@@ -95,3 +95,17 @@ Rollback: delete the added `-o wt0` rules (`iptables -D`) and the scanner is bac
 5. Then (separate approval) upgrade the demo network and run the real test.
 
 Rollback: drop the new overlay from the chain and `up -d` again (images of 2cd5445nb stay on the host). Migration 0045 is additive; the 0044 code ignores the new columns, so no downgrade is needed.
+
+## Discovery and asset inventory (migration 0046)
+
+Discovery runs on the connector, inside the LAN, so it sees MAC addresses and local names and needs no scanner egress. The server hands a task out in the heartbeat response; the connector re-checks every range against its approved ranges, probes (ICMP, ARP table, reverse DNS, TCP connect and a safe banner read), and posts batches to the machine endpoint. The server re-checks every reported address against the approved ranges, classifies banners, labels the OS as a guess, and stores hosts and services (unique per network and address; closed ports are kept, hosts unseen in a completed run become not_seen, partial or failed runs never do). Adding hosts to the inventory goes through the existing asset reconcile path (source network_discovery), so repeats never duplicate. Discovery never starts a vulnerability scan: the scan is a separate action that creates a one-address scope per host and requires an authorization reference and an explicit confirmation.
+
+Tables: network_discovery_runs, network_hosts, network_services, network_host_events (append-only). All have row-level security. The migration is additive.
+
+## Windows
+
+The connector is Linux-only (systemd, apt/dnf, ARP table). A Windows machine running NetBird is an ordinary peer and is never shown as a connector. Use a Linux host or bridged VM on the target LAN. See PRIVATE_NETWORKS_RUNBOOK.md.
+
+## Known platform blocker
+
+The platform scanner's NetBird peer must be logged in and connected. Readiness reports a network as degraded while the scanner peer is disconnected.

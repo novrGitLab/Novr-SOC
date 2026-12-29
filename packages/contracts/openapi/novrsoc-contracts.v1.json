@@ -579,6 +579,37 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "platform"
       },
+      "AdoptResult": {
+        "additionalProperties": false,
+        "properties": {
+          "assets": {
+            "additionalProperties": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "description": "host id to inventory asset id",
+            "title": "Assets",
+            "type": "object"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "linked",
+          "assets"
+        ],
+        "title": "AdoptResult",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
       "AdvisoryCveContext": {
         "additionalProperties": false,
         "properties": {
@@ -9971,6 +10002,28 @@
             "title": "Desired State",
             "type": "string"
           },
+          "discovery": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscoveryTask"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A user-started discovery run assigned to this connector"
+          },
+          "discovery_cancel": {
+            "default": [],
+            "description": "Runs this connector must stop",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Discovery Cancel",
+            "type": "array"
+          },
           "interval_seconds": {
             "title": "Interval Seconds",
             "type": "integer"
@@ -12352,6 +12405,73 @@
         "x-novrsoc-direction": "machine_inbound",
         "x-novrsoc-module": "vlm"
       },
+      "DiscoveredHostReport": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "maxLength": 15,
+            "minLength": 7,
+            "title": "Address",
+            "type": "string"
+          },
+          "hostname": {
+            "default": "",
+            "maxLength": 253,
+            "title": "Hostname",
+            "type": "string"
+          },
+          "mac": {
+            "default": "",
+            "maxLength": 17,
+            "title": "Mac",
+            "type": "string"
+          },
+          "rtt_ms": {
+            "anyOf": [
+              {
+                "maximum": 60000,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rtt Ms"
+          },
+          "services": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredServiceReport"
+            },
+            "maxItems": 96,
+            "title": "Services",
+            "type": "array"
+          },
+          "ttl": {
+            "anyOf": [
+              {
+                "maximum": 255,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ttl"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "DiscoveredHostReport",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "networks"
+      },
       "DiscoveredHostView": {
         "additionalProperties": false,
         "properties": {
@@ -12521,6 +12641,57 @@
         "x-novrsoc-direction": "machine_inbound",
         "x-novrsoc-module": "vlm"
       },
+      "DiscoveredServiceReport": {
+        "additionalProperties": false,
+        "properties": {
+          "banner": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Banner",
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 1,
+            "title": "Port",
+            "type": "integer"
+          },
+          "protocol": {
+            "const": "tcp",
+            "default": "tcp",
+            "title": "Protocol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port"
+        ],
+        "title": "DiscoveredServiceReport",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
+        "x-novrsoc-module": "networks"
+      },
+      "DiscoveryAck": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": false,
+            "title": "Cancelled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "title": "DiscoveryAck",
+        "type": "object",
+        "x-novrsoc-direction": "machine_outbound",
+        "x-novrsoc-module": "networks"
+      },
       "DiscoveryReport": {
         "additionalProperties": false,
         "properties": {
@@ -12549,6 +12720,238 @@
         "type": "object",
         "x-novrsoc-direction": "machine_inbound",
         "x-novrsoc-module": "collector"
+      },
+      "DiscoveryRunCreate": {
+        "additionalProperties": false,
+        "description": "Start one discovery run. It probes only addresses inside approved ranges, from the connector, and authorizes no scanning.",
+        "properties": {
+          "cidrs": {
+            "default": [],
+            "description": "Approved ranges to discover; empty means every approved range",
+            "items": {
+              "description": "IPv4 range in CIDR notation, e.g. 192.168.10.0/24",
+              "maxLength": 18,
+              "minLength": 7,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Cidrs",
+            "type": "array"
+          },
+          "confirm": {
+            "const": true,
+            "description": "Explicit confirmation that the network owner expects this discovery",
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "profile": {
+            "default": "common",
+            "description": "hosts = find live hosts only; common/web/extended also test a fixed list of TCP ports",
+            "enum": [
+              "hosts",
+              "common",
+              "web",
+              "extended"
+            ],
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "DiscoveryRunCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "DiscoveryRunList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryRunView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DiscoveryRunList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "DiscoveryRunView": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses_probed": {
+            "default": 0,
+            "title": "Addresses Probed",
+            "type": "integer"
+          },
+          "addresses_total": {
+            "default": 0,
+            "title": "Addresses Total",
+            "type": "integer"
+          },
+          "cidrs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cidrs",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "hosts_up": {
+            "default": 0,
+            "title": "Hosts Up",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_progress_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Progress At"
+          },
+          "network_id": {
+            "format": "uuid",
+            "title": "Network Id",
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "hosts",
+              "common",
+              "web",
+              "extended"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "requested_label": {
+            "default": "",
+            "title": "Requested Label",
+            "type": "string"
+          },
+          "services_open": {
+            "default": 0,
+            "title": "Services Open",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "network_id",
+          "status",
+          "profile",
+          "cidrs",
+          "created_at"
+        ],
+        "title": "DiscoveryRunView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "DiscoveryTask": {
+        "additionalProperties": false,
+        "description": "What a connector is asked to do. Bounded and fixed-shape: ranges (always inside approved ranges), a fixed list of TCP ports, a host limit.",
+        "properties": {
+          "cidrs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cidrs",
+            "type": "array"
+          },
+          "max_addresses": {
+            "title": "Max Addresses",
+            "type": "integer"
+          },
+          "ports": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Ports",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "cidrs",
+          "ports",
+          "max_addresses"
+        ],
+        "title": "DiscoveryTask",
+        "type": "object",
+        "x-novrsoc-direction": "machine_outbound",
+        "x-novrsoc-module": "networks"
       },
       "DmarcAggregateReport": {
         "additionalProperties": false,
@@ -16443,6 +16846,300 @@
         "x-novrsoc-direction": "machine_outbound",
         "x-novrsoc-module": "collector"
       },
+      "HostDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/HostEventView"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/HostFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostView"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceView"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "host",
+          "services",
+          "events",
+          "findings"
+        ],
+        "title": "HostDetail",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "HostEventView": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "created_at"
+        ],
+        "title": "HostEventView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "HostFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Port"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "severity",
+          "status",
+          "last_seen_at"
+        ],
+        "title": "HostFinding",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "HostList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HostView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "HostList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "HostSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "host_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "title": "Host Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "host_ids"
+        ],
+        "title": "HostSelection",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "HostView": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The inventory asset this host was added to",
+            "title": "Asset Id"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "hostname": {
+            "default": "",
+            "title": "Hostname",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "mac_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mac Address"
+          },
+          "network_id": {
+            "format": "uuid",
+            "title": "Network Id",
+            "type": "string"
+          },
+          "open_findings": {
+            "default": 0,
+            "title": "Open Findings",
+            "type": "integer"
+          },
+          "os_confidence": {
+            "default": "none",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Os Confidence",
+            "type": "string"
+          },
+          "os_guess": {
+            "default": "",
+            "title": "Os Guess",
+            "type": "string"
+          },
+          "services_open": {
+            "default": 0,
+            "title": "Services Open",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "up",
+              "not_seen"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "network_id",
+          "address",
+          "status",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "HostView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
       "HumanLayer": {
         "additionalProperties": false,
         "description": "What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.",
@@ -19959,6 +20656,51 @@
         "title": "NetworkDetail",
         "type": "object",
         "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "NetworkDiscoveryReport": {
+        "additionalProperties": false,
+        "description": "One batch of observations. `batch` strictly increases; `final` ends the run.",
+        "properties": {
+          "addresses_probed": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Addresses Probed",
+            "type": "integer"
+          },
+          "batch": {
+            "minimum": 1,
+            "title": "Batch",
+            "type": "integer"
+          },
+          "error": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Error",
+            "type": "string"
+          },
+          "final": {
+            "default": false,
+            "title": "Final",
+            "type": "boolean"
+          },
+          "hosts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscoveredHostReport"
+            },
+            "maxItems": 256,
+            "title": "Hosts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batch"
+        ],
+        "title": "NetworkDiscoveryReport",
+        "type": "object",
+        "x-novrsoc-direction": "machine_inbound",
         "x-novrsoc-module": "networks"
       },
       "NetworkEventList": {
@@ -30711,6 +31453,93 @@
           "state"
         ],
         "title": "ServiceState",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "networks"
+      },
+      "ServiceView": {
+        "additionalProperties": false,
+        "properties": {
+          "banner": {
+            "default": "",
+            "title": "Banner",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "evidence": {
+            "default": "",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "product": {
+            "default": "",
+            "title": "Product",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "service": {
+            "default": "",
+            "title": "Service",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "port",
+          "protocol",
+          "state",
+          "confidence",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "ServiceView",
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "networks"

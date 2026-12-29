@@ -213,6 +213,15 @@ class Netbird:
     def policy_exists(self, policy_id: str) -> bool:
         return self._call("GET", f"/api/policies/{self._safe(policy_id)}", ok_missing=True) is not None
 
+    def scanner_connected(self) -> bool:
+        """True when at least one peer of the platform scanner group is connected: without it no scan can reach any customer network."""
+        g = self._group_named(self.scanner_group_name) or {}
+        for p in g.get("peers") or []:
+            st = self.peer_status(p["id"]) if isinstance(p, dict) and p.get("id") else None
+            if st and st[0]:
+                return True
+        return False
+
     def peer_status(self, peer_id: str) -> tuple[bool, str | None] | None:
         """(connected, last_seen) of one peer as the service reports it, or None when the peer no longer exists."""
         p = self._call("GET", f"/api/peers/{self._safe(peer_id)}", ok_missing=True)

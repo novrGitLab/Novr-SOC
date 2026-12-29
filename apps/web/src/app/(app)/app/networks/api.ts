@@ -25,6 +25,11 @@ const P = {
     scanScope: '/api/v1/private-networks/{network_id}/scan-scope',
     verification: '/api/v1/private-networks/{network_id}/verification',
     upgrade: '/api/v1/private-networks/{network_id}/overlay/upgrade',
+    discovery: '/api/v1/private-networks/{network_id}/discovery',
+    discoveryCancel: '/api/v1/private-networks/{network_id}/discovery/{run_id}/cancel',
+    hosts: '/api/v1/private-networks/{network_id}/hosts',
+    host: '/api/v1/private-networks/{network_id}/hosts/{host_id}',
+    inventory: '/api/v1/private-networks/{network_id}/hosts/inventory',
 } as const satisfies Record<string, ApiPath>;
 
 type O = string | null;
@@ -52,6 +57,28 @@ export const networksApi = {
     setVerification: (o: O, id: string, target: string, port: number) =>
         request<NetworkDetail>(fillPath(P.verification, n(id)), { method: 'PUT', orgId: o, body: { target, port } }),
     upgrade: (o: O, id: string) => request<NetworkDetail>(fillPath(P.upgrade, n(id)), { method: 'POST', orgId: o, body: {} }),
+    startDiscovery: (o: O, id: string, profile: DiscoveryProfile) =>
+        request<DiscoveryRun>(fillPath(P.discovery, n(id)), { method: 'POST', orgId: o, body: { profile, cidrs: [], confirm: true } }),
+    discoveryRuns: (o: O, id: string) => request<Schemas['DiscoveryRunList']>(fillPath(P.discovery, n(id)), { orgId: o }),
+    cancelDiscovery: (o: O, id: string, runId: string) => request<DiscoveryRun>(fillPath(P.discoveryCancel, { ...n(id), run_id: runId }), { method: 'POST', orgId: o, body: {} }),
+    hosts: (o: O, id: string) => request<Schemas['HostList']>(fillPath(P.hosts, n(id)), { orgId: o }),
+    host: (o: O, id: string, hostId: string) => request<HostDetail>(fillPath(P.host, { ...n(id), host_id: hostId }), { orgId: o }),
+    addToInventory: (o: O, id: string, hostIds: string[]) => request<Schemas['AdoptResult']>(fillPath(P.inventory, n(id)), { method: 'POST', orgId: o, body: { host_ids: hostIds } }),
+};
+
+export type DiscoveryRun = Schemas['DiscoveryRunView'];
+export type DiscoveryProfile = DiscoveryRun['profile'];
+export type HostView = Schemas['HostView'];
+export type HostDetail = Schemas['HostDetail'];
+export const PROFILES: readonly (readonly [DiscoveryProfile, string, string])[] = [
+    ['hosts', 'Find hosts only', 'Which addresses answer. No ports are tested.'],
+    ['common', 'Hosts and common services', 'Also tests about 30 common TCP ports (SSH, web, file sharing, databases, remote desktop).'],
+    ['web', 'Hosts and web services', 'Also tests 12 common web ports.'],
+    ['extended', 'Hosts and extended services', 'Also tests about 50 TCP ports, including printers, directory and management services.'],
+];
+export const RUN_STATE: Record<DiscoveryRun['status'], { label: string; tone: Tone }> = {
+    queued: { label: 'Waiting for the connector', tone: 'warning' }, running: { label: 'Running', tone: 'warning' }, completed: { label: 'Completed', tone: 'good' },
+    partial: { label: 'Incomplete', tone: 'warning' }, failed: { label: 'Failed', tone: 'critical' }, cancelled: { label: 'Cancelled', tone: 'neutral' },
 };
 
 type Tone = 'good' | 'warning' | 'critical' | 'neutral';
@@ -105,6 +132,7 @@ export const EVENT_LABEL: Record<string, string> = {
     connectivity_check_passed: 'Connectivity check passed', connectivity_check_failed: 'Connectivity check failed',
     routing_peer_connected: 'Routing peer connected', routing_peer_disconnected: 'Routing peer disconnected',
     overlay_upgraded: 'Routing model upgraded', overlay_upgrade_failed: 'Routing model upgrade failed',
+    discovery_requested: 'Discovery requested', hosts_added_to_inventory: 'Hosts added to the inventory',
 };
 const BAD = new Set(['connector_offline', 'route_unapproved', 'overlay_sync_failed', 'range_rejected', 'connector_revoked', 'connectivity_check_failed', 'routing_peer_disconnected', 'overlay_upgrade_failed']);
 export const eventTone = (k: string): 'critical' | 'good' | 'neutral' => (BAD.has(k) ? 'critical' : k.includes('online') || k.includes('approved') || k.includes('enrolled') || k.includes('reconnected') ? 'good' : 'neutral');
