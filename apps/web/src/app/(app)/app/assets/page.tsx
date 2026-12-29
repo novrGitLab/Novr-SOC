@@ -17,6 +17,7 @@ import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { StateTag, initialParam, selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
+import { ScanAssets } from '@/components/features/vms/ScanAssets';
 
 const KINDS = [['', 'All kinds'], ['host', 'Hosts'], ['domain', 'Domains'], ['web_application', 'Web applications'], ['network_device', 'Network devices'],
     ['cloud_resource', 'Cloud resources']] as const;
@@ -35,6 +36,7 @@ export default function AssetsPage() {
     const conflicts = useResource(useCallback(() => assetsApi.conflicts(orgId), [orgId]));
     const [f, setF] = useState({ kind: 'host' as Schemas['AssetCreate']['kind'], name: '', ip: '', fqdn: '', hostname: '', criticality: 'medium' as Schemas['AssetCreate']['criticality'], owner: '' });
     const act = useAction();
+    const [picked, setPicked] = useState<Set<string>>(new Set());
 
     async function add(e: FormEvent) {
         e.preventDefault();
@@ -62,7 +64,9 @@ export default function AssetsPage() {
             <Loaded title="Assets" hint={list.data ? `${list.data.total} asset(s) · ${Object.entries(list.data.by_monitoring).map(([k, v]) => `${v} ${k}`).join(' · ')}` : undefined}
                 data={list.data} error={list.error} reload={list.reload} testid="assets">
                 {(d) => d.items.length === 0 ? <EmptyState title="No assets" body={q || kind || crit || mon ? 'No asset matches these filters.' : 'Sync Endpoint Intelligence agents, run a VMS scan or add assets by hand.'} />
-                    : <DataTable testid="assets-table" rows={d.items} rowKey={(a) => a.id} columns={[
+                    : <><div className="mb-2 flex flex-wrap items-center gap-2">{can('vms:scan') && <ScanAssets orgId={orgId} assetIds={[...picked]} onDone={() => { setPicked(new Set()); list.reload(); }} />}</div>
+                      <DataTable testid="assets-table" rows={d.items} rowKey={(a) => a.id} columns={[
+                        { key: 'pick', header: '', render: (a) => <input type="checkbox" aria-label={`Select ${a.display_name}`} checked={picked.has(a.id)} onChange={() => setPicked((s) => { const x = new Set(s); if (x.has(a.id)) x.delete(a.id); else x.add(a.id); return x; })} /> },
                         { key: 'n', header: 'Asset', render: (a) => <Link onClick={(ev) => { if (!ev.metaKey && !ev.ctrlKey && !ev.shiftKey) { ev.preventDefault(); setOpen(a.id); } }} href={`/app/assets/${a.id}`} className="font-semibold text-purple hover:underline">{a.display_name}<span className="block text-[11px] font-normal text-foreground-muted">{a.kind.replace('_', ' ')} · {a.primary_ip ?? a.fqdn ?? a.hostname ?? ''}</span></Link> },
                         { key: 'c', header: 'Criticality', render: (a) => <SeverityBadge severity={a.criticality} /> },
                         { key: 'm', header: 'Monitoring', render: (a) => <span className="text-xs"><StateTag state={a.monitoring.state} />{a.monitoring.cnii_designated && <Tag strong>CNII</Tag>}</span> },
@@ -71,7 +75,7 @@ export default function AssetsPage() {
                         { key: 's', header: 'Sources', className: 'hidden md:table-cell', render: (a) => <span className="flex flex-wrap gap-1">{a.sources.map((s) => <Tag key={s}>{sourceName(s)}</Tag>)}</span> },
                         { key: 'o', header: 'Owner', className: 'hidden lg:table-cell', render: (a) => <span className="text-xs">{a.owner || '—'}{a.site_name && <span className="block text-foreground-muted">{a.site_name}</span>}</span> },
                         { key: 'l', header: 'Last seen', className: 'hidden lg:table-cell', render: (a) => <span className="text-xs text-foreground-muted">{fmt(a.last_seen_at)}</span> },
-                    ]} />}
+                    ]} /></>}
             </Loaded>
             <Loaded title="Identifier conflicts" hint="Durable identity evidence that disagrees. Each pair appears once; shared private IPs and generic hostnames are not identities and are not listed"
                 data={conflicts.data} error={conflicts.error} reload={conflicts.reload}>

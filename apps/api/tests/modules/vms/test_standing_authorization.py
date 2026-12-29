@@ -11,7 +11,7 @@ from app import devseed
 from app.assets import reconcile
 from app.main import create_app
 from tests.conftest import PASSWORD, audit_actions
-from tests.modules.conftest import Client
+from tests.modules.conftest import Client, agree
 
 
 @pytest.fixture(scope="module")
@@ -51,11 +51,11 @@ def test_assessment_needs_the_standing_authorization_and_honours_protected_netwo
     _managed(owner, tenant["org"], "10.60.1.5", "2101")
     _asset(owner, tenant["org"], "manual", [("ip", "10.60.1.9")], "10.60.1.9", "registered-by-hand")
     assert _assess(m, ["10.60.1.5"]).status_code == 409                       # nothing is scanned without the authorization
-    assert m.post("/api/v1/vms/authorization", {"authorization_reference": "MSA-1", "confirm_ownership": False}).status_code == 422
+    assert agree(m).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-1", "confirm_ownership": False}).status_code == 422
     assert Client(prod_app, tenant["a"]).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-1", "confirm_ownership": True}).status_code == 403
     m.put("/api/v1/vms/policy", {"enabled": True, "windows": [{"weekday": d, "start_minute": 0, "end_minute": 1440} for d in range(7)],
                                   "authorization_reference": "MSA-1", "protected_networks": ["10.60.1.128/25"]})
-    g = m.post("/api/v1/vms/authorization", {"authorization_reference": "MSA-1", "confirm_ownership": True, "valid_days": 30}).json()
+    g = agree(m).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-1", "confirm_ownership": True, "valid_days": 30}).json()
     assert g["standing_active"] is True and g["standing_valid_until"]
     r = _assess(m, ["10.60.1.5", "10.60.1.9", "10.60.1.200", "203.0.113.9", "example.org"], profile="discovery")
     assert r.status_code == 201
@@ -75,7 +75,7 @@ def test_withdrawing_the_authorization_stops_scanning_and_expires_standing_scope
     m = Client(prod_app, tenant["m"])
     m.put("/api/v1/vms/policy", {"enabled": True, "windows": [{"weekday": d, "start_minute": 0, "end_minute": 1440} for d in range(7)],
                                   "authorization_reference": "MSA-2"})
-    m.post("/api/v1/vms/authorization", {"authorization_reference": "MSA-2", "confirm_ownership": True})
+    agree(m).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-2", "confirm_ownership": True})
     _managed(owner, tenant["org"], "10.61.0.7", "2102")
     assert _assess(m, ["10.61.0.7"]).status_code == 201
     r = m.delete("/api/v1/vms/authorization")
@@ -90,7 +90,7 @@ def test_the_claim_carries_the_profile_and_scopes_are_tenant_isolated(prod_app, 
     m = Client(prod_app, tenant["m"])
     m.put("/api/v1/vms/policy", {"enabled": True, "windows": [{"weekday": d, "start_minute": 0, "end_minute": 1440} for d in range(7)],
                                   "authorization_reference": "MSA-3"})
-    m.post("/api/v1/vms/authorization", {"authorization_reference": "MSA-3", "confirm_ownership": True})
+    agree(m).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-3", "confirm_ownership": True})
     _managed(owner, tenant["org"], "10.62.0.9", "2103")
     _assess(m, ["10.62.0.9"], profile="full")
     c = TestClient(prod_app)
@@ -116,7 +116,7 @@ def test_managed_endpoints_enroll_under_the_authorization_and_nothing_else_does(
     assert before[agent]["status"] == "outside_scope" and before[agent]["reason"].startswith("not authorized for scanning")   # no authorization yet: retained, not authorized
     m.put("/api/v1/vms/policy", {"enabled": True, "windows": [{"weekday": d, "start_minute": 0, "end_minute": 1440} for d in range(7)],
                                   "authorization_reference": "MSA-9"})
-    m.post("/api/v1/vms/authorization", {"authorization_reference": "MSA-9", "confirm_ownership": True, "valid_days": 30})
+    agree(m).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-9", "confirm_ownership": True, "valid_days": 30})
     after = status()
     assert after[agent]["status"] == "enrolled" and "wazuh" in after[agent]["sources"]
     assert after[manual]["status"] == "outside_scope" and "explicit approved scope" in after[manual]["reason"]   # never covered automatically

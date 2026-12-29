@@ -14307,6 +14307,18 @@
             "title": "Id",
             "type": "string"
           },
+          "last_scan_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Scan At"
+          },
           "last_seen_at": {
             "format": "date-time",
             "title": "Last Seen At",
@@ -14347,6 +14359,20 @@
           "os_guess": {
             "default": "",
             "title": "Os Guess",
+            "type": "string"
+          },
+          "scan_state": {
+            "default": "discovered",
+            "description": "The latest vulnerability assessment of the host's asset; discovered = none yet",
+            "enum": [
+              "discovered",
+              "queued",
+              "scanning",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Scan State",
             "type": "string"
           },
           "services_open": {
@@ -25506,6 +25532,157 @@
         ],
         "title": "ScanActivity",
         "type": "string"
+      },
+      "ScanAgreementAccept": {
+        "additionalProperties": false,
+        "description": "Accept the organization scanning agreement (once per organization; vms:scope; audited).",
+        "properties": {
+          "accept": {
+            "const": true,
+            "description": "Explicit acceptance; must be true",
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "version": {
+            "description": "The agreement version that was shown; must be the current one",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "email",
+          "version",
+          "accept"
+        ],
+        "title": "ScanAgreementAccept",
+        "type": "object"
+      },
+      "ScanAgreementRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted_at": {
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "full_name",
+          "email",
+          "accepted_at",
+          "status"
+        ],
+        "title": "ScanAgreementRecord",
+        "type": "object"
+      },
+      "ScanAgreementView": {
+        "additionalProperties": false,
+        "description": "The current agreement text, the acceptance in force (if any) and the history.",
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanAgreementRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ScanAgreementRecord"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "outdated": {
+            "description": "An acceptance exists but for an older agreement version",
+            "title": "Outdated",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "title",
+          "text",
+          "accepted",
+          "outdated",
+          "history"
+        ],
+        "title": "ScanAgreementView",
+        "type": "object"
       },
       "ScanClaimRequest": {
         "additionalProperties": false,
@@ -66773,6 +66950,225 @@
         "summary": "Discovery worker: report the hosts it saw (the API decides)",
         "tags": [
           "vlm"
+        ]
+      }
+    },
+    "/api/v1/vms/agreement": {
+      "delete": {
+        "operationId": "withdraw_agreement_api_v1_vms_agreement_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAgreementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Withdraw the scanning agreement: scanning stops and every standing scope expires (vms:scope; audited)",
+        "tags": [
+          "vms"
+        ]
+      },
+      "get": {
+        "operationId": "get_agreement_api_v1_vms_agreement_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAgreementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "The organization scanning agreement and its acceptance (vms:read)",
+        "tags": [
+          "vms"
+        ]
+      },
+      "post": {
+        "operationId": "accept_agreement_api_v1_vms_agreement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanAgreementAccept"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAgreementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden (permission, organization or CSRF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found (also returned for another organization's record)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Accept the organization scanning agreement, once for all of its networks (vms:scope; audited)",
+        "tags": [
+          "vms"
         ]
       }
     },

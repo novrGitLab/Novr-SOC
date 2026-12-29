@@ -16,6 +16,7 @@ import { useResource } from '@/foundation/ui/useResource';
 import { CONNECTION, CONNECTOR_STATE, EVENT_LABEL, LAN_STATE, NETWORK_STATE, RANGE_STATE, envLabel, eventTone, networksApi, rangeProblem, type CidrView, type ConnectorInstall, type ConnectorView } from '../api';
 import { InstallPanel } from '../_components/InstallPanel';
 import { Discovery } from '../_components/Discovery';
+import { ScanAgreement } from '../_components/ScanAgreement';
 
 export default function NetworkDetailPage() {
     const { networkId } = useParams<{ networkId: string }>();
@@ -173,6 +174,7 @@ export default function NetworkDetailPage() {
             </Card>
             {install && <InstallPanel install={install} current={d.connectors.find((c) => c.id === install.connector.id)} reload={() => { detail.reload(); events.reload(); }} />}
 
+            <ScanAgreement orgId={orgId} can={can} onChange={refreshAll} />
             <Discovery orgId={orgId} detail={d} can={can} onChange={refreshAll} />
 
             <Loaded title="Network assets" hint="Assets whose address is inside an approved range" data={assets.data === null ? undefined : assets.data} error={assets.error} reload={assets.reload} testid="network-assets">

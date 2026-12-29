@@ -5659,6 +5659,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vms/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The organization scanning agreement and its acceptance (vms:read) */
+        get: operations["get_agreement_api_v1_vms_agreement_get"];
+        put?: never;
+        /** Accept the organization scanning agreement, once for all of its networks (vms:scope; audited) */
+        post: operations["accept_agreement_api_v1_vms_agreement_post"];
+        /** Withdraw the scanning agreement: scanning stops and every standing scope expires (vms:scope; audited) */
+        delete: operations["withdraw_agreement_api_v1_vms_agreement_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/assessments": {
         parameters: {
             query?: never;
@@ -12385,6 +12404,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Last Scan At */
+            last_scan_at?: string | null;
             /**
              * Last Seen At
              * Format: date-time
@@ -12413,6 +12434,13 @@ export interface components {
              * @default
              */
             os_guess: string;
+            /**
+             * Scan State
+             * @description The latest vulnerability assessment of the host's asset; discovered = none yet
+             * @default discovered
+             * @enum {string}
+             */
+            scan_state: "discovered" | "queued" | "scanning" | "completed" | "failed" | "cancelled";
             /**
              * Services Open
              * @default 0
@@ -17301,6 +17329,75 @@ export interface components {
          * @enum {string}
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
+        /**
+         * ScanAgreementAccept
+         * @description Accept the organization scanning agreement (once per organization; vms:scope; audited).
+         */
+        ScanAgreementAccept: {
+            /**
+             * Accept
+             * @description Explicit acceptance; must be true
+             * @constant
+             */
+            accept: true;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Version
+             * @description The agreement version that was shown; must be the current one
+             */
+            version: string;
+        };
+        /** ScanAgreementRecord */
+        ScanAgreementRecord: {
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "withdrawn";
+            /** Version */
+            version: string;
+            /** Withdrawn At */
+            withdrawn_at?: string | null;
+        };
+        /**
+         * ScanAgreementView
+         * @description The current agreement text, the acceptance in force (if any) and the history.
+         */
+        ScanAgreementView: {
+            /** Accepted */
+            accepted: boolean;
+            current?: components["schemas"]["ScanAgreementRecord"] | null;
+            /** History */
+            history: components["schemas"]["ScanAgreementRecord"][];
+            /**
+             * Outdated
+             * @description An acceptance exists but for an older agreement version
+             */
+            outdated: boolean;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: string;
+        };
         /**
          * ScanClaimRequest
          * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
@@ -47116,6 +47213,205 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoveredAck"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_agreement_api_v1_vms_agreement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanAgreementView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    accept_agreement_api_v1_vms_agreement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanAgreementAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanAgreementView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdraw_agreement_api_v1_vms_agreement_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanAgreementView"];
                 };
             };
             /** @description Bad request */

@@ -159,6 +159,7 @@ apps/api/app/vlm/risk_migration.py
 apps/api/app/vlm/runs.py
 apps/api/app/vlm/scoring.py
 apps/api/app/vms/__init__.py
+apps/api/app/vms/agreement.py
 apps/api/app/vms/lifecycle.py
 apps/api/app/vms/policy.py
 apps/api/pyproject.toml
@@ -229,6 +230,7 @@ apps/api/tests/modules/soc/test_forwarder_contract.py
 apps/api/tests/modules/soc/test_ingest_phase5.py
 apps/api/tests/modules/soc/test_soc_api.py
 apps/api/tests/modules/test_fixture_clock.py
+apps/api/tests/modules/vms/test_scan_agreement.py
 apps/api/tests/modules/vms/test_standing_authorization.py
 apps/api/tests/modules/vms/test_unified_findings.py
 apps/api/tests/modules/vms/test_vms_consolidation.py
@@ -339,6 +341,7 @@ apps/web/src/app/(app)/app/networks/[networkId]/hosts/[hostId]/page.tsx
 apps/web/src/app/(app)/app/networks/[networkId]/page.tsx
 apps/web/src/app/(app)/app/networks/_components/Discovery.tsx
 apps/web/src/app/(app)/app/networks/_components/InstallPanel.tsx
+apps/web/src/app/(app)/app/networks/_components/ScanAgreement.tsx
 apps/web/src/app/(app)/app/networks/api.ts
 apps/web/src/app/(app)/app/networks/new/page.tsx
 apps/web/src/app/(app)/app/networks/page.tsx
@@ -434,6 +437,7 @@ apps/web/src/app/trust/page.tsx
 apps/web/src/app/vms/page.tsx
 apps/web/src/components/auth/AuthField.tsx
 apps/web/src/components/features/vms/RecordOverlay.tsx
+apps/web/src/components/features/vms/ScanAssets.tsx
 apps/web/src/components/features/vms/analytics.tsx
 apps/web/src/components/features/vms/charts.tsx
 apps/web/src/components/features/vms/kit.tsx
@@ -654,6 +658,7 @@ packages/db/migrations/versions/0043_backend_completion.py
 packages/db/migrations/versions/0044_private_networks.py
 packages/db/migrations/versions/0045_private_network_routing.py
 packages/db/migrations/versions/0046_network_discovery.py
+packages/db/migrations/versions/0047_scan_agreement.py
 release/PUBLIC_ALLOWLIST.txt
 release/PUBLIC_MANIFEST.tsv
 scripts/contracts/compat.py

@@ -1,6 +1,6 @@
 # Private networks: runbook for the first real test (candidate LAN 10.73.14.0/24)
 
-The LAN is a **candidate** scope. Nothing here touches it until the network administrator has authorized the exact scope in writing and you have approved each step marked **[APPROVAL]**.
+The LAN is a **candidate** scope. Because discovery and scanning are now automatic once the agreement is accepted and the network is registered, do not register `10.73.14.0/24` (or accept the agreement for the organization that owns it) until the network administrator has authorized the exact scope in writing and you have approved each step marked **[APPROVAL]**.
 
 ## 1. Can the Windows workstation be the connector? No.
 
@@ -45,11 +45,13 @@ POST /api/v1/private-networks/{network_id}/hosts/inventory   {"host_ids":["..."]
 ```
 What it does to the LAN: for each address in the approved range, one ICMP echo, a reverse-DNS lookup and a read of the connector's ARP table; for a live host, one TCP connection to each port of the chosen list (30 for *common*) with a short banner read (an HTTP `HEAD` on web ports; a TLS handshake without trust on TLS ports). Nothing is sent that tries to log in, exploit or change anything. At most 1,024 addresses (a /22) per run, 24 in parallel, 20 minutes maximum.
 
-## 5. First individual vulnerability assessment
+## 5. Scanning (automatic, individual and bulk)
 
-Preconditions: the network is **Ready** (so the scanner can reach it); the scanner egress change in `PRIVATE_NETWORKS_EGRESS_PROPOSAL.md` is applied **[APPROVAL]**; Server 2's NetBird peer is logged in; VLM scanning is enabled in production.
+Preconditions: the organization has accepted the scanning agreement (Private networks > a network > Scanning agreement); the network is **Ready** (the scanner can reach it); the scanner egress change in `PRIVATE_NETWORKS_EGRESS_PROPOSAL.md` is applied **[APPROVAL]**; the Server 2 NetBird peer is logged in; scanning is enabled in production.
 
-UI: *Discovered hosts* > tick one host > **Scan selected** > enter the authorization reference > tick the confirmation > **Approve scope and scan**. NovrSOC creates a one-address scope (7 days, vulnerability scan only) and queues the scan; the platform's scan policy still applies and may refuse it (the reason is shown). Follow progress in *Vulnerability management*; findings appear in VLM and on the host page (grouped by severity, with status and history). Select several hosts to scan in a batch: each gets its own scope and its own scan.
+Automatic: with the agreement accepted, NovrSOC discovers each registered network about daily, adds the discovered hosts to the asset inventory and queues their assessments. Nothing needs to be clicked; the host table shows each host's state (discovered, queued, scanning, completed, failed).
+
+Individual: Assets > the asset > **Scan this asset**. Bulk: Assets > tick several rows > **Scan N assets**, or tick hosts in the network's discovered-hosts table > **Scan selected**. An asset that is already queued or running is refused with the reason. Findings appear in Vulnerability management and on the asset and host pages.
 
 ## 6. Rollback
 

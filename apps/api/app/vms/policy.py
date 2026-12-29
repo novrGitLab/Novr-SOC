@@ -28,10 +28,11 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 # Sources that establish that the organization owns the asset (not merely that a scanner saw an address).
-OWNERSHIP_SOURCES = frozenset({"wazuh", "manual", "log_source", "collector"})
-# Only an endpoint that the organization itself manages (an enrolled, reporting agent) is covered by the standing authorization. Assets added by
-# hand, found by external discovery or known from third-party data are retained but need an EXPLICIT approved scope before they are assessed.
-MANAGED_SOURCES = frozenset({"wazuh"})
+OWNERSHIP_SOURCES = frozenset({"wazuh", "manual", "log_source", "collector", "network_discovery"})
+# The standing authorization (the accepted organization scanning agreement) covers an endpoint the organization manages (an enrolled, reporting
+# agent) and a host found by connector-side discovery of a network the organization registered. Assets added by hand or known from third-party
+# data are retained but need an EXPLICIT approved scope before they are assessed.
+MANAGED_SOURCES = frozenset({"wazuh", "network_discovery"})
 ENROLLMENT_ACTIVITY_KINDS = ("ip", "cidr")
 REEVALUATE_AFTER = timedelta(hours=1)
 CGNAT = ipaddress.ip_network("100.64.0.0/10")
@@ -157,11 +158,12 @@ def managed_addresses(conn: Connection) -> set[str]:
     rows = conn.execute(text("""
         SELECT host(a.primary_ip) AS ip FROM novrsoc.assets a
          WHERE a.status = 'active' AND a.merged_into IS NULL AND a.primary_ip IS NOT NULL
-           AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers w WHERE w.asset_id = a.id AND 'wazuh' = ANY(w.sources))
+           AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers w WHERE w.asset_id = a.id AND w.sources && CAST(:ms AS text[]))
         UNION
         SELECT i.value FROM novrsoc.asset_identifiers i JOIN novrsoc.assets a ON a.id = i.asset_id
          WHERE i.kind = 'ip' AND a.status = 'active' AND a.merged_into IS NULL
-           AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers w WHERE w.asset_id = a.id AND 'wazuh' = ANY(w.sources))""")).all()
+           AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers w WHERE w.asset_id = a.id AND w.sources && CAST(:ms AS text[]))"""),
+                        {"ms": sorted(MANAGED_SOURCES)}).all()
     out = set()
     for r in rows:
         try:
@@ -174,6 +176,11 @@ def managed_addresses(conn: Connection) -> set[str]:
 def scope_covers(scope, managed: bool) -> bool:
     """A standing scope covers managed endpoints only; an explicit (manual) scope covers whatever it names."""
     return managed or getattr(scope, "origin", "manual") != "standing"
+
+
+def agreement_ok(conn: Connection) -> bool:
+    """The organization has an accepted, unwithdrawn scanning agreement (the precondition of every automatic and standing-authorized scan)."""
+    return conn.execute(text("SELECT 1 FROM novrsoc.scan_agreements WHERE status = 'accepted' AND org_id = novrsoc.app_org() LIMIT 1")).first() is not None
 
 
 def standing_active(policy: dict, now: datetime | None = None) -> bool:
@@ -326,7 +333,7 @@ def queue_enrollment_scans(conn: Connection, *, target_allowed) -> int:
     person who last saved the policy (the standing authorization); without one nothing is queued.
     `target_allowed(address)` applies the installation mode's target rule."""
     policy, configured = load(conn)
-    if not (configured and policy["enabled"] and policy["auto_enroll"] and policy["updated_by"]):
+    if not (configured and policy["enabled"] and policy["auto_enroll"] and policy["updated_by"]) or not agreement_ok(conn):
         return 0
     last = conn.execute(text("SELECT max(evaluated_at) FROM novrsoc.vms_enrollments")).scalar()
     if last is None or last < _now() - REEVALUATE_AFTER:

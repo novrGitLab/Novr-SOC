@@ -327,3 +327,48 @@ def adopt(conn: Connection, network_id: uuid.UUID, host_ids: list[uuid.UUID], ac
         else:
             linked += 1
     return {"created": created, "linked": linked, "assets": out}
+
+
+# ---------------------------------------------------------------- automatic cycle
+REDISCOVER_HOURS = 24          # a registered, reachable network is rediscovered about daily
+RETRY_AFTER_FAILURE_HOURS = 1
+
+
+def auto_cycle(conn: Connection, stale: int) -> dict:
+    """Run for one organization (RLS context set): once the organization has accepted the scanning agreement, discover each registered network
+    that has a connector online and no run in the last REDISCOVER_HOURS, and add every discovered host to the asset inventory (through the one
+    reconciliation path, so a repeat never duplicates). Asset enrollment and the scans that follow are the existing policy loop
+    (app.vms.policy.queue_enrollment_scans): this function never creates a scan itself."""
+    from app.vms import policy as vpolicy
+    out = {"started": 0, "adopted": 0}
+    if not vpolicy.agreement_ok(conn):
+        return out
+    nets = conn.execute(text("""
+        SELECT n.id FROM novrsoc.private_networks n
+         WHERE n.status = 'active'
+           AND EXISTS (SELECT 1 FROM novrsoc.network_cidrs c WHERE c.network_id = n.id AND c.status = 'approved')
+           AND EXISTS (SELECT 1 FROM novrsoc.network_connectors k WHERE k.network_id = n.id AND k.status = 'enrolled'
+                       AND k.last_seen_at > now() - make_interval(secs => :s))
+           AND NOT EXISTS (SELECT 1 FROM novrsoc.network_discovery_runs r WHERE r.network_id = n.id
+                           AND (r.status IN ('queued', 'running')
+                                OR (r.status IN ('completed', 'partial') AND r.created_at > now() - make_interval(hours => :h))
+                                OR (r.status = 'failed' AND r.created_at > now() - make_interval(hours => :f))))"""),
+        {"s": stale, "h": REDISCOVER_HOURS, "f": RETRY_AFTER_FAILURE_HOURS}).all()
+    for n in nets:
+        try:
+            with conn.begin_nested():
+                start_run(conn, n.id, [], "common", None, "automatic discovery", stale)
+            out["started"] += 1
+        except ApiError:
+            continue
+    # Every up host of a finished run that is not yet an asset becomes one (hosts already linked are refreshed by the same path).
+    by_net: dict = {}
+    for r in conn.execute(text("""SELECT h.id, h.network_id FROM novrsoc.network_hosts h
+                                   WHERE h.status = 'up' AND (h.asset_id IS NULL OR h.last_seen_at > now() - interval '30 minutes')""")):
+        by_net.setdefault(r.network_id, []).append(r.id)
+    for network_id, ids in by_net.items():
+        res = adopt(conn, network_id, ids, "automatic discovery")
+        out["adopted"] += res["created"] + res["linked"]
+    if out["adopted"]:
+        vpolicy.refresh_after_sync(conn)        # enroll the new assets now; the scheduler queues their scans
+    return out

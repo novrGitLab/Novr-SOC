@@ -17070,6 +17070,19 @@
             "title": "Id",
             "type": "string"
           },
+          "last_scan_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Scan At"
+          },
           "last_seen_at": {
             "format": "date-time",
             "title": "Last Seen At",
@@ -17111,6 +17124,20 @@
           "os_guess": {
             "default": "",
             "title": "Os Guess",
+            "type": "string"
+          },
+          "scan_state": {
+            "default": "discovered",
+            "description": "The latest vulnerability assessment of the host's asset; discovered = none yet",
+            "enum": [
+              "discovered",
+              "queued",
+              "scanning",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Scan State",
             "type": "string"
           },
           "services_open": {
@@ -29858,6 +29885,165 @@
         ],
         "title": "ScanActivity",
         "type": "string"
+      },
+      "ScanAgreementAccept": {
+        "additionalProperties": false,
+        "description": "Accept the organization scanning agreement (once per organization; vms:scope; audited).",
+        "properties": {
+          "accept": {
+            "const": true,
+            "description": "Explicit acceptance; must be true",
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "version": {
+            "description": "The agreement version that was shown; must be the current one",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "email",
+          "version",
+          "accept"
+        ],
+        "title": "ScanAgreementAccept",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
+      "ScanAgreementRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted_at": {
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Withdrawn At"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "full_name",
+          "email",
+          "accepted_at",
+          "status"
+        ],
+        "title": "ScanAgreementRecord",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
+      },
+      "ScanAgreementView": {
+        "additionalProperties": false,
+        "description": "The current agreement text, the acceptance in force (if any) and the history.",
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanAgreementRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ScanAgreementRecord"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "outdated": {
+            "description": "An acceptance exists but for an older agreement version",
+            "title": "Outdated",
+            "type": "boolean"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "title",
+          "text",
+          "accepted",
+          "outdated",
+          "history"
+        ],
+        "title": "ScanAgreementView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "vms"
       },
       "ScanClaimRequest": {
         "additionalProperties": false,

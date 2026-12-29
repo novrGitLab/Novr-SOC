@@ -167,6 +167,9 @@ def maintain_networks(engine: Engine, settings: Settings, org, totals: dict) -> 
                 totals["peers_cleaned"] = totals.get("peers_cleaned", 0) + networks.retry_cleanups(conn, settings)
             from app.modules.private_networks import discovery as net_discovery
             totals["discovery_runs_failed"] = totals.get("discovery_runs_failed", 0) + net_discovery.sweep_runs(conn)
+            auto = net_discovery.auto_cycle(conn, networks.stale_seconds(settings))
+            totals["discovery_runs_started"] = totals.get("discovery_runs_started", 0) + auto["started"]
+            totals["discovered_assets_added"] = totals.get("discovered_assets_added", 0) + auto["adopted"]
             h = networks.refresh_health(conn, settings)
             totals["network_peers_checked"] = totals.get("network_peers_checked", 0) + h["peers_checked"]
             totals["network_sync_errors"] = totals.get("network_sync_errors", 0) + h["sync_errors"]

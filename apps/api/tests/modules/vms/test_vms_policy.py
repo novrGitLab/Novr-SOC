@@ -165,6 +165,8 @@ def test_imported_assets_enroll_only_when_private_fresh_unique_owned_and_in_scop
                 prot: "excluded_protected", scan_only: "unverified_source", outside: "outside_scope", stale: "stale_address"}
     assert {k: view[k]["status"] for k in expected} == expected
     assert view[ok]["scope_id"] == sid and view[ok]["address"] == "10.42.0.10" and "wazuh" in view[ok]["sources"]
+    with owner.begin() as c:                                                   # automatic scans need the organization's accepted scanning agreement
+        c.execute(text("INSERT INTO novrsoc.scan_agreements (org_id, version, full_name, email) VALUES (:o, 'test', 'Test Rep', 'rep@test.invalid')"), {"o": org})
     # enrollment queues ONE scan with exactly the enrolled address, linked to the canonical asset
     ev = m.post("/api/v1/vms/enrollments/evaluate").json()
     assert ev["scans_queued"] == 1 and ev["by_status"]["enrolled"] == 1

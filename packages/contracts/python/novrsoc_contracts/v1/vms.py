@@ -664,6 +664,35 @@ class VmsAuthorizationGrant(Contract):
     valid_days: Annotated[int, Field(ge=1, le=365)] = 365
 
 
+class ScanAgreementAccept(Contract):
+    """Accept the organization scanning agreement (once per organization; vms:scope; audited)."""
+    full_name: Annotated[str, Field(min_length=2, max_length=200)]
+    email: Annotated[str, Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    version: Annotated[str, Field(min_length=1, max_length=40, description="The agreement version that was shown; must be the current one")]
+    accept: Literal[True] = Field(description="Explicit acceptance; must be true")
+
+
+class ScanAgreementRecord(Contract):
+    id: uuid.UUID
+    version: str
+    full_name: str
+    email: str
+    accepted_at: datetime
+    status: Literal["accepted", "withdrawn"]
+    withdrawn_at: datetime | None = None
+
+
+class ScanAgreementView(Contract):
+    """The current agreement text, the acceptance in force (if any) and the history."""
+    version: str
+    title: str
+    text: str
+    accepted: bool
+    current: ScanAgreementRecord | None = None
+    outdated: bool = Field(description="An acceptance exists but for an older agreement version")
+    history: list[ScanAgreementRecord]
+
+
 class VmsAssessmentCreate(Contract):
     """Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile."""
     idempotency_key: IdempotencyKey

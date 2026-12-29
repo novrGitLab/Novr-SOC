@@ -1151,6 +1151,159 @@
       "title": "ScanActivity",
       "type": "string"
     },
+    "ScanAgreementAccept": {
+      "additionalProperties": false,
+      "description": "Accept the organization scanning agreement (once per organization; vms:scope; audited).",
+      "properties": {
+        "accept": {
+          "const": true,
+          "description": "Explicit acceptance; must be true",
+          "title": "Accept",
+          "type": "boolean"
+        },
+        "email": {
+          "maxLength": 320,
+          "minLength": 3,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "full_name": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Full Name",
+          "type": "string"
+        },
+        "version": {
+          "description": "The agreement version that was shown; must be the current one",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "full_name",
+        "email",
+        "version",
+        "accept"
+      ],
+      "title": "ScanAgreementAccept",
+      "type": "object"
+    },
+    "ScanAgreementRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_at": {
+          "format": "date-time",
+          "title": "Accepted At",
+          "type": "string"
+        },
+        "email": {
+          "title": "Email",
+          "type": "string"
+        },
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "withdrawn_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Withdrawn At"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "full_name",
+        "email",
+        "accepted_at",
+        "status"
+      ],
+      "title": "ScanAgreementRecord",
+      "type": "object"
+    },
+    "ScanAgreementView": {
+      "additionalProperties": false,
+      "description": "The current agreement text, the acceptance in force (if any) and the history.",
+      "properties": {
+        "accepted": {
+          "title": "Accepted",
+          "type": "boolean"
+        },
+        "current": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScanAgreementRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/ScanAgreementRecord"
+          },
+          "title": "History",
+          "type": "array"
+        },
+        "outdated": {
+          "description": "An acceptance exists but for an older agreement version",
+          "title": "Outdated",
+          "type": "boolean"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "title",
+        "text",
+        "accepted",
+        "outdated",
+        "history"
+      ],
+      "title": "ScanAgreementView",
+      "type": "object"
+    },
     "ScanClaimRequest": {
       "additionalProperties": false,
       "description": "Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities\nis handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.\nOmitted (older workers): any activity, as before.",

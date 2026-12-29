@@ -706,7 +706,12 @@ def cancel_discovery(request: Request, network_id: uuid.UUID = NetworkId, run_id
 _HOST_SQL = """SELECT h.id, h.network_id, host(h.address) AS address, h.hostname, h.mac_address::text AS mac_address, h.os_guess, h.os_confidence, h.status,
                       h.first_seen_at, h.last_seen_at, h.asset_id,
                       (SELECT count(*) FROM novrsoc.network_services s WHERE s.host_id = h.id AND s.state = 'open') AS services_open,
-                      (SELECT count(*) FROM novrsoc.vms_findings f WHERE f.host = host(h.address) AND f.status NOT IN ('verified', 'risk_accepted')) AS open_findings
+                      (SELECT count(*) FROM novrsoc.vms_findings f WHERE f.host = host(h.address) AND f.status NOT IN ('verified', 'risk_accepted')) AS open_findings,
+                      CASE WHEN h.asset_id IS NULL THEN 'discovered' ELSE COALESCE(
+                        (SELECT CASE j.state WHEN 'running' THEN 'scanning' WHEN 'succeeded' THEN 'completed' WHEN 'completed' THEN 'completed'
+                                             WHEN 'queued' THEN 'queued' WHEN 'cancelled' THEN 'cancelled' ELSE 'failed' END
+                           FROM novrsoc.vms_scan_jobs j WHERE h.asset_id = ANY(j.asset_ids) ORDER BY j.created_at DESC LIMIT 1), 'discovered') END AS scan_state,
+                      (SELECT max(j.finished_at) FROM novrsoc.vms_scan_jobs j WHERE h.asset_id = ANY(j.asset_ids) AND j.state IN ('succeeded', 'completed')) AS last_scan_at
                  FROM novrsoc.network_hosts h WHERE h.network_id = :n"""
 
 

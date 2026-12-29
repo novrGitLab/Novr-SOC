@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.modules.private_networks import discovery as disc
-from tests.modules.conftest import Client
+from tests.modules.conftest import Client, agree
 from tests.modules.private_networks.test_private_networks import BASE, create, enroll_connector, hb
 from tests.modules.private_networks.test_routing import approved_network
 
@@ -43,6 +43,47 @@ def claim(app, cred, seq):
     r = hb(app, cred, seq)
     assert r.status_code == 200, r.text
     return r.json()
+
+
+# ---------------------------------------------------------------- the automatic cycle (after the organization scanning agreement)
+def test_discovery_inventory_and_enrollment_run_automatically_only_after_the_agreement(app_on, nb, tenant, app_engine, settings):
+    from app.main import create_app
+    from app.vms import policy as vpolicy
+    scan_app = create_app(settings.model_copy(update={"vms_scanning": "authorized_scopes", "private_networks_mode": "netbird"}))
+    a, sm, nid, cid, cidr, base, kid, cred = setup(app_on, tenant)
+
+    def cycle():
+        with app_engine.begin() as c:
+            c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(tenant["org"])})
+            return disc.auto_cycle(c, 180)
+
+    assert cycle() == {"started": 0, "adopted": 0}, "nothing is discovered automatically before the agreement is accepted"
+    agree(Client(scan_app, tenant["sm"]))
+    assert cycle() == {"started": 1, "adopted": 0}
+    assert cycle()["started"] == 0, "one active run per network"
+    run = a.get(f"{BASE}/{nid}/discovery").json()["items"][0]
+    assert run["status"] == "queued" and run["requested_label"] == "automatic discovery"
+    claim(app_on, cred, 2)
+    assert report(app_on, cred, run["id"], 1, [host(f"{base}.10", (22,), "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3", name="web1"), host(f"{base}.20", (445,), ttl=128)],
+                  final=True, probed=254).status_code == 200
+    assert cycle()["adopted"] == 2
+    assert cycle() == {"started": 0, "adopted": 0} or cycle()["adopted"] <= 2     # idempotent: a repeat never duplicates (and a fresh run waits a day)
+    hosts = a.get(f"{BASE}/{nid}/hosts").json()["items"]
+    assert len(hosts) == 2 and all(h["asset_id"] for h in hosts) and {h["scan_state"] for h in hosts} == {"discovered"}
+    with app_engine.begin() as c:
+        c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(tenant["org"])})
+        assert c.execute(text("SELECT count(*) FROM novrsoc.assets WHERE status = 'active' AND org_id = :o"), {"o": tenant["org"]}).scalar() == 2
+        st = {r.status for r in c.execute(text("SELECT status FROM novrsoc.vms_enrollments WHERE org_id = :o"), {"o": tenant["org"]})}
+        assert st == {"enrolled"}, st
+        made = vpolicy.queue_enrollment_scans(c, target_allowed=lambda t: True)
+        assert made >= 1
+        assert vpolicy.queue_enrollment_scans(c, target_allowed=lambda t: True) == 0, "no duplicate scan while one is queued"
+    after = {h["address"]: h["scan_state"] for h in a.get(f"{BASE}/{nid}/hosts").json()["items"]}
+    assert set(after.values()) == {"queued"}
+    Client(scan_app, tenant["sm"]).delete("/api/v1/vms/agreement")
+    with app_engine.begin() as c:
+        c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(tenant["org"])})
+        assert vpolicy.queue_enrollment_scans(c, target_allowed=lambda t: True) == 0 and disc.auto_cycle(c, 180)["started"] == 0
 
 
 # ---------------------------------------------------------------- classification (pure)

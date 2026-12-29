@@ -1111,6 +1111,19 @@
           "title": "Id",
           "type": "string"
         },
+        "last_scan_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Scan At"
+        },
         "last_seen_at": {
           "format": "date-time",
           "title": "Last Seen At",
@@ -1152,6 +1165,20 @@
         "os_guess": {
           "default": "",
           "title": "Os Guess",
+          "type": "string"
+        },
+        "scan_state": {
+          "default": "discovered",
+          "description": "The latest vulnerability assessment of the host's asset; discovered = none yet",
+          "enum": [
+            "discovered",
+            "queued",
+            "scanning",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "Scan State",
           "type": "string"
         },
         "services_open": {

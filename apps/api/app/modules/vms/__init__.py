@@ -44,7 +44,7 @@ from app.db.session import request_connection
 from app.modules import ModuleInfo
 from app.routers._responses import ERRORS
 from app.vlm import scoring as vlm_scoring
-from app.vms import lifecycle, policy as vpolicy
+from app.vms import agreement as vagreement, lifecycle, policy as vpolicy
 from novrsoc_contracts.v1.operations import ComponentHeartbeat
 from novrsoc_contracts.v1.platform import AuditEvent, AuditEventList
 from novrsoc_contracts.v1.vms import (MANUAL_TRANSITIONS, FindingStatus, FindingTransition, RiskScore, ScanClaimRequest, ScanClaimResult,
@@ -57,7 +57,8 @@ from novrsoc_contracts.v1.vms import (MANUAL_TRANSITIONS, FindingStatus, Finding
                                       VerificationRequestView, VmsFindingDetail, VmsRiskOverview, VmsScheduleCreate, VmsScheduleList,
                                       VmsScheduleUpdate, VmsScheduleView, VmsEnrollmentEvaluation, VmsEnrollmentExclusion,
                                       VmsEnrollmentList, VmsEnrollmentView, VmsScanPolicy, VmsScanPolicyUpdate, VmsAssessmentCreate,
-                                      VmsAssessmentRefusal, VmsAssessmentResult, VmsAuthorizationGrant)
+                                      VmsAssessmentRefusal, VmsAssessmentResult, VmsAuthorizationGrant,
+                                      ScanAgreementAccept, ScanAgreementRecord, ScanAgreementView)
 
 MODULE = ModuleInfo(name="vms", workstream="B", prefix="/api/v1/vms",
                     summary="Vulnerability management: scopes, scans, worker protocol, findings, remediation, report")
@@ -1113,6 +1114,12 @@ def grant_authorization(body: VmsAuthorizationGrant, request: Request, p: Princi
                         conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> VmsScanPolicy:
     if not _authorized(settings):
         raise ApiError(409, "scanning_disabled", "Production scanning is not enabled in this installation")
+    if vagreement.active(conn) is None:
+        raise ApiError(409, "agreement_required", "The organization must accept the scanning agreement first (VMS > Scan settings)")
+    return _grant_standing(body.authorization_reference.strip(), body.valid_days, "Ownership attested by " + p.email[:200], request, p, conn, settings)
+
+
+def _grant_standing(reference: str, valid_days: int, note: str, request: Request, p: Principal, conn: Connection, settings: Settings) -> VmsScanPolicy:
     pol, configured = vpolicy.load(conn)
     windows = pol["windows"] or [{"weekday": d, "start_minute": 0, "end_minute": 1440} for d in range(7)]
     conn.execute(text("""
@@ -1122,12 +1129,11 @@ def grant_authorization(body: VmsAuthorizationGrant, request: Request, p: Princi
         ON CONFLICT (org_id) DO UPDATE SET enabled = true, auto_enroll = true, windows = CAST(:w AS jsonb), authorization_reference = :ref,
           updated_by = :u, updated_at = now(), standing_authorized_at = now(), standing_authorized_by = :u,
           standing_valid_until = now() + make_interval(days => :d), standing_note = :note"""),
-        {"w": json.dumps(windows), "ref": body.authorization_reference.strip(), "u": p.user_id, "d": body.valid_days,
-         "note": "Ownership attested by " + p.email[:200]})
+        {"w": json.dumps(windows), "ref": reference, "u": p.user_id, "d": valid_days, "note": note})
     counts = vpolicy.evaluate(conn, local_test_only=False)
     audit.record("VMS_STANDING_AUTHORIZED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_policy",
                  resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request),
-                 details={"reference": body.authorization_reference.strip(), "valid_days": body.valid_days, "first_policy": not configured,
+                 details={"reference": reference, "valid_days": valid_days, "first_policy": not configured,
                           "enrollment": counts})
     return _policy_view(conn, settings)
 
@@ -1144,6 +1150,54 @@ def revoke_authorization(request: Request, p: Principal = Depends(require("vms:s
     return _policy_view(conn, settings)
 
 
+def _agreement_view(conn: Connection) -> ScanAgreementView:
+    cur = vagreement.active(conn)
+    rec = lambda r: ScanAgreementRecord(id=r["id"], version=r["version"], full_name=r["full_name"], email=r["email"], accepted_at=r["accepted_at"],  # noqa: E731
+                                        status=r.get("status", "accepted"), withdrawn_at=r.get("withdrawn_at"))
+    return ScanAgreementView(version=vagreement.VERSION, title=vagreement.TITLE, text=vagreement.TEXT, accepted=cur is not None,
+                             current=rec(cur) if cur else None, outdated=bool(cur and cur["version"] != vagreement.VERSION),
+                             history=[rec(r) for r in vagreement.history(conn)])
+
+
+@router.get("/agreement", response_model=ScanAgreementView, summary="The organization scanning agreement and its acceptance (vms:read)")
+def get_agreement(p: Principal = Depends(require("vms:read")), conn: Connection = Depends(request_connection)) -> ScanAgreementView:
+    return _agreement_view(conn)
+
+
+@router.post("/agreement", response_model=ScanAgreementView, status_code=201,
+             summary="Accept the organization scanning agreement, once for all of its networks (vms:scope; audited)")
+def accept_agreement(body: ScanAgreementAccept, request: Request, p: Principal = Depends(require("vms:scope")),
+                     conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> ScanAgreementView:
+    if not _authorized(settings):
+        raise ApiError(409, "scanning_disabled", "Production scanning is not enabled in this installation")
+    if body.version != vagreement.VERSION:
+        raise ApiError(409, "agreement_version_changed", "The agreement changed; reload it and read the current version before accepting")
+    cur = vagreement.active(conn)
+    if cur is not None and cur["version"] == vagreement.VERSION:
+        return _agreement_view(conn)                          # accepted once per organization: a repeat changes nothing
+    if cur is not None:                                       # an older version in force: supersede it with this acceptance
+        conn.execute(text("UPDATE novrsoc.scan_agreements SET status = 'withdrawn', withdrawn_at = now(), withdrawn_by = :u WHERE id = :i"),
+                     {"u": p.user_id, "i": cur["id"]})
+    conn.execute(text("""INSERT INTO novrsoc.scan_agreements (org_id, version, full_name, email, accepted_by)
+                         VALUES (novrsoc.app_org(), :v, :n, :e, :u)"""), {"v": vagreement.VERSION, "n": body.full_name.strip(), "e": body.email.strip().lower(), "u": p.user_id})
+    _grant_standing(f"Scanning agreement {vagreement.VERSION}", 3650, f"Scanning agreement accepted by {body.full_name.strip()[:120]}", request, p, conn, settings)
+    audit.record("VMS_AGREEMENT_ACCEPTED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_agreement",
+                 resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"version": vagreement.VERSION, "full_name": body.full_name.strip()[:200], "email": body.email.strip().lower()})
+    return _agreement_view(conn)
+
+
+@router.delete("/agreement", response_model=ScanAgreementView,
+               summary="Withdraw the scanning agreement: scanning stops and every standing scope expires (vms:scope; audited)")
+def withdraw_agreement(request: Request, p: Principal = Depends(require("vms:scope")), conn: Connection = Depends(request_connection),
+                       settings: Settings = Depends(get_settings)) -> ScanAgreementView:
+    conn.execute(text("UPDATE novrsoc.scan_agreements SET status = 'withdrawn', withdrawn_at = now(), withdrawn_by = :u WHERE status = 'accepted' AND org_id = novrsoc.app_org()"), {"u": p.user_id})
+    revoke_authorization(request, p, conn, settings)
+    audit.record("VMS_AGREEMENT_WITHDRAWN", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_agreement",
+                 resource_id=str(p.org_id), request_id=request.state.request_id, ip=client_ip(request), details={})
+    return _agreement_view(conn)
+
+
 @router.post("/assessments", response_model=VmsAssessmentResult, status_code=201,
              summary="Run a network assessment (Greenbone) on assets or addresses under the standing authorization (vms:scan)")
 def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal = Depends(require("vms:scan")),
@@ -1153,8 +1207,10 @@ def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal 
     if body.profile == "full" and not p.has("vms:scope"):
         raise ApiError(403, "forbidden", "The full profile needs the vms:scope permission", {"required": "vms:scope"})
     pol, _ = vpolicy.load(conn)
+    if not vpolicy.agreement_ok(conn):
+        raise ApiError(409, "agreement_required", "The organization must accept the scanning agreement first (VMS > Scan settings)")
     if not vpolicy.standing_active(pol):
-        raise ApiError(409, "authorization_required", "Grant the organization's standing scanning authorization first (VMS > Scan settings)")
+        raise ApiError(409, "authorization_required", "The organization's scanning authorization is not in force (accept the agreement again)")
     wanted: list[tuple[str, uuid.UUID | None]] = [(t.strip().lower(), None) for t in body.targets]
     refused: list[VmsAssessmentRefusal] = []
     if body.asset_ids:
@@ -1188,6 +1244,10 @@ def create_assessment(body: VmsAssessmentCreate, request: Request, p: Principal 
             refused.append(VmsAssessmentRefusal(target=target, reason=(
                 "public or unknown network: approve an explicit scope for it first" if addr.is_global or not addr.is_private else
                 "not a managed endpoint: approve an explicit scope for it first (the standing authorization covers managed endpoints only)")))
+            continue
+        if asset_id and conn.execute(text("""SELECT 1 FROM novrsoc.vms_scan_jobs WHERE state IN ('queued', 'running') AND :a = ANY(asset_ids)
+                                             AND activity = 'vuln_openvas' LIMIT 1"""), {"a": asset_id}).first():
+            refused.append(VmsAssessmentRefusal(target=target, reason="an assessment of this asset is already queued or running"))
             continue
         net = pnet.covering_network(conn, target, pnet.stale_seconds(settings))
         if net is not None and not net.online:

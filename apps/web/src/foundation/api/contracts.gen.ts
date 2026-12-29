@@ -7781,6 +7781,11 @@ export interface components {
              */
             id: string;
             /**
+             * Last Scan At
+             * @default null
+             */
+            last_scan_at: string | null;
+            /**
              * Last Seen At
              * Format: date-time
              */
@@ -7811,6 +7816,13 @@ export interface components {
              * @default
              */
             os_guess: string;
+            /**
+             * Scan State
+             * @description The latest vulnerability assessment of the host's asset; discovered = none yet
+             * @default discovered
+             * @enum {string}
+             */
+            scan_state: "discovered" | "queued" | "scanning" | "completed" | "failed" | "cancelled";
             /**
              * Services Open
              * @default 0
@@ -13668,6 +13680,79 @@ export interface components {
          * @enum {string}
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
+        /**
+         * ScanAgreementAccept
+         * @description Accept the organization scanning agreement (once per organization; vms:scope; audited).
+         */
+        ScanAgreementAccept: {
+            /**
+             * Accept
+             * @description Explicit acceptance; must be true
+             * @constant
+             */
+            accept: true;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Version
+             * @description The agreement version that was shown; must be the current one
+             */
+            version: string;
+        };
+        /** ScanAgreementRecord */
+        ScanAgreementRecord: {
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "withdrawn";
+            /** Version */
+            version: string;
+            /**
+             * Withdrawn At
+             * @default null
+             */
+            withdrawn_at: string | null;
+        };
+        /**
+         * ScanAgreementView
+         * @description The current agreement text, the acceptance in force (if any) and the history.
+         */
+        ScanAgreementView: {
+            /** Accepted */
+            accepted: boolean;
+            /** @default null */
+            current: components["schemas"]["ScanAgreementRecord"] | null;
+            /** History */
+            history: components["schemas"]["ScanAgreementRecord"][];
+            /**
+             * Outdated
+             * @description An acceptance exists but for an older agreement version
+             */
+            outdated: boolean;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: string;
+        };
         /**
          * ScanClaimRequest
          * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities

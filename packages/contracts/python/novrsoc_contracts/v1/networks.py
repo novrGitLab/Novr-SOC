@@ -302,6 +302,9 @@ class HostView(Contract):
     asset_id: uuid.UUID | None = Field(default=None, description="The inventory asset this host was added to")
     services_open: int = 0
     open_findings: int = 0
+    scan_state: Literal["discovered", "queued", "scanning", "completed", "failed", "cancelled"] = Field(
+        default="discovered", description="The latest vulnerability assessment of the host's asset; discovered = none yet")
+    last_scan_at: datetime | None = None
 
 
 class HostList(Contract):

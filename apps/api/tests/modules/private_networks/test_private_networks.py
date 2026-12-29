@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app.modules.private_networks import service as svc
 from tests.conftest import audit_actions
-from tests.modules.conftest import Client
+from tests.modules.conftest import Client, agree
 from tests.modules.private_networks.conftest import rng
 
 BASE = "/api/v1/private-networks"
@@ -376,7 +376,7 @@ def test_vlm_refuses_targets_in_a_registered_network_while_its_connector_is_offl
         reconcile.upsert(c, reconcile.Observation(source="wazuh", kind="host", display_name="srv-in-net", identifiers=[("wazuh_agent", "9101"), ("ip", ip)],
                                                   attributes={"primary_ip": ip}), "test")
     sm.put("/api/v1/vms/policy", {"enabled": True, "windows": [{"weekday": w, "start_minute": 0, "end_minute": 1440} for w in range(7)], "authorization_reference": "MSA-PN"})
-    assert sm.post("/api/v1/vms/authorization", {"authorization_reference": "MSA-PN", "confirm_ownership": True, "valid_days": 30}).status_code == 200
+    assert agree(sm).post("/api/v1/vms/authorization", {"authorization_reference": "MSA-PN", "confirm_ownership": True, "valid_days": 30}).status_code == 200
     body = lambda: {"idempotency_key": f"pn-{uuid.uuid4().hex}", "targets": [ip], "profile": "discovery"}   # noqa: E731
     r = sm.post("/api/v1/vms/assessments", body()).json()
     assert r["scans"] == [] and "no online connector" in r["refused"][0]["reason"]

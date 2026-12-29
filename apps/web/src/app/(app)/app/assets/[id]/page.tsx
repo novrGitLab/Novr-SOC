@@ -20,6 +20,7 @@ import { ApiErrorState, LoadingState } from '@/foundation/ui/states';
 import { SourceBanner } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 import { NhaiSubjectPanel } from '../../insights/NhaiSubjectPanel';
+import { ScanAssets } from '@/components/features/vms/ScanAssets';
 
 const TREND: Series[] = [{ key: 'alerts', label: 'Alerts', token: '--vz-prog-3' }, { key: 'new_findings', label: 'New findings', token: '--vz-sev-high' },
     { key: 'resolved_findings', label: 'Verified fixed', token: '--vz-good' }];
@@ -43,7 +44,7 @@ export default function AssetDetailPage() {
         <>
             <PageHeader title={a?.display_name ?? 'Asset'} icon={Boxes}
                 meta={a && <><span>{a.kind.replace('_', ' ')}</span><span>first seen {fmt(a.first_seen_at)}</span><span>last seen {fmt(a.last_seen_at)}</span></>}
-                actions={<Link href="/app/assets" className={btn('secondary')}><ArrowLeft className="w-3.5 h-3.5" aria-hidden /> Inventory</Link>} />
+                actions={<span className="flex flex-wrap items-center gap-2">{a && a.status === 'active' && can('vms:scan') && <ScanAssets orgId={orgId} assetIds={[a.id]} label="Scan this asset" onDone={reload} />}<Link href="/app/assets" className={btn('secondary')}><ArrowLeft className="w-3.5 h-3.5" aria-hidden /> Inventory</Link></span>} />
             {act.notice}
             {error ? <ApiErrorState error={error} onRetry={reload} /> : !d || !a ? <LoadingState label="Loading the asset" /> : (
                 <>
