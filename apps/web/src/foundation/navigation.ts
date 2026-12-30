@@ -73,6 +73,7 @@ export const FOUNDATION_NAV: NavSection[] = [
     {
         title: 'Cyber Threat Intelligence',
         items: [
+            live('cti-vulnerabilities', 'Vulnerability Intelligence', 'cves', '/app/cti/vulnerabilities', 'intel:read'),
             live('actors', 'Threat actors', 'actors', '/app/insights/actors', 'intel:read'),
             live('advisories', 'Threat advisories', 'reports', '/app/insights/advisories', 'intel:read'),
             live('cves', 'CVE intelligence', 'cves', '/app/insights/cves', 'intel:read'),
@@ -113,6 +114,7 @@ export const FOUNDATION_NAV: NavSection[] = [
             live('admin-analytics', 'Platform analytics', 'analytics', '/app/admin/analytics', 'platform:monitor'),
             live('admin-exports', 'Data exports', 'exports', '/app/admin/exports', 'exports:manage'),
             live('admin-health', 'Platform health', 'health', '/app/admin/health', 'platform:monitor'),
+            live('cti-sources', 'Intelligence Sources', 'collectors', '/app/settings/cti/sources', 'platform:monitor'),
             live('audit', 'Audit log', 'audit', '/app/audit', 'audit:read'),
             live('account', 'Account settings', 'users', '/app/account'),
         ],
