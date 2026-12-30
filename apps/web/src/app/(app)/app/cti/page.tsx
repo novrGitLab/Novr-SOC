@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function CtiRoot() {
-    redirect('/app/cti/vulnerabilities/all-cves');
+    redirect('/app/cti/overview/dashboard');
 }
