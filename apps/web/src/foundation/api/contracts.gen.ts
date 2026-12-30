@@ -5355,6 +5355,84 @@ export interface components {
             /** Urgency Reason */
             urgency_reason: string;
         };
+        /** CtiExportCreate */
+        CtiExportCreate: {
+            /**
+             * Dataset
+             * @enum {string}
+             */
+            dataset: "findings" | "watches" | "threat_matches";
+        };
+        /** CtiExportList */
+        CtiExportList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiExportView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiExportView */
+        CtiExportView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credits */
+            credits?: string[];
+            /**
+             * Dataset
+             * @enum {string}
+             */
+            dataset: "findings" | "watches" | "threat_matches";
+            /**
+             * Downloadable
+             * @default false
+             */
+            downloadable: boolean;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** Requested By */
+            requested_by: string;
+            /** Row Count */
+            row_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "complete" | "failed" | "expired";
+        };
         /** CtiIndicatorList */
         CtiIndicatorList: {
             /**
@@ -5378,6 +5456,16 @@ export interface components {
             source_health: components["schemas"]["SourceHealthBrief"][];
             /** Total */
             total: number;
+        };
+        /** CtiJob */
+        CtiJob: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "complete" | "failed" | "expired";
         };
         /** CtiListMeta */
         CtiListMeta: {
@@ -5468,6 +5556,198 @@ export interface components {
             summary: string;
             /** Watch Id */
             watch_id: string;
+        };
+        /** CtiReportCreate */
+        CtiReportCreate: {
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * End
+             * @description UTC, exclusive
+             * @default null
+             */
+            end: string | null;
+            /**
+             * Kind
+             * @default brief
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+            /**
+             * Start
+             * @description UTC, inclusive. With `end` it replaces `days`
+             * @default null
+             */
+            start: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** CtiReportList */
+        CtiReportList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiReportView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiReportView */
+        CtiReportView: {
+            /**
+             * Body
+             * @default null
+             */
+            body: {
+                [key: string]: unknown;
+            } | null;
+            /** Counts */
+            counts?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credits */
+            credits?: string[];
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Scheduled
+             * @default false
+             */
+            scheduled: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "complete" | "failed" | "expired";
+            /** Title */
+            title: string;
+        };
+        /** CtiScheduleCreate */
+        CtiScheduleCreate: {
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            cadence: "daily" | "weekly" | "monthly";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+        };
+        /** CtiScheduleList */
+        CtiScheduleList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiScheduleView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiScheduleUpdate */
+        CtiScheduleUpdate: {
+            /** Paused */
+            paused: boolean;
+        };
+        /** CtiScheduleView */
+        CtiScheduleView: {
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            cadence: "daily" | "weekly" | "monthly";
+            /**
+             * Delivery
+             * @default in_app_link
+             * @constant
+             */
+            delivery: "in_app_link";
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Paused */
+            paused: boolean;
         };
         /** CtiTrendPoint */
         CtiTrendPoint: {

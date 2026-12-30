@@ -598,3 +598,86 @@ class PhishSubmission(Contract):
 
 class PhishSubmissionList(CtiListMeta):
     items: list[PhishSubmission]
+
+
+# ---------------------------------------------------------------- milestone 4: briefs, reports, exports (migration 0052)
+JobStatus = Literal["queued", "running", "complete", "failed", "expired"]
+
+
+class CtiReportCreate(Contract):
+    kind: Literal["brief", "report"] = "brief"
+    title: Annotated[str, Field(max_length=200)] = ""
+    days: Annotated[int, Field(ge=1, le=366)] = 7
+    start: datetime | None = Field(default=None, description="UTC, inclusive. With `end` it replaces `days`")
+    end: datetime | None = Field(default=None, description="UTC, exclusive")
+
+
+class CtiJob(Contract):
+    job_id: str
+    status: JobStatus
+
+
+class CtiReportView(Contract):
+    id: str
+    kind: Literal["brief", "report"]
+    title: str
+    status: JobStatus
+    period_start: datetime
+    period_end: datetime
+    counts: dict = Field(default_factory=dict)
+    credits: list[str] = Field(default_factory=list)
+    requested_by: str
+    scheduled: bool = False
+    error: str = ""
+    created_at: datetime
+    finished_at: datetime | None = None
+    expires_at: datetime
+    body: dict | None = None
+
+
+class CtiReportList(CtiListMeta):
+    items: list[CtiReportView]
+
+
+class CtiExportCreate(Contract):
+    dataset: Literal["findings", "watches", "threat_matches"]
+
+
+class CtiExportView(Contract):
+    id: str
+    dataset: Literal["findings", "watches", "threat_matches"]
+    status: JobStatus
+    row_count: int
+    credits: list[str] = Field(default_factory=list)
+    requested_by: str
+    error: str = ""
+    created_at: datetime
+    finished_at: datetime | None = None
+    expires_at: datetime
+    downloadable: bool = False
+
+
+class CtiExportList(CtiListMeta):
+    items: list[CtiExportView]
+
+
+class CtiScheduleCreate(Contract):
+    kind: Literal["brief", "report"]
+    cadence: Literal["daily", "weekly", "monthly"]
+
+
+class CtiScheduleUpdate(Contract):
+    paused: bool
+
+
+class CtiScheduleView(Contract):
+    id: str
+    kind: Literal["brief", "report"]
+    cadence: Literal["daily", "weekly", "monthly"]
+    paused: bool
+    next_run_at: datetime
+    delivery: Literal["in_app_link"] = "in_app_link"
+
+
+class CtiScheduleList(CtiListMeta):
+    items: list[CtiScheduleView]

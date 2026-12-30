@@ -11770,6 +11770,175 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "cti"
       },
+      "CtiExportCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset": {
+            "enum": [
+              "findings",
+              "watches",
+              "threat_matches"
+            ],
+            "title": "Dataset",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset"
+        ],
+        "title": "CtiExportCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiExportList": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CtiExportView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Next Cursor"
+          },
+          "notices": {
+            "description": "Attribution text the page must show (for example the NVD notice)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "source_health": {
+            "items": {
+              "$ref": "#/components/schemas/SourceHealthBrief"
+            },
+            "title": "Source Health",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "as_of",
+          "source_health",
+          "items"
+        ],
+        "title": "CtiExportList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiExportView": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
+          "dataset": {
+            "enum": [
+              "findings",
+              "watches",
+              "threat_matches"
+            ],
+            "title": "Dataset",
+            "type": "string"
+          },
+          "downloadable": {
+            "default": false,
+            "title": "Downloadable",
+            "type": "boolean"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "complete",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dataset",
+          "status",
+          "row_count",
+          "requested_by",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "CtiExportView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
       "CtiIndicatorList": {
         "additionalProperties": false,
         "properties": {
@@ -11824,6 +11993,34 @@
           "items"
         ],
         "title": "CtiIndicatorList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiJob": {
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "complete",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "CtiJob",
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "cti"
@@ -12036,6 +12233,398 @@
           "open_link"
         ],
         "title": "CtiNotificationView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiReportCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "default": 7,
+            "maximum": 366,
+            "minimum": 1,
+            "title": "Days",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "UTC, exclusive",
+            "title": "End"
+          },
+          "kind": {
+            "default": "brief",
+            "enum": [
+              "brief",
+              "report"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "UTC, inclusive. With `end` it replaces `days`",
+            "title": "Start"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "CtiReportCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiReportList": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CtiReportView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Next Cursor"
+          },
+          "notices": {
+            "description": "Attribution text the page must show (for example the NVD notice)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "source_health": {
+            "items": {
+              "$ref": "#/components/schemas/SourceHealthBrief"
+            },
+            "title": "Source Health",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "as_of",
+          "source_health",
+          "items"
+        ],
+        "title": "CtiReportList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiReportView": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Body"
+          },
+          "counts": {
+            "additionalProperties": true,
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "brief",
+              "report"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date-time",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date-time",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "scheduled": {
+            "default": false,
+            "title": "Scheduled",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "complete",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "period_start",
+          "period_end",
+          "requested_by",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "CtiReportView",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiScheduleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "cadence": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Cadence",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "brief",
+              "report"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "cadence"
+        ],
+        "title": "CtiScheduleCreate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiScheduleList": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CtiScheduleView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Next Cursor"
+          },
+          "notices": {
+            "description": "Attribution text the page must show (for example the NVD notice)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "source_health": {
+            "items": {
+              "$ref": "#/components/schemas/SourceHealthBrief"
+            },
+            "title": "Source Health",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "as_of",
+          "source_health",
+          "items"
+        ],
+        "title": "CtiScheduleList",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiScheduleUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "title": "CtiScheduleUpdate",
+        "type": "object",
+        "x-novrsoc-direction": "api",
+        "x-novrsoc-module": "cti"
+      },
+      "CtiScheduleView": {
+        "additionalProperties": false,
+        "properties": {
+          "cadence": {
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Cadence",
+            "type": "string"
+          },
+          "delivery": {
+            "const": "in_app_link",
+            "default": "in_app_link",
+            "title": "Delivery",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "brief",
+              "report"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "next_run_at": {
+            "format": "date-time",
+            "title": "Next Run At",
+            "type": "string"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "cadence",
+          "paused",
+          "next_run_at"
+        ],
+        "title": "CtiScheduleView",
         "type": "object",
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "cti"
