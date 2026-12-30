@@ -115,7 +115,7 @@ def maintain_cti(engine: Engine, totals: dict) -> None:
 
 def maintain_cti_org(engine: Engine, org, totals: dict) -> None:
     """Per organization: import findings of completed assessments, refresh exposure priorities, queue watch notifications (inbox only; own transaction)."""
-    from app.cti import exposure, workflow
+    from app.cti import exposure, reporting, workflow
     totals.setdefault("cti_exposure_observations", 0)
     totals.setdefault("cti_notifications", 0)
     try:
@@ -123,6 +123,7 @@ def maintain_cti_org(engine: Engine, org, totals: dict) -> None:
             conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
             totals["cti_exposure_observations"] += exposure.sync_assessments(conn)
             totals["cti_notifications"] += workflow.dispatch(conn)
+            totals["cti_reports"] = totals.get("cti_reports", 0) + sum(reporting.maintain(conn).values())
     except Exception:  # noqa: BLE001
         log.exception("CTI exposure maintenance failed for one organization")
         totals["errors"] += 1
