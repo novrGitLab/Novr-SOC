@@ -201,3 +201,266 @@ class ConnectionList(Contract):
 class ConnectionUpdate(Contract):
     enabled: bool
     reason: Annotated[str, Field(max_length=300)] = ""
+
+
+# ================================================================ Milestone 2: overview, exposure, advisories, watchlists
+Priority = Literal["P1", "P2", "P3", "review"]
+FindingStatus = Literal["open", "triage", "in_progress", "pending_verification", "resolved", "false_positive", "accepted_risk"]
+
+
+class DashboardCard(Contract):
+    key: str
+    label: str
+    value: int | None = Field(default=None, description="Null when the card has no source yet")
+    state: Literal["ok", "connect_source"] = "ok"
+    link: str = Field(description="The filtered list this count opens; the list shows the same count under the same filters")
+
+
+class DashboardView(Contract):
+    window_days: int
+    since: datetime
+    cards: list[DashboardCard]
+    as_of: datetime
+    source_health: list[SourceHealthBrief]
+    notices: list[str] = Field(default_factory=list)
+
+
+class CtiTrendPoint(Contract):
+    day: date
+    additions: int | None = Field(default=None, description="Distinct CVEs published that day; null marks a gap")
+    matches: int | None = Field(default=None, description="Tenant matches observed that day; null marks a gap")
+
+
+class TrendsView(Contract):
+    window_days: int
+    points: list[CtiTrendPoint]
+    previous: list[CtiTrendPoint]
+    additions_total: int
+    previous_additions_total: int
+    as_of: datetime
+
+
+class ChangeItem(Contract):
+    id: int
+    source: str
+    entity_type: str
+    entity_id: str
+    kind: Literal["new", "modified", "rejected"]
+    changed_fields: list[str]
+    at: datetime
+
+
+class ChangeList(CtiListMeta):
+    items: list[ChangeItem]
+
+
+class FindingView(Contract):
+    id: str
+    asset_id: str | None = None
+    asset_ref: str
+    cve_id: str
+    confidence: Literal["confirmed", "candidate"]
+    status: FindingStatus
+    priority: Priority
+    priority_rule: str = Field(description="The rule that fired; shown beside every priority badge")
+    severity: Severity
+    kev: bool
+    owner_label: str = ""
+    due_at: datetime | None = None
+    accepted_until: datetime | None = None
+    reason: str = ""
+    verification_ref: str = ""
+    revision: int
+    first_observed_at: datetime
+    last_observed_at: datetime
+    evidence_sources: list[str]
+
+
+class FindingList(CtiListMeta):
+    items: list[FindingView]
+    sources_connected: bool = Field(description="False until an authorised finding source has delivered at least one result (the page then shows Connect a source)")
+
+
+class FindingUpdate(Contract):
+    status: FindingStatus | None = None
+    owner_label: Annotated[str, Field(max_length=200)] | None = None
+    due_at: datetime | None = None
+    accepted_until: datetime | None = None
+    reason: Annotated[str, Field(max_length=1000)] = ""
+    verification_ref: Annotated[str, Field(max_length=500)] = ""
+
+
+class ImportRequest(Contract):
+    connector: Literal["csv"] = "csv"
+    external_batch_id: Annotated[str, Field(min_length=1, max_length=120)]
+    content: Annotated[str, Field(max_length=2_000_000, description="The private CSV: asset_ref, finding_ref, cve_id, observed_at, status")]
+    preview: bool = Field(default=False, description="Validate the whole file and return the rejected rows without importing")
+    skip_invalid: bool = False
+
+
+class RejectedRow(Contract):
+    line: int
+    reason: str
+
+
+class ImportResult(Contract):
+    job_id: str | None = None
+    status: Literal["preview", "queued", "running", "complete", "failed"]
+    accepted: int
+    rejected: int
+    replayed: bool = False
+    rejected_rows: list[RejectedRow] = Field(default_factory=list)
+
+
+class CtiAdvisoryView(Contract):
+    id: str
+    subject_id: str
+    revision: int
+    status: Literal["draft", "published", "retracted"]
+    title: str
+    impact: str
+    action: str
+    mitigation: str
+    recommended_owner: str
+    urgency: Literal["critical", "high", "normal"]
+    urgency_reason: str
+    evidence_strength: Literal["public_record", "multiple_sources", "analyst_confirmed"]
+    external_references: list[str] = Field(description="Vendor and source links; external text is linked, not republished")
+    published_at: datetime | None = None
+    retracted_at: datetime | None = None
+    retraction_reason: str = ""
+    created_by: str = ""
+    reviewed_by: str = ""
+    original_guidance: bool = Field(default=True, description="True for analyst-written guidance, which is distinct from the external references")
+
+
+class CtiAdvisoryList(CtiListMeta):
+    items: list[CtiAdvisoryView]
+
+
+class AdvisoryCreate(Contract):
+    subject_id: Annotated[str, Field(pattern=r"^CVE-[0-9]{4}-[0-9]{4,7}$")]
+    evidence_ids: list[str] = Field(default_factory=list)
+    impact: Annotated[str, Field(min_length=1, max_length=5000)]
+    action: Annotated[str, Field(min_length=1, max_length=5000)]
+    title: Annotated[str, Field(max_length=300)] = ""
+    urgency: Literal["critical", "high", "normal"] = "normal"
+    urgency_reason: Annotated[str, Field(max_length=1000)] = ""
+    mitigation: Annotated[str, Field(max_length=3000)] = ""
+    recommended_owner: Annotated[str, Field(max_length=200)] = ""
+
+
+class AdvisoryEdit(Contract):
+    title: Annotated[str, Field(max_length=300)] | None = None
+    impact: Annotated[str, Field(max_length=5000)] | None = None
+    action: Annotated[str, Field(max_length=5000)] | None = None
+    mitigation: Annotated[str, Field(max_length=3000)] | None = None
+    recommended_owner: Annotated[str, Field(max_length=200)] | None = None
+    urgency: Literal["critical", "high", "normal"] | None = None
+    urgency_reason: Annotated[str, Field(max_length=1000)] | None = None
+
+
+class AdvisoryRetract(Contract):
+    reason: Annotated[str, Field(min_length=1, max_length=1000)]
+
+
+class OrgAdvisoryView(Contract):
+    advisory: CtiAdvisoryView
+    affected_assets: int
+    open_findings: int
+    verification_status: Literal["none", "pending_verification", "verified"]
+    acknowledged_by: str = ""
+    acknowledged_at: datetime | None = None
+    assignee: str = ""
+    due_at: datetime | None = None
+    retracted_after_receipt: bool = False
+
+
+class OrgAdvisoryList(CtiListMeta):
+    items: list[OrgAdvisoryView]
+
+
+class AdvisoryAck(Contract):
+    assignee: Annotated[str, Field(max_length=200)] = ""
+    due_at: datetime | None = None
+
+
+class WatchView(Contract):
+    id: str
+    entity_type: Literal["cve", "vendor", "product", "actor", "campaign", "malware", "technique", "indicator"]
+    entity_id: str
+    events: list[str]
+    min_priority: Literal["any", "medium", "high", "critical"]
+    frequency: Literal["instant", "daily"]
+    paused: bool
+
+
+class WatchList(CtiListMeta):
+    items: list[WatchView]
+
+
+class WatchCreate(Contract):
+    entity_type: Literal["cve", "vendor", "product"]
+    entity_id: Annotated[str, Field(min_length=1, max_length=300)]
+    events: list[Literal["new", "kev_added", "modified", "rejected"]] = Field(default_factory=lambda: ["new", "kev_added", "modified", "rejected"], min_length=1)
+    min_priority: Literal["any", "medium", "high", "critical"] = "any"
+    frequency: Literal["instant", "daily"] = "instant"
+
+
+class WatchUpdate(Contract):
+    events: list[Literal["new", "kev_added", "modified", "rejected"]] | None = Field(default=None, min_length=1)
+    min_priority: Literal["any", "medium", "high", "critical"] | None = None
+    frequency: Literal["instant", "daily"] | None = None
+    paused: bool | None = None
+
+
+class CtiNotificationView(Contract):
+    id: str
+    watch_id: str
+    entity_type: str
+    entity_id: str
+    summary: str
+    created_at: datetime
+    delivery: Literal["delivered", "failed"]
+    acknowledged: bool
+    muted: bool
+    open_link: str
+
+
+class CtiNotificationList(CtiListMeta):
+    items: list[CtiNotificationView]
+    recent_failures: int
+
+
+class CtiNotificationUpdate(Contract):
+    acknowledged: bool | None = None
+    muted: bool | None = None
+
+
+class ThreatMatchView(Contract):
+    id: str
+    indicator_type: Literal["ip", "domain", "hash", "url"]
+    indicator_value: str
+    event_ref: str
+    asset_ref: str
+    observed_at: datetime
+    freshness: Literal["current", "stale"]
+    state: Literal["open", "investigating", "dismissed"]
+    reason: str = ""
+    priority: Priority
+    priority_rule: str
+
+
+class ThreatMatchList(CtiListMeta):
+    items: list[ThreatMatchView]
+    sources_connected: bool
+
+
+class ThreatMatchUpdate(Contract):
+    state: Literal["investigating", "dismissed"]
+    reason: Annotated[str, Field(max_length=1000)] = ""
+
+
+class EventImportRequest(Contract):
+    external_batch_id: Annotated[str, Field(min_length=1, max_length=120)]
+    events: list[dict] = Field(max_length=5000, description="Allowlisted fields only: event_id, asset_ref, timestamp, indicator")

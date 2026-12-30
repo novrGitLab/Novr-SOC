@@ -285,6 +285,56 @@ export interface components {
             /** Linked */
             linked: number;
         };
+        /** AdvisoryAck */
+        AdvisoryAck: {
+            /**
+             * Assignee
+             * @default
+             */
+            assignee: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+        };
+        /** AdvisoryCreate */
+        AdvisoryCreate: {
+            /** Action */
+            action: string;
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Impact */
+            impact: string;
+            /**
+             * Mitigation
+             * @default
+             */
+            mitigation: string;
+            /**
+             * Recommended Owner
+             * @default
+             */
+            recommended_owner: string;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Urgency
+             * @default normal
+             * @enum {string}
+             */
+            urgency: "critical" | "high" | "normal";
+            /**
+             * Urgency Reason
+             * @default
+             */
+            urgency_reason: string;
+        };
         /** AdvisoryCveContext */
         AdvisoryCveContext: {
             /** Cve Id */
@@ -309,6 +359,44 @@ export interface components {
              * @default 0
              */
             open_findings: number;
+        };
+        /** AdvisoryEdit */
+        AdvisoryEdit: {
+            /**
+             * Action
+             * @default null
+             */
+            action: string | null;
+            /**
+             * Impact
+             * @default null
+             */
+            impact: string | null;
+            /**
+             * Mitigation
+             * @default null
+             */
+            mitigation: string | null;
+            /**
+             * Recommended Owner
+             * @default null
+             */
+            recommended_owner: string | null;
+            /**
+             * Title
+             * @default null
+             */
+            title: string | null;
+            /**
+             * Urgency
+             * @default null
+             */
+            urgency: ("critical" | "high" | "normal") | null;
+            /**
+             * Urgency Reason
+             * @default null
+             */
+            urgency_reason: string | null;
         };
         /** AdvisoryLinkCreate */
         AdvisoryLinkCreate: {
@@ -363,6 +451,11 @@ export interface components {
         AdvisoryList: {
             /** Items */
             items: components["schemas"]["AdvisoryView"][];
+        };
+        /** AdvisoryRetract */
+        AdvisoryRetract: {
+            /** Reason */
+            reason: string;
         };
         /**
          * AdvisoryUpsert
@@ -3166,6 +3259,53 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ChangeItem */
+        ChangeItem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Changed Fields */
+            changed_fields: string[];
+            /** Entity Id */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "modified" | "rejected";
+            /** Source */
+            source: string;
+        };
+        /** ChangeList */
+        ChangeList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ChangeItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** ChannelList */
         ChannelList: {
             /** Items */
@@ -5119,6 +5259,102 @@ export interface components {
          * @enum {string}
          */
         Criticality: "low" | "medium" | "high" | "critical";
+        /** CtiAdvisoryList */
+        CtiAdvisoryList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiAdvisoryView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiAdvisoryView */
+        CtiAdvisoryView: {
+            /** Action */
+            action: string;
+            /**
+             * Created By
+             * @default
+             */
+            created_by: string;
+            /**
+             * Evidence Strength
+             * @enum {string}
+             */
+            evidence_strength: "public_record" | "multiple_sources" | "analyst_confirmed";
+            /**
+             * External References
+             * @description Vendor and source links; external text is linked, not republished
+             */
+            external_references: string[];
+            /** Id */
+            id: string;
+            /** Impact */
+            impact: string;
+            /** Mitigation */
+            mitigation: string;
+            /**
+             * Original Guidance
+             * @description True for analyst-written guidance, which is distinct from the external references
+             * @default true
+             */
+            original_guidance: boolean;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** Recommended Owner */
+            recommended_owner: string;
+            /**
+             * Retracted At
+             * @default null
+             */
+            retracted_at: string | null;
+            /**
+             * Retraction Reason
+             * @default
+             */
+            retraction_reason: string;
+            /**
+             * Reviewed By
+             * @default
+             */
+            reviewed_by: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "retracted";
+            /** Subject Id */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Urgency
+             * @enum {string}
+             */
+            urgency: "critical" | "high" | "normal";
+            /** Urgency Reason */
+            urgency_reason: string;
+        };
         /** CtiListMeta */
         CtiListMeta: {
             /**
@@ -5140,6 +5376,94 @@ export interface components {
             source_health: components["schemas"]["SourceHealthBrief"][];
             /** Total */
             total: number;
+        };
+        /** CtiNotificationList */
+        CtiNotificationList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiNotificationView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Recent Failures */
+            recent_failures: number;
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiNotificationUpdate */
+        CtiNotificationUpdate: {
+            /**
+             * Acknowledged
+             * @default null
+             */
+            acknowledged: boolean | null;
+            /**
+             * Muted
+             * @default null
+             */
+            muted: boolean | null;
+        };
+        /** CtiNotificationView */
+        CtiNotificationView: {
+            /** Acknowledged */
+            acknowledged: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "delivered" | "failed";
+            /** Entity Id */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Id */
+            id: string;
+            /** Muted */
+            muted: boolean;
+            /** Open Link */
+            open_link: string;
+            /** Summary */
+            summary: string;
+            /** Watch Id */
+            watch_id: string;
+        };
+        /** CtiTrendPoint */
+        CtiTrendPoint: {
+            /**
+             * Additions
+             * @description Distinct CVEs published that day; null marks a gap
+             * @default null
+             */
+            additions: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Matches
+             * @description Tenant matches observed that day; null marks a gap
+             * @default null
+             */
+            matches: number | null;
         };
         /** CveAffected */
         CveAffected: {
@@ -5517,6 +5841,51 @@ export interface components {
             vector: string;
             /** Version */
             version: string;
+        };
+        /** DashboardCard */
+        DashboardCard: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Link
+             * @description The filtered list this count opens; the list shows the same count under the same filters
+             */
+            link: string;
+            /**
+             * State
+             * @default ok
+             * @enum {string}
+             */
+            state: "ok" | "connect_source";
+            /**
+             * Value
+             * @description Null when the card has no source yet
+             * @default null
+             */
+            value: number | null;
+        };
+        /** DashboardView */
+        DashboardView: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Cards */
+            cards: components["schemas"]["DashboardCard"][];
+            /** Notices */
+            notices?: string[];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Window Days */
+            window_days: number;
         };
         /** DataExportCreate */
         DataExportCreate: {
@@ -7053,6 +7422,18 @@ export interface components {
             /** Notified */
             notified: number;
         };
+        /** EventImportRequest */
+        EventImportRequest: {
+            /**
+             * Events
+             * @description Allowlisted fields only: event_id, asset_ref, timestamp, indicator
+             */
+            events: {
+                [key: string]: unknown;
+            }[];
+            /** External Batch Id */
+            external_batch_id: string;
+        };
         /**
          * EvidenceItem
          * @description One piece of evidence the model may cite. Built server-side from the active organisation only.
@@ -7559,6 +7940,35 @@ export interface components {
              */
             finding_id: string;
         };
+        /** FindingList */
+        FindingList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["FindingView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /**
+             * Sources Connected
+             * @description False until an authorised finding source has delivered at least one result (the page then shows Connect a source)
+             */
+            sources_connected: boolean;
+            /** Total */
+            total: number;
+        };
         /**
          * FindingStatus
          * @enum {string}
@@ -7574,6 +7984,119 @@ export interface components {
             /** Reason */
             reason: string;
             to_status: components["schemas"]["FindingStatus"];
+        };
+        /** FindingUpdate */
+        FindingUpdate: {
+            /**
+             * Accepted Until
+             * @default null
+             */
+            accepted_until: string | null;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /**
+             * Owner Label
+             * @default null
+             */
+            owner_label: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Status
+             * @default null
+             */
+            status: ("open" | "triage" | "in_progress" | "pending_verification" | "resolved" | "false_positive" | "accepted_risk") | null;
+            /**
+             * Verification Ref
+             * @default
+             */
+            verification_ref: string;
+        };
+        /** FindingView */
+        FindingView: {
+            /**
+             * Accepted Until
+             * @default null
+             */
+            accepted_until: string | null;
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /** Asset Ref */
+            asset_ref: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "confirmed" | "candidate";
+            /** Cve Id */
+            cve_id: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /** Evidence Sources */
+            evidence_sources: string[];
+            /**
+             * First Observed At
+             * Format: date-time
+             */
+            first_observed_at: string;
+            /** Id */
+            id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Last Observed At
+             * Format: date-time
+             */
+            last_observed_at: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "review";
+            /**
+             * Priority Rule
+             * @description The rule that fired; shown beside every priority badge
+             */
+            priority_rule: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "triage" | "in_progress" | "pending_verification" | "resolved" | "false_positive" | "accepted_risk";
+            /**
+             * Verification Ref
+             * @default
+             */
+            verification_ref: string;
         };
         /** FixReport */
         FixReport: {
@@ -8218,6 +8741,57 @@ export interface components {
              */
             reviewed_at: string;
             reviewer: components["schemas"]["ActorRef"];
+        };
+        /** ImportRequest */
+        ImportRequest: {
+            /**
+             * Connector
+             * @default csv
+             * @constant
+             */
+            connector: "csv";
+            /**
+             * Content
+             * @description The private CSV: asset_ref, finding_ref, cve_id, observed_at, status
+             */
+            content: string;
+            /** External Batch Id */
+            external_batch_id: string;
+            /**
+             * Preview
+             * @description Validate the whole file and return the rejected rows without importing
+             * @default false
+             */
+            preview: boolean;
+            /**
+             * Skip Invalid
+             * @default false
+             */
+            skip_invalid: boolean;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Job Id
+             * @default null
+             */
+            job_id: string | null;
+            /** Rejected */
+            rejected: number;
+            /** Rejected Rows */
+            rejected_rows?: components["schemas"]["RejectedRow"][];
+            /**
+             * Replayed
+             * @default false
+             */
+            replayed: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preview" | "queued" | "running" | "complete" | "failed";
         };
         /** Indicator */
         Indicator: {
@@ -10807,6 +11381,68 @@ export interface components {
              */
             vms_enrolled: number;
         };
+        /** OrgAdvisoryList */
+        OrgAdvisoryList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["OrgAdvisoryView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** OrgAdvisoryView */
+        OrgAdvisoryView: {
+            /**
+             * Acknowledged At
+             * @default null
+             */
+            acknowledged_at: string | null;
+            /**
+             * Acknowledged By
+             * @default
+             */
+            acknowledged_by: string;
+            advisory: components["schemas"]["CtiAdvisoryView"];
+            /** Affected Assets */
+            affected_assets: number;
+            /**
+             * Assignee
+             * @default
+             */
+            assignee: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /**
+             * Retracted After Receipt
+             * @default false
+             */
+            retracted_after_receipt: boolean;
+            /**
+             * Verification Status
+             * @enum {string}
+             */
+            verification_status: "none" | "pending_verification" | "verified";
+        };
         /** OrgAnalyticsRow */
         OrgAnalyticsRow: {
             /** Alerts 7D */
@@ -12640,6 +13276,13 @@ export interface components {
          * @enum {string}
          */
         RejectReason: "key_invalid" | "key_revoked_or_expired" | "wrong_lane" | "model_not_allowed" | "rate_limited" | "daily_quota_exhausted" | "concurrency_limit" | "input_too_large" | "timeout" | "backend_unavailable";
+        /** RejectedRow */
+        RejectedRow: {
+            /** Line */
+            line: number;
+            /** Reason */
+            reason: string;
+        };
         /** RelatedObject */
         RelatedObject: {
             /**
@@ -17148,6 +17791,88 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ThreatMatchList */
+        ThreatMatchList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ThreatMatchView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Sources Connected */
+            sources_connected: boolean;
+            /** Total */
+            total: number;
+        };
+        /** ThreatMatchUpdate */
+        ThreatMatchUpdate: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "investigating" | "dismissed";
+        };
+        /** ThreatMatchView */
+        ThreatMatchView: {
+            /** Asset Ref */
+            asset_ref: string;
+            /** Event Ref */
+            event_ref: string;
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "current" | "stale";
+            /** Id */
+            id: string;
+            /**
+             * Indicator Type
+             * @enum {string}
+             */
+            indicator_type: "ip" | "domain" | "hash" | "url";
+            /** Indicator Value */
+            indicator_value: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "review";
+            /** Priority Rule */
+            priority_rule: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "investigating" | "dismissed";
+        };
         /** ThreatOverview */
         ThreatOverview: {
             /** Alerts In Cases */
@@ -17251,6 +17976,24 @@ export interface components {
             values: {
                 [key: string]: number;
             };
+        };
+        /** TrendsView */
+        TrendsView: {
+            /** Additions Total */
+            additions_total: number;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Points */
+            points: components["schemas"]["CtiTrendPoint"][];
+            /** Previous */
+            previous: components["schemas"]["CtiTrendPoint"][];
+            /** Previous Additions Total */
+            previous_additions_total: number;
+            /** Window Days */
+            window_days: number;
         };
         /** UnmanagedRule */
         UnmanagedRule: {
@@ -18578,6 +19321,54 @@ export interface components {
              */
             total: number | null;
         };
+        /** WatchCreate */
+        WatchCreate: {
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "cve" | "vendor" | "product";
+            /** Events */
+            events?: ("new" | "kev_added" | "modified" | "rejected")[];
+            /**
+             * Frequency
+             * @default instant
+             * @enum {string}
+             */
+            frequency: "instant" | "daily";
+            /**
+             * Min Priority
+             * @default any
+             * @enum {string}
+             */
+            min_priority: "any" | "medium" | "high" | "critical";
+        };
+        /** WatchList */
+        WatchList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["WatchView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** WatchSubject */
         WatchSubject: {
             /**
@@ -18687,6 +19478,55 @@ export interface components {
              * @default null
              */
             watchlist: string | null;
+        };
+        /** WatchUpdate */
+        WatchUpdate: {
+            /**
+             * Events
+             * @default null
+             */
+            events: ("new" | "kev_added" | "modified" | "rejected")[] | null;
+            /**
+             * Frequency
+             * @default null
+             */
+            frequency: ("instant" | "daily") | null;
+            /**
+             * Min Priority
+             * @default null
+             */
+            min_priority: ("any" | "medium" | "high" | "critical") | null;
+            /**
+             * Paused
+             * @default null
+             */
+            paused: boolean | null;
+        };
+        /** WatchView */
+        WatchView: {
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "cve" | "vendor" | "product" | "actor" | "campaign" | "malware" | "technique" | "indicator";
+            /** Events */
+            events: string[];
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "instant" | "daily";
+            /** Id */
+            id: string;
+            /**
+             * Min Priority
+             * @enum {string}
+             */
+            min_priority: "any" | "medium" | "high" | "critical";
+            /** Paused */
+            paused: boolean;
         };
         /**
          * WazuhAgentContext

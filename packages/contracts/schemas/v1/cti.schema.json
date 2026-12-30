@@ -1,5 +1,328 @@
 {
   "$defs": {
+    "AdvisoryAck": {
+      "additionalProperties": false,
+      "properties": {
+        "assignee": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Assignee",
+          "type": "string"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        }
+      },
+      "title": "AdvisoryAck",
+      "type": "object"
+    },
+    "AdvisoryCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "impact": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Impact",
+          "type": "string"
+        },
+        "mitigation": {
+          "default": "",
+          "maxLength": 3000,
+          "title": "Mitigation",
+          "type": "string"
+        },
+        "recommended_owner": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Recommended Owner",
+          "type": "string"
+        },
+        "subject_id": {
+          "pattern": "^CVE-[0-9]{4}-[0-9]{4,7}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Title",
+          "type": "string"
+        },
+        "urgency": {
+          "default": "normal",
+          "enum": [
+            "critical",
+            "high",
+            "normal"
+          ],
+          "title": "Urgency",
+          "type": "string"
+        },
+        "urgency_reason": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Urgency Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject_id",
+        "impact",
+        "action"
+      ],
+      "title": "AdvisoryCreate",
+      "type": "object"
+    },
+    "AdvisoryEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "impact": {
+          "anyOf": [
+            {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Impact"
+        },
+        "mitigation": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mitigation"
+        },
+        "recommended_owner": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recommended Owner"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "urgency": {
+          "anyOf": [
+            {
+              "enum": [
+                "critical",
+                "high",
+                "normal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Urgency"
+        },
+        "urgency_reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Urgency Reason"
+        }
+      },
+      "title": "AdvisoryEdit",
+      "type": "object"
+    },
+    "AdvisoryRetract": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "AdvisoryRetract",
+      "type": "object"
+    },
+    "ChangeItem": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "changed_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changed Fields",
+          "type": "array"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "title": "Entity Type",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "new",
+            "modified",
+            "rejected"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "entity_type",
+        "entity_id",
+        "kind",
+        "changed_fields",
+        "at"
+      ],
+      "title": "ChangeItem",
+      "type": "object"
+    },
+    "ChangeList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ChangeItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "ChangeList",
+      "type": "object"
+    },
     "ConnectionItem": {
       "additionalProperties": false,
       "properties": {
@@ -96,6 +419,202 @@
       "title": "ConnectionUpdate",
       "type": "object"
     },
+    "CtiAdvisoryList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CtiAdvisoryView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "CtiAdvisoryList",
+      "type": "object"
+    },
+    "CtiAdvisoryView": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "created_by": {
+          "default": "",
+          "title": "Created By",
+          "type": "string"
+        },
+        "evidence_strength": {
+          "enum": [
+            "public_record",
+            "multiple_sources",
+            "analyst_confirmed"
+          ],
+          "title": "Evidence Strength",
+          "type": "string"
+        },
+        "external_references": {
+          "description": "Vendor and source links; external text is linked, not republished",
+          "items": {
+            "type": "string"
+          },
+          "title": "External References",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "impact": {
+          "title": "Impact",
+          "type": "string"
+        },
+        "mitigation": {
+          "title": "Mitigation",
+          "type": "string"
+        },
+        "original_guidance": {
+          "default": true,
+          "description": "True for analyst-written guidance, which is distinct from the external references",
+          "title": "Original Guidance",
+          "type": "boolean"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "recommended_owner": {
+          "title": "Recommended Owner",
+          "type": "string"
+        },
+        "retracted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retracted At"
+        },
+        "retraction_reason": {
+          "default": "",
+          "title": "Retraction Reason",
+          "type": "string"
+        },
+        "reviewed_by": {
+          "default": "",
+          "title": "Reviewed By",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published",
+            "retracted"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "subject_id": {
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "urgency": {
+          "enum": [
+            "critical",
+            "high",
+            "normal"
+          ],
+          "title": "Urgency",
+          "type": "string"
+        },
+        "urgency_reason": {
+          "title": "Urgency Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "subject_id",
+        "revision",
+        "status",
+        "title",
+        "impact",
+        "action",
+        "mitigation",
+        "recommended_owner",
+        "urgency",
+        "urgency_reason",
+        "evidence_strength",
+        "external_references"
+      ],
+      "title": "CtiAdvisoryView",
+      "type": "object"
+    },
     "CtiListMeta": {
       "additionalProperties": false,
       "properties": {
@@ -142,6 +661,203 @@
         "source_health"
       ],
       "title": "CtiListMeta",
+      "type": "object"
+    },
+    "CtiNotificationList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CtiNotificationView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "recent_failures": {
+          "title": "Recent Failures",
+          "type": "integer"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items",
+        "recent_failures"
+      ],
+      "title": "CtiNotificationList",
+      "type": "object"
+    },
+    "CtiNotificationUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "acknowledged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acknowledged"
+        },
+        "muted": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Muted"
+        }
+      },
+      "title": "CtiNotificationUpdate",
+      "type": "object"
+    },
+    "CtiNotificationView": {
+      "additionalProperties": false,
+      "properties": {
+        "acknowledged": {
+          "title": "Acknowledged",
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "delivery": {
+          "enum": [
+            "delivered",
+            "failed"
+          ],
+          "title": "Delivery",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "title": "Entity Type",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "muted": {
+          "title": "Muted",
+          "type": "boolean"
+        },
+        "open_link": {
+          "title": "Open Link",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "watch_id": {
+          "title": "Watch Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "watch_id",
+        "entity_type",
+        "entity_id",
+        "summary",
+        "created_at",
+        "delivery",
+        "acknowledged",
+        "muted",
+        "open_link"
+      ],
+      "title": "CtiNotificationView",
+      "type": "object"
+    },
+    "CtiTrendPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "additions": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distinct CVEs published that day; null marks a gap",
+          "title": "Additions"
+        },
+        "day": {
+          "format": "date",
+          "title": "Day",
+          "type": "string"
+        },
+        "matches": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tenant matches observed that day; null marks a gap",
+          "title": "Matches"
+        }
+      },
+      "required": [
+        "day"
+      ],
+      "title": "CtiTrendPoint",
       "type": "object"
     },
     "CveAffected": {
@@ -633,6 +1349,102 @@
       "title": "CvssScore",
       "type": "object"
     },
+    "DashboardCard": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "link": {
+          "description": "The filtered list this count opens; the list shows the same count under the same filters",
+          "title": "Link",
+          "type": "string"
+        },
+        "state": {
+          "default": "ok",
+          "enum": [
+            "ok",
+            "connect_source"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null when the card has no source yet",
+          "title": "Value"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "link"
+      ],
+      "title": "DashboardCard",
+      "type": "object"
+    },
+    "DashboardView": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/DashboardCard"
+          },
+          "title": "Cards",
+          "type": "array"
+        },
+        "notices": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "since": {
+          "format": "date-time",
+          "title": "Since",
+          "type": "string"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "window_days": {
+          "title": "Window Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "window_days",
+        "since",
+        "cards",
+        "as_of",
+        "source_health"
+      ],
+      "title": "DashboardView",
+      "type": "object"
+    },
     "EntityView": {
       "additionalProperties": false,
       "properties": {
@@ -703,6 +1515,33 @@
         "allowed_actions"
       ],
       "title": "EntityView",
+      "type": "object"
+    },
+    "EventImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "description": "Allowlisted fields only: event_id, asset_ref, timestamp, indicator",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 5000,
+          "title": "Events",
+          "type": "array"
+        },
+        "external_batch_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "External Batch Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "external_batch_id",
+        "events"
+      ],
+      "title": "EventImportRequest",
       "type": "object"
     },
     "EvidenceView": {
@@ -895,6 +1734,402 @@
         "as_of"
       ],
       "title": "FeedHealthList",
+      "type": "object"
+    },
+    "FindingList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/FindingView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "sources_connected": {
+          "description": "False until an authorised finding source has delivered at least one result (the page then shows Connect a source)",
+          "title": "Sources Connected",
+          "type": "boolean"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items",
+        "sources_connected"
+      ],
+      "title": "FindingList",
+      "type": "object"
+    },
+    "FindingUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accepted Until"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        },
+        "owner_label": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Label"
+        },
+        "reason": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Reason",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "open",
+                "triage",
+                "in_progress",
+                "pending_verification",
+                "resolved",
+                "false_positive",
+                "accepted_risk"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "verification_ref": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Verification Ref",
+          "type": "string"
+        }
+      },
+      "title": "FindingUpdate",
+      "type": "object"
+    },
+    "FindingView": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accepted Until"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "asset_ref": {
+          "title": "Asset Ref",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "confirmed",
+            "candidate"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        },
+        "evidence_sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Sources",
+          "type": "array"
+        },
+        "first_observed_at": {
+          "format": "date-time",
+          "title": "First Observed At",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kev": {
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "last_observed_at": {
+          "format": "date-time",
+          "title": "Last Observed At",
+          "type": "string"
+        },
+        "owner_label": {
+          "default": "",
+          "title": "Owner Label",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "review"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "priority_rule": {
+          "description": "The rule that fired; shown beside every priority badge",
+          "title": "Priority Rule",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "severity": {
+          "enum": [
+            "unscored",
+            "none",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "triage",
+            "in_progress",
+            "pending_verification",
+            "resolved",
+            "false_positive",
+            "accepted_risk"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "verification_ref": {
+          "default": "",
+          "title": "Verification Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "asset_ref",
+        "cve_id",
+        "confidence",
+        "status",
+        "priority",
+        "priority_rule",
+        "severity",
+        "kev",
+        "revision",
+        "first_observed_at",
+        "last_observed_at",
+        "evidence_sources"
+      ],
+      "title": "FindingView",
+      "type": "object"
+    },
+    "ImportRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "connector": {
+          "const": "csv",
+          "default": "csv",
+          "title": "Connector",
+          "type": "string"
+        },
+        "content": {
+          "description": "The private CSV: asset_ref, finding_ref, cve_id, observed_at, status",
+          "maxLength": 2000000,
+          "title": "Content",
+          "type": "string"
+        },
+        "external_batch_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "External Batch Id",
+          "type": "string"
+        },
+        "preview": {
+          "default": false,
+          "description": "Validate the whole file and return the rejected rows without importing",
+          "title": "Preview",
+          "type": "boolean"
+        },
+        "skip_invalid": {
+          "default": false,
+          "title": "Skip Invalid",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "external_batch_id",
+        "content"
+      ],
+      "title": "ImportRequest",
+      "type": "object"
+    },
+    "ImportResult": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "title": "Accepted",
+          "type": "integer"
+        },
+        "job_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Job Id"
+        },
+        "rejected": {
+          "title": "Rejected",
+          "type": "integer"
+        },
+        "rejected_rows": {
+          "items": {
+            "$ref": "#/$defs/RejectedRow"
+          },
+          "title": "Rejected Rows",
+          "type": "array"
+        },
+        "replayed": {
+          "default": false,
+          "title": "Replayed",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "preview",
+            "queued",
+            "running",
+            "complete",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "accepted",
+        "rejected"
+      ],
+      "title": "ImportResult",
       "type": "object"
     },
     "KevItem": {
@@ -1191,6 +2426,136 @@
       "title": "LicenceList",
       "type": "object"
     },
+    "OrgAdvisoryList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/OrgAdvisoryView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "OrgAdvisoryList",
+      "type": "object"
+    },
+    "OrgAdvisoryView": {
+      "additionalProperties": false,
+      "properties": {
+        "acknowledged_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acknowledged At"
+        },
+        "acknowledged_by": {
+          "default": "",
+          "title": "Acknowledged By",
+          "type": "string"
+        },
+        "advisory": {
+          "$ref": "#/$defs/CtiAdvisoryView"
+        },
+        "affected_assets": {
+          "title": "Affected Assets",
+          "type": "integer"
+        },
+        "assignee": {
+          "default": "",
+          "title": "Assignee",
+          "type": "string"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        },
+        "open_findings": {
+          "title": "Open Findings",
+          "type": "integer"
+        },
+        "retracted_after_receipt": {
+          "default": false,
+          "title": "Retracted After Receipt",
+          "type": "boolean"
+        },
+        "verification_status": {
+          "enum": [
+            "none",
+            "pending_verification",
+            "verified"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "advisory",
+        "affected_assets",
+        "open_findings",
+        "verification_status"
+      ],
+      "title": "OrgAdvisoryView",
+      "type": "object"
+    },
     "ProductItem": {
       "additionalProperties": false,
       "properties": {
@@ -1293,6 +2658,25 @@
       "title": "ProductList",
       "type": "object"
     },
+    "RejectedRow": {
+      "additionalProperties": false,
+      "properties": {
+        "line": {
+          "title": "Line",
+          "type": "integer"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "reason"
+      ],
+      "title": "RejectedRow",
+      "type": "object"
+    },
     "SourceHealthBrief": {
       "additionalProperties": false,
       "properties": {
@@ -1335,6 +2719,223 @@
         "state"
       ],
       "title": "SourceHealthBrief",
+      "type": "object"
+    },
+    "ThreatMatchList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ThreatMatchView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "sources_connected": {
+          "title": "Sources Connected",
+          "type": "boolean"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items",
+        "sources_connected"
+      ],
+      "title": "ThreatMatchList",
+      "type": "object"
+    },
+    "ThreatMatchUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Reason",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "investigating",
+            "dismissed"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "ThreatMatchUpdate",
+      "type": "object"
+    },
+    "ThreatMatchView": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_ref": {
+          "title": "Asset Ref",
+          "type": "string"
+        },
+        "event_ref": {
+          "title": "Event Ref",
+          "type": "string"
+        },
+        "freshness": {
+          "enum": [
+            "current",
+            "stale"
+          ],
+          "title": "Freshness",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "indicator_type": {
+          "enum": [
+            "ip",
+            "domain",
+            "hash",
+            "url"
+          ],
+          "title": "Indicator Type",
+          "type": "string"
+        },
+        "indicator_value": {
+          "title": "Indicator Value",
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "review"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "priority_rule": {
+          "title": "Priority Rule",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "investigating",
+            "dismissed"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "indicator_type",
+        "indicator_value",
+        "event_ref",
+        "asset_ref",
+        "observed_at",
+        "freshness",
+        "state",
+        "priority",
+        "priority_rule"
+      ],
+      "title": "ThreatMatchView",
+      "type": "object"
+    },
+    "TrendsView": {
+      "additionalProperties": false,
+      "properties": {
+        "additions_total": {
+          "title": "Additions Total",
+          "type": "integer"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/CtiTrendPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "previous": {
+          "items": {
+            "$ref": "#/$defs/CtiTrendPoint"
+          },
+          "title": "Previous",
+          "type": "array"
+        },
+        "previous_additions_total": {
+          "title": "Previous Additions Total",
+          "type": "integer"
+        },
+        "window_days": {
+          "title": "Window Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "window_days",
+        "points",
+        "previous",
+        "additions_total",
+        "previous_additions_total",
+        "as_of"
+      ],
+      "title": "TrendsView",
       "type": "object"
     },
     "VendorItem": {
@@ -1415,6 +3016,264 @@
         "items"
       ],
       "title": "VendorList",
+      "type": "object"
+    },
+    "WatchCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "enum": [
+            "cve",
+            "vendor",
+            "product"
+          ],
+          "title": "Entity Type",
+          "type": "string"
+        },
+        "events": {
+          "items": {
+            "enum": [
+              "new",
+              "kev_added",
+              "modified",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Events",
+          "type": "array"
+        },
+        "frequency": {
+          "default": "instant",
+          "enum": [
+            "instant",
+            "daily"
+          ],
+          "title": "Frequency",
+          "type": "string"
+        },
+        "min_priority": {
+          "default": "any",
+          "enum": [
+            "any",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Min Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
+      "title": "WatchCreate",
+      "type": "object"
+    },
+    "WatchList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/WatchView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "WatchList",
+      "type": "object"
+    },
+    "WatchUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "new",
+                  "kev_added",
+                  "modified",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Events"
+        },
+        "frequency": {
+          "anyOf": [
+            {
+              "enum": [
+                "instant",
+                "daily"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frequency"
+        },
+        "min_priority": {
+          "anyOf": [
+            {
+              "enum": [
+                "any",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Priority"
+        },
+        "paused": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paused"
+        }
+      },
+      "title": "WatchUpdate",
+      "type": "object"
+    },
+    "WatchView": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "enum": [
+            "cve",
+            "vendor",
+            "product",
+            "actor",
+            "campaign",
+            "malware",
+            "technique",
+            "indicator"
+          ],
+          "title": "Entity Type",
+          "type": "string"
+        },
+        "events": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "frequency": {
+          "enum": [
+            "instant",
+            "daily"
+          ],
+          "title": "Frequency",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "min_priority": {
+          "enum": [
+            "any",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Min Priority",
+          "type": "string"
+        },
+        "paused": {
+          "title": "Paused",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "entity_type",
+        "entity_id",
+        "events",
+        "min_priority",
+        "frequency",
+        "paused"
+      ],
+      "title": "WatchView",
       "type": "object"
     }
   },

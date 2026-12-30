@@ -292,3 +292,6 @@ def set_connection(body: ConnectionUpdate, request: Request, key: str = Path(...
     audit.record("CTI_SOURCE_ENABLED" if body.enabled else "CTI_SOURCE_PAUSED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email,
                  resource_type="cti_source", resource_id=key, request_id=request.state.request_id, ip=client_ip(request), details={"reason": body.reason[:300]})
     return _connection(conn.execute(text("SELECT * FROM novrsoc.cti_sources WHERE key = :k"), {"k": key}).one(), _now())
+
+
+from app.modules.cti import exposure_api as _exposure_api  # noqa: E402,E501,F401  (registers its routes on `router`; imports helpers defined above)
