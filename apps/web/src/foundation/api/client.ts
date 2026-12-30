@@ -30,13 +30,14 @@ function readCookie(name: string): string | null {
     return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
 }
 
-export interface RequestOptions { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; orgId?: string | null; signal?: AbortSignal }
+export interface RequestOptions { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; orgId?: string | null; signal?: AbortSignal; headers?: Record<string, string> }
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     const method = opts.method ?? 'GET';
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (opts.orgId) headers['X-Org-Id'] = opts.orgId;
+    if (opts.headers) Object.assign(headers, opts.headers);
     if (UNSAFE.has(method)) { const csrf = readCookie(CSRF_COOKIE); if (csrf) headers['X-CSRF-Token'] = csrf; }
     let res: Response;
     try {

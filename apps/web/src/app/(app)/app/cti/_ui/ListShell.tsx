@@ -61,8 +61,8 @@ function Results<T, R extends Meta & { items: T[] }>({ title, load, q, severity,
     );
 }
 
-export function ListShell<T, R extends Meta & { items: T[] }>({ title, description, icon, severities, load, columns, rowKey, empty, testid, searchLabel = 'Search' }: {
-    title: string; description: string; icon: LucideIcon; severities?: boolean; load: Loader<R>;
+export function ListShell<T, R extends Meta & { items: T[] }>({ title, description, icon, severities, load, columns, rowKey, empty, testid, searchLabel = 'Search', version = 0, noSearch = false }: {
+    title: string; description: string; icon: LucideIcon; severities?: boolean; load: Loader<R>; version?: number; noSearch?: boolean;
     columns: Column<T>[]; rowKey: (r: T) => string; empty: string; testid: string; searchLabel?: string;
 }) {
     const { orgId } = useSession();
@@ -72,7 +72,7 @@ export function ListShell<T, R extends Meta & { items: T[] }>({ title, descripti
         <>
             <PageHeader title={title} icon={icon} description={description} />
             <div className="flex flex-wrap items-end gap-3">
-                <SearchBox label={searchLabel} placeholder="Search" value={q} onSubmit={setQ} />
+                {!noSearch && <SearchBox label={searchLabel} placeholder="Search" value={q} onSubmit={setQ} />}
                 {severities && (
                     <label className="text-xs text-foreground-muted flex flex-col gap-1">Severity
                         <select className={selectCls} value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="Severity">
@@ -81,7 +81,7 @@ export function ListShell<T, R extends Meta & { items: T[] }>({ title, descripti
                     </label>
                 )}
             </div>
-            <Results key={`${orgId}|${q}|${severity}`} title={title} load={load} q={q} severity={severity} columns={columns} rowKey={rowKey} empty={empty} testid={testid} />
+            <Results key={`${orgId}|${q}|${severity}|${version}`} title={title} load={load} q={q} severity={severity} columns={columns} rowKey={rowKey} empty={empty} testid={testid} />
         </>
     );
 }
