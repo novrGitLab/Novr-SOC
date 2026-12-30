@@ -615,6 +615,62 @@
       "title": "CtiAdvisoryView",
       "type": "object"
     },
+    "CtiIndicatorList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/IndicatorItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "CtiIndicatorList",
+      "type": "object"
+    },
     "CtiListMeta": {
       "additionalProperties": false,
       "properties": {
@@ -2470,62 +2526,6 @@
         "freshness"
       ],
       "title": "IndicatorItem",
-      "type": "object"
-    },
-    "IndicatorList": {
-      "additionalProperties": false,
-      "properties": {
-        "as_of": {
-          "format": "date-time",
-          "title": "As Of",
-          "type": "string"
-        },
-        "items": {
-          "items": {
-            "$ref": "#/$defs/IndicatorItem"
-          },
-          "title": "Items",
-          "type": "array"
-        },
-        "next_cursor": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Next Cursor"
-        },
-        "notices": {
-          "description": "Attribution text the page must show (for example the NVD notice)",
-          "items": {
-            "type": "string"
-          },
-          "title": "Notices",
-          "type": "array"
-        },
-        "source_health": {
-          "items": {
-            "$ref": "#/$defs/SourceHealthBrief"
-          },
-          "title": "Source Health",
-          "type": "array"
-        },
-        "total": {
-          "title": "Total",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "total",
-        "as_of",
-        "source_health",
-        "items"
-      ],
-      "title": "IndicatorList",
       "type": "object"
     },
     "KevItem": {

@@ -5355,6 +5355,30 @@ export interface components {
             /** Urgency Reason */
             urgency_reason: string;
         };
+        /** CtiIndicatorList */
+        CtiIndicatorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["IndicatorItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** CtiListMeta */
         CtiListMeta: {
             /**
@@ -9008,6 +9032,11 @@ export interface components {
             undated: boolean;
             /** Value */
             value: string;
+        };
+        /** IndicatorList */
+        IndicatorList: {
+            /** Items */
+            items: components["schemas"]["IndicatorRecord"][];
         };
         /** IndicatorProvenance */
         IndicatorProvenance: {
@@ -20143,35 +20172,6 @@ export interface components {
              * @default null
              */
             revision: string | null;
-        };
-        /** IndicatorList */
-        novrsoc_contracts__v1__cti__IndicatorList: {
-            /**
-             * As Of
-             * Format: date-time
-             */
-            as_of: string;
-            /** Items */
-            items: components["schemas"]["IndicatorItem"][];
-            /**
-             * Next Cursor
-             * @default null
-             */
-            next_cursor: string | null;
-            /**
-             * Notices
-             * @description Attribution text the page must show (for example the NVD notice)
-             */
-            notices?: string[];
-            /** Source Health */
-            source_health: components["schemas"]["SourceHealthBrief"][];
-            /** Total */
-            total: number;
-        };
-        /** IndicatorList */
-        novrsoc_contracts__v1__insights__IndicatorList: {
-            /** Items */
-            items: components["schemas"]["IndicatorRecord"][];
         };
         /** EvidenceView */
         novrsoc_contracts__v1__vlm__EvidenceView: {

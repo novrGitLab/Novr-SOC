@@ -11500,6 +11500,27 @@ export interface components {
             /** Urgency Reason */
             urgency_reason: string;
         };
+        /** CtiIndicatorList */
+        CtiIndicatorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["IndicatorItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** CtiNotificationList */
         CtiNotificationList: {
             /**
@@ -14373,6 +14394,11 @@ export interface components {
             undated: boolean;
             /** Value */
             value: string;
+        };
+        /** IndicatorList */
+        IndicatorList: {
+            /** Items */
+            items: components["schemas"]["IndicatorRecord"][];
         };
         /** IndicatorProvenance */
         IndicatorProvenance: {
@@ -23661,32 +23687,6 @@ export interface components {
             publisher: string;
             /** Revision */
             revision?: string | null;
-        };
-        /** IndicatorList */
-        novrsoc_contracts__v1__cti__IndicatorList: {
-            /**
-             * As Of
-             * Format: date-time
-             */
-            as_of: string;
-            /** Items */
-            items: components["schemas"]["IndicatorItem"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-            /**
-             * Notices
-             * @description Attribution text the page must show (for example the NVD notice)
-             */
-            notices?: string[];
-            /** Source Health */
-            source_health: components["schemas"]["SourceHealthBrief"][];
-            /** Total */
-            total: number;
-        };
-        /** IndicatorList */
-        novrsoc_contracts__v1__insights__IndicatorList: {
-            /** Items */
-            items: components["schemas"]["IndicatorRecord"][];
         };
         /** EvidenceView */
         novrsoc_contracts__v1__vlm__EvidenceView: {
@@ -33432,7 +33432,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__cti__IndicatorList"];
+                    "application/json": components["schemas"]["CtiIndicatorList"];
                 };
             };
             /** @description Bad request */
@@ -33502,7 +33502,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__cti__IndicatorList"];
+                    "application/json": components["schemas"]["CtiIndicatorList"];
                 };
             };
             /** @description Bad request */
@@ -33572,7 +33572,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__cti__IndicatorList"];
+                    "application/json": components["schemas"]["CtiIndicatorList"];
                 };
             };
             /** @description Bad request */
@@ -33642,7 +33642,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__cti__IndicatorList"];
+                    "application/json": components["schemas"]["CtiIndicatorList"];
                 };
             };
             /** @description Bad request */
@@ -34053,7 +34053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__cti__IndicatorList"];
+                    "application/json": components["schemas"]["CtiIndicatorList"];
                 };
             };
             /** @description Bad request */
@@ -34259,7 +34259,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__cti__IndicatorList"];
+                    "application/json": components["schemas"]["CtiIndicatorList"];
                 };
             };
             /** @description Bad request */
@@ -37739,7 +37739,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["novrsoc_contracts__v1__insights__IndicatorList"];
+                    "application/json": components["schemas"]["IndicatorList"];
                 };
             };
             /** @description Bad request */

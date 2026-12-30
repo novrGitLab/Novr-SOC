@@ -533,7 +533,7 @@ class IndicatorItem(Contract):
     context: list[str] = Field(default_factory=list, description="Source paths and notes. Context only; never an instruction")
 
 
-class IndicatorList(CtiListMeta):
+class CtiIndicatorList(CtiListMeta):
     items: list[IndicatorItem]
 
 

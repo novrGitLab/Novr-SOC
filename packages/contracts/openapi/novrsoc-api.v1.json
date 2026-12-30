@@ -10140,6 +10140,61 @@
         "title": "CtiAdvisoryView",
         "type": "object"
       },
+      "CtiIndicatorList": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "notices": {
+            "description": "Attribution text the page must show (for example the NVD notice)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "source_health": {
+            "items": {
+              "$ref": "#/components/schemas/SourceHealthBrief"
+            },
+            "title": "Source Health",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "as_of",
+          "source_health",
+          "items"
+        ],
+        "title": "CtiIndicatorList",
+        "type": "object"
+      },
       "CtiNotificationList": {
         "additionalProperties": false,
         "properties": {
@@ -16862,6 +16917,23 @@
           "freshness"
         ],
         "title": "IndicatorItem",
+        "type": "object"
+      },
+      "IndicatorList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "IndicatorList",
         "type": "object"
       },
       "IndicatorProvenance": {
@@ -38145,78 +38217,6 @@
         "title": "EvidenceView",
         "type": "object"
       },
-      "novrsoc_contracts__v1__cti__IndicatorList": {
-        "additionalProperties": false,
-        "properties": {
-          "as_of": {
-            "format": "date-time",
-            "title": "As Of",
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/IndicatorItem"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          },
-          "notices": {
-            "description": "Attribution text the page must show (for example the NVD notice)",
-            "items": {
-              "type": "string"
-            },
-            "title": "Notices",
-            "type": "array"
-          },
-          "source_health": {
-            "items": {
-              "$ref": "#/components/schemas/SourceHealthBrief"
-            },
-            "title": "Source Health",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "total",
-          "as_of",
-          "source_health",
-          "items"
-        ],
-        "title": "IndicatorList",
-        "type": "object"
-      },
-      "novrsoc_contracts__v1__insights__IndicatorList": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/IndicatorRecord"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "IndicatorList",
-        "type": "object"
-      },
       "novrsoc_contracts__v1__vlm__EvidenceView": {
         "additionalProperties": false,
         "properties": {
@@ -51015,7 +51015,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__cti__IndicatorList"
+                  "$ref": "#/components/schemas/CtiIndicatorList"
                 }
               }
             },
@@ -51148,7 +51148,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__cti__IndicatorList"
+                  "$ref": "#/components/schemas/CtiIndicatorList"
                 }
               }
             },
@@ -51281,7 +51281,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__cti__IndicatorList"
+                  "$ref": "#/components/schemas/CtiIndicatorList"
                 }
               }
             },
@@ -51414,7 +51414,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__cti__IndicatorList"
+                  "$ref": "#/components/schemas/CtiIndicatorList"
                 }
               }
             },
@@ -52062,7 +52062,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__cti__IndicatorList"
+                  "$ref": "#/components/schemas/CtiIndicatorList"
                 }
               }
             },
@@ -52356,7 +52356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__cti__IndicatorList"
+                  "$ref": "#/components/schemas/CtiIndicatorList"
                 }
               }
             },
@@ -57175,7 +57175,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/novrsoc_contracts__v1__insights__IndicatorList"
+                  "$ref": "#/components/schemas/IndicatorList"
                 }
               }
             },

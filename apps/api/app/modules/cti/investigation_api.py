@@ -19,7 +19,7 @@ from app.cti import intel
 from app.db.session import request_connection
 from app.modules.cti import SHOWN, _meta, _now, router
 from app.modules.cti.exposure_api import _lim, _next, _off
-from novrsoc_contracts.v1.cti import (EntityDetail, EntityItem, EntityList, EventImportRequest, ImportResult, IndicatorItem, IndicatorList, LookupRequest, LookupResponse,
+from novrsoc_contracts.v1.cti import (EntityDetail, EntityItem, EntityList, EventImportRequest, ImportResult, IndicatorItem, CtiIndicatorList, LookupRequest, LookupResponse,
                                       LookupResult, MatrixTactic, MatrixTechnique, MatrixView, PhishSubmission, PhishSubmissionList, PhishSubmit, RelationItem, RelationList,
                                       ThreatMatchList, ThreatMatchUpdate, ThreatMatchView)
 
@@ -146,7 +146,7 @@ def attack_mitigations(q: str | None = QS, domain: str | None = Query(None, patt
 
 
 # ---------------------------------------------------------------- indicators
-def _indicators(conn: Connection, itype: str, category: str | None, q: str | None, cursor: str | None, limit: int) -> IndicatorList:
+def _indicators(conn: Connection, itype: str, category: str | None, q: str | None, cursor: str | None, limit: int) -> CtiIndicatorList:
     n, off = _lim(limit), _off(cursor)
     where, args = f"{SHOWN} AND i.itype = :t AND NOT (o.snapshot_member AND NOT o.active)", {"t": itype}
     if category:
@@ -163,30 +163,30 @@ def _indicators(conn: Connection, itype: str, category: str | None, q: str | Non
                                         COALESCE(array_agg(DISTINCT e.name) FILTER (WHERE e.name IS NOT NULL), '{{}}') AS actors,
                                         COALESCE(array_agg(DISTINCT o.context->>'path') FILTER (WHERE o.context->>'path' IS NOT NULL), '{{}}') AS paths, max(o.last_seen_at) AS seen
                                  {base} GROUP BY i.id ORDER BY max(o.last_seen_at) DESC, i.id LIMIT :n OFFSET :o"""), {**args, "n": n, "o": off}).all()  # nosec B608
-    return IndicatorList(items=[IndicatorItem(id=str(r.id), type=r.itype, value=r.value, categories=list(r.cats), sources=list(r.srcs), freshness="current" if r.cur else "context_only",
+    return CtiIndicatorList(items=[IndicatorItem(id=str(r.id), type=r.itype, value=r.value, categories=list(r.cats), sources=list(r.srcs), freshness="current" if r.cur else "context_only",
                                               first_observed=r.first_at, last_observed=r.last_at, undated=bool(r.undated), actors=list(r.actors), context=list(r.paths)) for r in rows],
                          **_meta(conn, total, _next(off, n, total)))
 
 
 def _ioc(kind: str):
     def handler(q: str | None = QS, category: str | None = Query(None, pattern="^(malicious_ip|phishing|c2|malware|blocklist|ioc)$"), cursor: str | None = None, limit: int = 25,
-                p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> IndicatorList:
+                p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> CtiIndicatorList:
         return _indicators(conn, kind, category, q, cursor, limit)
     return handler
 
 
 for _path, _kind, _name in (("ips", "ip", "IP addresses"), ("domains", "domain", "domains"), ("hashes", "hash", "file hashes"), ("urls", "url", "URLs")):
-    router.add_api_route(f"/ioc/{_path}", _ioc(_kind), methods=["GET"], response_model=IndicatorList, name=f"ioc_{_path}",
+    router.add_api_route(f"/ioc/{_path}", _ioc(_kind), methods=["GET"], response_model=CtiIndicatorList, name=f"ioc_{_path}",
                          summary=f"Indicators: {_name}. Context-only after 30 days from the dated observation (intel:read)")
 
 
-@router.get("/phishing/domains", response_model=IndicatorList, summary="Phishing domains (intel:read)")
-def phishing_domains(q: str | None = QS, cursor: str | None = None, limit: int = 25, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> IndicatorList:
+@router.get("/phishing/domains", response_model=CtiIndicatorList, summary="Phishing domains (intel:read)")
+def phishing_domains(q: str | None = QS, cursor: str | None = None, limit: int = 25, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> CtiIndicatorList:
     return _indicators(conn, "domain", "phishing", q, cursor, limit)
 
 
-@router.get("/phishing/urls", response_model=IndicatorList, summary="Phishing URLs, shown as data and never fetched (intel:read)")
-def phishing_urls(q: str | None = QS, cursor: str | None = None, limit: int = 25, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> IndicatorList:
+@router.get("/phishing/urls", response_model=CtiIndicatorList, summary="Phishing URLs, shown as data and never fetched (intel:read)")
+def phishing_urls(q: str | None = QS, cursor: str | None = None, limit: int = 25, p: Principal = Depends(require("intel:read")), conn: Connection = Depends(request_connection)) -> CtiIndicatorList:
     return _indicators(conn, "url", "phishing", q, cursor, limit)
 
 
