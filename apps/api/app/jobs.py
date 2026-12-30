@@ -78,6 +78,7 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         sync_assets_if_due(engine, settings, org, totals)
         orchestrate(engine, settings, org, totals)
         enrich_cves(engine, settings, org, totals)
+        maintain_cti_org(engine, org, totals)
         correlate_kev(engine, settings, org, totals)
         retention_dry_run(engine, settings, org, totals)
         maintain_vlm(engine, settings, org, totals)
@@ -108,6 +109,21 @@ def maintain_cti(engine: Engine, totals: dict) -> None:
         except Exception:  # noqa: BLE001  run_source records its own failures; this only guards the cycle
             log.exception("CTI source %s crashed", key)
             totals["errors"] += 1
+
+
+def maintain_cti_org(engine: Engine, org, totals: dict) -> None:
+    """Per organization: import findings of completed assessments, refresh exposure priorities, queue watch notifications (inbox only; own transaction)."""
+    from app.cti import exposure, workflow
+    totals.setdefault("cti_exposure_observations", 0)
+    totals.setdefault("cti_notifications", 0)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            totals["cti_exposure_observations"] += exposure.sync_assessments(conn)
+            totals["cti_notifications"] += workflow.dispatch(conn)
+    except Exception:  # noqa: BLE001
+        log.exception("CTI exposure maintenance failed for one organization")
+        totals["errors"] += 1
 
 
 def enrich_cves(engine: Engine, settings: Settings, org, totals: dict) -> None:

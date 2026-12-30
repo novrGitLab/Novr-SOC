@@ -141,7 +141,22 @@ def ingest_cve(conn: Connection, run_id: str, rec: CveRecord) -> str:
         kind = "rejected" if before.state != "rejected" and now_state.state == "rejected" else "modified"
     conn.execute(text("""INSERT INTO novrsoc.cti_changes (source_key, entity_type, entity_id, kind, changed_fields, revision_id)
                          VALUES (:k, 'cve', :c, :kd, :f, :rev)"""), {"k": rec.source_key, "c": rec.cve_id, "kd": kind, "f": fields, "rev": rev})
+    if now_state.kev and (before is None or not before.kev):
+        draft_advisory_for_kev(conn, rec.cve_id, rev)
     return "new" if kind == "new" else "modified"
+
+
+def draft_advisory_for_kev(conn: Connection, cve_id: str, revision_id) -> None:
+    """A new KEV entry creates ONE draft per subject and material revision (a later KEV change makes the next revision). Drafts are never customer-visible."""
+    n = conn.execute(text("SELECT COALESCE(max(revision), 0) + 1 FROM novrsoc.cti_advisories WHERE subject_type = 'cve' AND subject_id = :c"), {"c": cve_id}).scalar_one()
+    if conn.execute(text("SELECT 1 FROM novrsoc.cti_advisories WHERE subject_type = 'cve' AND subject_id = :c AND status = 'draft'"), {"c": cve_id}).first():
+        return                                               # an unreviewed draft for this subject already exists
+    row = conn.execute(text("""INSERT INTO novrsoc.cti_advisories (subject_type, subject_id, revision, title, evidence_ids, urgency, urgency_reason)
+                               VALUES ('cve', :c, :n, :t, CAST(:e AS uuid[]), 'high', 'Listed in a known-exploited catalogue.') ON CONFLICT DO NOTHING RETURNING id"""),
+                       {"c": cve_id, "n": n, "t": f"{cve_id}: known exploited", "e": "{" + str(revision_id) + "}"}).scalar()
+    if row:
+        conn.execute(text("""INSERT INTO novrsoc.cti_advisory_versions (advisory_id, event, snapshot) VALUES (:a, 'drafted', CAST(:s AS jsonb))"""),
+                     {"a": row, "s": json.dumps({"subject": cve_id, "revision": n, "reason": "new KEV entry"})})
 
 
 def _rederive(conn: Connection, rec: CveRecord) -> None:
