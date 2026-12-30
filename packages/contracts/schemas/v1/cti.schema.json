@@ -1,0 +1,1425 @@
+{
+  "$defs": {
+    "ConnectionItem": {
+      "additionalProperties": false,
+      "properties": {
+        "can_enable": {
+          "description": "False while the source's rights are denied",
+          "title": "Can Enable",
+          "type": "boolean"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "scope": {
+          "const": "global",
+          "title": "Scope",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "healthy",
+            "stale",
+            "failed",
+            "disabled",
+            "gated"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "scope",
+        "enabled",
+        "state",
+        "can_enable"
+      ],
+      "title": "ConnectionItem",
+      "type": "object"
+    },
+    "ConnectionList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ConnectionItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "as_of"
+      ],
+      "title": "ConnectionList",
+      "type": "object"
+    },
+    "ConnectionUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "reason": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "title": "ConnectionUpdate",
+      "type": "object"
+    },
+    "CtiListMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health"
+      ],
+      "title": "CtiListMeta",
+      "type": "object"
+    },
+    "CveAffected": {
+      "additionalProperties": false,
+      "properties": {
+        "cpe": {
+          "default": "",
+          "title": "Cpe",
+          "type": "string"
+        },
+        "product": {
+          "title": "Product",
+          "type": "string"
+        },
+        "review": {
+          "description": "True when the version match is incomplete and must stay under review",
+          "title": "Review",
+          "type": "boolean"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "affected",
+            "unaffected",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "vendor": {
+          "title": "Vendor",
+          "type": "string"
+        },
+        "version_end": {
+          "default": "",
+          "title": "Version End",
+          "type": "string"
+        },
+        "version_exact": {
+          "default": "",
+          "title": "Version Exact",
+          "type": "string"
+        },
+        "version_start": {
+          "default": "",
+          "title": "Version Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "vendor",
+        "product",
+        "status",
+        "review"
+      ],
+      "title": "CveAffected",
+      "type": "object"
+    },
+    "CveDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "affected": {
+          "items": {
+            "$ref": "#/$defs/CveAffected"
+          },
+          "title": "Affected",
+          "type": "array"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        },
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "kev": {
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "kev_action": {
+          "default": "",
+          "title": "Kev Action",
+          "type": "string"
+        },
+        "kev_added": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kev Added"
+        },
+        "kev_due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kev Due"
+        },
+        "kev_due_label": {
+          "default": "",
+          "description": "Names the owner of the deadline: an external (CISA) date, never an internal target",
+          "title": "Kev Due Label",
+          "type": "string"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "severity": {
+          "enum": [
+            "unscored",
+            "none",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "published",
+            "rejected"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/CveStatement"
+          },
+          "title": "Statements",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve_id",
+        "title",
+        "state",
+        "severity",
+        "kev",
+        "sources",
+        "description",
+        "statements",
+        "affected",
+        "attribution"
+      ],
+      "title": "CveDetail",
+      "type": "object"
+    },
+    "CveItem": {
+      "additionalProperties": false,
+      "properties": {
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        },
+        "kev": {
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "severity": {
+          "enum": [
+            "unscored",
+            "none",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "published",
+            "rejected"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve_id",
+        "title",
+        "state",
+        "severity",
+        "kev",
+        "sources"
+      ],
+      "title": "CveItem",
+      "type": "object"
+    },
+    "CveList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CveItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "CveList",
+      "type": "object"
+    },
+    "CveStatement": {
+      "additionalProperties": false,
+      "properties": {
+        "cvss": {
+          "items": {
+            "$ref": "#/$defs/CvssScore"
+          },
+          "title": "Cvss",
+          "type": "array"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "revision_observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision Observed At"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "weaknesses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Weaknesses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "cvss",
+        "weaknesses",
+        "references"
+      ],
+      "title": "CveStatement",
+      "type": "object"
+    },
+    "CvssScore": {
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "scorer": {
+          "default": "",
+          "title": "Scorer",
+          "type": "string"
+        },
+        "severity": {
+          "default": "",
+          "title": "Severity",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "vector": {
+          "default": "",
+          "title": "Vector",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "version"
+      ],
+      "title": "CvssScore",
+      "type": "object"
+    },
+    "EntityView": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_actions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Actions",
+          "type": "array"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceView"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "freshness": {
+          "enum": [
+            "fresh",
+            "stale",
+            "unknown"
+          ],
+          "title": "Freshness",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "relationships": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Relationships",
+          "type": "array"
+        },
+        "type": {
+          "const": "cve",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "label",
+        "attributes",
+        "relationships",
+        "evidence",
+        "as_of",
+        "freshness",
+        "allowed_actions"
+      ],
+      "title": "EntityView",
+      "type": "object"
+    },
+    "EvidenceView": {
+      "additionalProperties": false,
+      "properties": {
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        },
+        "original_url": {
+          "title": "Original Url",
+          "type": "string"
+        },
+        "publisher": {
+          "title": "Publisher",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        }
+      },
+      "required": [
+        "publisher",
+        "original_url"
+      ],
+      "title": "EvidenceView",
+      "type": "object"
+    },
+    "FeedHealthItem": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "default": 0,
+          "title": "Accepted",
+          "type": "integer"
+        },
+        "consecutive_failures": {
+          "default": 0,
+          "title": "Consecutive Failures",
+          "type": "integer"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "last_attempt_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Attempt At"
+        },
+        "last_error": {
+          "default": "",
+          "title": "Last Error",
+          "type": "string"
+        },
+        "last_error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Error Code"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "last_upstream_change_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Upstream Change At"
+        },
+        "next_run_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Run At"
+        },
+        "rejected": {
+          "default": 0,
+          "title": "Rejected",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "healthy",
+            "stale",
+            "failed",
+            "disabled",
+            "gated"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "state",
+        "enabled"
+      ],
+      "title": "FeedHealthItem",
+      "type": "object"
+    },
+    "FeedHealthList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/FeedHealthItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "as_of"
+      ],
+      "title": "FeedHealthList",
+      "type": "object"
+    },
+    "KevItem": {
+      "additionalProperties": false,
+      "properties": {
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        },
+        "kev": {
+          "title": "Kev",
+          "type": "boolean"
+        },
+        "kev_action": {
+          "default": "",
+          "title": "Kev Action",
+          "type": "string"
+        },
+        "kev_added": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kev Added"
+        },
+        "kev_due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kev Due"
+        },
+        "kev_due_label": {
+          "default": "External deadline (CISA). Not an internal target.",
+          "title": "Kev Due Label",
+          "type": "string"
+        },
+        "matching_assets": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null until an authorised customer finding source is connected",
+          "title": "Matching Assets"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "severity": {
+          "enum": [
+            "unscored",
+            "none",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "published",
+            "rejected"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve_id",
+        "title",
+        "state",
+        "severity",
+        "kev",
+        "sources"
+      ],
+      "title": "KevItem",
+      "type": "object"
+    },
+    "KevList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/KevItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "KevList",
+      "type": "object"
+    },
+    "LicenceItem": {
+      "additionalProperties": false,
+      "properties": {
+        "agreement_version": {
+          "title": "Agreement Version",
+          "type": "string"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "display_allowed": {
+          "title": "Display Allowed",
+          "type": "boolean"
+        },
+        "export_allowed": {
+          "title": "Export Allowed",
+          "type": "boolean"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "next_review_at": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Review At"
+        },
+        "permitted_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Permitted Fields",
+          "type": "array"
+        },
+        "rights": {
+          "enum": [
+            "denied",
+            "permitted"
+          ],
+          "title": "Rights",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "url",
+        "rights",
+        "permitted_fields",
+        "display_allowed",
+        "export_allowed",
+        "attribution",
+        "agreement_version"
+      ],
+      "title": "LicenceItem",
+      "type": "object"
+    },
+    "LicenceList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/LicenceItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "as_of"
+      ],
+      "title": "LicenceList",
+      "type": "object"
+    },
+    "ProductItem": {
+      "additionalProperties": false,
+      "properties": {
+        "affected_versions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Affected Versions",
+          "type": "array"
+        },
+        "cves": {
+          "title": "Cves",
+          "type": "integer"
+        },
+        "excluded_versions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excluded Versions",
+          "type": "array"
+        },
+        "incomplete_matches": {
+          "description": "Matches without a complete version range; they stay under review",
+          "title": "Incomplete Matches",
+          "type": "integer"
+        },
+        "product": {
+          "title": "Product",
+          "type": "string"
+        },
+        "vendor": {
+          "title": "Vendor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vendor",
+        "product",
+        "cves",
+        "affected_versions",
+        "excluded_versions",
+        "incomplete_matches"
+      ],
+      "title": "ProductItem",
+      "type": "object"
+    },
+    "ProductList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ProductItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "ProductList",
+      "type": "object"
+    },
+    "SourceHealthBrief": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "state": {
+          "enum": [
+            "healthy",
+            "stale",
+            "failed",
+            "disabled",
+            "gated"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "state"
+      ],
+      "title": "SourceHealthBrief",
+      "type": "object"
+    },
+    "VendorItem": {
+      "additionalProperties": false,
+      "properties": {
+        "cves": {
+          "title": "Cves",
+          "type": "integer"
+        },
+        "products": {
+          "title": "Products",
+          "type": "integer"
+        },
+        "vendor": {
+          "title": "Vendor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vendor",
+        "products",
+        "cves"
+      ],
+      "title": "VendorItem",
+      "type": "object"
+    },
+    "VendorList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/VendorItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "VendorList",
+      "type": "object"
+    }
+  },
+  "$id": "https://contracts.novrsoc.invalid/v1/cti.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NovrSOC contracts v1: cti",
+  "version": "1.0.0"
+}

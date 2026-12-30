@@ -1673,6 +1673,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cti/entities/{entity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One intelligence entity with attributes, relationships and evidence (intel:read) */
+        get: operations["entity_api_v1_cti_entities__entity_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/sources/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Global source connections and whether each may be enabled (platform:monitor) */
+        get: operations["connections_api_v1_cti_sources_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/sources/connections/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enable or pause a global source (platform:monitor) */
+        put: operations["set_connection_api_v1_cti_sources_connections__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/sources/feed-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Last attempt, last success, next run and the last run's counts per source (platform:monitor) */
+        get: operations["feed_health_api_v1_cti_sources_feed_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/sources/licences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Permitted fields, display and export rights, attribution and review dates per source (platform:monitor) */
+        get: operations["licences_api_v1_cti_sources_licences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/vulnerabilities/all-cves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All CVEs from the CVE Program and NVD (intel:read) */
+        get: operations["all_cves_api_v1_cti_vulnerabilities_all_cves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/vulnerabilities/all-cves/{cve_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One CVE with source-specific CVSS, weaknesses, affected ranges and references (intel:read) */
+        get: operations["cve_detail_api_v1_cti_vulnerabilities_all_cves__cve_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/vulnerabilities/known-exploited": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Known exploited vulnerabilities from the KEV fields (intel:read) */
+        get: operations["known_exploited_api_v1_cti_vulnerabilities_known_exploited_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/vulnerabilities/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products with affected and excluded versions (intel:read) */
+        get: operations["products_api_v1_cti_vulnerabilities_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cti/vulnerabilities/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vendors with their distinct CVE counts (intel:read) */
+        get: operations["vendors_api_v1_cti_vulnerabilities_vendors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/endpoints": {
         parameters: {
             query?: never;
@@ -9809,6 +9979,55 @@ export interface components {
              */
             status: "open" | "resolved" | "dismissed";
         };
+        /** ConnectionItem */
+        ConnectionItem: {
+            /**
+             * Can Enable
+             * @description False while the source's rights are denied
+             */
+            can_enable: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "global";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+        };
+        /** ConnectionList */
+        ConnectionList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ConnectionItem"][];
+        };
+        /** ConnectionUpdate */
+        ConnectionUpdate: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** ConnectorCreate */
         ConnectorCreate: {
             /** Display Name */
@@ -10314,6 +10533,95 @@ export interface components {
          * @enum {string}
          */
         Criticality: "low" | "medium" | "high" | "critical";
+        /** CveAffected */
+        CveAffected: {
+            /**
+             * Cpe
+             * @default
+             */
+            cpe: string;
+            /** Product */
+            product: string;
+            /**
+             * Review
+             * @description True when the version match is incomplete and must stay under review
+             */
+            review: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "unaffected" | "unknown";
+            /** Vendor */
+            vendor: string;
+            /**
+             * Version End
+             * @default
+             */
+            version_end: string;
+            /**
+             * Version Exact
+             * @default
+             */
+            version_exact: string;
+            /**
+             * Version Start
+             * @default
+             */
+            version_start: string;
+        };
+        /** CveDetail */
+        CveDetail: {
+            /** Affected */
+            affected: components["schemas"]["CveAffected"][];
+            /** Attribution */
+            attribution: string[];
+            /** Cve Id */
+            cve_id: string;
+            /** Description */
+            description: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Kev Action
+             * @default
+             */
+            kev_action: string;
+            /** Kev Added */
+            kev_added?: string | null;
+            /** Kev Due */
+            kev_due?: string | null;
+            /**
+             * Kev Due Label
+             * @description Names the owner of the deadline: an external (CISA) date, never an internal target
+             * @default
+             */
+            kev_due_label: string;
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Score */
+            score?: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Statements */
+            statements: components["schemas"]["CveStatement"][];
+            /** Title */
+            title: string;
+        };
         /**
          * CveImport
          * @description Import CVE intelligence from a file the analyst obtained (records, or a CISA KEV catalog JSON document).
@@ -10408,6 +10716,54 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** CveItem */
+        CveItem: {
+            /** Cve Id */
+            cve_id: string;
+            /** Kev */
+            kev: boolean;
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Score */
+            score?: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Title */
+            title: string;
+        };
+        /** CveList */
+        CveList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CveItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** CveRecordIn */
         CveRecordIn: {
             /** Cve Id */
@@ -10432,6 +10788,47 @@ export interface components {
             kev_added?: string | null;
             /** Published */
             published?: string | null;
+        };
+        /** CveStatement */
+        CveStatement: {
+            /** Cvss */
+            cvss: components["schemas"]["CvssScore"][];
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** References */
+            references: string[];
+            /** Revision Observed At */
+            revision_observed_at?: string | null;
+            /** Source */
+            source: string;
+            /** Weaknesses */
+            weaknesses: string[];
+        };
+        /** CvssScore */
+        CvssScore: {
+            /** Score */
+            score?: number | null;
+            /**
+             * Scorer
+             * @default
+             */
+            scorer: string;
+            /**
+             * Severity
+             * @default
+             */
+            severity: string;
+            /** Source */
+            source: string;
+            /**
+             * Vector
+             * @default
+             */
+            vector: string;
+            /** Version */
+            version: string;
         };
         /** DataExportCreate */
         DataExportCreate: {
@@ -11651,6 +12048,40 @@ export interface components {
              */
             verdict: "malicious" | "suspicious" | "benign" | "unknown";
         };
+        /** EntityView */
+        EntityView: {
+            /** Allowed Actions */
+            allowed_actions: string[];
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: components["schemas"]["novrsoc_contracts__v1__cti__EvidenceView"][];
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "fresh" | "stale" | "unknown";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Relationships */
+            relationships: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Type
+             * @constant
+             */
+            type: "cve";
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /**
@@ -11677,36 +12108,6 @@ export interface components {
             escalated: number;
             /** Notified */
             notified: number;
-        };
-        /** EvidenceView */
-        EvidenceView: {
-            /** Authenticated */
-            authenticated: boolean;
-            /** Detail */
-            detail: string;
-            /** Engine */
-            engine: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Observed At
-             * Format: date-time
-             */
-            observed_at: string;
-            /** Qod */
-            qod?: number | null;
-            /**
-             * Solution
-             * @default
-             */
-            solution: string;
-            /** Source */
-            source: string;
-            /** Summary */
-            summary: string;
         };
         /**
          * ExecutionMode
@@ -11811,6 +12212,65 @@ export interface components {
              * @default
              */
             url: string;
+        };
+        /** FeedHealthItem */
+        FeedHealthItem: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted: number;
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /** Last Attempt At */
+            last_attempt_at?: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /** Last Error Code */
+            last_error_code?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /** Last Upstream Change At */
+            last_upstream_change_at?: string | null;
+            /** Next Run At */
+            next_run_at?: string | null;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
+        };
+        /** FeedHealthList */
+        FeedHealthList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["FeedHealthItem"][];
         };
         /** FeedRun */
         FeedRun: {
@@ -13067,6 +13527,73 @@ export interface components {
              */
             provider: "ipregistry" | "afrinic" | "ripestat";
         };
+        /** KevItem */
+        KevItem: {
+            /** Cve Id */
+            cve_id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Kev Action
+             * @default
+             */
+            kev_action: string;
+            /** Kev Added */
+            kev_added?: string | null;
+            /** Kev Due */
+            kev_due?: string | null;
+            /**
+             * Kev Due Label
+             * @default External deadline (CISA). Not an internal target.
+             */
+            kev_due_label: string;
+            /**
+             * Matching Assets
+             * @description Null until an authorised customer finding source is connected
+             */
+            matching_assets?: number | null;
+            /** Modified At */
+            modified_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Score */
+            score?: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Title */
+            title: string;
+        };
+        /** KevList */
+        KevList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["KevItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /**
          * LanCheckReport
          * @description The connector's own TCP connection test to the verification host it was told to use (never any other address).
@@ -13083,6 +13610,42 @@ export interface components {
             port: number;
             /** Target */
             target: string;
+        };
+        /** LicenceItem */
+        LicenceItem: {
+            /** Agreement Version */
+            agreement_version: string;
+            /** Attribution */
+            attribution: string;
+            /** Display Allowed */
+            display_allowed: boolean;
+            /** Export Allowed */
+            export_allowed: boolean;
+            /** Key */
+            key: string;
+            /** Next Review At */
+            next_review_at?: string | null;
+            /** Permitted Fields */
+            permitted_fields: string[];
+            /**
+             * Rights
+             * @enum {string}
+             */
+            rights: "denied" | "permitted";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** LicenceList */
+        LicenceList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["LicenceItem"][];
         };
         /** LifecycleStage */
         LifecycleStage: {
@@ -15614,6 +16177,45 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low";
             /** Title */
             title: string;
+        };
+        /** ProductItem */
+        ProductItem: {
+            /** Affected Versions */
+            affected_versions: string[];
+            /** Cves */
+            cves: number;
+            /** Excluded Versions */
+            excluded_versions: string[];
+            /**
+             * Incomplete Matches
+             * @description Matches without a complete version range; they stay under review
+             */
+            incomplete_matches: number;
+            /** Product */
+            product: string;
+            /** Vendor */
+            vendor: string;
+        };
+        /** ProductList */
+        ProductList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ProductItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
         };
         /** ProfileStage */
         ProfileStage: {
@@ -18820,6 +19422,20 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** SourceHealthBrief */
+        SourceHealthBrief: {
+            /** Key */
+            key: string;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+        };
         /** SourceHealthRow */
         SourceHealthRow: {
             /** Device Type */
@@ -19930,6 +20546,36 @@ export interface components {
              */
             id: string;
         };
+        /** VendorItem */
+        VendorItem: {
+            /** Cves */
+            cves: number;
+            /** Products */
+            products: number;
+            /** Vendor */
+            vendor: string;
+        };
+        /** VendorList */
+        VendorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["VendorItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** VerificationRequestView */
         VerificationRequestView: {
             /**
@@ -20009,7 +20655,7 @@ export interface components {
             /** Due At */
             due_at?: string | null;
             /** Evidence */
-            evidence: components["schemas"]["EvidenceView"][];
+            evidence: components["schemas"]["novrsoc_contracts__v1__vlm__EvidenceView"][];
             /** Host */
             host: string;
             human: components["schemas"]["HumanLayer"];
@@ -21170,6 +21816,47 @@ export interface components {
         WorkerProgressAck: {
             /** Cancel */
             cancel: boolean;
+        };
+        /** EvidenceView */
+        novrsoc_contracts__v1__cti__EvidenceView: {
+            /** Observed At */
+            observed_at?: string | null;
+            /** Original Url */
+            original_url: string;
+            /** Publisher */
+            publisher: string;
+            /** Revision */
+            revision?: string | null;
+        };
+        /** EvidenceView */
+        novrsoc_contracts__v1__vlm__EvidenceView: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Detail */
+            detail: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Qod */
+            qod?: number | null;
+            /**
+             * Solution
+             * @default
+             */
+            solution: string;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string;
         };
     };
     responses: never;
@@ -29229,6 +29916,692 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecoveryRequestView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    entity_api_v1_cti_entities__entity_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connections_api_v1_cti_sources_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_connection_api_v1_cti_sources_connections__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionItem"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    feed_health_api_v1_cti_sources_feed_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedHealthList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    licences_api_v1_cti_sources_licences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenceList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    all_cves_api_v1_cti_vulnerabilities_all_cves_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                source?: string | null;
+                severity?: string | null;
+                vendor?: string | null;
+                from?: string | null;
+                to?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CveList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cve_detail_api_v1_cti_vulnerabilities_all_cves__cve_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cve_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CveDetail"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    known_exploited_api_v1_cti_vulnerabilities_known_exploited_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                severity?: string | null;
+                vendor?: string | null;
+                from?: string | null;
+                to?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KevList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    products_api_v1_cti_vulnerabilities_products_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                vendor?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    vendors_api_v1_cti_vulnerabilities_vendors_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorList"];
                 };
             };
             /** @description Bad request */

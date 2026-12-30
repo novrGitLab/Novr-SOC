@@ -4459,6 +4459,55 @@ export interface components {
              */
             status: "open" | "resolved" | "dismissed";
         };
+        /** ConnectionItem */
+        ConnectionItem: {
+            /**
+             * Can Enable
+             * @description False while the source's rights are denied
+             */
+            can_enable: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "global";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+        };
+        /** ConnectionList */
+        ConnectionList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ConnectionItem"][];
+        };
+        /** ConnectionUpdate */
+        ConnectionUpdate: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** ConnectorCreate */
         ConnectorCreate: {
             /** Display Name */
@@ -5070,6 +5119,132 @@ export interface components {
          * @enum {string}
          */
         Criticality: "low" | "medium" | "high" | "critical";
+        /** CtiListMeta */
+        CtiListMeta: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CveAffected */
+        CveAffected: {
+            /**
+             * Cpe
+             * @default
+             */
+            cpe: string;
+            /** Product */
+            product: string;
+            /**
+             * Review
+             * @description True when the version match is incomplete and must stay under review
+             */
+            review: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "unaffected" | "unknown";
+            /** Vendor */
+            vendor: string;
+            /**
+             * Version End
+             * @default
+             */
+            version_end: string;
+            /**
+             * Version Exact
+             * @default
+             */
+            version_exact: string;
+            /**
+             * Version Start
+             * @default
+             */
+            version_start: string;
+        };
+        /** CveDetail */
+        CveDetail: {
+            /** Affected */
+            affected: components["schemas"]["CveAffected"][];
+            /** Attribution */
+            attribution: string[];
+            /** Cve Id */
+            cve_id: string;
+            /** Description */
+            description: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Kev Action
+             * @default
+             */
+            kev_action: string;
+            /**
+             * Kev Added
+             * @default null
+             */
+            kev_added: string | null;
+            /**
+             * Kev Due
+             * @default null
+             */
+            kev_due: string | null;
+            /**
+             * Kev Due Label
+             * @description Names the owner of the deadline: an external (CISA) date, never an internal target
+             * @default
+             */
+            kev_due_label: string;
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Statements */
+            statements: components["schemas"]["CveStatement"][];
+            /** Title */
+            title: string;
+        };
         /**
          * CveImport
          * @description Import CVE intelligence from a file the analyst obtained (records, or a CISA KEV catalog JSON document).
@@ -5190,6 +5365,66 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** CveItem */
+        CveItem: {
+            /** Cve Id */
+            cve_id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Title */
+            title: string;
+        };
+        /** CveList */
+        CveList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CveItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** CveRecordIn */
         CveRecordIn: {
             /** Cve Id */
@@ -5229,6 +5464,59 @@ export interface components {
              * @default null
              */
             published: string | null;
+        };
+        /** CveStatement */
+        CveStatement: {
+            /** Cvss */
+            cvss: components["schemas"]["CvssScore"][];
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** References */
+            references: string[];
+            /**
+             * Revision Observed At
+             * @default null
+             */
+            revision_observed_at: string | null;
+            /** Source */
+            source: string;
+            /** Weaknesses */
+            weaknesses: string[];
+        };
+        /** CvssScore */
+        CvssScore: {
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Scorer
+             * @default
+             */
+            scorer: string;
+            /**
+             * Severity
+             * @default
+             */
+            severity: string;
+            /** Source */
+            source: string;
+            /**
+             * Vector
+             * @default
+             */
+            vector: string;
+            /** Version */
+            version: string;
         };
         /** DataExportCreate */
         DataExportCreate: {
@@ -6701,6 +6989,40 @@ export interface components {
              */
             site_id: string;
         };
+        /** EntityView */
+        EntityView: {
+            /** Allowed Actions */
+            allowed_actions: string[];
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: components["schemas"]["novrsoc_contracts__v1__cti__EvidenceView"][];
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "fresh" | "stale" | "unknown";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Relationships */
+            relationships: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Type
+             * @constant
+             */
+            type: "cve";
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /**
@@ -6755,39 +7077,6 @@ export interface components {
              */
             redacted: boolean;
             ref: components["schemas"]["ResourceRef"];
-        };
-        /** EvidenceView */
-        EvidenceView: {
-            /** Authenticated */
-            authenticated: boolean;
-            /** Detail */
-            detail: string;
-            /** Engine */
-            engine: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Observed At
-             * Format: date-time
-             */
-            observed_at: string;
-            /**
-             * Qod
-             * @default null
-             */
-            qod: number | null;
-            /**
-             * Solution
-             * @default
-             */
-            solution: string;
-            /** Source */
-            source: string;
-            /** Summary */
-            summary: string;
         };
         /**
          * ExecutionMode
@@ -6931,6 +7220,80 @@ export interface components {
              * @default
              */
             url: string;
+        };
+        /** FeedHealthItem */
+        FeedHealthItem: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted: number;
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Last Attempt At
+             * @default null
+             */
+            last_attempt_at: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Error Code
+             * @default null
+             */
+            last_error_code: string | null;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Last Upstream Change At
+             * @default null
+             */
+            last_upstream_change_at: string | null;
+            /**
+             * Next Run At
+             * @default null
+             */
+            next_run_at: string | null;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
+        };
+        /** FeedHealthList */
+        FeedHealthList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["FeedHealthItem"][];
         };
         /** FeedRun */
         FeedRun: {
@@ -8604,6 +8967,92 @@ export interface components {
          * @enum {string}
          */
         JobState: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        /** KevItem */
+        KevItem: {
+            /** Cve Id */
+            cve_id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Kev Action
+             * @default
+             */
+            kev_action: string;
+            /**
+             * Kev Added
+             * @default null
+             */
+            kev_added: string | null;
+            /**
+             * Kev Due
+             * @default null
+             */
+            kev_due: string | null;
+            /**
+             * Kev Due Label
+             * @default External deadline (CISA). Not an internal target.
+             */
+            kev_due_label: string;
+            /**
+             * Matching Assets
+             * @description Null until an authorised customer finding source is connected
+             * @default null
+             */
+            matching_assets: number | null;
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Title */
+            title: string;
+        };
+        /** KevList */
+        KevList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["KevItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /**
          * KeyScope
          * @enum {string}
@@ -8647,6 +9096,45 @@ export interface components {
             max_output_tokens: number;
             /** Timeout Seconds */
             timeout_seconds: number;
+        };
+        /** LicenceItem */
+        LicenceItem: {
+            /** Agreement Version */
+            agreement_version: string;
+            /** Attribution */
+            attribution: string;
+            /** Display Allowed */
+            display_allowed: boolean;
+            /** Export Allowed */
+            export_allowed: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Next Review At
+             * @default null
+             */
+            next_review_at: string | null;
+            /** Permitted Fields */
+            permitted_fields: string[];
+            /**
+             * Rights
+             * @enum {string}
+             */
+            rights: "denied" | "permitted";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** LicenceList */
+        LicenceList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["LicenceItem"][];
         };
         /** LifecycleStage */
         LifecycleStage: {
@@ -11585,6 +12073,48 @@ export interface components {
             severity: "critical" | "high" | "medium" | "low";
             /** Title */
             title: string;
+        };
+        /** ProductItem */
+        ProductItem: {
+            /** Affected Versions */
+            affected_versions: string[];
+            /** Cves */
+            cves: number;
+            /** Excluded Versions */
+            excluded_versions: string[];
+            /**
+             * Incomplete Matches
+             * @description Matches without a complete version range; they stay under review
+             */
+            incomplete_matches: number;
+            /** Product */
+            product: string;
+            /** Vendor */
+            vendor: string;
+        };
+        /** ProductList */
+        ProductList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ProductItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
         };
         /** ProfileStage */
         ProfileStage: {
@@ -15477,6 +16007,23 @@ export interface components {
              */
             type: "syslog_udp" | "syslog_tcp" | "syslog_tls" | "file" | "windows_event";
         };
+        /** SourceHealthBrief */
+        SourceHealthBrief: {
+            /** Key */
+            key: string;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+        };
         /** SourceHealthRow */
         SourceHealthRow: {
             /** Device Type */
@@ -16850,6 +17397,39 @@ export interface components {
              */
             id: string;
         };
+        /** VendorItem */
+        VendorItem: {
+            /** Cves */
+            cves: number;
+            /** Products */
+            products: number;
+            /** Vendor */
+            vendor: string;
+        };
+        /** VendorList */
+        VendorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["VendorItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /**
          * VerificationRecord
          * @description Verification history entry: only a completed, in-scope scan job may verify or reopen a finding.
@@ -16970,7 +17550,7 @@ export interface components {
              */
             due_at: string | null;
             /** Evidence */
-            evidence: components["schemas"]["EvidenceView"][];
+            evidence: components["schemas"]["novrsoc_contracts__v1__vlm__EvidenceView"][];
             /** Host */
             host: string;
             human: components["schemas"]["HumanLayer"];
@@ -18341,6 +18921,56 @@ export interface components {
         WorkerProgressAck: {
             /** Cancel */
             cancel: boolean;
+        };
+        /** EvidenceView */
+        novrsoc_contracts__v1__cti__EvidenceView: {
+            /**
+             * Observed At
+             * @default null
+             */
+            observed_at: string | null;
+            /** Original Url */
+            original_url: string;
+            /** Publisher */
+            publisher: string;
+            /**
+             * Revision
+             * @default null
+             */
+            revision: string | null;
+        };
+        /** EvidenceView */
+        novrsoc_contracts__v1__vlm__EvidenceView: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Detail */
+            detail: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Qod
+             * @default null
+             */
+            qod: number | null;
+            /**
+             * Solution
+             * @default
+             */
+            solution: string;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string;
         };
     };
     responses: never;

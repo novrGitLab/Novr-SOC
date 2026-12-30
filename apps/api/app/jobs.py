@@ -83,7 +83,31 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         maintain_vlm(engine, settings, org, totals)
         maintain_reporting(engine, settings, org, totals)
         maintain_networks(engine, settings, org, totals)
+    maintain_cti(engine, totals)
     return totals
+
+
+def maintain_cti(engine: Engine, totals: dict) -> None:
+    """Public intelligence is global: each enabled, permitted source that is due runs once per cycle (own transaction; one failure stays local).
+    A source is disabled by default, so a fresh installation imports nothing until an operator enables it."""
+    from app.cti import runner
+    adapters = {"nvd": lambda: runner.nvd_produce(runner.live_get), "cve_program": lambda: runner.cve_program_produce(runner.live_get)}
+    totals.setdefault("cti_runs", 0)
+    try:
+        with engine.connect() as c:
+            due = [r[0] for r in c.execute(text("""SELECT key FROM novrsoc.cti_sources WHERE enabled AND rights = 'permitted' AND key = ANY(:k)
+                                                    AND (next_run_at IS NULL OR next_run_at <= now())"""), {"k": list(adapters)})]
+    except Exception:  # noqa: BLE001
+        log.exception("CTI due-source lookup failed")
+        totals["errors"] += 1
+        return
+    for key in due:
+        try:
+            runner.run_source(engine, key, adapters[key]())
+            totals["cti_runs"] += 1
+        except Exception:  # noqa: BLE001  run_source records its own failures; this only guards the cycle
+            log.exception("CTI source %s crashed", key)
+            totals["errors"] += 1
 
 
 def enrich_cves(engine: Engine, settings: Settings, org, totals: dict) -> None:
