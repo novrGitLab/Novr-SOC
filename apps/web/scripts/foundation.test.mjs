@@ -27,7 +27,7 @@ test('final navigation: no planned links; CNII needs cnii:read (designation enfo
     const hrefs = nav.liveHrefs();
     assert.equal(new Set(hrefs).size, hrefs.length, 'no duplicate top-level entries');
     assert.deepEqual(nav.FOUNDATION_NAV.map((s) => s.title), ['Workspace', 'Security operations', 'SIEM and SOAR',
-        'Vulnerability lifecycle management', 'Threat intelligence', 'Protection', 'Assets and integrations', 'Assistant and continuity', 'Administration']);
+        'Vulnerability lifecycle management', 'Cyber Threat Intelligence', 'Protection', 'Assets and integrations', 'NHAAI', 'Administration']);
     assert.ok(hrefs.includes('/app/soar/approvals'), 'approvals are a direct entry of the SIEM and SOAR group');
     assert.equal(hrefs[0], '/app', 'the executive overview is the landing page');
 });
@@ -35,8 +35,8 @@ test('final navigation: no planned links; CNII needs cnii:read (designation enfo
 test('every module sits behind its permission', () => {
     const items = nav.FOUNDATION_NAV.flatMap((s) => s.items);
     const perm = Object.fromEntries(items.map((i) => [i.key, i.permission]));
-    assert.deepEqual([perm.alerts, perm.cases, perm.reports, perm.email, perm.assets, perm.chat, perm.recovery, perm.admin,
-        perm['admin-health']], ['alerts:read', 'cases:read', 'reports:read', 'protection:read', 'assets:read', 'chat:use', 'recovery:read',
+    assert.deepEqual([perm.alerts, perm.cases, perm.reports, perm.email, perm.assets, perm.chat, perm.admin,
+        perm['admin-health']], ['alerts:read', 'cases:read', 'reports:read', 'protection:read', 'assets:read', 'chat:use',
         'users:manage', 'platform:monitor']);
     const executive = nav.visibleNav(['org:read', 'sites:read', 'endpoints:read', 'reports:read', 'assets:read', 'chat:use']).flatMap((s) => s.items.map((i) => i.key));
     assert.ok(executive.includes('assets') && executive.includes('reports') && executive.includes('chat') && !executive.includes('alerts'));
