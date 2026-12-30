@@ -20,8 +20,8 @@ PILOT = ["soar:manage", "protection:read", "protection:manage", "users:manage", 
 # Consolidation (migration 0012): asset inventory, SLA, NovrChat, data continuity, billing, exports, platform health.
 CONSOLIDATION = ["assets:read", "assets:manage", "sla:manage", "chat:use", "recovery:read", "recovery:manage",
                  "billing:manage", "exports:manage", "platform:monitor"]
-# Migration 0044: customer private networks and connectors. Approving a registered address range is a platform decision.
-NETWORKS = ["networks:read", "networks:manage", "networks:approve"]
+# Migration 0044: customer private networks and connectors. Range approval was removed in 0048: the organization scanning agreement is the only authorization.
+NETWORKS = ["networks:read", "networks:manage"]
 LEGACY = ["alerts:read", "alerts:triage", "cases:read", "cases:write", "cases:close", "response:contain",
           "response:approve", "handover:write", "vms:read", "vms:scan", "vms:scope", "vms:manage",
           "intel:read", "intel:manage", "cnii:read", "cnii:manage", "cnii:sector", "vms:client", "secops:client"]

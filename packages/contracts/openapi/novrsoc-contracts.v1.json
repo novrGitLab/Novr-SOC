@@ -7235,32 +7235,6 @@
         "x-novrsoc-direction": "api",
         "x-novrsoc-module": "networks"
       },
-      "CidrDecision": {
-        "additionalProperties": false,
-        "properties": {
-          "decision": {
-            "enum": [
-              "approve",
-              "reject"
-            ],
-            "title": "Decision",
-            "type": "string"
-          },
-          "note": {
-            "default": "",
-            "maxLength": 300,
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "required": [
-          "decision"
-        ],
-        "title": "CidrDecision",
-        "type": "object",
-        "x-novrsoc-direction": "api",
-        "x-novrsoc-module": "networks"
-      },
       "CidrView": {
         "additionalProperties": false,
         "properties": {

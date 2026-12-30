@@ -52,30 +52,6 @@
       "title": "CidrCreate",
       "type": "object"
     },
-    "CidrDecision": {
-      "additionalProperties": false,
-      "properties": {
-        "decision": {
-          "enum": [
-            "approve",
-            "reject"
-          ],
-          "title": "Decision",
-          "type": "string"
-        },
-        "note": {
-          "default": "",
-          "maxLength": 300,
-          "title": "Note",
-          "type": "string"
-        }
-      },
-      "required": [
-        "decision"
-      ],
-      "title": "CidrDecision",
-      "type": "object"
-    },
     "CidrView": {
       "additionalProperties": false,
       "properties": {

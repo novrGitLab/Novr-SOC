@@ -108,12 +108,10 @@ def test_os_is_only_ever_a_labelled_guess():
 
 
 # ---------------------------------------------------------------- starting a run
-def test_a_run_needs_an_approved_range_and_an_online_connector_and_stays_inside_both(app_on, nb, tenant, other):
+def test_a_run_needs_a_registered_range_and_an_online_connector_and_stays_inside_both(app_on, nb, tenant, other):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cidr = d["network"]["id"], d["cidrs"][0]["cidr"]
-    assert start(a, nid).status_code == 409, "a pending range cannot be discovered"
-    sm.post(f"{BASE}/{nid}/cidrs/{d['cidrs'][0]['id']}/decision", {"decision": "approve"}, org=tenant["org"])
     r = start(a, nid)
     assert r.status_code == 409 and r.json()["error"]["code"] == "network_connector_offline"
     kid, cred, _, _ = enroll_connector(app_on, a, nid)
@@ -132,7 +130,6 @@ def test_a_run_is_limited_to_a_slash_22(app_on, nb, tenant):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = a.post(BASE, {"name": "Big", "description": "", "environment": "office", "cidrs": ["10.213.0.0/16"]}).json()
     nid = d["network"]["id"]
-    sm.post(f"{BASE}/{nid}/cidrs/{d['cidrs'][0]['id']}/decision", {"decision": "approve"}, org=tenant["org"])
     kid, cred, _, _ = enroll_connector(app_on, a, nid)
     hb(app_on, cred, 1)
     r = start(a, nid)

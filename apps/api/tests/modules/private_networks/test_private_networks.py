@@ -46,7 +46,7 @@ def test_register_network_and_validate_ranges(app_off, tenant, other):
     assert r.status_code == 201, r.text
     body = r.json()
     assert {x["cidr"] for x in body["cidrs"]} == {ok, "192.168.77.0/24"}
-    assert all(x["status"] == "pending" and not x["routed"] for x in body["cidrs"])
+    assert all(x["status"] == "approved" and not x["routed"] for x in body["cidrs"])   # no per-network approval; no service configured, so no path yet
     assert body["network"]["connection"] == "no_connector" and body["service"]["state"] == "unconfigured"
     for bad, code in (("203.0.113.0/24", "range_not_private"), ("10.0.0.0/8", "range_too_large"), ("fd00::/64", "invalid_range"), ("not a range", "invalid_range"),
                       ("10.10.0.0/24", "range_reserved"), ("10.0.0.0/24", "range_reserved"), ("100.64.1.0/24", "range_not_private"), ("127.0.0.0/24", "range_not_private")):
@@ -83,38 +83,36 @@ def test_tenant_isolation_and_roles(app_off, tenant, other):
     assert an.get(f"{BASE}/{nid}").status_code == 200
     assert an.post(BASE, {"name": "Nope net", "environment": "other", "cidrs": [rng()]}).status_code == 403
     assert an.delete(f"{BASE}/{nid}").status_code == 403
-    # a customer administrator cannot approve their own ranges
+    # the per-range approval endpoint no longer exists
     cid = a.get(f"{BASE}/{nid}").json()["cidrs"][0]["id"]
-    assert a.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}).status_code == 403
+    assert a.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}).status_code in (404, 405)
 
 
 # ---------------------------------------------------------------- approval and the access path
-def test_approval_is_separate_and_creates_the_access_path_only_for_approved_ranges(app_on, nb, tenant, owner):
+def test_registering_ranges_creates_the_access_path_and_removing_a_range_removes_it(app_on, nb, tenant, owner):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     detail = create(a, tenant, cidrs=[rng(), rng()]).json()
     nid, (c1, c2) = detail["network"]["id"], [x["id"] for x in detail["cidrs"]]
-    assert nb.networks == {} and nb.policies == {}, "registering a network creates no access path"
-    d = sm.post(f"{BASE}/{nid}/cidrs/{c1}/decision", {"decision": "approve", "note": "verified with the customer"}, org=tenant["org"])
+    d = a.get(f"{BASE}/{nid}")
     assert d.status_code == 200, d.text
-    assert len(nb.networks) == 1 and len(nb.policies) == 1 and nb.routes == {}, "the current model creates a network and a policy, never a legacy route"
+    assert len(nb.networks) == 1 and len(nb.policies) == 2 and nb.routes == {}, "the current model creates a network and a policy, never a legacy route"
     net = next(iter(nb.networks.values()))
-    assert len(net["resources"]) == 1 and net["routers"] == {}, "one resource for the one approved range; no routing peer until a connector joins"
+    assert len(net["resources"]) == 2 and net["routers"] == {}, "one resource per registered range; no routing peer until a connector joins"
     res = next(iter(net["resources"].values()))
     assert res["address"].endswith("/24") and res["enabled"] is True
     rule = next(iter(nb.policies.values()))["rules"][0]
     assert rule["sources"] == [nb.scanner] and rule["destinationResource"] == {"id": res["id"], "type": "subnet"} and rule["bidirectional"] is False
-    assert [x["routed"] for x in d.json()["cidrs"] if x["id"] == c1] == [True] and [x["routed"] for x in d.json()["cidrs"] if x["id"] == c2] == [False]
-    # rejecting removes the access path again
-    r = sm.post(f"{BASE}/{nid}/cidrs/{c1}/decision", {"decision": "reject"}, org=tenant["org"])
-    assert r.status_code == 200 and nb.networks == {} and nb.policies == {}
-    assert {"PRIVATE_NETWORK_RANGE_APPROVED", "PRIVATE_NETWORK_RANGE_REJECTED", "PRIVATE_NETWORK_REGISTERED"} <= {x["action"] for x in audit_actions(owner, tenant["org"])}
+    assert all(x["routed"] for x in d.json()["cidrs"])
+    # removing every range removes the access path again
+    assert a.delete(f"{BASE}/{nid}/cidrs/{c1}").status_code == 204 and a.delete(f"{BASE}/{nid}/cidrs/{c2}").status_code == 204
+    assert nb.networks == {} and nb.policies == {}
+    assert {"PRIVATE_NETWORK_RANGE_REMOVED", "PRIVATE_NETWORK_REGISTERED"} <= {x["action"] for x in audit_actions(owner, tenant["org"])}
 
 
 def test_disabled_network_keeps_no_route(app_on, nb, tenant):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     assert len(nb.policies) == 1
     assert a.patch(f"{BASE}/{nid}", {"status": "disabled"}).json()["network"]["connection"] == "disabled"
     assert nb.networks == {} and nb.policies == {}
@@ -128,7 +126,8 @@ def test_sync_failure_keeps_the_decision_and_can_be_retried(app_on, nb, tenant):
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
     nb.fail["POST /api/networks"] = 500
-    r = sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
+    r = a.patch(f"{BASE}/{nid}", {"status": "disabled"})
+    r = a.patch(f"{BASE}/{nid}", {"status": "active"})
     assert r.status_code == 200 and r.json()["cidrs"][0]["status"] == "approved" and r.json()["cidrs"][0]["routed"] is False
     events = a.get(f"{BASE}/{nid}/events").json()["items"]
     assert "overlay_sync_failed" in [e["kind"] for e in events]
@@ -141,7 +140,6 @@ def test_registration_and_approval_never_authorize_scanning(app_on, nb, tenant, 
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     with owner.connect() as c:
         assert c.execute(text("SELECT count(*) FROM novrsoc.vms_scopes WHERE org_id = :o"), {"o": tenant["org"]}).scalar() == 0
         assert c.execute(text("SELECT count(*) FROM novrsoc.vms_scan_policies WHERE org_id = :o"), {"o": tenant["org"]}).scalar() == 0
@@ -230,7 +228,6 @@ def test_heartbeat_updates_status_and_refuses_replays_and_foreign_credentials(ap
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     kid, cred, _, _ = enroll_connector(app_on, a, nid)
     assert a.get(BASE).json()["items"][0]["connection"] == "connected"                          # enrolled just now
     h1 = hb(app_on, cred, 100, state="starting")
@@ -256,7 +253,6 @@ def test_unapproved_routes_are_reported_and_carry_nothing(app_on, nb, tenant):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     _, cred, _, _ = enroll_connector(app_on, a, nid)
     approved = d["cidrs"][0]["cidr"]
     out = hb(app_on, cred, 10, routes=[approved, "172.31.0.0/16", "nonsense"])
@@ -321,7 +317,6 @@ def test_delete_network_needs_revoked_connectors_and_removes_its_access_path(app
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     kid, _, _, _ = enroll_connector(app_on, a, nid)
     assert a.delete(f"{BASE}/{nid}").status_code == 409
     a.post(f"{BASE}/{nid}/connectors/{kid}/revoke")
@@ -341,8 +336,6 @@ def test_network_assets_lists_assets_inside_approved_ranges_only(app_on, nb, ten
         for ip, name in ((ip_in, "inside"), (ip_out, "outside")):
             reconcile.upsert(c, reconcile.Observation(source="wazuh", kind="host", display_name=name, identifiers=[("ip", ip)], attributes={"primary_ip": ip}), "test")
     ca_an = Client(app_on, tenant["an"])
-    assert ca_an.get(f"{BASE}/{nid}/assets").json()["items"] == []                                 # pending range: nothing is in scope
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     items = ca_an.get(f"{BASE}/{nid}/assets").json()["items"]
     assert [i["name"] for i in items] == ["inside"] and items[0]["address"] == ip_in
 
@@ -369,7 +362,6 @@ def test_vlm_refuses_targets_in_a_registered_network_while_its_connector_is_offl
     ca, sm = Client(app, tenant["ca"]), Client(app, tenant["sm"])
     d = create(ca, tenant).json()
     nid, cid, cidr = d["network"]["id"], d["cidrs"][0]["id"], d["cidrs"][0]["cidr"]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     ip = cidr.replace(".0/24", ".20")
     with owner.begin() as c:
         c.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(tenant["org"])})

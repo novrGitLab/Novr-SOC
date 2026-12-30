@@ -38,7 +38,7 @@ export default function NewNetworkPage() {
     const create = () => act.run(async () => {
         const d = await networksApi.create(orgId, { name: name.trim(), description: description.trim(), environment, cidrs: ranges });
         setCreated(d); setStep(4);
-    }, 'Network registered. Its ranges are waiting for approval.');
+    }, 'Network registered.');
     const generate = () => act.run(async () => {
         if (!created) return;
         setInstall(await networksApi.addConnector(orgId, created.network.id, connectorName.trim() || 'Connector 1'));
@@ -80,7 +80,7 @@ export default function NewNetworkPage() {
                     </div></Card>
             )}
             {step === 2 && (
-                <Card><SectionTitle title="Authorized address ranges" hint="Only ranges you own. A platform administrator approves each range before anything is routed" />
+                <Card><SectionTitle title="Authorized address ranges" hint="Only ranges you own. No separate approval is needed" />
                     <div className="mt-3 max-w-xl space-y-2">
                         <Field label="One range per line, for example 192.168.10.0/24 (private IPv4, /16 to /32)">
                             <textarea value={rangesText} onChange={(e) => setRangesText(e.target.value)} rows={5} data-testid="network-ranges"
@@ -99,12 +99,12 @@ export default function NewNetworkPage() {
                         <dt className="text-foreground-muted">Type</dt><dd>{envLabel(environment)}</dd>
                         <dt className="text-foreground-muted">Ranges</dt><dd className="font-mono text-xs">{ranges.join(', ')}</dd>
                     </dl>
-                    <p className="mt-3 text-[11px] text-foreground-muted max-w-2xl">Creating the network does not authorize scanning and does not open any access. Each range waits for approval. Vulnerability scanning is authorized separately.</p></Card>
+                    <p className="mt-3 text-[11px] text-foreground-muted max-w-2xl">Scanning follows your organization&apos;s single scanning agreement; there is no separate approval for this network.</p></Card>
             )}
             {step === 4 && created && (
                 <>
                     <Card><SectionTitle title="Network registered" hint={created.network.name} />
-                        <p className="mt-2 text-xs text-foreground-muted">Its {created.cidrs.length} range(s) are waiting for approval. You can install the connector now; it carries no traffic until a range is approved.</p>
+                        <p className="mt-2 text-xs text-foreground-muted">Its {created.cidrs.length} range(s) are registered. Install the connector next so the network can be reached.</p>
                         {!install && (
                             <div className="mt-3 flex flex-wrap items-end gap-2">
                                 <Field label="Connector name"><TextInput value={connectorName} onChange={(e) => setConnectorName(e.target.value)} maxLength={120} data-testid="connector-name" /></Field>

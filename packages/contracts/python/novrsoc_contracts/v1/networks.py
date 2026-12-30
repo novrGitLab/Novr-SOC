@@ -1,6 +1,6 @@
 """Private network contracts v1 (migration 0044): customer networks, address ranges, connectors and their activity.
 
-Registering a network authorizes nothing. A range is `pending` until a platform administrator approves it, a connector moves
+A range needs no per-network approval (the organization scanning agreement is the only authorization). A connector moves
 traffic only for approved ranges, and scanning authorization (VLM) is a separate decision. Machine-inbound models (the connector
 enrolling and reporting) never carry an organization id: the API derives it from the ticket or the connector's identity.
 """
@@ -131,11 +131,6 @@ class NetworkUpdate(Contract):
 
 class CidrCreate(Contract):
     cidr: Cidr
-    note: Annotated[str, Field(max_length=300)] = ""
-
-
-class CidrDecision(Contract):
-    decision: Literal["approve", "reject"]
     note: Annotated[str, Field(max_length=300)] = ""
 
 

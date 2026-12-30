@@ -113,3 +113,10 @@ The connector is Linux-only (systemd, apt/dnf, ARP table). A Windows machine run
 ## Known platform blocker
 
 The platform scanner's NetBird peer must be logged in and connected. Readiness reports a network as degraded while the scanner peer is disconnected.
+
+## Range approval removed (migration 0048)
+There is no per-network or per-range approval any more. A registered range is stored as approved and its access path is created at
+once; the organization scanning agreement is the only authorization. The `networks:approve` permission and
+`POST /private-networks/{id}/cidrs/{id}/decision` were removed. Removing a range now withdraws its policy and resource before the row is
+deleted. Ranges that were still `pending` before 0048 are not changed; delete and register them again. The technical controls
+(`VMS_ALLOWED_NETWORKS`, `NOVRSOC_GVM_EGRESS`, scan limits, audit, tenant isolation) are unchanged.

@@ -6201,30 +6201,6 @@
         "title": "CidrCreate",
         "type": "object"
       },
-      "CidrDecision": {
-        "additionalProperties": false,
-        "properties": {
-          "decision": {
-            "enum": [
-              "approve",
-              "reject"
-            ],
-            "title": "Decision",
-            "type": "string"
-          },
-          "note": {
-            "default": "",
-            "maxLength": 300,
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "required": [
-          "decision"
-        ],
-        "title": "CidrDecision",
-        "type": "object"
-      },
       "CidrView": {
         "additionalProperties": false,
         "properties": {
@@ -53240,7 +53216,7 @@
             "description": "Validation error"
           }
         },
-        "summary": "Register a private network and request approval of its ranges (networks:manage; authorizes nothing)",
+        "summary": "Register a private network and its address ranges (networks:manage)",
         "tags": [
           "private_networks"
         ]
@@ -53996,7 +53972,7 @@
             "description": "Validation error"
           }
         },
-        "summary": "Request another range (networks:manage; pending until approved)",
+        "summary": "Register another address range (networks:manage)",
         "tags": [
           "private_networks"
         ]
@@ -54083,109 +54059,6 @@
           }
         },
         "summary": "Remove a range and its access path (networks:manage)",
-        "tags": [
-          "private_networks"
-        ]
-      }
-    },
-    "/api/v1/private-networks/{network_id}/cidrs/{cidr_id}/decision": {
-      "post": {
-        "operationId": "decide_cidr_api_v1_private_networks__network_id__cidrs__cidr_id__decision_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "network_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Network Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "cidr_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Cidr Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CidrDecision"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetworkDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad request"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not authenticated"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden (permission, organization or CSRF)"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not found (also returned for another organization's record)"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Validation error"
-          }
-        },
-        "summary": "Approve or reject a registered range (networks:approve, a platform decision; approval creates the access path, never scan authorization)",
         "tags": [
           "private_networks"
         ]

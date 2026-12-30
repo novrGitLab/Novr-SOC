@@ -19,7 +19,6 @@ def approved_network(app, tenant, cidr=None):
     a, sm = Client(app, tenant["ca"]), Client(app, tenant["sm"])
     d = create(a, tenant, cidrs=[cidr] if cidr else None).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
-    assert sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"]).status_code == 200
     return a, sm, nid, cid, d["cidrs"][0]["cidr"]
 
 
@@ -59,8 +58,6 @@ def test_state_moves_through_the_lifecycle_and_ready_needs_the_lan_check(app_on,
     assert state(a, nid)[0] == "pending_enrollment"
     ticket = re.search(r"\?t=([A-Za-z0-9_-]+)", r["command"]).group(1)
     e = TestClient(app_on).post(f"{BASE}/connector/enroll", json={"ticket": ticket, "hostname": "gw1", "os": "Ubuntu", "version": "1.0.0"}).json()
-    assert state(a, nid)[0] == "enrolled" and "approved" in state(a, nid)[1]
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     assert state(a, nid)[0] == "enrolled" and "join" in state(a, nid)[1], "enrolled but the peer has not joined the private network service"
     peer = nb.add_peer(e["overlay"]["peer_name"])
     assert hb(app_on, e["credential"], 1).status_code == 200
@@ -127,10 +124,10 @@ def test_the_verification_host_must_be_inside_an_approved_range_and_is_never_han
     # another organization can neither read nor change it
     foreign = Client(app_on, other["ca"])
     assert foreign.put(f"{BASE}/{nid}/verification", {"target": inside, "port": 22}).status_code == 404
-    # once the range is rejected, the connector is no longer told to probe anything
+    # once the range is removed, the connector is no longer told to probe anything
     kid, cred, _, e = enroll_connector(app_on, a, nid)
     assert hb(app_on, cred, 1).json()["verify"] is not None
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "reject"}, org=tenant["org"])
+    assert a.delete(f"{BASE}/{nid}/cidrs/{cid}").status_code == 204
     assert hb(app_on, cred, 2).json()["verify"] is None
 
 
@@ -195,10 +192,10 @@ def test_a_missing_router_is_detected_so_the_network_is_not_ready(app_on, nb, te
     assert state(a, nid)[0] != "error"
 
 
-def test_a_rejected_range_loses_its_resource_and_policy_before_the_network_goes(app_on, nb, tenant):
+def test_a_removed_range_loses_its_resource_and_policy_before_the_network_goes(app_on, nb, tenant):
     a, sm, nid, cid, cidr = approved_network(app_on, tenant)
-    r = sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "reject"}, org=tenant["org"])
-    assert r.status_code == 200 and nb.policies == {} and nb.networks == {}    # the stand-in raises if a network is deleted while a policy still points at it
+    r = a.delete(f"{BASE}/{nid}/cidrs/{cid}")
+    assert r.status_code == 204 and nb.policies == {} and nb.networks == {}    # the stand-in raises if a network is deleted while a policy still points at it
 
 
 def test_removing_a_connector_removes_its_routing_peer_and_the_network_keeps_its_resource(app_on, nb, tenant):
@@ -249,11 +246,13 @@ def test_the_setup_key_is_created_at_redemption_returned_once_and_revoked_after_
 # ---------------------------------------------------------------- upgrade from the first model
 def test_a_network_on_the_first_model_keeps_working_until_it_is_upgraded_without_a_gap(app_on, nb, tenant, owner):
     a, sm = Client(app_on, tenant["ca"]), Client(app_on, tenant["sm"])
+    nb.fail["POST /api/networks"] = 500                      # the new model cannot be created, so nothing exists yet
     d = create(a, tenant).json()
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
+    nb.fail.clear()
     with owner.begin() as c:
         c.execute(text("UPDATE novrsoc.private_networks SET overlay_model = 'routes' WHERE id = :i"), {"i": nid})
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
+    assert a.post(f"{BASE}/{nid}/sync").status_code == 200
     assert len(nb.routes) == 1 and len(nb.policies) == 1 and nb.networks == {}, "a first-model network still gets legacy routes"
     assert a.get(f"{BASE}/{nid}").json()["network"]["routing_model"] == "legacy"
     assert state(a, nid)[0] == "registered"
@@ -276,7 +275,6 @@ def test_a_first_model_network_is_reported_degraded_once_it_has_a_connector(app_
     nid, cid = d["network"]["id"], d["cidrs"][0]["id"]
     with owner.begin() as c:
         c.execute(text("UPDATE novrsoc.private_networks SET overlay_model = 'routes' WHERE id = :i"), {"i": nid})
-    sm.post(f"{BASE}/{nid}/cidrs/{cid}/decision", {"decision": "approve"}, org=tenant["org"])
     enroll_connector(app_on, a, nid)
     st, why = state(a, nid)
     assert st == "degraded" and "routing peer" in why

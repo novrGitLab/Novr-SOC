@@ -3334,19 +3334,6 @@ export interface components {
              */
             note: string;
         };
-        /** CidrDecision */
-        CidrDecision: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approve" | "reject";
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-        };
         /** CidrView */
         CidrView: {
             /** Cidr */

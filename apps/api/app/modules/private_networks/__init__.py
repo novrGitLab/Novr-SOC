@@ -1,9 +1,8 @@
 """Private networks: a customer registers a network, declares the ranges it owns, installs a Linux connector inside it, and watches
 its health (migration 0044).
 
-  * Registering a network or a range authorizes NOTHING. A range is `pending` until a platform administrator approves it
-    (networks:approve); a route and an access policy exist in the private network service only for approved ranges; and scanning
-    authorization (VLM) stays a separate, explicit decision.
+  * Registering a range needs no per-network approval: the organization's single scanning agreement (VLM) is the only authorization,
+    and a range is registered as approved. A route and an access policy exist in the private network service for registered ranges.
   * A connector enrolls with a single-use, expiring, revocable ticket (only its SHA-256 is stored), receives ONE machine credential
     (a service identity of kind network_connector, revocable like every other) and a one-time key to join the private network.
   * The connector reports every minute with a strictly increasing sequence number (replays are refused). Revocation invalidates its
@@ -37,7 +36,7 @@ from app.db.session import request_connection, set_context
 from app.modules import ModuleInfo
 from app.modules.private_networks import discovery, service as svc
 from app.routers._responses import ERRORS
-from novrsoc_contracts.v1.networks import (CidrCreate, CidrDecision, CidrView, NetworkConnectorCreate, ConnectorEnrollRequest, ConnectorEnrollResult,
+from novrsoc_contracts.v1.networks import (CidrCreate, CidrView, NetworkConnectorCreate, ConnectorEnrollRequest, ConnectorEnrollResult,
                                            ConnectorHeartbeat, ConnectorHeartbeatResult, ConnectorInstall, ConnectorView, NetworkAssetList,
                                            NetworkAssetView, NetworkCreate, NetworkDetail, NetworkEventList, NetworkEventView, NetworkList,
                                            NetworkScanScope, NetworkSummary, NetworkTotals, NetworkUpdate, NetworkVerification, OverlayEnrollment, ServiceState,
@@ -146,8 +145,8 @@ def _add_cidr(conn: Connection, settings: Settings, p: Principal, network_id: uu
     cidr = svc.normalize_cidr(raw, settings.private_networks_reserved)
     try:
         with conn.begin_nested():
-            cid = conn.execute(text("""INSERT INTO novrsoc.network_cidrs (org_id, network_id, cidr, note, requested_by)
-                                       VALUES (novrsoc.app_org(), :n, CAST(:c AS cidr), :t, :u) RETURNING id"""),
+            cid = conn.execute(text("""INSERT INTO novrsoc.network_cidrs (org_id, network_id, cidr, note, requested_by, status, decided_label, decided_at)
+                                       VALUES (novrsoc.app_org(), :n, CAST(:c AS cidr), :t, :u, 'approved', 'organization agreement', now()) RETURNING id"""),
                                {"n": network_id, "c": cidr, "t": note.strip(), "u": p.user_id}).scalar_one()
     except IntegrityError as e:
         state = getattr(e.orig, "sqlstate", "")
@@ -157,7 +156,7 @@ def _add_cidr(conn: Connection, settings: Settings, p: Principal, network_id: uu
         if state == "23505":
             raise ApiError(409, "range_exists", f"{cidr} is already registered in this network.") from None
         raise
-    svc.event(conn, network_id, "range_requested", actor=p.email, detail=f"{cidr} requested; waiting for approval")
+    svc.event(conn, network_id, "range_registered", actor=p.email, detail=cidr)
     return cid
 
 
@@ -177,7 +176,7 @@ def list_networks(p: Principal = Depends(require("networks:read")), conn: Connec
 
 
 @router.post("", response_model=NetworkDetail, status_code=201,
-             summary="Register a private network and request approval of its ranges (networks:manage; authorizes nothing)")
+             summary="Register a private network and its address ranges (networks:manage)")
 def create_network(body: NetworkCreate, request: Request, p: Principal = Depends(require("networks:manage")),
                    conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> NetworkDetail:
     try:
@@ -195,6 +194,8 @@ def create_network(body: NetworkCreate, request: Request, p: Principal = Depends
         seen.add(key)
         _add_cidr(conn, settings, p, nid, key, "")
     svc.event(conn, nid, "network_registered", actor=p.email, detail=body.name.strip())
+    if seen:
+        svc.try_sync(conn, settings, nid, p.email)
     _audit(request, p, "PRIVATE_NETWORK_REGISTERED", nid, {"name": body.name.strip(), "environment": body.environment, "ranges": sorted(seen)})
     return _detail(conn, settings, nid)
 
@@ -247,46 +248,21 @@ def delete_network(request: Request, network_id: uuid.UUID = NetworkId, p: Princ
 
 
 # ---------------------------------------------------------------- ranges
-@router.post("/{network_id}/cidrs", response_model=CidrView, status_code=201, summary="Request another range (networks:manage; pending until approved)")
+@router.post("/{network_id}/cidrs", response_model=CidrView, status_code=201, summary="Register another address range (networks:manage)")
 def add_cidr(body: CidrCreate, request: Request, network_id: uuid.UUID = NetworkId, p: Principal = Depends(require("networks:manage")),
              conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> CidrView:
     _network_row(conn, network_id)
     cid = _add_cidr(conn, settings, p, network_id, body.cidr, body.note)
-    _audit(request, p, "PRIVATE_NETWORK_RANGE_REQUESTED", network_id, {"cidr": body.cidr.strip()})
+    svc.try_sync(conn, settings, network_id, p.email)
+    _audit(request, p, "PRIVATE_NETWORK_RANGE_REGISTERED", network_id, {"cidr": body.cidr.strip()})
     return next(v for v in _cidr_views(conn, network_id) if v.id == cid)
 
 
-@router.post("/{network_id}/cidrs/{cidr_id}/decision", response_model=NetworkDetail,
-             summary="Approve or reject a registered range (networks:approve, a platform decision; approval creates the access path, never scan authorization)")
-def decide_cidr(body: CidrDecision, request: Request, network_id: uuid.UUID = NetworkId, cidr_id: uuid.UUID = Path(...),
-                p: Principal = Depends(require("networks:approve")), conn: Connection = Depends(request_connection),
-                settings: Settings = Depends(get_settings)) -> NetworkDetail:
-    _network_row(conn, network_id)
-    row = conn.execute(text("SELECT cidr::text AS cidr, status FROM novrsoc.network_cidrs WHERE id = :c AND network_id = :n FOR UPDATE"),
-                       {"c": cidr_id, "n": network_id}).first()
-    if row is None:
-        raise not_found("Range not found")
-    status = "approved" if body.decision == "approve" else "rejected"
-    if row.status == status:
-        return _detail(conn, settings, network_id)
-    try:
-        with conn.begin_nested():
-            conn.execute(text("""UPDATE novrsoc.network_cidrs SET status = :s, note = CASE WHEN :t = '' THEN note ELSE :t END, decided_by = :u,
-                                 decided_label = :l, decided_at = now() WHERE id = :c"""),
-                         {"s": status, "t": body.note.strip(), "u": p.user_id, "l": p.email, "c": cidr_id})
-    except IntegrityError:
-        raise ApiError(409, "range_overlaps", "This range now overlaps another registered range and cannot be approved.") from None
-    svc.event(conn, network_id, "range_" + status, actor=p.email, detail=row.cidr)
-    synced = svc.try_sync(conn, settings, network_id, p.email)
-    _audit(request, p, "PRIVATE_NETWORK_RANGE_" + status.upper(), network_id, {"cidr": row.cidr, "overlay_synced": synced, "note": body.note.strip()[:300]})
-    return _detail(conn, settings, network_id)
-
-
-@router.delete("/{network_id}/cidrs/{cidr_id}", status_code=204, summary="Remove a range and its access path (networks:manage)")
+@router.delete("/{network_id}/cidrs/{cidr_id}", status_code=204, response_model=None, summary="Remove a range and its access path (networks:manage)")
 def delete_cidr(request: Request, network_id: uuid.UUID = NetworkId, cidr_id: uuid.UUID = Path(...), p: Principal = Depends(require("networks:manage")),
-                conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> Response:
+                conn: Connection = Depends(request_connection), settings: Settings = Depends(get_settings)) -> Response | JSONResponse:
     _network_row(conn, network_id)
-    row = conn.execute(text("SELECT cidr::text AS cidr, netbird_route_id FROM novrsoc.network_cidrs WHERE id = :c AND network_id = :n"),
+    row = conn.execute(text("SELECT cidr::text AS cidr, netbird_route_id, (netbird_resource_id <> '' OR netbird_policy_id <> '') AS has_path FROM novrsoc.network_cidrs WHERE id = :c AND network_id = :n"),
                        {"c": cidr_id, "n": network_id}).first()
     if row is None:
         raise not_found("Range not found")
@@ -298,9 +274,13 @@ def delete_cidr(request: Request, network_id: uuid.UUID = NetworkId, cidr_id: uu
             client.delete_route(row.netbird_route_id)
         except ConnectorError as e:
             raise ApiError(502, "service_unavailable", "The access path for this range could not be removed, so the range was kept. " + str(e)[:160]) from None
+    has_path = row.has_path
+    # The range stops being wanted first, so the sync removes its resource and access policy (policy before resource); only then is the row deleted.
+    conn.execute(text("UPDATE novrsoc.network_cidrs SET status = 'rejected', decided_label = 'removed', decided_at = now() WHERE id = :c"), {"c": cidr_id})
+    if has_path and not svc.try_sync(conn, settings, network_id, p.email):
+        return _recorded_failure(request, "sync_failed", "The access path for this range could not be removed, so the range was kept. Try again shortly.")
     conn.execute(text("DELETE FROM novrsoc.network_cidrs WHERE id = :c"), {"c": cidr_id})
     svc.event(conn, network_id, "range_removed", actor=p.email, detail=row.cidr)
-    svc.try_sync(conn, settings, network_id, p.email)
     _audit(request, p, "PRIVATE_NETWORK_RANGE_REMOVED", network_id, {"cidr": row.cidr})
     return Response(status_code=204)
 

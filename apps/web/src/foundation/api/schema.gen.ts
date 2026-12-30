@@ -3230,7 +3230,7 @@ export interface paths {
         /** The organization's private networks with their connection state (networks:read) */
         get: operations["list_networks_api_v1_private_networks_get"];
         put?: never;
-        /** Register a private network and request approval of its ranges (networks:manage; authorizes nothing) */
+        /** Register a private network and its address ranges (networks:manage) */
         post: operations["create_network_api_v1_private_networks_post"];
         delete?: never;
         options?: never;
@@ -3351,7 +3351,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request another range (networks:manage; pending until approved) */
+        /** Register another address range (networks:manage) */
         post: operations["add_cidr_api_v1_private_networks__network_id__cidrs_post"];
         delete?: never;
         options?: never;
@@ -3371,23 +3371,6 @@ export interface paths {
         post?: never;
         /** Remove a range and its access path (networks:manage) */
         delete: operations["delete_cidr_api_v1_private_networks__network_id__cidrs__cidr_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/private-networks/{network_id}/cidrs/{cidr_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve or reject a registered range (networks:approve, a platform decision; approval creates the access path, never scan authorization) */
-        post: operations["decide_cidr_api_v1_private_networks__network_id__cidrs__cidr_id__decision_post"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8885,19 +8868,6 @@ export interface components {
              * @description IPv4 range in CIDR notation, e.g. 192.168.10.0/24
              */
             cidr: string;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-        };
-        /** CidrDecision */
-        CidrDecision: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approve" | "reject";
             /**
              * Note
              * @default
@@ -37037,78 +37007,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Bad request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden (permission, organization or CSRF) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not found (also returned for another organization's record) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Validation error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    decide_cidr_api_v1_private_networks__network_id__cidrs__cidr_id__decision_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                network_id: string;
-                cidr_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CidrDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkDetail"];
-                };
             };
             /** @description Bad request */
             400: {

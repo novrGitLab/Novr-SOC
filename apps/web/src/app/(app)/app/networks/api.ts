@@ -15,7 +15,6 @@ const P = {
     one: '/api/v1/private-networks/{network_id}',
     cidrs: '/api/v1/private-networks/{network_id}/cidrs',
     cidr: '/api/v1/private-networks/{network_id}/cidrs/{cidr_id}',
-    decision: '/api/v1/private-networks/{network_id}/cidrs/{cidr_id}/decision',
     sync: '/api/v1/private-networks/{network_id}/sync',
     connectors: '/api/v1/private-networks/{network_id}/connectors',
     ticket: '/api/v1/private-networks/{network_id}/connectors/{connector_id}/ticket',
@@ -43,8 +42,6 @@ export const networksApi = {
     remove: (o: O, id: string) => request<void>(fillPath(P.one, n(id)), { method: 'DELETE', orgId: o }),
     addCidr: (o: O, id: string, cidr: string, note = '') => request<CidrView>(fillPath(P.cidrs, n(id)), { method: 'POST', orgId: o, body: { cidr, note } }),
     removeCidr: (o: O, id: string, cidrId: string) => request<void>(fillPath(P.cidr, { ...n(id), cidr_id: cidrId }), { method: 'DELETE', orgId: o }),
-    decide: (o: O, id: string, cidrId: string, decision: 'approve' | 'reject', note = '') =>
-        request<NetworkDetail>(fillPath(P.decision, { ...n(id), cidr_id: cidrId }), { method: 'POST', orgId: o, body: { decision, note } }),
     sync: (o: O, id: string) => request<NetworkDetail>(fillPath(P.sync, n(id)), { method: 'POST', orgId: o, body: {} }),
     addConnector: (o: O, id: string, name: string) => request<ConnectorInstall>(fillPath(P.connectors, n(id)), { method: 'POST', orgId: o, body: { name } }),
     reissue: (o: O, id: string, connectorId: string) =>
@@ -120,11 +117,11 @@ export const CONNECTOR_STATE: Record<ConnectorView['state'], { label: string; to
     revoked: { label: 'Revoked', tone: 'neutral' },
 };
 export const RANGE_STATE: Record<CidrView['status'], { label: string; tone: 'good' | 'warning' | 'critical' | 'neutral' }> = {
-    approved: { label: 'Approved', tone: 'good' }, pending: { label: 'Waiting for approval', tone: 'warning' }, rejected: { label: 'Rejected', tone: 'critical' },
+    approved: { label: 'Approved', tone: 'good' }, pending: { label: 'Not active (remove and add again)', tone: 'warning' }, rejected: { label: 'Rejected', tone: 'critical' },
 };
 export const EVENT_LABEL: Record<string, string> = {
     network_registered: 'Network registered', network_disabled: 'Network disabled', network_enabled: 'Network enabled',
-    range_requested: 'Range requested', range_approved: 'Range approved', range_rejected: 'Range rejected', range_removed: 'Range removed',
+    range_registered: 'Range registered', range_requested: 'Range requested', range_approved: 'Range approved', range_rejected: 'Range rejected', range_removed: 'Range removed',
     connector_added: 'Connector added', connector_enrolled: 'Connector enrolled', connector_online: 'Connector online',
     connector_offline: 'Connector stopped reporting', connector_reconnected: 'Connector reconnected', connector_revoked: 'Connector revoked',
     ticket_reissued: 'New install command issued', route_unapproved: 'Unapproved range advertised', overlay_sync_failed: 'Access path update failed',

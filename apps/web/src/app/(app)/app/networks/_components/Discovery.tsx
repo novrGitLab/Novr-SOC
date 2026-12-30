@@ -49,7 +49,7 @@ export function Discovery({ orgId, detail, can, onChange }: { orgId: string | nu
     const allVisible = rows.length > 0 && rows.every((h) => selected.has(h.id));
     const ready = n.state === 'ready';
     const canDiscover = manage && n.status === 'active' && n.cidrs_approved > 0 && n.connectors_online > 0;
-    const why = !n.cidrs_approved ? 'Approve a range first.' : n.connectors_online === 0 ? 'No connector is online.' : n.status !== 'active' ? 'The network is disabled.' : '';
+    const why = !n.cidrs_approved ? 'Add an address range first.' : n.connectors_online === 0 ? 'No connector is online.' : n.status !== 'active' ? 'The network is disabled.' : '';
 
     const start = () => act.run(async () => { await networksApi.startDiscovery(orgId, n.id, profile); setConfirmDiscovery(false); runs.reload(); onChange(); },
         'Discovery requested. The connector picks it up on its next report (within a minute).');

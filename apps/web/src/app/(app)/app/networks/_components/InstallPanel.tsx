@@ -40,7 +40,7 @@ export function InstallPanel({ install, current, reload }: { install: ConnectorI
                         <li>Only Ubuntu and Debian with systemd are supported. Run the command as an administrator (sudo).</li>
                         <li>After install, check the service: <code>systemctl status novrsoc-connector</code> and its log: <code>journalctl -u novrsoc-connector -f</code>.</li>
                         <li>If the connector shows offline, confirm the server clock is correct and outbound HTTPS is not blocked by a proxy or firewall.</li>
-                        <li>Ranges must be approved before any traffic is carried. Approval is separate from scanning authorization.</li>
+                        <li>Only the ranges registered for this network are carried.</li>
                     </ul>
                 </details>
             </div>
