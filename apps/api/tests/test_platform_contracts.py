@@ -39,7 +39,8 @@ GLOBAL_TABLES_WITHOUT_RLS = {"roles", "permissions", "role_permissions", "alembi
                              # migration 0049 (reviewed): PUBLIC threat intelligence (CVE Program, NVD, ...). No tenant data ever enters these tables;
                              # tenant-scoped CTI records (exposure, watchlists, cases) are separate tables under row level security.
                              "cti_sources", "cti_runs", "cti_revisions", "cti_cves", "cti_cve_sources", "cti_cve_affected", "cti_changes", "cti_quarantine",
-                             "cti_advisories", "cti_advisory_versions"}
+                             "cti_advisories", "cti_advisory_versions",
+                             "cti_indicators", "cti_indicator_obs", "cti_entities", "cti_edges", "cti_attack_releases", "cti_alias_review"}
 MIGRATIONS = Path(__file__).resolve().parents[3] / "packages" / "db" / "migrations" / "versions"
 
 

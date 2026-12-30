@@ -16,7 +16,7 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from app.cti import ingest, sources as src
+from app.cti import ingest, intel, sources as src
 
 log = logging.getLogger("novrsoc.cti")
 BATCH = 200
@@ -60,7 +60,16 @@ def run_source(engine: Engine, source_key: str, produce: Produce, *, upstream_ch
                         ingest.quarantine(conn, run_id, source_key, it.external_id, it.reason, it.payload)
                         counts["rejected"] += 1
                         continue
-                    outcome = ingest.ingest_cve(conn, run_id, it)
+                    if hasattr(it, "apply"):                              # milestone 3 records: indicators, entities, relationships, releases, snapshots
+                        try:
+                            with conn.begin_nested():
+                                outcome = it.apply(conn, run_id)
+                        except (intel.Invalid, intel.Hold) as e:
+                            ingest.quarantine(conn, run_id, source_key, getattr(it, "ext_id", "") or getattr(it, "value", "") or source_key, str(e)[:300], {})
+                            counts["rejected"] += 1
+                            continue
+                    else:
+                        outcome = ingest.ingest_cve(conn, run_id, it)
                     if outcome == "new":
                         counts["accepted"] += 1
                     elif outcome == "modified":
@@ -123,11 +132,76 @@ GITHUB_API = "https://api.github.com/repos/CVEProject/cvelistV5"
 RAW = "https://raw.githubusercontent.com/CVEProject/cvelistV5"
 
 
-def cve_program_produce(get: src.GetJson) -> Produce:
-    """Changed JSON records by commit (the repository's compare API). A pinned baseline must be loaded first: an empty cursor is refused."""
+Download = Callable[[str], str]      # url -> path of a local file (the caller removes it)
+
+
+def live_download(url: str) -> str:
+    """Streams a release asset to a temporary file (the baseline is hundreds of MB; never held in memory). Only the GitHub asset hosts are followed."""
+    import tempfile
+    fd, path = tempfile.mkstemp(suffix=".zip")
+    with os.fdopen(fd, "wb") as out, httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=600, follow_redirects=True) as c, c.stream("GET", url) as r:
+        if r.status_code in (429, 503):
+            raise RetryLater(int(r.headers.get("Retry-After") or 600))
+        r.raise_for_status()
+        for chunk in r.iter_bytes(1 << 20):
+            out.write(chunk)
+    return path
+
+
+def cve_baseline_records(path: str):
+    """Yield parsed CVE records (or Bad) from the baseline archive: `cves/**/CVE-*.json`, inside the asset or inside a nested zip."""
+    import io
+    import json
+    import zipfile
+
+    def walk(z: zipfile.ZipFile):
+        for name in z.namelist():
+            if name.lower().endswith(".zip"):
+                with z.open(name) as inner:
+                    yield from walk(zipfile.ZipFile(io.BytesIO(inner.read())))
+            elif name.endswith(".json") and "/CVE-" in "/" + name and "delta" not in name.rsplit("/", 1)[-1].lower():
+                try:
+                    doc = json.loads(z.read(name))
+                    yield src.parse_cve_program(doc)
+                except (ValueError, KeyError, TypeError) as e:
+                    yield Bad(name.rsplit("/", 1)[-1][:-5], f"unparseable CVE record: {e}", {})
+    with zipfile.ZipFile(path) as z:
+        yield from walk(z)
+
+
+def cve_program_baseline_produce(get: src.GetJson, download: Download) -> Produce:
+    """The one-time baseline: the repository's published `all_CVEs_at_midnight` release asset, pinned to the release tag's commit.
+    The cursor is set to that commit only after EVERY record was stored, so an interrupted load restarts from the same baseline and a replay changes nothing."""
+    def produce(cursor: dict):
+        rel = get(f"{GITHUB_API}/releases/latest", {})
+        asset = next((a for a in rel.get("assets", []) if str(a.get("name", "")).endswith("all_CVEs_at_midnight.zip.zip") or str(a.get("name", "")).endswith("_all_CVEs_at_midnight.zip")), None)
+        if asset is None:
+            err = RuntimeError("the latest release has no baseline asset")
+            err.code = "baseline_asset_missing"                  # type: ignore[attr-defined]
+            raise err
+        sha = get(f"{GITHUB_API}/commits/{rel['tag_name']}", {})["sha"]
+        path = download(asset["browser_download_url"])
+
+        def items():
+            try:
+                yield from cve_baseline_records(path)
+            finally:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+        return items(), lambda: {"commit": sha, "baseline": rel["tag_name"]}
+    return produce
+
+
+def cve_program_produce(get: src.GetJson, download: Download | None = None) -> Produce:
+    """Changed JSON records by commit (the repository's compare API). With an empty cursor the pinned baseline loads first (when a downloader is given;
+    otherwise the run fails with `baseline_required`)."""
     def produce(cursor: dict):
         base = cursor.get("commit", "")
         if not base:
+            if download is not None:
+                return cve_program_baseline_produce(get, download)(cursor)
             err = RuntimeError("load the pinned baseline first (no commit cursor)")
             err.code = "baseline_required"                       # type: ignore[attr-defined]
             raise err

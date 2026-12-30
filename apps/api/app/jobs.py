@@ -91,8 +91,10 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
 def maintain_cti(engine: Engine, totals: dict) -> None:
     """Public intelligence is global: each enabled, permitted source that is due runs once per cycle (own transaction; one failure stays local).
     A source is disabled by default, so a fresh installation imports nothing until an operator enables it."""
-    from app.cti import runner
-    adapters = {"nvd": lambda: runner.nvd_produce(runner.live_get), "cve_program": lambda: runner.cve_program_produce(runner.live_get)}
+    from app.cti import feeds, runner
+    adapters = {"nvd": lambda: runner.nvd_produce(runner.live_get), "cve_program": lambda: runner.cve_program_produce(runner.live_get, runner.live_download),
+                "mitre_attack": lambda: feeds.attack_produce(runner.live_get), "infoblox": lambda: feeds.infoblox_produce(runner.live_get, feeds.live_text),
+                "invictus_ir": lambda: feeds.invictus_produce(runner.live_get, feeds.live_text), "carpathian": lambda: feeds.carpathian_produce(runner.live_get, feeds.live_text)}
     totals.setdefault("cti_runs", 0)
     try:
         with engine.connect() as c:
