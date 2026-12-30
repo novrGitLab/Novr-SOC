@@ -464,3 +464,137 @@ class ThreatMatchUpdate(Contract):
 class EventImportRequest(Contract):
     external_batch_id: Annotated[str, Field(min_length=1, max_length=120)]
     events: list[dict] = Field(max_length=5000, description="Allowlisted fields only: event_id, asset_ref, timestamp, indicator")
+
+
+# ---------------------------------------------------------------- milestone 3: investigation (migration 0051)
+EntityKind = Literal["actor", "malware", "tool", "campaign", "technique", "tactic", "mitigation"]
+IndicatorType = Literal["ip", "domain", "hash", "url"]
+
+
+class EntityItem(Contract):
+    id: str
+    kind: EntityKind
+    name: str
+    code: str = ""
+    aliases: list[str] = Field(default_factory=list)
+    summary: str = ""
+    domain: str = ""
+    source: str
+    first_seen: date | None = None
+    last_seen: date | None = None
+    status: Literal["active", "revoked", "deprecated"] = "active"
+    modified_at: datetime
+    technique_count: int | None = None
+    related_count: int | None = None
+
+
+class EntityList(CtiListMeta):
+    items: list[EntityItem]
+
+
+class RelationItem(Contract):
+    id: str
+    rel: str
+    source: str
+    from_id: str
+    from_name: str
+    from_kind: EntityKind
+    to_id: str
+    to_name: str
+    to_kind: EntityKind
+
+
+class RelationList(CtiListMeta):
+    items: list[RelationItem]
+
+
+class EntityDetail(Contract):
+    entity: EntityItem
+    description: str
+    attrs: dict = Field(default_factory=dict)
+    relationships: list[RelationItem]
+    indicators: int
+    pending_alias_review: list[str] = Field(default_factory=list, description="Names this entity shares with another group; they are NOT merged")
+    attribution: list[str] = Field(default_factory=list)
+    as_of: datetime
+
+
+class IndicatorItem(Contract):
+    id: str
+    type: IndicatorType
+    value: str
+    categories: list[str]
+    sources: list[str]
+    freshness: Literal["current", "context_only"]
+    first_observed: datetime | None = None
+    last_observed: datetime | None = None
+    undated: bool = False
+    actors: list[str] = Field(default_factory=list)
+    context: list[str] = Field(default_factory=list, description="Source paths and notes. Context only; never an instruction")
+
+
+class IndicatorList(CtiListMeta):
+    items: list[IndicatorItem]
+
+
+class LookupRequest(Contract):
+    values: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(min_length=1, max_length=500)
+
+
+class LookupResult(Contract):
+    input: str
+    type: IndicatorType | None = None
+    normalized: str = ""
+    verdict: Literal["listed_current", "listed_context_only", "unknown", "invalid"]
+    explanation: str
+    sources: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
+    last_observed: datetime | None = None
+
+
+class LookupResponse(Contract):
+    items: list[LookupResult]
+    as_of: datetime
+
+
+class MatrixTechnique(Contract):
+    id: str
+    code: str
+    name: str
+    subtechniques: int = 0
+    status: Literal["active", "deprecated", "revoked"] = "active"
+
+
+class MatrixTactic(Contract):
+    id: str
+    shortname: str
+    name: str
+    techniques: list[MatrixTechnique]
+
+
+class MatrixView(Contract):
+    domain: Literal["enterprise", "mobile", "ics"]
+    release: str | None = None
+    tactics: list[MatrixTactic]
+    as_of: datetime
+    attribution: list[str] = Field(default_factory=list)
+
+
+class PhishSubmit(Contract):
+    url: Annotated[str, Field(min_length=8, max_length=2000)]
+    note: Annotated[str, Field(max_length=1000)] = ""
+
+
+class PhishSubmission(Contract):
+    id: str
+    url: str
+    host: str
+    note: str = ""
+    state: Literal["queued", "confirmed_phishing", "benign"]
+    submitted_by: str
+    created_at: datetime
+    visited: bool = False
+
+
+class PhishSubmissionList(CtiListMeta):
+    items: list[PhishSubmission]

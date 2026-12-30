@@ -7358,6 +7358,118 @@ export interface components {
              */
             site_id: string;
         };
+        /** EntityDetail */
+        EntityDetail: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attribution */
+            attribution?: string[];
+            /** Attrs */
+            attrs?: {
+                [key: string]: unknown;
+            };
+            /** Description */
+            description: string;
+            entity: components["schemas"]["EntityItem"];
+            /** Indicators */
+            indicators: number;
+            /**
+             * Pending Alias Review
+             * @description Names this entity shares with another group; they are NOT merged
+             */
+            pending_alias_review?: string[];
+            /** Relationships */
+            relationships: components["schemas"]["RelationItem"][];
+        };
+        /** EntityItem */
+        EntityItem: {
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Domain
+             * @default
+             */
+            domain: string;
+            /**
+             * First Seen
+             * @default null
+             */
+            first_seen: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "actor" | "malware" | "tool" | "campaign" | "technique" | "tactic" | "mitigation";
+            /**
+             * Last Seen
+             * @default null
+             */
+            last_seen: string | null;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Related Count
+             * @default null
+             */
+            related_count: number | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "deprecated";
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Technique Count
+             * @default null
+             */
+            technique_count: number | null;
+        };
+        /** EntityList */
+        EntityList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["EntityItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** EntityView */
         EntityView: {
             /** Allowed Actions */
@@ -8854,10 +8966,48 @@ export interface components {
             /** Unchanged */
             unchanged: number;
         };
-        /** IndicatorList */
-        IndicatorList: {
-            /** Items */
-            items: components["schemas"]["IndicatorRecord"][];
+        /** IndicatorItem */
+        IndicatorItem: {
+            /** Actors */
+            actors?: string[];
+            /** Categories */
+            categories: string[];
+            /**
+             * Context
+             * @description Source paths and notes. Context only; never an instruction
+             */
+            context?: string[];
+            /**
+             * First Observed
+             * @default null
+             */
+            first_observed: string | null;
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "current" | "context_only";
+            /** Id */
+            id: string;
+            /**
+             * Last Observed
+             * @default null
+             */
+            last_observed: string | null;
+            /** Sources */
+            sources: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "ip" | "domain" | "hash" | "url";
+            /**
+             * Undated
+             * @default false
+             */
+            undated: boolean;
+            /** Value */
+            value: string;
         };
         /** IndicatorProvenance */
         IndicatorProvenance: {
@@ -10022,6 +10172,52 @@ export interface components {
             /** Data Base64 */
             data_base64: string;
         };
+        /** LookupRequest */
+        LookupRequest: {
+            /** Values */
+            values: string[];
+        };
+        /** LookupResponse */
+        LookupResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["LookupResult"][];
+        };
+        /** LookupResult */
+        LookupResult: {
+            /** Categories */
+            categories?: string[];
+            /** Explanation */
+            explanation: string;
+            /** Input */
+            input: string;
+            /**
+             * Last Observed
+             * @default null
+             */
+            last_observed: string | null;
+            /**
+             * Normalized
+             * @default
+             */
+            normalized: string;
+            /** Sources */
+            sources?: string[];
+            /**
+             * Type
+             * @default null
+             */
+            type: ("ip" | "domain" | "hash" | "url") | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "listed_current" | "listed_context_only" | "unknown" | "invalid";
+        };
         /**
          * MatchConfidence
          * @description How the match confidence was computed (deterministic policy, explained).
@@ -10045,6 +10241,59 @@ export interface components {
             new_matches: number;
             /** Observables */
             observables: number;
+        };
+        /** MatrixTactic */
+        MatrixTactic: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Shortname */
+            shortname: string;
+            /** Techniques */
+            techniques: components["schemas"]["MatrixTechnique"][];
+        };
+        /** MatrixTechnique */
+        MatrixTechnique: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "deprecated" | "revoked";
+            /**
+             * Subtechniques
+             * @default 0
+             */
+            subtechniques: number;
+        };
+        /** MatrixView */
+        MatrixView: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attribution */
+            attribution?: string[];
+            /**
+             * Domain
+             * @enum {string}
+             */
+            domain: "enterprise" | "mobile" | "ics";
+            /**
+             * Release
+             * @default null
+             */
+            release: string | null;
+            /** Tactics */
+            tactics: components["schemas"]["MatrixTactic"][];
         };
         /** Measure */
         Measure: {
@@ -12062,6 +12311,71 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PhishSubmission */
+        PhishSubmission: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "confirmed_phishing" | "benign";
+            /** Submitted By */
+            submitted_by: string;
+            /** Url */
+            url: string;
+            /**
+             * Visited
+             * @default false
+             */
+            visited: boolean;
+        };
+        /** PhishSubmissionList */
+        PhishSubmissionList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["PhishSubmission"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** PhishSubmit */
+        PhishSubmit: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Url */
+            url: string;
+        };
         /** PhishingCandidate */
         PhishingCandidate: {
             /** Domain */
@@ -13298,6 +13612,57 @@ export interface components {
             stix_id: string;
             /** Type */
             type: string;
+        };
+        /** RelationItem */
+        RelationItem: {
+            /** From Id */
+            from_id: string;
+            /**
+             * From Kind
+             * @enum {string}
+             */
+            from_kind: "actor" | "malware" | "tool" | "campaign" | "technique" | "tactic" | "mitigation";
+            /** From Name */
+            from_name: string;
+            /** Id */
+            id: string;
+            /** Rel */
+            rel: string;
+            /** Source */
+            source: string;
+            /** To Id */
+            to_id: string;
+            /**
+             * To Kind
+             * @enum {string}
+             */
+            to_kind: "actor" | "malware" | "tool" | "campaign" | "technique" | "tactic" | "mitigation";
+            /** To Name */
+            to_name: string;
+        };
+        /** RelationList */
+        RelationList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["RelationItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
         };
         /** RemediationApprovalDecision */
         RemediationApprovalDecision: {
@@ -19778,6 +20143,35 @@ export interface components {
              * @default null
              */
             revision: string | null;
+        };
+        /** IndicatorList */
+        novrsoc_contracts__v1__cti__IndicatorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["IndicatorItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** IndicatorList */
+        novrsoc_contracts__v1__insights__IndicatorList: {
+            /** Items */
+            items: components["schemas"]["IndicatorRecord"][];
         };
         /** EvidenceView */
         novrsoc_contracts__v1__vlm__EvidenceView: {

@@ -1445,6 +1445,245 @@
       "title": "DashboardView",
       "type": "object"
     },
+    "EntityDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        },
+        "attrs": {
+          "additionalProperties": true,
+          "title": "Attrs",
+          "type": "object"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/EntityItem"
+        },
+        "indicators": {
+          "title": "Indicators",
+          "type": "integer"
+        },
+        "pending_alias_review": {
+          "description": "Names this entity shares with another group; they are NOT merged",
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Alias Review",
+          "type": "array"
+        },
+        "relationships": {
+          "items": {
+            "$ref": "#/$defs/RelationItem"
+          },
+          "title": "Relationships",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entity",
+        "description",
+        "relationships",
+        "indicators",
+        "as_of"
+      ],
+      "title": "EntityDetail",
+      "type": "object"
+    },
+    "EntityItem": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "code": {
+          "default": "",
+          "title": "Code",
+          "type": "string"
+        },
+        "domain": {
+          "default": "",
+          "title": "Domain",
+          "type": "string"
+        },
+        "first_seen": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Seen"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "actor",
+            "malware",
+            "tool",
+            "campaign",
+            "technique",
+            "tactic",
+            "mitigation"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_seen": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Seen"
+        },
+        "modified_at": {
+          "format": "date-time",
+          "title": "Modified At",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "related_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Related Count"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "revoked",
+            "deprecated"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "technique_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Technique Count"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "source",
+        "modified_at"
+      ],
+      "title": "EntityItem",
+      "type": "object"
+    },
+    "EntityList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EntityItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "EntityList",
+      "type": "object"
+    },
     "EntityView": {
       "additionalProperties": false,
       "properties": {
@@ -2132,6 +2371,163 @@
       "title": "ImportResult",
       "type": "object"
     },
+    "IndicatorItem": {
+      "additionalProperties": false,
+      "properties": {
+        "actors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Actors",
+          "type": "array"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "context": {
+          "description": "Source paths and notes. Context only; never an instruction",
+          "items": {
+            "type": "string"
+          },
+          "title": "Context",
+          "type": "array"
+        },
+        "first_observed": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Observed"
+        },
+        "freshness": {
+          "enum": [
+            "current",
+            "context_only"
+          ],
+          "title": "Freshness",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "last_observed": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Observed"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "ip",
+            "domain",
+            "hash",
+            "url"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "undated": {
+          "default": false,
+          "title": "Undated",
+          "type": "boolean"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "value",
+        "categories",
+        "sources",
+        "freshness"
+      ],
+      "title": "IndicatorItem",
+      "type": "object"
+    },
+    "IndicatorList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/IndicatorItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "IndicatorList",
+      "type": "object"
+    },
     "KevItem": {
       "additionalProperties": false,
       "properties": {
@@ -2426,6 +2822,253 @@
       "title": "LicenceList",
       "type": "object"
     },
+    "LookupRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "values": {
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "title": "LookupRequest",
+      "type": "object"
+    },
+    "LookupResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/LookupResult"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "as_of"
+      ],
+      "title": "LookupResponse",
+      "type": "object"
+    },
+    "LookupResult": {
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "input": {
+          "title": "Input",
+          "type": "string"
+        },
+        "last_observed": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Observed"
+        },
+        "normalized": {
+          "default": "",
+          "title": "Normalized",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "ip",
+                "domain",
+                "hash",
+                "url"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        },
+        "verdict": {
+          "enum": [
+            "listed_current",
+            "listed_context_only",
+            "unknown",
+            "invalid"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input",
+        "verdict",
+        "explanation"
+      ],
+      "title": "LookupResult",
+      "type": "object"
+    },
+    "MatrixTactic": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "shortname": {
+          "title": "Shortname",
+          "type": "string"
+        },
+        "techniques": {
+          "items": {
+            "$ref": "#/$defs/MatrixTechnique"
+          },
+          "title": "Techniques",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "shortname",
+        "name",
+        "techniques"
+      ],
+      "title": "MatrixTactic",
+      "type": "object"
+    },
+    "MatrixTechnique": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "default": "active",
+          "enum": [
+            "active",
+            "deprecated",
+            "revoked"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "subtechniques": {
+          "default": 0,
+          "title": "Subtechniques",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name"
+      ],
+      "title": "MatrixTechnique",
+      "type": "object"
+    },
+    "MatrixView": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        },
+        "domain": {
+          "enum": [
+            "enterprise",
+            "mobile",
+            "ics"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "release": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Release"
+        },
+        "tactics": {
+          "items": {
+            "$ref": "#/$defs/MatrixTactic"
+          },
+          "title": "Tactics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "domain",
+        "tactics",
+        "as_of"
+      ],
+      "title": "MatrixView",
+      "type": "object"
+    },
     "OrgAdvisoryList": {
       "additionalProperties": false,
       "properties": {
@@ -2556,6 +3199,139 @@
       "title": "OrgAdvisoryView",
       "type": "object"
     },
+    "PhishSubmission": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "confirmed_phishing",
+            "benign"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "submitted_by": {
+          "title": "Submitted By",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "visited": {
+          "default": false,
+          "title": "Visited",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "host",
+        "state",
+        "submitted_by",
+        "created_at"
+      ],
+      "title": "PhishSubmission",
+      "type": "object"
+    },
+    "PhishSubmissionList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PhishSubmission"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "PhishSubmissionList",
+      "type": "object"
+    },
+    "PhishSubmit": {
+      "additionalProperties": false,
+      "properties": {
+        "note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Note",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 2000,
+          "minLength": 8,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "PhishSubmit",
+      "type": "object"
+    },
     "ProductItem": {
       "additionalProperties": false,
       "properties": {
@@ -2675,6 +3451,134 @@
         "reason"
       ],
       "title": "RejectedRow",
+      "type": "object"
+    },
+    "RelationItem": {
+      "additionalProperties": false,
+      "properties": {
+        "from_id": {
+          "title": "From Id",
+          "type": "string"
+        },
+        "from_kind": {
+          "enum": [
+            "actor",
+            "malware",
+            "tool",
+            "campaign",
+            "technique",
+            "tactic",
+            "mitigation"
+          ],
+          "title": "From Kind",
+          "type": "string"
+        },
+        "from_name": {
+          "title": "From Name",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "rel": {
+          "title": "Rel",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "to_id": {
+          "title": "To Id",
+          "type": "string"
+        },
+        "to_kind": {
+          "enum": [
+            "actor",
+            "malware",
+            "tool",
+            "campaign",
+            "technique",
+            "tactic",
+            "mitigation"
+          ],
+          "title": "To Kind",
+          "type": "string"
+        },
+        "to_name": {
+          "title": "To Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "rel",
+        "source",
+        "from_id",
+        "from_name",
+        "from_kind",
+        "to_id",
+        "to_name",
+        "to_kind"
+      ],
+      "title": "RelationItem",
+      "type": "object"
+    },
+    "RelationList": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/RelationItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Cursor"
+        },
+        "notices": {
+          "description": "Attribution text the page must show (for example the NVD notice)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notices",
+          "type": "array"
+        },
+        "source_health": {
+          "items": {
+            "$ref": "#/$defs/SourceHealthBrief"
+          },
+          "title": "Source Health",
+          "type": "array"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "as_of",
+        "source_health",
+        "items"
+      ],
+      "title": "RelationList",
       "type": "object"
     },
     "SourceHealthBrief": {

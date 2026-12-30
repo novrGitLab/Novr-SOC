@@ -295,3 +295,4 @@ def set_connection(body: ConnectionUpdate, request: Request, key: str = Path(...
 
 
 from app.modules.cti import exposure_api as _exposure_api  # noqa: E402,E501,F401  (registers its routes on `router`; imports helpers defined above)
+from app.modules.cti import investigation_api as _investigation_api  # noqa: E402,F401  (registers milestone 3 routes on `router`)
