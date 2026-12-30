@@ -337,7 +337,9 @@ class VmsScopeCreate(Contract):
     """Human API (vms:scope). An approved scope is the only thing a scan may touch."""
     entry: ScopeEntry
     allowed_activities: Annotated[list[ScanActivity], Field(min_length=1)]
-    authorization_reference: Annotated[str, Field(min_length=3, max_length=200)]
+    authorization_reference: Annotated[str, Field(max_length=200)] = Field(
+        default="", description="Explicit authorization for a third-party or unverified public target. Not needed when `ownership_id` is given")
+    ownership_id: uuid.UUID | None = Field(default=None, description="A verified ownership claim that covers this target (replaces the manual approval for targets the organization owns)")
     valid_days: Annotated[int, Field(ge=1, le=90)] = 30
 
 
@@ -749,3 +751,35 @@ class VmsEnrollmentEvaluation(Contract):
 
 
 VmsScanView.model_rebuild()
+
+
+class VmsOwnershipCreate(Contract):
+    kind: Literal["domain", "ip"]
+    value: Annotated[str, Field(min_length=1, max_length=253)]
+    method: Literal["dns_txt", "http_file"] = "dns_txt"
+
+
+class VmsOwnershipInvalidate(Contract):
+    reason: Annotated[str, Field(min_length=3, max_length=300)]
+
+
+class VmsOwnershipView(Contract):
+    id: uuid.UUID
+    kind: Literal["domain", "ip"]
+    value: str
+    method: Literal["dns_txt", "http_file"]
+    status: Literal["pending", "verified", "failed", "invalidated"]
+    token: str
+    instructions: list[str]
+    created_at: datetime
+    verified_at: datetime | None = None
+    valid_until: datetime | None = None
+    last_checked_at: datetime | None = None
+    last_failure: str = ""
+    invalidated_at: datetime | None = None
+    invalidated_reason: str = ""
+    active_scopes: int = 0
+
+
+class VmsOwnershipList(Contract):
+    items: list[VmsOwnershipView]

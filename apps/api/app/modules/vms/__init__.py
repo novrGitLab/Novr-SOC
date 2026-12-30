@@ -38,6 +38,7 @@ from app.assets import reconcile
 from app.audit import service as audit
 from novrsoc_contracts.v1.portal import DeviceAssessment, DeviceAssessmentList
 from app.auth.deps import Principal, ServicePrincipal, client_ip, current_service, require
+from app.vms import ownership as vownership
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, forbidden, not_found
 from app.db.session import request_connection
@@ -198,15 +199,26 @@ def create_scope(body: VmsScopeCreate, request: Request, p: Principal = Depends(
     elif not _local_test_target(e.kind, e.value):
         raise ApiError(422, "scope_not_allowed", "In this installation a scope may only name a local test target "
                                                  "(loopback address, *.test or *.localhost); production scanning is not enabled")
-    r = conn.execute(text("""INSERT INTO novrsoc.vms_scopes (org_id, kind, value, allowed_activities, authorization_reference, approved_by, valid_until)
-                             VALUES (:o, :k, :v, :a, :ref, :u, :until)
+    until, ref, own = _now() + timedelta(days=body.valid_days), body.authorization_reference, None
+    if body.ownership_id is not None:
+        # Targets the organization owns: a verified, unexpired control claim bound to this exact value replaces the manual approval,
+        # and the scope can never outlive the claim. Invalidating the claim expires the scope.
+        claim = vownership.covering(conn, body.ownership_id, e.kind, e.value)
+        if claim is None:
+            raise ApiError(409, "ownership_not_verified", "No verified ownership claim covers this target. Verify it first, or use an explicit authorization reference.")
+        until, ref, own = min(until, claim.valid_until), f"Ownership verified ({claim.method}) {str(claim.id)[:8]}", claim.id
+    elif not (ref and len(ref.strip()) >= 3):
+        raise ApiError(422, "authorization_required", "A third-party or unverified public target needs an explicit authorization reference.")
+    r = conn.execute(text("""INSERT INTO novrsoc.vms_scopes (org_id, kind, value, allowed_activities, authorization_reference, approved_by, valid_until, ownership_id)
+                             VALUES (:o, :k, :v, :a, :ref, :u, :until, :own)
                              ON CONFLICT (org_id, kind, value) DO UPDATE SET allowed_activities = EXCLUDED.allowed_activities,
-                               authorization_reference = EXCLUDED.authorization_reference, valid_until = EXCLUDED.valid_until
+                               authorization_reference = EXCLUDED.authorization_reference, valid_until = EXCLUDED.valid_until, ownership_id = EXCLUDED.ownership_id
                              RETURNING *"""),
                      {"o": p.org_id, "k": e.kind, "v": e.value.lower(), "a": [a.value for a in body.allowed_activities],
-                      "ref": body.authorization_reference, "u": p.user_id, "until": _now() + timedelta(days=body.valid_days)}).one()
-    audit.record("VMS_SCOPE_APPROVED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_scope",
-                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request), details={"entry": e.model_dump()})
+                      "ref": ref, "u": p.user_id, "until": until, "own": own}).one()
+    audit.record("VMS_SCOPE_FROM_OWNERSHIP" if own else "VMS_SCOPE_APPROVED", "success", org_id=p.org_id, actor_id=p.user_id, actor_label=p.email, resource_type="vms_scope",
+                 resource_id=str(r.id), request_id=request.state.request_id, ip=client_ip(request),
+                 details={"entry": e.model_dump(), **({"ownership_id": str(own)} if own else {})})
     return _scope_view(r)
 
 
@@ -1361,3 +1373,5 @@ def worker_credential(job_id: uuid.UUID, request: Request, s: ServicePrincipal =
                  actor_label=f"{s.kind}:{s.identity_id}", resource_type="vault_credential", resource_id=str(row.id),
                  request_id=request.state.request_id, ip=client_ip(request), details={"job_id": str(job_id), "kind": row.kind})
     return WorkerCredential(credential_id=row.id, kind=row.kind, username=row.username, secret=secret)
+
+from app.modules.vms import ownership_api as _ownership_api  # noqa: E402,F401  (registers the ownership routes on `router`)

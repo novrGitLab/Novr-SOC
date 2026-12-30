@@ -6909,6 +6909,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vms/ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ownership claims for public targets (vms:read) */
+        get: operations["ownership_list_api_v1_vms_ownership_get"];
+        put?: never;
+        /** Start proving control of a public domain or IP address you own (vms:scope) */
+        post: operations["ownership_create_api_v1_vms_ownership_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/ownership/{ownership_id}/invalidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a claim; every scope derived from it expires immediately (vms:scope) */
+        post: operations["ownership_invalidate_api_v1_vms_ownership__ownership_id__invalidate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vms/ownership/{ownership_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the proof now; also use it to re-check a verified claim (vms:scope) */
+        post: operations["ownership_verify_api_v1_vms_ownership__ownership_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vms/policy": {
         parameters: {
             query?: never;
@@ -23176,6 +23228,89 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** VmsOwnershipCreate */
+        VmsOwnershipCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "ip";
+            /**
+             * Method
+             * @default dns_txt
+             * @enum {string}
+             */
+            method: "dns_txt" | "http_file";
+            /** Value */
+            value: string;
+        };
+        /** VmsOwnershipInvalidate */
+        VmsOwnershipInvalidate: {
+            /** Reason */
+            reason: string;
+        };
+        /** VmsOwnershipList */
+        VmsOwnershipList: {
+            /** Items */
+            items: components["schemas"]["VmsOwnershipView"][];
+        };
+        /** VmsOwnershipView */
+        VmsOwnershipView: {
+            /**
+             * Active Scopes
+             * @default 0
+             */
+            active_scopes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Instructions */
+            instructions: string[];
+            /** Invalidated At */
+            invalidated_at?: string | null;
+            /**
+             * Invalidated Reason
+             * @default
+             */
+            invalidated_reason: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "ip";
+            /** Last Checked At */
+            last_checked_at?: string | null;
+            /**
+             * Last Failure
+             * @default
+             */
+            last_failure: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns_txt" | "http_file";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "verified" | "failed" | "invalidated";
+            /** Token */
+            token: string;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Value */
+            value: string;
+            /** Verified At */
+            verified_at?: string | null;
+        };
         /** VmsReport */
         VmsReport: {
             /** By Priority */
@@ -23591,9 +23726,18 @@ export interface components {
         VmsScopeCreate: {
             /** Allowed Activities */
             allowed_activities: components["schemas"]["ScanActivity"][];
-            /** Authorization Reference */
+            /**
+             * Authorization Reference
+             * @description Explicit authorization for a third-party or unverified public target. Not needed when `ownership_id` is given
+             * @default
+             */
             authorization_reference: string;
             entry: components["schemas"]["ScopeEntry"];
+            /**
+             * Ownership Id
+             * @description A verified ownership claim that covers this target (replaces the manual approval for targets the organization owns)
+             */
+            ownership_id?: string | null;
             /**
              * Valid Days
              * @default 30
@@ -55736,6 +55880,278 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VmsFindingView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ownership_list_api_v1_vms_ownership_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsOwnershipList"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ownership_create_api_v1_vms_ownership_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VmsOwnershipCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsOwnershipView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ownership_invalidate_api_v1_vms_ownership__ownership_id__invalidate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ownership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VmsOwnershipInvalidate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsOwnershipView"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden (permission, organization or CSRF) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found (also returned for another organization's record) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ownership_verify_api_v1_vms_ownership__ownership_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ownership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VmsOwnershipView"];
                 };
             };
             /** @description Bad request */

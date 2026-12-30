@@ -19380,6 +19380,101 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** VmsOwnershipCreate */
+        VmsOwnershipCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "ip";
+            /**
+             * Method
+             * @default dns_txt
+             * @enum {string}
+             */
+            method: "dns_txt" | "http_file";
+            /** Value */
+            value: string;
+        };
+        /** VmsOwnershipInvalidate */
+        VmsOwnershipInvalidate: {
+            /** Reason */
+            reason: string;
+        };
+        /** VmsOwnershipList */
+        VmsOwnershipList: {
+            /** Items */
+            items: components["schemas"]["VmsOwnershipView"][];
+        };
+        /** VmsOwnershipView */
+        VmsOwnershipView: {
+            /**
+             * Active Scopes
+             * @default 0
+             */
+            active_scopes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Instructions */
+            instructions: string[];
+            /**
+             * Invalidated At
+             * @default null
+             */
+            invalidated_at: string | null;
+            /**
+             * Invalidated Reason
+             * @default
+             */
+            invalidated_reason: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "ip";
+            /**
+             * Last Checked At
+             * @default null
+             */
+            last_checked_at: string | null;
+            /**
+             * Last Failure
+             * @default
+             */
+            last_failure: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns_txt" | "http_file";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "verified" | "failed" | "invalidated";
+            /** Token */
+            token: string;
+            /**
+             * Valid Until
+             * @default null
+             */
+            valid_until: string | null;
+            /** Value */
+            value: string;
+            /**
+             * Verified At
+             * @default null
+             */
+            verified_at: string | null;
+        };
         /** VmsReport */
         VmsReport: {
             /** By Priority */
@@ -19834,9 +19929,19 @@ export interface components {
         VmsScopeCreate: {
             /** Allowed Activities */
             allowed_activities: components["schemas"]["ScanActivity"][];
-            /** Authorization Reference */
+            /**
+             * Authorization Reference
+             * @description Explicit authorization for a third-party or unverified public target. Not needed when `ownership_id` is given
+             * @default
+             */
             authorization_reference: string;
             entry: components["schemas"]["ScopeEntry"];
+            /**
+             * Ownership Id
+             * @description A verified ownership claim that covers this target (replaces the manual approval for targets the organization owns)
+             * @default null
+             */
+            ownership_id: string | null;
             /**
              * Valid Days
              * @default 30
