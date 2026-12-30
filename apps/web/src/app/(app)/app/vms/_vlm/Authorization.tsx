@@ -3,6 +3,7 @@
 // The organization's assessment setup in one place: readiness at a glance, the standing authorization (with its expiry),
 // approved scope, the built-in assessment profiles and the scanners that run them. There is no separate scan policy to create
 // before an assessment: granting the standing authorization is the only step, and the safety limits further down are optional.
+import { OwnershipPanel } from './Ownership';
 import Link from 'next/link';
 import { useCallback, useState, type FormEvent } from 'react';
 import { CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react';
@@ -97,7 +98,7 @@ export function AuthorizationPanel() {
                         <form onSubmit={grant} className="flex flex-wrap items-end gap-3">
                             <p className="text-xs text-foreground-muted basis-full">Without a standing authorization nothing is assessed. Granting it states that your organization owns, or may assess, the endpoints it manages. It covers managed endpoints (agents that are enrolled and reporting)
                                 and nothing else: assets added by hand, found by discovery or on public addresses need an explicit scope below. Protected networks, rate limits, scan windows and the audit trail still apply.</p>
-                            <Field label="Authorization reference"><TextInput required minLength={3} maxLength={200} value={f.ref} placeholder="Ticket, contract or policy id" onChange={(e) => setF({ ...f, ref: e.target.value })} /></Field>
+                            <Field label="Third-party authorization reference"><TextInput required minLength={3} maxLength={200} value={f.ref} placeholder="Ticket, contract or policy id" onChange={(e) => setF({ ...f, ref: e.target.value })} /></Field>
                             <Field label="Valid for"><select className={selectCls} value={f.days} onChange={(e) => setF({ ...f, days: Number(e.target.value) })}>
                                 <option value={30}>30 days</option><option value={90}>90 days</option><option value={180}>180 days</option><option value={365}>1 year</option></select></Field>
                             <label className="text-xs flex items-center gap-2"><input type="checkbox" checked={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.checked })} /> I confirm ownership of these networks</label>
@@ -123,6 +124,7 @@ export function ScopePanel() {
             authorization_reference: s.ref.trim(), valid_days: s.days }), 'Scope approved.')) { scopes.reload(); setS({ ...s, value: '' }); }
     }
     return (
+        <>
         <Loaded title="Approved scope" hint="Assessments can only touch approved scope, and never a protected network" data={scopes.data} error={scopes.error} reload={scopes.reload} testid="vms-scopes-panel">
             {(d) => (
                 <div className="space-y-3">
@@ -139,14 +141,16 @@ export function ScopePanel() {
                         <form onSubmit={add} className="flex flex-wrap items-end gap-2">
                             <Field label="Kind"><select className={selectCls} value={s.kind} onChange={(e) => setS({ ...s, kind: e.target.value as typeof s.kind })}><option value="domain">domain</option><option value="ip">address</option><option value="cidr">range (CIDR)</option></select></Field>
                             <Field label="Address, range or name"><TextInput required value={s.value} placeholder="203.0.113.0/28 · app.example.com" onChange={(e) => setS({ ...s, value: e.target.value })} /></Field>
-                            <Field label="Authorization reference"><TextInput required minLength={3} value={s.ref} onChange={(e) => setS({ ...s, ref: e.target.value })} /></Field>
+                            <Field label="Third-party authorization reference"><TextInput required minLength={3} value={s.ref} onChange={(e) => setS({ ...s, ref: e.target.value })} /></Field>
                             <Field label="Valid (days)"><TextInput type="number" min={1} max={90} value={s.days} onChange={(e) => setS({ ...s, days: Number(e.target.value) })} /></Field>
-                            <button className={btn('primary')} type="submit" disabled={act.busy}>Approve scope</button>
+                            <button className={btn('primary')} type="submit" disabled={act.busy}>Approve third-party scope</button>
                         </form>
                     )}
                 </div>
             )}
         </Loaded>
+        <OwnershipPanel onChange={scopes.reload} />
+        </>
     );
 }
 
