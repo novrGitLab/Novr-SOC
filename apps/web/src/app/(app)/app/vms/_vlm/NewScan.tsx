@@ -2,6 +2,7 @@
 
 // Guided scan creation: profile, scope and targets, credential, then a plan preview that writes nothing, then start.
 // The API re-checks everything the preview shows (scope, protected networks, windows, caps, credential bindings).
+import { capability, customerText } from '@/foundation/ui/names';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { Tag, btn } from '@/components/features/vms/kit';
@@ -47,10 +48,10 @@ export function NewScan() {
                             {pl.items.map((p) => (
                                 <label key={p.key} className={`block rounded-xl border p-3 text-sm cursor-pointer ${profile === p.key ? 'border-purple ring-2 ring-purple/30' : 'border-border'} ${p.available ? '' : 'opacity-60'}`}>
                                     <input type="radio" name="profile" className="sr-only" disabled={!p.available} checked={profile === p.key} onChange={() => { setProfile(p.key); reset(); }} />
-                                    <span className="font-semibold">{p.label}</span>
-                                    <span className="block text-xs text-foreground-muted">{p.summary}</span>
-                                    <span className="mt-1 flex flex-wrap gap-1">{p.stages.map((s) => <Tag key={s.key} title={s.purpose}>{s.engine}</Tag>)}{p.needs_credential && <Tag strong>credential</Tag>}</span>
-                                    {!p.available && <span className="block text-[11px] text-red mt-1">Unavailable: {p.unavailable_reason}</span>}
+                                    <span className="font-semibold">{customerText(p.label)}</span>
+                                    <span className="block text-xs text-foreground-muted">{customerText(p.summary)}</span>
+                                    <span className="mt-1 flex flex-wrap gap-1">{[...new Set(p.stages.map((s) => capability(s.engine).name))].map((n) => <Tag key={n}>{n}</Tag>)}{p.needs_credential && <Tag strong>credential</Tag>}</span>
+                                    {!p.available && <span className="block text-[11px] text-red mt-1">Unavailable: {customerText(p.unavailable_reason)}</span>}
                                 </label>
                             ))}
                         </div>

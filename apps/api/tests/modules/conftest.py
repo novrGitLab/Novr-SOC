@@ -104,3 +104,11 @@ def as_user(fixture_app, world):
 
 def new_id() -> str:
     return uuid.uuid4().hex[:8]
+
+
+def agree(client, name="Test Representative", email="rep@test.novrsoc.invalid"):
+    """Accept the organization scanning agreement (the precondition of the standing authorization) as `client`'s organization."""
+    from app.vms import agreement
+    r = client.post("/api/v1/vms/agreement", {"full_name": name, "email": email, "version": agreement.VERSION, "accept": True})
+    assert r.status_code in (200, 201, 403), r.text      # 403: a role that may not accept (the test asserts that case itself)
+    return client

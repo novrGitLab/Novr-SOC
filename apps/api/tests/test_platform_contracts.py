@@ -29,11 +29,18 @@ PUBLIC_ROUTES = {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/mfa/veri
                  ("POST", "/api/v1/invitations/preview"), ("POST", "/api/v1/invitations/accept"), ("GET", "/api/v1/install/{script}"),
                  # Static recipient page and JS. The POST authenticates with the tenant-bound enrollment ticket.
                  ("GET", "/api/v1/install/device"), ("GET", "/api/v1/install/device.js"), ("POST", "/api/v1/install/device/download"),
-                 ("POST", "/api/v1/install/enroll")}
+                 ("POST", "/api/v1/install/enroll"),
+                 # Customer network connector installer and enrollment: the single-use, expiring, revocable connector ticket is the only key.
+                 ("GET", "/api/v1/private-networks/connector/install.sh"), ("POST", "/api/v1/private-networks/connector/enroll")}
 GLOBAL_TABLES_WITHOUT_RLS = {"roles", "permissions", "role_permissions", "alembic_version",
                              # migration 0025 (reviewed): the platform's verified rule catalogue (no tenant data) and the
                              # owner-only log of the membership migration
-                             "alert_rule_policies", "membership_migration_log"}
+                             "alert_rule_policies", "membership_migration_log",
+                             # migration 0049 (reviewed): PUBLIC threat intelligence (CVE Program, NVD, ...). No tenant data ever enters these tables;
+                             # tenant-scoped CTI records (exposure, watchlists, cases) are separate tables under row level security.
+                             "cti_sources", "cti_runs", "cti_revisions", "cti_cves", "cti_cve_sources", "cti_cve_affected", "cti_changes", "cti_quarantine",
+                             "cti_advisories", "cti_advisory_versions",
+                             "cti_indicators", "cti_indicator_obs", "cti_entities", "cti_edges", "cti_attack_releases", "cti_alias_review"}
 MIGRATIONS = Path(__file__).resolve().parents[3] / "packages" / "db" / "migrations" / "versions"
 
 

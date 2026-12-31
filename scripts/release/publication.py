@@ -79,7 +79,13 @@ REVIEWED = {("services/vms-worker/test_worker.py", "public IPv4 address 8.8.8.8"
             ("apps/api/tests/test_redact.py", "private key material"),
             # NVD's published CVSS source identifier (ported from the CTI evidence branch).
             ("apps/api/app/insights/nvd.py", "e-mail address nvd@nist.gov"),
-            ("apps/api/tests/modules/insights/test_nvd_provider.py", "e-mail address nvd@nist.gov")}
+            ("apps/api/tests/modules/insights/test_nvd_provider.py", "e-mail address nvd@nist.gov"),
+            # Ownership verification (0053): the default public DNS resolver address and globally routable test inputs for the
+            # SSRF guard (documentation ranges are not global). Never contacted: the lookups are injected in tests.
+            ("apps/api/app/vms/ownership.py", "public IPv4 address 1.1.1.1"),
+            ("apps/api/tests/modules/cti/test_cti_vulnerabilities.py", "e-mail address nvd@nist.gov"),
+            *[("apps/api/tests/modules/vms/test_ownership.py", f"public IPv4 address {a}")
+              for a in ("1.1.1.1", "93.184.216.0", "93.184.216.34", "93.184.216.35", "93.184.216.40")],}
 
 
 def _excluded(rel: str) -> bool:

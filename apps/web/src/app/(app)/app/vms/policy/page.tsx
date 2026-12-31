@@ -1,9 +1,10 @@
 'use client';
 
-// Scan policy and enrollment: the organization's standing scan authorization (instead of approving every endpoint) and
-// what it means for each asset of the inventory. Assets imported from monitoring enroll automatically only when their
-// address is private, recently reported, unique in the organization and inside an approved scope; everything else is
-// listed with the reason it is not scanned. Every control is enforced by the API at queue time and again at claim.
+// Policies and engines: the one place that sets up assessments. Readiness, the organization's standing authorization (with its
+// expiry), approved scope, built-in profiles, capabilities and scanners, then exclusions and optional safety limits. No separate scan
+// policy has to be created before an assessment: granting the authorization is the only step. Assets imported from monitoring enroll
+// automatically only when their address is private, recent, unique and inside an approved scope; the rest are listed with the reason.
+// Every control is enforced by the API at queue time and again at claim.
 import { sourceName } from '@/foundation/ui/names';
 import { useCallback, useState, type FormEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
@@ -15,22 +16,23 @@ import { useSession } from '@/foundation/session/SessionProvider';
 import { DataTable, Field, Loaded, TextInput, fmt } from '@/foundation/ui/pilot';
 import { selectCls, useAction } from '@/foundation/ui/module';
 import { useResource } from '@/foundation/ui/useResource';
-import { DiscoveredHosts, EngineMatrix } from '../_vlm/Engines';
+import { AuthorizationPanel, ProfilesPanel, ReadinessSummary, ScannerPanel, ScopePanel, StartAssessmentLink } from '../_vlm/Authorization';
+import { CapabilityPanel, DiscoveredHosts } from '../_vlm/Engines';
 
 type Policy = Schemas['VmsScanPolicyUpdate'];
 type Enrollment = Schemas['VmsEnrollmentView'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STATUS: Record<Enrollment['status'], { label: string; tone: Tone }> = {
     enrolled: { label: 'Enrolled', tone: 'good' }, eligible: { label: 'Eligible (auto-enroll off)', tone: 'neutral' },
-    excluded_protected: { label: 'Protected network', tone: 'neutral' }, outside_scope: { label: 'Outside approved scope', tone: 'neutral' },
+    excluded_protected: { label: 'Protected network', tone: 'neutral' }, outside_scope: { label: 'Not authorized for scanning', tone: 'warning' },
     public_address: { label: 'Public address', tone: 'warning' }, shared_address: { label: 'Shared address', tone: 'warning' },
     stale_address: { label: 'Address not recent', tone: 'warning' }, no_address: { label: 'No address', tone: 'neutral' },
-    unverified_source: { label: 'Ownership not established', tone: 'warning' }, manual_exclusion: { label: 'Excluded by a person', tone: 'neutral' },
+    unverified_source: { label: 'Needs an explicit scope', tone: 'warning' }, manual_exclusion: { label: 'Excluded by a person', tone: 'neutral' },
 };
 const MODE: Record<Schemas['VmsScanPolicy']['installation_mode'], string> = {
-    disabled: 'Scanning is disabled in this installation: the policy can be prepared, nothing is scanned.',
-    local_test_targets: 'Development installation: only local test targets can be scanned.',
-    authorized_scopes: 'Production scanning: scans run inside approved scopes, under this policy.',
+    disabled: 'Scanning is disabled in this installation: limits can be prepared, nothing is assessed.',
+    local_test_targets: 'Development installation: only local test targets can be assessed.',
+    authorized_scopes: 'Production scanning: assessments run inside approved scope, within these limits.',
 };
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const mins = (s: string) => { const [h, m] = s.split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -45,16 +47,21 @@ export default function ScanPolicyPage() {
     return (
         <>
             <PageHeader title="Policies and engines" icon={ShieldCheck}
-                description="One standing authorization for the organization: approved scopes, protected networks, scan windows and limits. Imported assets inside an approved scope are enrolled automatically; the others are listed with the reason." />
+                description="Set up assessments for your organization: authorization and its expiry, approved scope, exclusions, built-in profiles, capabilities and scanner readiness. There is no separate policy to create before you assess." />
             {act.notice}
-            <EngineMatrix />
+            <ReadinessSummary />
+            <AuthorizationPanel />
+            <ScopePanel />
+            <ProfilesPanel />
+            <CapabilityPanel />
+            <ScannerPanel />
             <DiscoveredHosts />
-            <Loaded title="Scan policy" data={policy.data} error={policy.error} reload={policy.reload} testid="vms-policy">
+            <Loaded title="Safety limits and scan windows" hint="Optional. Protected networks, scan windows and rate limits; sensible defaults apply until you change them" data={policy.data} error={policy.error} reload={policy.reload} testid="vms-policy">
                 {(p) => <PolicyForm key={`${p.updated_at ?? 'new'}`} p={p} editable={editable} save={async (body) => {
-                    if (await act.run(() => vmsxApi.savePolicy(orgId, body), 'Scan policy saved; enrollment re-evaluated.')) { policy.reload(); enrollments.reload(); }
+                    if (await act.run(() => vmsxApi.savePolicy(orgId, body), 'Safety limits saved; enrollment re-evaluated.')) { policy.reload(); enrollments.reload(); }
                 }} busy={act.busy} />}
             </Loaded>
-            <Loaded title="Asset enrollment" hint="Every active asset of the inventory and whether it may be scanned" data={enrollments.data} error={enrollments.error}
+            <Loaded title="Exclusions and asset enrollment" hint="Every active asset of the inventory and whether it may be assessed; exclude any asset by hand" data={enrollments.data} error={enrollments.error}
                 reload={enrollments.reload} testid="vms-enrollments"
                 action={editable ? <button className={btn('secondary')} disabled={act.busy} data-testid="vms-evaluate"
                     onClick={() => void act.run(() => vmsxApi.evaluate(orgId), 'Enrollment re-evaluated.').then(() => enrollments.reload())}>Re-evaluate now</button> : undefined}>
@@ -114,18 +121,18 @@ function PolicyForm({ p, editable, save, busy }: { p: Schemas['VmsScanPolicy']; 
     return (
         <form onSubmit={submit} className="space-y-3" data-testid="vms-policy-form">
             <p className="text-xs flex flex-wrap items-center gap-2">
-                <StatusPill tone={p.enabled ? 'good' : 'neutral'} label={p.enabled ? 'Policy enabled' : p.configured ? 'Policy disabled' : 'Not configured'} />
+                <StatusPill tone={p.enabled ? 'good' : 'neutral'} label={p.enabled ? 'Limits in force' : p.configured ? 'Limits paused' : 'Defaults apply'} />
                 {p.enabled && <StatusPill tone={p.in_window_now ? 'warning' : 'neutral'} label={p.in_window_now ? 'Inside a scan window now' : 'Outside the scan windows'} />}
                 <span className="text-foreground-muted">{MODE[p.installation_mode]}</span>
                 {p.updated_at && <span className="text-foreground-muted">Last saved {fmt(p.updated_at)}{p.updated_by_label ? ` by ${p.updated_by_label}` : ''}</span>}
             </p>
             <fieldset disabled={!editable || busy} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <Card className="!p-4 space-y-2">
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked, auto_enroll: e.target.checked && f.auto_enroll })} /> Scanning authorized for this organization</label>
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked, auto_enroll: e.target.checked && f.auto_enroll })} /> Apply these limits and scan windows to every assessment</label>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.auto_enroll} disabled={!f.enabled} onChange={(e) => setF({ ...f, auto_enroll: e.target.checked })} /> Enroll eligible imported assets automatically</label>
                     <Field label="Authorization reference (contract, change ticket)"><TextInput value={f.authorization_reference} maxLength={200} onChange={(e) => setF({ ...f, authorization_reference: e.target.value })} /></Field>
                     <Field label="Enrollment activity"><select className={selectCls} value={f.enroll_activity} onChange={(e) => setF({ ...f, enroll_activity: e.target.value as Policy['enroll_activity'] })}>
-                        <option value="ports">Service discovery (ports)</option><option value="discovery">Discovery</option></select></Field>
+                        <option value="ports">Service discovery (ports)</option><option value="discovery">Network discovery</option></select></Field>
                     <Field label="Rescan every (days)"><TextInput type="number" min={1} max={90} value={f.rescan_interval_days} onChange={num('rescan_interval_days')} /></Field>
                 </Card>
                 <Card className="!p-4 space-y-2">
@@ -144,14 +151,15 @@ function PolicyForm({ p, editable, save, busy }: { p: Schemas['VmsScanPolicy']; 
                     <Field label="Protected networks (never scanned; one per line)"><textarea className={`${selectCls} w-full font-mono text-xs h-20`} value={nets} onChange={(e) => setNets(e.target.value)} /></Field>
                     <div className="grid grid-cols-2 gap-2">
                         <Field label="Targets per scan"><TextInput type="number" min={1} max={256} value={f.max_targets_per_scan} onChange={num('max_targets_per_scan')} /></Field>
-                        <Field label="Packets / second"><TextInput type="number" min={1} max={1000} value={f.max_rate_pps} onChange={num('max_rate_pps')} /></Field>
+                        <Field label="Network rate (packets / second)"><TextInput type="number" min={1} max={1000} value={f.max_rate_pps} onChange={num('max_rate_pps')} /></Field>
                         <Field label="Concurrent scans"><TextInput type="number" min={1} max={4} value={f.max_concurrent_scans} onChange={num('max_concurrent_scans')} /></Field>
                         <Field label="Address age limit (h)"><TextInput type="number" min={1} max={720} value={f.address_max_age_hours} onChange={num('address_max_age_hours')} /></Field>
                     </div>
                 </Card>
             </fieldset>
             {editable ? <button className={btn('primary')} type="submit" disabled={busy} data-testid="vms-policy-save">Save policy</button>
-                : <Tag>Read only: changing the policy needs the vms:scope permission</Tag>}
+                : <Tag>Read only: changing these limits needs the scan-scope permission</Tag>}
+            <StartAssessmentLink />
         </form>
     );
 }

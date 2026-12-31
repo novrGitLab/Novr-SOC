@@ -23,7 +23,7 @@ const NEXT: Record<string, string[]> = {
 };
 const STATUS = [['', 'Open and closed'], ['open', 'Open'], ['acknowledged', 'Acknowledged'], ['in_progress', 'In progress'],
     ['fixed_pending_verification', 'Fixed, awaiting verification'], ['reopened', 'Reopened'], ['verified', 'Verified'], ['risk_accepted', 'Risk accepted'], ['false_positive', 'False positive']] as const;
-const SOURCE = [['', 'Any source'], ['wazuh_agent', 'Wazuh (endpoint)'], ['vuln_openvas', 'Greenbone (network)'], ['novrvms_agent', 'Retired NovrVMS agent (history)']] as const;
+const SOURCE = [['', 'Any source'], ['wazuh_agent', 'Endpoint Intelligence'], ['vuln_openvas', 'Vulnerability Assessment (network)'], ['novrvms_agent', 'Retired NovrVMS agent (history)']] as const;
 const DETECTION = [['', 'Any detection state'], ['detected', 'Detected'], ['not_detected', 'No longer detected'], ['not_assessed', 'Not assessed']] as const;
 const detectionLabel = (d: string) => (d === 'detected' ? 'Detected by its source' : d === 'not_detected' ? 'No longer detected by its source' : 'Not assessed: its source could not assess it');
 const SEV = [['', 'Any severity'], ['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['info', 'Info']] as const;
@@ -91,7 +91,7 @@ export default function FindingsPage() {
     return (
         <>
             <PageHeader title="Vulnerability findings" icon={Bug}
-                description="One list for every vulnerability: endpoint findings from Wazuh and network findings from Greenbone, each keeping its own source, evidence and detection state. The same vulnerability on the same asset is counted once." />
+                description="One list for every vulnerability: endpoint findings from Endpoint Intelligence and network findings from Vulnerability Assessment, each keeping its own source, evidence and detection state. The same vulnerability on the same asset is counted once." />
             <div className="flex flex-wrap items-center gap-2">
                 <Select label="Status" options={STATUS} value={status} onChange={setStatus} />
                 <Select label="Severity" options={SEV} value={sev} onChange={setSev} />

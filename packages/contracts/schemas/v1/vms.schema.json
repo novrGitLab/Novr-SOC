@@ -1151,6 +1151,159 @@
       "title": "ScanActivity",
       "type": "string"
     },
+    "ScanAgreementAccept": {
+      "additionalProperties": false,
+      "description": "Accept the organization scanning agreement (once per organization; vms:scope; audited).",
+      "properties": {
+        "accept": {
+          "const": true,
+          "description": "Explicit acceptance; must be true",
+          "title": "Accept",
+          "type": "boolean"
+        },
+        "email": {
+          "maxLength": 320,
+          "minLength": 3,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "full_name": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Full Name",
+          "type": "string"
+        },
+        "version": {
+          "description": "The agreement version that was shown; must be the current one",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "full_name",
+        "email",
+        "version",
+        "accept"
+      ],
+      "title": "ScanAgreementAccept",
+      "type": "object"
+    },
+    "ScanAgreementRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_at": {
+          "format": "date-time",
+          "title": "Accepted At",
+          "type": "string"
+        },
+        "email": {
+          "title": "Email",
+          "type": "string"
+        },
+        "full_name": {
+          "title": "Full Name",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "withdrawn_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Withdrawn At"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "full_name",
+        "email",
+        "accepted_at",
+        "status"
+      ],
+      "title": "ScanAgreementRecord",
+      "type": "object"
+    },
+    "ScanAgreementView": {
+      "additionalProperties": false,
+      "description": "The current agreement text, the acceptance in force (if any) and the history.",
+      "properties": {
+        "accepted": {
+          "title": "Accepted",
+          "type": "boolean"
+        },
+        "current": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScanAgreementRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/ScanAgreementRecord"
+          },
+          "title": "History",
+          "type": "array"
+        },
+        "outdated": {
+          "description": "An acceptance exists but for an older agreement version",
+          "title": "Outdated",
+          "type": "boolean"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "title",
+        "text",
+        "accepted",
+        "outdated",
+        "history"
+      ],
+      "title": "ScanAgreementView",
+      "type": "object"
+    },
     "ScanClaimRequest": {
       "additionalProperties": false,
       "description": "Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities\nis handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.\nOmitted (older workers): any activity, as before.",
@@ -2514,6 +2667,208 @@
       "title": "VmsFindingView",
       "type": "object"
     },
+    "VmsOwnershipCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "domain",
+            "ip"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "method": {
+          "default": "dns_txt",
+          "enum": [
+            "dns_txt",
+            "http_file"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 253,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "VmsOwnershipCreate",
+      "type": "object"
+    },
+    "VmsOwnershipInvalidate": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "VmsOwnershipInvalidate",
+      "type": "object"
+    },
+    "VmsOwnershipList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/VmsOwnershipView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "VmsOwnershipList",
+      "type": "object"
+    },
+    "VmsOwnershipView": {
+      "additionalProperties": false,
+      "properties": {
+        "active_scopes": {
+          "default": 0,
+          "title": "Active Scopes",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "instructions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Instructions",
+          "type": "array"
+        },
+        "invalidated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invalidated At"
+        },
+        "invalidated_reason": {
+          "default": "",
+          "title": "Invalidated Reason",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "domain",
+            "ip"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Checked At"
+        },
+        "last_failure": {
+          "default": "",
+          "title": "Last Failure",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "dns_txt",
+            "http_file"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "verified",
+            "failed",
+            "invalidated"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid Until"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified At"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "value",
+        "method",
+        "status",
+        "token",
+        "instructions",
+        "created_at"
+      ],
+      "title": "VmsOwnershipView",
+      "type": "object"
+    },
     "VmsReport": {
       "additionalProperties": false,
       "properties": {
@@ -3421,13 +3776,28 @@
           "type": "array"
         },
         "authorization_reference": {
+          "default": "",
+          "description": "Explicit authorization for a third-party or unverified public target. Not needed when `ownership_id` is given",
           "maxLength": 200,
-          "minLength": 3,
           "title": "Authorization Reference",
           "type": "string"
         },
         "entry": {
           "$ref": "#/$defs/ScopeEntry"
+        },
+        "ownership_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A verified ownership claim that covers this target (replaces the manual approval for targets the organization owns)",
+          "title": "Ownership Id"
         },
         "valid_days": {
           "default": 30,
@@ -3439,8 +3809,7 @@
       },
       "required": [
         "entry",
-        "allowed_activities",
-        "authorization_reference"
+        "allowed_activities"
       ],
       "title": "VmsScopeCreate",
       "type": "object"

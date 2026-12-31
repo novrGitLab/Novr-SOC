@@ -271,6 +271,70 @@ export interface components {
             /** Items */
             items: components["schemas"]["AdminUser"][];
         };
+        /** AdoptResult */
+        AdoptResult: {
+            /**
+             * Assets
+             * @description host id to inventory asset id
+             */
+            assets: {
+                [key: string]: string;
+            };
+            /** Created */
+            created: number;
+            /** Linked */
+            linked: number;
+        };
+        /** AdvisoryAck */
+        AdvisoryAck: {
+            /**
+             * Assignee
+             * @default
+             */
+            assignee: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+        };
+        /** AdvisoryCreate */
+        AdvisoryCreate: {
+            /** Action */
+            action: string;
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Impact */
+            impact: string;
+            /**
+             * Mitigation
+             * @default
+             */
+            mitigation: string;
+            /**
+             * Recommended Owner
+             * @default
+             */
+            recommended_owner: string;
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Urgency
+             * @default normal
+             * @enum {string}
+             */
+            urgency: "critical" | "high" | "normal";
+            /**
+             * Urgency Reason
+             * @default
+             */
+            urgency_reason: string;
+        };
         /** AdvisoryCveContext */
         AdvisoryCveContext: {
             /** Cve Id */
@@ -295,6 +359,44 @@ export interface components {
              * @default 0
              */
             open_findings: number;
+        };
+        /** AdvisoryEdit */
+        AdvisoryEdit: {
+            /**
+             * Action
+             * @default null
+             */
+            action: string | null;
+            /**
+             * Impact
+             * @default null
+             */
+            impact: string | null;
+            /**
+             * Mitigation
+             * @default null
+             */
+            mitigation: string | null;
+            /**
+             * Recommended Owner
+             * @default null
+             */
+            recommended_owner: string | null;
+            /**
+             * Title
+             * @default null
+             */
+            title: string | null;
+            /**
+             * Urgency
+             * @default null
+             */
+            urgency: ("critical" | "high" | "normal") | null;
+            /**
+             * Urgency Reason
+             * @default null
+             */
+            urgency_reason: string | null;
         };
         /** AdvisoryLinkCreate */
         AdvisoryLinkCreate: {
@@ -349,6 +451,11 @@ export interface components {
         AdvisoryList: {
             /** Items */
             items: components["schemas"]["AdvisoryView"][];
+        };
+        /** AdvisoryRetract */
+        AdvisoryRetract: {
+            /** Reason */
+            reason: string;
         };
         /**
          * AdvisoryUpsert
@@ -3152,6 +3259,53 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ChangeItem */
+        ChangeItem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Changed Fields */
+            changed_fields: string[];
+            /** Entity Id */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "modified" | "rejected";
+            /** Source */
+            source: string;
+        };
+        /** ChangeList */
+        ChangeList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ChangeItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** ChannelList */
         ChannelList: {
             /** Items */
@@ -3306,6 +3460,60 @@ export interface components {
              * @enum {string}
              */
             role: "system" | "user" | "assistant";
+        };
+        /** CidrCreate */
+        CidrCreate: {
+            /**
+             * Cidr
+             * @description IPv4 range in CIDR notation, e.g. 192.168.10.0/24
+             */
+            cidr: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CidrView */
+        CidrView: {
+            /** Cidr */
+            cidr: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Decided At
+             * @default null
+             */
+            decided_at: string | null;
+            /**
+             * Decided Label
+             * @default
+             */
+            decided_label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Routed
+             * @description True when the access path for this approved range exists in the private network service
+             * @default false
+             */
+            routed: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
         };
         /** Citation */
         Citation: {
@@ -4391,6 +4599,55 @@ export interface components {
              */
             status: "open" | "resolved" | "dismissed";
         };
+        /** ConnectionItem */
+        ConnectionItem: {
+            /**
+             * Can Enable
+             * @description False while the source's rights are denied
+             */
+            can_enable: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Scope
+             * @constant
+             */
+            scope: "global";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+        };
+        /** ConnectionList */
+        ConnectionList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ConnectionItem"][];
+        };
+        /** ConnectionUpdate */
+        ConnectionUpdate: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** ConnectorCreate */
         ConnectorCreate: {
             /** Display Name */
@@ -4405,6 +4662,102 @@ export interface components {
              * @enum {string}
              */
             provider: "microsoft_graph" | "google_workspace" | "cisco_umbrella" | "cisco_duo" | "cisco_meraki" | "cisco_secure_endpoint";
+        };
+        /**
+         * ConnectorEnrollRequest
+         * @description Sent by the installer on the connector host (public; the single-use ticket is the only key).
+         */
+        ConnectorEnrollRequest: {
+            /** Hostname */
+            hostname: string;
+            /** Os */
+            os: string;
+            /** Ticket */
+            ticket: string;
+            /** Version */
+            version: string;
+        };
+        /** ConnectorEnrollResult */
+        ConnectorEnrollResult: {
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /**
+             * Credential
+             * @description The connector's machine credential; returned once over TLS and never stored by NovrSOC in the clear
+             */
+            credential: string;
+            /** Heartbeat Seconds */
+            heartbeat_seconds: number;
+            overlay: components["schemas"]["OverlayEnrollment"];
+        };
+        /** ConnectorHeartbeat */
+        ConnectorHeartbeat: {
+            /**
+             * Advertised Routes
+             * @default []
+             */
+            advertised_routes: string[];
+            /** @default null */
+            lan_check: components["schemas"]["LanCheckReport"] | null;
+            /**
+             * Sequence
+             * @description Strictly increasing; a repeated or older value is refused (replay protection)
+             */
+            sequence: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "starting" | "connected" | "degraded" | "stopping";
+            /** Version */
+            version: string;
+        };
+        /** ConnectorHeartbeatResult */
+        ConnectorHeartbeatResult: {
+            /** Approved Routes */
+            approved_routes: string[];
+            /**
+             * Desired State
+             * @enum {string}
+             */
+            desired_state: "active" | "revoked";
+            /**
+             * @description A user-started discovery run assigned to this connector
+             * @default null
+             */
+            discovery: components["schemas"]["DiscoveryTask"] | null;
+            /**
+             * Discovery Cancel
+             * @description Runs this connector must stop
+             * @default []
+             */
+            discovery_cancel: string[];
+            /** Interval Seconds */
+            interval_seconds: number;
+            /**
+             * @description The single LAN host to probe, always inside an approved range
+             * @default null
+             */
+            verify: components["schemas"]["VerifyHost"] | null;
+        };
+        /**
+         * ConnectorInstall
+         * @description Returned once: the command contains the single-use enrollment ticket, which is never shown again.
+         */
+        ConnectorInstall: {
+            /** Command */
+            command: string;
+            connector: components["schemas"]["ConnectorView"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Notes */
+            notes: string[];
         };
         /**
          * ConnectorState
@@ -4449,6 +4802,118 @@ export interface components {
              * Format: date-time
              */
             tested_at: string;
+        };
+        /** ConnectorView */
+        ConnectorView: {
+            /**
+             * Advertised Routes
+             * @default []
+             */
+            advertised_routes: string[];
+            /**
+             * Enrolled At
+             * @default null
+             */
+            enrolled_at: string | null;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lan Checked At
+             * @default null
+             */
+            lan_checked_at: string | null;
+            /**
+             * Lan Detail
+             * @default
+             */
+            lan_detail: string;
+            /**
+             * Lan State
+             * @description The connector's own check that it can reach the verification host in the LAN
+             * @default none
+             * @enum {string}
+             */
+            lan_state: "none" | "passed" | "failed";
+            /**
+             * Last Seen At
+             * @default null
+             */
+            last_seen_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Os
+             * @default
+             */
+            os: string;
+            /**
+             * Peer Checked At
+             * @default null
+             */
+            peer_checked_at: string | null;
+            /**
+             * Peer Connected
+             * @description As last observed in the private network service; None until first observed
+             * @default null
+             */
+            peer_connected: boolean | null;
+            /**
+             * Peer Joined
+             * @description The connector's peer has joined the private network service
+             * @default false
+             */
+            peer_joined: boolean;
+            /**
+             * Revoked At
+             * @default null
+             */
+            revoked_at: string | null;
+            /**
+             * Routing Peer
+             * @description This connector is configured as the routing peer for the network
+             * @default false
+             */
+            routing_peer: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "online" | "offline" | "revoked";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "enrolled" | "revoked";
+            /**
+             * Ticket Expires At
+             * @description While not yet enrolled: when the enrollment command stops working
+             * @default null
+             */
+            ticket_expires_at: string | null;
+            /**
+             * Unapproved Routes
+             * @description Ranges the connector advertises that are NOT approved; they carry no traffic
+             * @default []
+             */
+            unapproved_routes: string[];
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /**
          * ContextBundle
@@ -4794,6 +5259,620 @@ export interface components {
          * @enum {string}
          */
         Criticality: "low" | "medium" | "high" | "critical";
+        /** CtiAdvisoryList */
+        CtiAdvisoryList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiAdvisoryView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiAdvisoryView */
+        CtiAdvisoryView: {
+            /** Action */
+            action: string;
+            /**
+             * Created By
+             * @default
+             */
+            created_by: string;
+            /**
+             * Evidence Strength
+             * @enum {string}
+             */
+            evidence_strength: "public_record" | "multiple_sources" | "analyst_confirmed";
+            /**
+             * External References
+             * @description Vendor and source links; external text is linked, not republished
+             */
+            external_references: string[];
+            /** Id */
+            id: string;
+            /** Impact */
+            impact: string;
+            /** Mitigation */
+            mitigation: string;
+            /**
+             * Original Guidance
+             * @description True for analyst-written guidance, which is distinct from the external references
+             * @default true
+             */
+            original_guidance: boolean;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** Recommended Owner */
+            recommended_owner: string;
+            /**
+             * Retracted At
+             * @default null
+             */
+            retracted_at: string | null;
+            /**
+             * Retraction Reason
+             * @default
+             */
+            retraction_reason: string;
+            /**
+             * Reviewed By
+             * @default
+             */
+            reviewed_by: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "retracted";
+            /** Subject Id */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Urgency
+             * @enum {string}
+             */
+            urgency: "critical" | "high" | "normal";
+            /** Urgency Reason */
+            urgency_reason: string;
+        };
+        /** CtiExportCreate */
+        CtiExportCreate: {
+            /**
+             * Dataset
+             * @enum {string}
+             */
+            dataset: "findings" | "watches" | "threat_matches";
+        };
+        /** CtiExportList */
+        CtiExportList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiExportView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiExportView */
+        CtiExportView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credits */
+            credits?: string[];
+            /**
+             * Dataset
+             * @enum {string}
+             */
+            dataset: "findings" | "watches" | "threat_matches";
+            /**
+             * Downloadable
+             * @default false
+             */
+            downloadable: boolean;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** Requested By */
+            requested_by: string;
+            /** Row Count */
+            row_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "complete" | "failed" | "expired";
+        };
+        /** CtiIndicatorList */
+        CtiIndicatorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["IndicatorItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiJob */
+        CtiJob: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "complete" | "failed" | "expired";
+        };
+        /** CtiListMeta */
+        CtiListMeta: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiNotificationList */
+        CtiNotificationList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiNotificationView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Recent Failures */
+            recent_failures: number;
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiNotificationUpdate */
+        CtiNotificationUpdate: {
+            /**
+             * Acknowledged
+             * @default null
+             */
+            acknowledged: boolean | null;
+            /**
+             * Muted
+             * @default null
+             */
+            muted: boolean | null;
+        };
+        /** CtiNotificationView */
+        CtiNotificationView: {
+            /** Acknowledged */
+            acknowledged: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "delivered" | "failed";
+            /** Entity Id */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Id */
+            id: string;
+            /** Muted */
+            muted: boolean;
+            /** Open Link */
+            open_link: string;
+            /** Summary */
+            summary: string;
+            /** Watch Id */
+            watch_id: string;
+        };
+        /** CtiReportCreate */
+        CtiReportCreate: {
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
+            /**
+             * End
+             * @description UTC, exclusive
+             * @default null
+             */
+            end: string | null;
+            /**
+             * Kind
+             * @default brief
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+            /**
+             * Start
+             * @description UTC, inclusive. With `end` it replaces `days`
+             * @default null
+             */
+            start: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** CtiReportList */
+        CtiReportList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiReportView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiReportView */
+        CtiReportView: {
+            /**
+             * Body
+             * @default null
+             */
+            body: {
+                [key: string]: unknown;
+            } | null;
+            /** Counts */
+            counts?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credits */
+            credits?: string[];
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+            /**
+             * Period End
+             * Format: date-time
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date-time
+             */
+            period_start: string;
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Scheduled
+             * @default false
+             */
+            scheduled: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "complete" | "failed" | "expired";
+            /** Title */
+            title: string;
+        };
+        /** CtiScheduleCreate */
+        CtiScheduleCreate: {
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            cadence: "daily" | "weekly" | "monthly";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+        };
+        /** CtiScheduleList */
+        CtiScheduleList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CtiScheduleView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** CtiScheduleUpdate */
+        CtiScheduleUpdate: {
+            /** Paused */
+            paused: boolean;
+        };
+        /** CtiScheduleView */
+        CtiScheduleView: {
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            cadence: "daily" | "weekly" | "monthly";
+            /**
+             * Delivery
+             * @default in_app_link
+             * @constant
+             */
+            delivery: "in_app_link";
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brief" | "report";
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Paused */
+            paused: boolean;
+        };
+        /** CtiTrendPoint */
+        CtiTrendPoint: {
+            /**
+             * Additions
+             * @description Distinct CVEs published that day; null marks a gap
+             * @default null
+             */
+            additions: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Matches
+             * @description Tenant matches observed that day; null marks a gap
+             * @default null
+             */
+            matches: number | null;
+        };
+        /** CveAffected */
+        CveAffected: {
+            /**
+             * Cpe
+             * @default
+             */
+            cpe: string;
+            /** Product */
+            product: string;
+            /**
+             * Review
+             * @description True when the version match is incomplete and must stay under review
+             */
+            review: boolean;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "affected" | "unaffected" | "unknown";
+            /** Vendor */
+            vendor: string;
+            /**
+             * Version End
+             * @default
+             */
+            version_end: string;
+            /**
+             * Version Exact
+             * @default
+             */
+            version_exact: string;
+            /**
+             * Version Start
+             * @default
+             */
+            version_start: string;
+        };
+        /** CveDetail */
+        CveDetail: {
+            /** Affected */
+            affected: components["schemas"]["CveAffected"][];
+            /** Attribution */
+            attribution: string[];
+            /** Cve Id */
+            cve_id: string;
+            /** Description */
+            description: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Kev Action
+             * @default
+             */
+            kev_action: string;
+            /**
+             * Kev Added
+             * @default null
+             */
+            kev_added: string | null;
+            /**
+             * Kev Due
+             * @default null
+             */
+            kev_due: string | null;
+            /**
+             * Kev Due Label
+             * @description Names the owner of the deadline: an external (CISA) date, never an internal target
+             * @default
+             */
+            kev_due_label: string;
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Statements */
+            statements: components["schemas"]["CveStatement"][];
+            /** Title */
+            title: string;
+        };
         /**
          * CveImport
          * @description Import CVE intelligence from a file the analyst obtained (records, or a CISA KEV catalog JSON document).
@@ -4914,6 +5993,66 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** CveItem */
+        CveItem: {
+            /** Cve Id */
+            cve_id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Title */
+            title: string;
+        };
+        /** CveList */
+        CveList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["CveItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** CveRecordIn */
         CveRecordIn: {
             /** Cve Id */
@@ -4953,6 +6092,104 @@ export interface components {
              * @default null
              */
             published: string | null;
+        };
+        /** CveStatement */
+        CveStatement: {
+            /** Cvss */
+            cvss: components["schemas"]["CvssScore"][];
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /** References */
+            references: string[];
+            /**
+             * Revision Observed At
+             * @default null
+             */
+            revision_observed_at: string | null;
+            /** Source */
+            source: string;
+            /** Weaknesses */
+            weaknesses: string[];
+        };
+        /** CvssScore */
+        CvssScore: {
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Scorer
+             * @default
+             */
+            scorer: string;
+            /**
+             * Severity
+             * @default
+             */
+            severity: string;
+            /** Source */
+            source: string;
+            /**
+             * Vector
+             * @default
+             */
+            vector: string;
+            /** Version */
+            version: string;
+        };
+        /** DashboardCard */
+        DashboardCard: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Link
+             * @description The filtered list this count opens; the list shows the same count under the same filters
+             */
+            link: string;
+            /**
+             * State
+             * @default ok
+             * @enum {string}
+             */
+            state: "ok" | "connect_source";
+            /**
+             * Value
+             * @description Null when the card has no source yet
+             * @default null
+             */
+            value: number | null;
+        };
+        /** DashboardView */
+        DashboardView: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Cards */
+            cards: components["schemas"]["DashboardCard"][];
+            /** Notices */
+            notices?: string[];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Window Days */
+            window_days: number;
         };
         /** DataExportCreate */
         DataExportCreate: {
@@ -5357,6 +6594,36 @@ export interface components {
              */
             source: "nmap" | "subfinder" | "dnsx" | "httpx";
         };
+        /** DiscoveredHostReport */
+        DiscoveredHostReport: {
+            /** Address */
+            address: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Mac
+             * @default
+             */
+            mac: string;
+            /**
+             * Rtt Ms
+             * @default null
+             */
+            rtt_ms: number | null;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["DiscoveredServiceReport"][];
+            /**
+             * Ttl
+             * @default null
+             */
+            ttl: number | null;
+        };
         /** DiscoveredHostView */
         DiscoveredHostView: {
             /** Addresses */
@@ -5434,6 +6701,32 @@ export interface components {
              */
             version: string;
         };
+        /** DiscoveredServiceReport */
+        DiscoveredServiceReport: {
+            /**
+             * Banner
+             * @default
+             */
+            banner: string;
+            /** Port */
+            port: number;
+            /**
+             * Protocol
+             * @default tcp
+             * @constant
+             */
+            protocol: "tcp";
+        };
+        /** DiscoveryAck */
+        DiscoveryAck: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+        };
         /** DiscoveryReport */
         DiscoveryReport: {
             /** Hosts */
@@ -5443,6 +6736,128 @@ export interface components {
              * @description Client-chosen key; a repeat with the same key returns the first result
              */
             report_id: string;
+        };
+        /**
+         * DiscoveryRunCreate
+         * @description Start one discovery run. It probes only addresses inside approved ranges, from the connector, and authorizes no scanning.
+         */
+        DiscoveryRunCreate: {
+            /**
+             * Cidrs
+             * @description Approved ranges to discover; empty means every approved range
+             * @default []
+             */
+            cidrs: string[];
+            /**
+             * Confirm
+             * @description Explicit confirmation that the network owner expects this discovery
+             * @constant
+             */
+            confirm: true;
+            /**
+             * Profile
+             * @description hosts = find live hosts only; common/web/extended also test a fixed list of TCP ports
+             * @default common
+             * @enum {string}
+             */
+            profile: "hosts" | "common" | "web" | "extended";
+        };
+        /** DiscoveryRunList */
+        DiscoveryRunList: {
+            /** Items */
+            items: components["schemas"]["DiscoveryRunView"][];
+        };
+        /** DiscoveryRunView */
+        DiscoveryRunView: {
+            /**
+             * Addresses Probed
+             * @default 0
+             */
+            addresses_probed: number;
+            /**
+             * Addresses Total
+             * @default 0
+             */
+            addresses_total: number;
+            /** Cidrs */
+            cidrs: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Finished At
+             * @default null
+             */
+            finished_at: string | null;
+            /**
+             * Hosts Up
+             * @default 0
+             */
+            hosts_up: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Progress At
+             * @default null
+             */
+            last_progress_at: string | null;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Profile
+             * @enum {string}
+             */
+            profile: "hosts" | "common" | "web" | "extended";
+            /**
+             * Requested Label
+             * @default
+             */
+            requested_label: string;
+            /**
+             * Services Open
+             * @default 0
+             */
+            services_open: number;
+            /**
+             * Started At
+             * @default null
+             */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "partial" | "failed" | "cancelled";
+        };
+        /**
+         * DiscoveryTask
+         * @description What a connector is asked to do. Bounded and fixed-shape: ranges (always inside approved ranges), a fixed list of TCP ports, a host limit.
+         */
+        DiscoveryTask: {
+            /** Cidrs */
+            cidrs: string[];
+            /** Max Addresses */
+            max_addresses: number;
+            /** Ports */
+            ports: number[];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
         };
         /** DmarcAggregateReport */
         DmarcAggregateReport: {
@@ -6247,6 +7662,152 @@ export interface components {
              */
             site_id: string;
         };
+        /** EntityDetail */
+        EntityDetail: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attribution */
+            attribution?: string[];
+            /** Attrs */
+            attrs?: {
+                [key: string]: unknown;
+            };
+            /** Description */
+            description: string;
+            entity: components["schemas"]["EntityItem"];
+            /** Indicators */
+            indicators: number;
+            /**
+             * Pending Alias Review
+             * @description Names this entity shares with another group; they are NOT merged
+             */
+            pending_alias_review?: string[];
+            /** Relationships */
+            relationships: components["schemas"]["RelationItem"][];
+        };
+        /** EntityItem */
+        EntityItem: {
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Domain
+             * @default
+             */
+            domain: string;
+            /**
+             * First Seen
+             * @default null
+             */
+            first_seen: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "actor" | "malware" | "tool" | "campaign" | "technique" | "tactic" | "mitigation";
+            /**
+             * Last Seen
+             * @default null
+             */
+            last_seen: string | null;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Related Count
+             * @default null
+             */
+            related_count: number | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "deprecated";
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Technique Count
+             * @default null
+             */
+            technique_count: number | null;
+        };
+        /** EntityList */
+        EntityList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["EntityItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** EntityView */
+        EntityView: {
+            /** Allowed Actions */
+            allowed_actions: string[];
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: components["schemas"]["novrsoc_contracts__v1__cti__EvidenceView"][];
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "fresh" | "stale" | "unknown";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Relationships */
+            relationships: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Type
+             * @constant
+             */
+            type: "cve";
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /**
@@ -6277,6 +7838,18 @@ export interface components {
             /** Notified */
             notified: number;
         };
+        /** EventImportRequest */
+        EventImportRequest: {
+            /**
+             * Events
+             * @description Allowlisted fields only: event_id, asset_ref, timestamp, indicator
+             */
+            events: {
+                [key: string]: unknown;
+            }[];
+            /** External Batch Id */
+            external_batch_id: string;
+        };
         /**
          * EvidenceItem
          * @description One piece of evidence the model may cite. Built server-side from the active organisation only.
@@ -6301,39 +7874,6 @@ export interface components {
              */
             redacted: boolean;
             ref: components["schemas"]["ResourceRef"];
-        };
-        /** EvidenceView */
-        EvidenceView: {
-            /** Authenticated */
-            authenticated: boolean;
-            /** Detail */
-            detail: string;
-            /** Engine */
-            engine: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Observed At
-             * Format: date-time
-             */
-            observed_at: string;
-            /**
-             * Qod
-             * @default null
-             */
-            qod: number | null;
-            /**
-             * Solution
-             * @default
-             */
-            solution: string;
-            /** Source */
-            source: string;
-            /** Summary */
-            summary: string;
         };
         /**
          * ExecutionMode
@@ -6477,6 +8017,80 @@ export interface components {
              * @default
              */
             url: string;
+        };
+        /** FeedHealthItem */
+        FeedHealthItem: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted: number;
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Last Attempt At
+             * @default null
+             */
+            last_attempt_at: string | null;
+            /**
+             * Last Error
+             * @default
+             */
+            last_error: string;
+            /**
+             * Last Error Code
+             * @default null
+             */
+            last_error_code: string | null;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * Last Upstream Change At
+             * @default null
+             */
+            last_upstream_change_at: string | null;
+            /**
+             * Next Run At
+             * @default null
+             */
+            next_run_at: string | null;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated: number;
+        };
+        /** FeedHealthList */
+        FeedHealthList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["FeedHealthItem"][];
         };
         /** FeedRun */
         FeedRun: {
@@ -6742,6 +8356,35 @@ export interface components {
              */
             finding_id: string;
         };
+        /** FindingList */
+        FindingList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["FindingView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /**
+             * Sources Connected
+             * @description False until an authorised finding source has delivered at least one result (the page then shows Connect a source)
+             */
+            sources_connected: boolean;
+            /** Total */
+            total: number;
+        };
         /**
          * FindingStatus
          * @enum {string}
@@ -6757,6 +8400,119 @@ export interface components {
             /** Reason */
             reason: string;
             to_status: components["schemas"]["FindingStatus"];
+        };
+        /** FindingUpdate */
+        FindingUpdate: {
+            /**
+             * Accepted Until
+             * @default null
+             */
+            accepted_until: string | null;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /**
+             * Owner Label
+             * @default null
+             */
+            owner_label: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Status
+             * @default null
+             */
+            status: ("open" | "triage" | "in_progress" | "pending_verification" | "resolved" | "false_positive" | "accepted_risk") | null;
+            /**
+             * Verification Ref
+             * @default
+             */
+            verification_ref: string;
+        };
+        /** FindingView */
+        FindingView: {
+            /**
+             * Accepted Until
+             * @default null
+             */
+            accepted_until: string | null;
+            /**
+             * Asset Id
+             * @default null
+             */
+            asset_id: string | null;
+            /** Asset Ref */
+            asset_ref: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "confirmed" | "candidate";
+            /** Cve Id */
+            cve_id: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /** Evidence Sources */
+            evidence_sources: string[];
+            /**
+             * First Observed At
+             * Format: date-time
+             */
+            first_observed_at: string;
+            /** Id */
+            id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Last Observed At
+             * Format: date-time
+             */
+            last_observed_at: string;
+            /**
+             * Owner Label
+             * @default
+             */
+            owner_label: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "review";
+            /**
+             * Priority Rule
+             * @description The rule that fired; shown beside every priority badge
+             */
+            priority_rule: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "triage" | "in_progress" | "pending_verification" | "resolved" | "false_positive" | "accepted_risk";
+            /**
+             * Verification Ref
+             * @default
+             */
+            verification_ref: string;
         };
         /** FixReport */
         FixReport: {
@@ -7214,6 +8970,159 @@ export interface components {
              */
             server_time: string;
         };
+        /** HostDetail */
+        HostDetail: {
+            /** Events */
+            events: components["schemas"]["HostEventView"][];
+            /** Findings */
+            findings: components["schemas"]["HostFinding"][];
+            host: components["schemas"]["HostView"];
+            /** Services */
+            services: components["schemas"]["ServiceView"][];
+        };
+        /** HostEventView */
+        HostEventView: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Run Id
+             * @default null
+             */
+            run_id: string | null;
+        };
+        /** HostFinding */
+        HostFinding: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Port
+             * @default null
+             */
+            port: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** HostList */
+        HostList: {
+            /** Items */
+            items: components["schemas"]["HostView"][];
+            /** Total */
+            total: number;
+        };
+        /** HostSelection */
+        HostSelection: {
+            /** Host Ids */
+            host_ids: string[];
+        };
+        /** HostView */
+        HostView: {
+            /** Address */
+            address: string;
+            /**
+             * Asset Id
+             * @description The inventory asset this host was added to
+             * @default null
+             */
+            asset_id: string | null;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Hostname
+             * @default
+             */
+            hostname: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Scan At
+             * @default null
+             */
+            last_scan_at: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Mac Address
+             * @default null
+             */
+            mac_address: string | null;
+            /**
+             * Network Id
+             * Format: uuid
+             */
+            network_id: string;
+            /**
+             * Open Findings
+             * @default 0
+             */
+            open_findings: number;
+            /**
+             * Os Confidence
+             * @default none
+             * @enum {string}
+             */
+            os_confidence: "none" | "low" | "medium" | "high";
+            /**
+             * Os Guess
+             * @default
+             */
+            os_guess: string;
+            /**
+             * Scan State
+             * @description The latest vulnerability assessment of the host's asset; discovered = none yet
+             * @default discovered
+             * @enum {string}
+             */
+            scan_state: "discovered" | "queued" | "scanning" | "completed" | "failed" | "cancelled";
+            /**
+             * Services Open
+             * @default 0
+             */
+            services_open: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "up" | "not_seen";
+        };
         /**
          * HumanLayer
          * @description What a client reader needs: what it is, why it matters here, what to do. Built only from stored evidence.
@@ -7248,6 +9157,57 @@ export interface components {
              */
             reviewed_at: string;
             reviewer: components["schemas"]["ActorRef"];
+        };
+        /** ImportRequest */
+        ImportRequest: {
+            /**
+             * Connector
+             * @default csv
+             * @constant
+             */
+            connector: "csv";
+            /**
+             * Content
+             * @description The private CSV: asset_ref, finding_ref, cve_id, observed_at, status
+             */
+            content: string;
+            /** External Batch Id */
+            external_batch_id: string;
+            /**
+             * Preview
+             * @description Validate the whole file and return the rejected rows without importing
+             * @default false
+             */
+            preview: boolean;
+            /**
+             * Skip Invalid
+             * @default false
+             */
+            skip_invalid: boolean;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Job Id
+             * @default null
+             */
+            job_id: string | null;
+            /** Rejected */
+            rejected: number;
+            /** Rejected Rows */
+            rejected_rows?: components["schemas"]["RejectedRow"][];
+            /**
+             * Replayed
+             * @default false
+             */
+            replayed: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preview" | "queued" | "running" | "complete" | "failed";
         };
         /** Indicator */
         Indicator: {
@@ -7309,6 +9269,49 @@ export interface components {
             skipped: string[];
             /** Unchanged */
             unchanged: number;
+        };
+        /** IndicatorItem */
+        IndicatorItem: {
+            /** Actors */
+            actors?: string[];
+            /** Categories */
+            categories: string[];
+            /**
+             * Context
+             * @description Source paths and notes. Context only; never an instruction
+             */
+            context?: string[];
+            /**
+             * First Observed
+             * @default null
+             */
+            first_observed: string | null;
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "current" | "context_only";
+            /** Id */
+            id: string;
+            /**
+             * Last Observed
+             * @default null
+             */
+            last_observed: string | null;
+            /** Sources */
+            sources: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "ip" | "domain" | "hash" | "url";
+            /**
+             * Undated
+             * @default false
+             */
+            undated: boolean;
+            /** Value */
+            value: string;
         };
         /** IndicatorList */
         IndicatorList: {
@@ -7997,11 +10000,114 @@ export interface components {
          * @enum {string}
          */
         JobState: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        /** KevItem */
+        KevItem: {
+            /** Cve Id */
+            cve_id: string;
+            /** Kev */
+            kev: boolean;
+            /**
+             * Kev Action
+             * @default
+             */
+            kev_action: string;
+            /**
+             * Kev Added
+             * @default null
+             */
+            kev_added: string | null;
+            /**
+             * Kev Due
+             * @default null
+             */
+            kev_due: string | null;
+            /**
+             * Kev Due Label
+             * @default External deadline (CISA). Not an internal target.
+             */
+            kev_due_label: string;
+            /**
+             * Matching Assets
+             * @description Null until an authorised customer finding source is connected
+             * @default null
+             */
+            matching_assets: number | null;
+            /**
+             * Modified At
+             * @default null
+             */
+            modified_at: string | null;
+            /**
+             * Published At
+             * @default null
+             */
+            published_at: string | null;
+            /**
+             * Score
+             * @default null
+             */
+            score: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "unscored" | "none" | "low" | "medium" | "high" | "critical";
+            /** Sources */
+            sources: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "published" | "rejected";
+            /** Title */
+            title: string;
+        };
+        /** KevList */
+        KevList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["KevItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /**
          * KeyScope
          * @enum {string}
          */
         KeyScope: "inference:general" | "analysis:security";
+        /**
+         * LanCheckReport
+         * @description The connector's own TCP connection test to the verification host it was told to use (never any other address).
+         */
+        LanCheckReport: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Port */
+            port: number;
+            /** Target */
+            target: string;
+        };
         /**
          * Lane
          * @enum {string}
@@ -8023,6 +10129,45 @@ export interface components {
             max_output_tokens: number;
             /** Timeout Seconds */
             timeout_seconds: number;
+        };
+        /** LicenceItem */
+        LicenceItem: {
+            /** Agreement Version */
+            agreement_version: string;
+            /** Attribution */
+            attribution: string;
+            /** Display Allowed */
+            display_allowed: boolean;
+            /** Export Allowed */
+            export_allowed: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Next Review At
+             * @default null
+             */
+            next_review_at: string | null;
+            /** Permitted Fields */
+            permitted_fields: string[];
+            /**
+             * Rights
+             * @enum {string}
+             */
+            rights: "denied" | "permitted";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** LicenceList */
+        LicenceList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["LicenceItem"][];
         };
         /** LifecycleStage */
         LifecycleStage: {
@@ -8336,6 +10481,52 @@ export interface components {
             /** Data Base64 */
             data_base64: string;
         };
+        /** LookupRequest */
+        LookupRequest: {
+            /** Values */
+            values: string[];
+        };
+        /** LookupResponse */
+        LookupResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["LookupResult"][];
+        };
+        /** LookupResult */
+        LookupResult: {
+            /** Categories */
+            categories?: string[];
+            /** Explanation */
+            explanation: string;
+            /** Input */
+            input: string;
+            /**
+             * Last Observed
+             * @default null
+             */
+            last_observed: string | null;
+            /**
+             * Normalized
+             * @default
+             */
+            normalized: string;
+            /** Sources */
+            sources?: string[];
+            /**
+             * Type
+             * @default null
+             */
+            type: ("ip" | "domain" | "hash" | "url") | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "listed_current" | "listed_context_only" | "unknown" | "invalid";
+        };
         /**
          * MatchConfidence
          * @description How the match confidence was computed (deterministic policy, explained).
@@ -8359,6 +10550,59 @@ export interface components {
             new_matches: number;
             /** Observables */
             observables: number;
+        };
+        /** MatrixTactic */
+        MatrixTactic: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Shortname */
+            shortname: string;
+            /** Techniques */
+            techniques: components["schemas"]["MatrixTechnique"][];
+        };
+        /** MatrixTechnique */
+        MatrixTechnique: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "deprecated" | "revoked";
+            /**
+             * Subtechniques
+             * @default 0
+             */
+            subtechniques: number;
+        };
+        /** MatrixView */
+        MatrixView: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Attribution */
+            attribution?: string[];
+            /**
+             * Domain
+             * @enum {string}
+             */
+            domain: "enterprise" | "mobile" | "ics";
+            /**
+             * Release
+             * @default null
+             */
+            release: string | null;
+            /** Tactics */
+            tactics: components["schemas"]["MatrixTactic"][];
         };
         /** Measure */
         Measure: {
@@ -8684,6 +10928,301 @@ export interface components {
         MonitoringRunList: {
             /** Items */
             items: components["schemas"]["MonitoringRun"][];
+        };
+        /** NetworkAssetList */
+        NetworkAssetList: {
+            /** Items */
+            items: components["schemas"]["NetworkAssetView"][];
+        };
+        /** NetworkAssetView */
+        NetworkAssetView: {
+            /** Address */
+            address: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Cidr */
+            cidr: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: string[];
+        };
+        /** NetworkConnectorCreate */
+        NetworkConnectorCreate: {
+            /** Name */
+            name: string;
+        };
+        /** NetworkCreate */
+        NetworkCreate: {
+            /** Cidrs */
+            cidrs: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "office" | "data_centre" | "cloud_vpc" | "laboratory" | "other";
+            /** Name */
+            name: string;
+        };
+        /** NetworkDetail */
+        NetworkDetail: {
+            /** Cidrs */
+            cidrs: components["schemas"]["CidrView"][];
+            /** Connectors */
+            connectors: components["schemas"]["ConnectorView"][];
+            network: components["schemas"]["NetworkSummary"];
+            service: components["schemas"]["ServiceState"];
+        };
+        /**
+         * NetworkDiscoveryReport
+         * @description One batch of observations. `batch` strictly increases; `final` ends the run.
+         */
+        NetworkDiscoveryReport: {
+            /**
+             * Addresses Probed
+             * @default 0
+             */
+            addresses_probed: number;
+            /** Batch */
+            batch: number;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Final
+             * @default false
+             */
+            final: boolean;
+            /**
+             * Hosts
+             * @default []
+             */
+            hosts: components["schemas"]["DiscoveredHostReport"][];
+        };
+        /** NetworkEventList */
+        NetworkEventList: {
+            /** Items */
+            items: components["schemas"]["NetworkEventView"][];
+        };
+        /** NetworkEventView */
+        NetworkEventView: {
+            /**
+             * Actor Label
+             * @default
+             */
+            actor_label: string;
+            /**
+             * Connector Id
+             * @default null
+             */
+            connector_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** NetworkList */
+        NetworkList: {
+            /** Items */
+            items: components["schemas"]["NetworkSummary"][];
+            service: components["schemas"]["ServiceState"];
+            totals: components["schemas"]["NetworkTotals"];
+        };
+        /**
+         * NetworkScanScope
+         * @description Read-only view of scanning authorization for this network. Registering or approving a range never grants it.
+         */
+        NetworkScanScope: {
+            /** Connector Online */
+            connector_online: boolean;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Scanning Authorized
+             * @description True only when an explicit approved scope covers an approved range of this network
+             */
+            scanning_authorized: boolean;
+            /**
+             * Scopes
+             * @description Approved scan scopes (as ranges) that overlap this network's approved ranges
+             * @default []
+             */
+            scopes: string[];
+            /** Standing Authorization Active */
+            standing_authorization_active: boolean;
+        };
+        /** NetworkSummary */
+        NetworkSummary: {
+            /** Cidrs Approved */
+            cidrs_approved: number;
+            /** Cidrs Pending */
+            cidrs_pending: number;
+            /**
+             * Connection
+             * @enum {string}
+             */
+            connection: "no_connector" | "pending" | "connected" | "offline" | "disabled";
+            /** Connectors Online */
+            connectors_online: number;
+            /** Connectors Total */
+            connectors_total: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "office" | "data_centre" | "cloud_vpc" | "laboratory" | "other";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * @default null
+             */
+            last_seen_at: string | null;
+            /**
+             * Last Sync At
+             * @default null
+             */
+            last_sync_at: string | null;
+            /**
+             * Last Sync Error
+             * @default
+             */
+            last_sync_error: string;
+            /** Name */
+            name: string;
+            /**
+             * Routing Model
+             * @default current
+             * @enum {string}
+             */
+            routing_model: "current" | "legacy";
+            /**
+             * State
+             * @description Operational state, derived from observations; `ready` needs a connected routing peer, configured access and a passed connectivity check
+             * @default registered
+             * @enum {string}
+             */
+            state: "registered" | "pending_enrollment" | "enrolled" | "provisioning" | "ready" | "degraded" | "offline" | "error" | "removed";
+            /**
+             * State Reason
+             * @description Plain-language explanation of the state
+             * @default
+             */
+            state_reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "disabled";
+            /**
+             * Verify Port
+             * @default null
+             */
+            verify_port: number | null;
+            /**
+             * Verify Target
+             * @description The one LAN host (inside an approved range) the connector probes to prove the range is reachable
+             * @default null
+             */
+            verify_target: string | null;
+        };
+        /** NetworkTotals */
+        NetworkTotals: {
+            /** Connected */
+            connected: number;
+            /** Connectors */
+            connectors: number;
+            /** Connectors Online */
+            connectors_online: number;
+            /** Networks */
+            networks: number;
+            /** Offline */
+            offline: number;
+            /** Pending */
+            pending: number;
+        };
+        /** NetworkUpdate */
+        NetworkUpdate: {
+            /**
+             * Description
+             * @default null
+             */
+            description: string | null;
+            /**
+             * Environment
+             * @default null
+             */
+            environment: ("office" | "data_centre" | "cloud_vpc" | "laboratory" | "other") | null;
+            /**
+             * Name
+             * @default null
+             */
+            name: string | null;
+            /**
+             * Status
+             * @default null
+             */
+            status: ("active" | "disabled") | null;
+        };
+        /** NetworkVerification */
+        NetworkVerification: {
+            /**
+             * Port
+             * @description A TCP port that host listens on (the connector opens one connection, nothing more)
+             */
+            port: number;
+            /**
+             * Target
+             * @description IPv4 address of one host inside an approved range of this network
+             */
+            target: string;
         };
         /** NhaiAdminStatus */
         NhaiAdminStatus: {
@@ -9400,6 +11939,68 @@ export interface components {
              */
             vms_enrolled: number;
         };
+        /** OrgAdvisoryList */
+        OrgAdvisoryList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["OrgAdvisoryView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** OrgAdvisoryView */
+        OrgAdvisoryView: {
+            /**
+             * Acknowledged At
+             * @default null
+             */
+            acknowledged_at: string | null;
+            /**
+             * Acknowledged By
+             * @default
+             */
+            acknowledged_by: string;
+            advisory: components["schemas"]["CtiAdvisoryView"];
+            /** Affected Assets */
+            affected_assets: number;
+            /**
+             * Assignee
+             * @default
+             */
+            assignee: string;
+            /**
+             * Due At
+             * @default null
+             */
+            due_at: string | null;
+            /** Open Findings */
+            open_findings: number;
+            /**
+             * Retracted After Receipt
+             * @default false
+             */
+            retracted_after_receipt: boolean;
+            /**
+             * Verification Status
+             * @enum {string}
+             */
+            verification_status: "none" | "pending_verification" | "verified";
+        };
         /** OrgAnalyticsRow */
         OrgAnalyticsRow: {
             /** Alerts 7D */
@@ -9979,6 +12580,21 @@ export interface components {
          * @enum {string}
          */
         OutcomeStatus: "succeeded" | "skipped_not_configured" | "failed" | "cancelled" | "dry_run";
+        /** OverlayEnrollment */
+        OverlayEnrollment: {
+            /** Management Url */
+            management_url: string;
+            /**
+             * Peer Name
+             * @description The name this connector registers under in the private network service
+             */
+            peer_name: string;
+            /**
+             * Setup Key
+             * @description One-time key; the installer uses it once and discards it
+             */
+            setup_key: string;
+        };
         /** OverviewSection */
         OverviewSection: {
             /**
@@ -10003,6 +12619,71 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PhishSubmission */
+        PhishSubmission: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "confirmed_phishing" | "benign";
+            /** Submitted By */
+            submitted_by: string;
+            /** Url */
+            url: string;
+            /**
+             * Visited
+             * @default false
+             */
+            visited: boolean;
+        };
+        /** PhishSubmissionList */
+        PhishSubmissionList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["PhishSubmission"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
+        /** PhishSubmit */
+        PhishSubmit: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Url */
+            url: string;
         };
         /** PhishingCandidate */
         PhishingCandidate: {
@@ -10652,6 +13333,48 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ProductItem */
+        ProductItem: {
+            /** Affected Versions */
+            affected_versions: string[];
+            /** Cves */
+            cves: number;
+            /** Excluded Versions */
+            excluded_versions: string[];
+            /**
+             * Incomplete Matches
+             * @description Matches without a complete version range; they stay under review
+             */
+            incomplete_matches: number;
+            /** Product */
+            product: string;
+            /** Vendor */
+            vendor: string;
+        };
+        /** ProductList */
+        ProductList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ProductItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** ProfileStage */
         ProfileStage: {
             /**
@@ -11176,6 +13899,13 @@ export interface components {
          * @enum {string}
          */
         RejectReason: "key_invalid" | "key_revoked_or_expired" | "wrong_lane" | "model_not_allowed" | "rate_limited" | "daily_quota_exhausted" | "concurrency_limit" | "input_too_large" | "timeout" | "backend_unavailable";
+        /** RejectedRow */
+        RejectedRow: {
+            /** Line */
+            line: number;
+            /** Reason */
+            reason: string;
+        };
         /** RelatedObject */
         RelatedObject: {
             /**
@@ -11191,6 +13921,57 @@ export interface components {
             stix_id: string;
             /** Type */
             type: string;
+        };
+        /** RelationItem */
+        RelationItem: {
+            /** From Id */
+            from_id: string;
+            /**
+             * From Kind
+             * @enum {string}
+             */
+            from_kind: "actor" | "malware" | "tool" | "campaign" | "technique" | "tactic" | "mitigation";
+            /** From Name */
+            from_name: string;
+            /** Id */
+            id: string;
+            /** Rel */
+            rel: string;
+            /** Source */
+            source: string;
+            /** To Id */
+            to_id: string;
+            /**
+             * To Kind
+             * @enum {string}
+             */
+            to_kind: "actor" | "malware" | "tool" | "campaign" | "technique" | "tactic" | "mitigation";
+            /** To Name */
+            to_name: string;
+        };
+        /** RelationList */
+        RelationList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["RelationItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
         };
         /** RemediationApprovalDecision */
         RemediationApprovalDecision: {
@@ -12734,6 +15515,79 @@ export interface components {
          */
         ScanActivity: "discovery" | "ports" | "vuln_nuclei" | "vuln_openvas";
         /**
+         * ScanAgreementAccept
+         * @description Accept the organization scanning agreement (once per organization; vms:scope; audited).
+         */
+        ScanAgreementAccept: {
+            /**
+             * Accept
+             * @description Explicit acceptance; must be true
+             * @constant
+             */
+            accept: true;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Version
+             * @description The agreement version that was shown; must be the current one
+             */
+            version: string;
+        };
+        /** ScanAgreementRecord */
+        ScanAgreementRecord: {
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "withdrawn";
+            /** Version */
+            version: string;
+            /**
+             * Withdrawn At
+             * @default null
+             */
+            withdrawn_at: string | null;
+        };
+        /**
+         * ScanAgreementView
+         * @description The current agreement text, the acceptance in force (if any) and the history.
+         */
+        ScanAgreementView: {
+            /** Accepted */
+            accepted: boolean;
+            /** @default null */
+            current: components["schemas"]["ScanAgreementRecord"] | null;
+            /** History */
+            history: components["schemas"]["ScanAgreementRecord"][];
+            /**
+             * Outdated
+             * @description An acceptance exists but for an older agreement version
+             */
+            outdated: boolean;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: string;
+        };
+        /**
          * ScanClaimRequest
          * @description Optional body of a worker's claim: the activities its engine can run. Only a queued job of one of these activities
          *     is handed out, so a Greenbone worker never takes a port scan and an nmap worker never takes a vulnerability scan.
@@ -13320,7 +16174,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder";
+            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder" | "network_connector";
             /** Name */
             name: string;
             /**
@@ -13364,7 +16218,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder";
+            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder" | "network_connector";
             /**
              * Last Used At
              * @default null
@@ -13430,6 +16284,82 @@ export interface components {
             version: string;
         };
         /**
+         * ServiceState
+         * @description Whether the private network service can provision connectors now (never claims more than it has verified).
+         */
+        ServiceState: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "unconfigured" | "unavailable";
+        };
+        /** ServiceView */
+        ServiceView: {
+            /**
+             * Banner
+             * @default
+             */
+            banner: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            /**
+             * Protocol
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /**
+             * Service
+             * @default
+             */
+            service: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /**
          * ServiceWhoAmI
          * @description GET /api/v1/service/whoami. Everything here comes from the identity record, nothing from the request.
          */
@@ -13443,7 +16373,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder";
+            kind: "collector" | "vms_worker" | "forwarder" | "email_gateway" | "backup_agent" | "ti_feeder" | "network_connector";
             /**
              * Org Id
              * Format: uuid
@@ -14393,6 +17323,23 @@ export interface components {
              * @enum {string}
              */
             type: "syslog_udp" | "syslog_tcp" | "syslog_tls" | "file" | "windows_event";
+        };
+        /** SourceHealthBrief */
+        SourceHealthBrief: {
+            /** Key */
+            key: string;
+            /**
+             * Last Success At
+             * @default null
+             */
+            last_success_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "healthy" | "stale" | "failed" | "disabled" | "gated";
+            /** Title */
+            title: string;
         };
         /** SourceHealthRow */
         SourceHealthRow: {
@@ -15518,6 +18465,88 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ThreatMatchList */
+        ThreatMatchList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ThreatMatchView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Sources Connected */
+            sources_connected: boolean;
+            /** Total */
+            total: number;
+        };
+        /** ThreatMatchUpdate */
+        ThreatMatchUpdate: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "investigating" | "dismissed";
+        };
+        /** ThreatMatchView */
+        ThreatMatchView: {
+            /** Asset Ref */
+            asset_ref: string;
+            /** Event Ref */
+            event_ref: string;
+            /**
+             * Freshness
+             * @enum {string}
+             */
+            freshness: "current" | "stale";
+            /** Id */
+            id: string;
+            /**
+             * Indicator Type
+             * @enum {string}
+             */
+            indicator_type: "ip" | "domain" | "hash" | "url";
+            /** Indicator Value */
+            indicator_value: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "P1" | "P2" | "P3" | "review";
+            /** Priority Rule */
+            priority_rule: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "investigating" | "dismissed";
+        };
         /** ThreatOverview */
         ThreatOverview: {
             /** Alerts In Cases */
@@ -15621,6 +18650,24 @@ export interface components {
             values: {
                 [key: string]: number;
             };
+        };
+        /** TrendsView */
+        TrendsView: {
+            /** Additions Total */
+            additions_total: number;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Points */
+            points: components["schemas"]["CtiTrendPoint"][];
+            /** Previous */
+            previous: components["schemas"]["CtiTrendPoint"][];
+            /** Previous Additions Total */
+            previous_additions_total: number;
+            /** Window Days */
+            window_days: number;
         };
         /** UnmanagedRule */
         UnmanagedRule: {
@@ -15767,6 +18814,39 @@ export interface components {
              */
             id: string;
         };
+        /** VendorItem */
+        VendorItem: {
+            /** Cves */
+            cves: number;
+            /** Products */
+            products: number;
+            /** Vendor */
+            vendor: string;
+        };
+        /** VendorList */
+        VendorList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["VendorItem"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /**
          * VerificationRecord
          * @description Verification history entry: only a completed, in-scope scan job may verify or reopen a finding.
@@ -15830,6 +18910,13 @@ export interface components {
              */
             updated_at: string;
         };
+        /** VerifyHost */
+        VerifyHost: {
+            /** Port */
+            port: number;
+            /** Target */
+            target: string;
+        };
         /** VlmAuditList */
         VlmAuditList: {
             /** Items */
@@ -15880,7 +18967,7 @@ export interface components {
              */
             due_at: string | null;
             /** Evidence */
-            evidence: components["schemas"]["EvidenceView"][];
+            evidence: components["schemas"]["novrsoc_contracts__v1__vlm__EvidenceView"][];
             /** Host */
             host: string;
             human: components["schemas"]["HumanLayer"];
@@ -16292,6 +19379,101 @@ export interface components {
             status: components["schemas"]["FindingStatus"];
             /** Title */
             title: string;
+        };
+        /** VmsOwnershipCreate */
+        VmsOwnershipCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "ip";
+            /**
+             * Method
+             * @default dns_txt
+             * @enum {string}
+             */
+            method: "dns_txt" | "http_file";
+            /** Value */
+            value: string;
+        };
+        /** VmsOwnershipInvalidate */
+        VmsOwnershipInvalidate: {
+            /** Reason */
+            reason: string;
+        };
+        /** VmsOwnershipList */
+        VmsOwnershipList: {
+            /** Items */
+            items: components["schemas"]["VmsOwnershipView"][];
+        };
+        /** VmsOwnershipView */
+        VmsOwnershipView: {
+            /**
+             * Active Scopes
+             * @default 0
+             */
+            active_scopes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Instructions */
+            instructions: string[];
+            /**
+             * Invalidated At
+             * @default null
+             */
+            invalidated_at: string | null;
+            /**
+             * Invalidated Reason
+             * @default
+             */
+            invalidated_reason: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "domain" | "ip";
+            /**
+             * Last Checked At
+             * @default null
+             */
+            last_checked_at: string | null;
+            /**
+             * Last Failure
+             * @default
+             */
+            last_failure: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "dns_txt" | "http_file";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "verified" | "failed" | "invalidated";
+            /** Token */
+            token: string;
+            /**
+             * Valid Until
+             * @default null
+             */
+            valid_until: string | null;
+            /** Value */
+            value: string;
+            /**
+             * Verified At
+             * @default null
+             */
+            verified_at: string | null;
         };
         /** VmsReport */
         VmsReport: {
@@ -16747,9 +19929,19 @@ export interface components {
         VmsScopeCreate: {
             /** Allowed Activities */
             allowed_activities: components["schemas"]["ScanActivity"][];
-            /** Authorization Reference */
+            /**
+             * Authorization Reference
+             * @description Explicit authorization for a third-party or unverified public target. Not needed when `ownership_id` is given
+             * @default
+             */
             authorization_reference: string;
             entry: components["schemas"]["ScopeEntry"];
+            /**
+             * Ownership Id
+             * @description A verified ownership claim that covers this target (replaces the manual approval for targets the organization owns)
+             * @default null
+             */
+            ownership_id: string | null;
             /**
              * Valid Days
              * @default 30
@@ -16908,6 +20100,54 @@ export interface components {
              */
             total: number | null;
         };
+        /** WatchCreate */
+        WatchCreate: {
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "cve" | "vendor" | "product";
+            /** Events */
+            events?: ("new" | "kev_added" | "modified" | "rejected")[];
+            /**
+             * Frequency
+             * @default instant
+             * @enum {string}
+             */
+            frequency: "instant" | "daily";
+            /**
+             * Min Priority
+             * @default any
+             * @enum {string}
+             */
+            min_priority: "any" | "medium" | "high" | "critical";
+        };
+        /** WatchList */
+        WatchList: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["WatchView"][];
+            /**
+             * Next Cursor
+             * @default null
+             */
+            next_cursor: string | null;
+            /**
+             * Notices
+             * @description Attribution text the page must show (for example the NVD notice)
+             */
+            notices?: string[];
+            /** Source Health */
+            source_health: components["schemas"]["SourceHealthBrief"][];
+            /** Total */
+            total: number;
+        };
         /** WatchSubject */
         WatchSubject: {
             /**
@@ -17017,6 +20257,55 @@ export interface components {
              * @default null
              */
             watchlist: string | null;
+        };
+        /** WatchUpdate */
+        WatchUpdate: {
+            /**
+             * Events
+             * @default null
+             */
+            events: ("new" | "kev_added" | "modified" | "rejected")[] | null;
+            /**
+             * Frequency
+             * @default null
+             */
+            frequency: ("instant" | "daily") | null;
+            /**
+             * Min Priority
+             * @default null
+             */
+            min_priority: ("any" | "medium" | "high" | "critical") | null;
+            /**
+             * Paused
+             * @default null
+             */
+            paused: boolean | null;
+        };
+        /** WatchView */
+        WatchView: {
+            /** Entity Id */
+            entity_id: string;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "cve" | "vendor" | "product" | "actor" | "campaign" | "malware" | "technique" | "indicator";
+            /** Events */
+            events: string[];
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "instant" | "daily";
+            /** Id */
+            id: string;
+            /**
+             * Min Priority
+             * @enum {string}
+             */
+            min_priority: "any" | "medium" | "high" | "critical";
+            /** Paused */
+            paused: boolean;
         };
         /**
          * WazuhAgentContext
@@ -17251,6 +20540,56 @@ export interface components {
         WorkerProgressAck: {
             /** Cancel */
             cancel: boolean;
+        };
+        /** EvidenceView */
+        novrsoc_contracts__v1__cti__EvidenceView: {
+            /**
+             * Observed At
+             * @default null
+             */
+            observed_at: string | null;
+            /** Original Url */
+            original_url: string;
+            /** Publisher */
+            publisher: string;
+            /**
+             * Revision
+             * @default null
+             */
+            revision: string | null;
+        };
+        /** EvidenceView */
+        novrsoc_contracts__v1__vlm__EvidenceView: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Detail */
+            detail: string;
+            /** Engine */
+            engine: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /**
+             * Qod
+             * @default null
+             */
+            qod: number | null;
+            /**
+             * Solution
+             * @default
+             */
+            solution: string;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string;
         };
     };
     responses: never;

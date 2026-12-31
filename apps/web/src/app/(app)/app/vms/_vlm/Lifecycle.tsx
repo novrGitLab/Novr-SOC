@@ -1,6 +1,7 @@
 'use client';
 
 // The lifecycle strip: Discover, Assess, Validate, Prioritize, Remediate, Verify, Close, with what needs a person's attention.
+import { customerText } from '@/foundation/ui/names';
 import Link from 'next/link';
 import { useCallback } from 'react';
 import { KpiCard, nf } from '@/components/features/vms/kit';
@@ -23,14 +24,14 @@ export function LifecycleOverview() {
             {(d) => (
                 <div className="space-y-4">
                     <p className="text-xs flex items-center gap-2"><StatusPill tone={d.scanning === 'enabled' ? 'warning' : 'neutral'} label={`Scanning ${d.scanning}`} />
-                        <span className="text-foreground-muted">Last scan {fmt(d.last_scan_at)} · engines ready {d.engines_ready} of {d.engines_total}</span></p>
+                        <span className="text-foreground-muted">Last scan {fmt(d.last_scan_at)} · capabilities ready {d.engines_ready} of {d.engines_total}</span></p>
                     <ol className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2" aria-label="Lifecycle stages">
                         {d.stages.map((s, i) => (
                             <li key={s.key}>
                                 <Link href={STAGE_HREF[s.key] ?? '/app/vms'} className="block h-full bg-card-muted rounded-xl p-3 hover:ring-2 hover:ring-purple/40" data-testid={`vlm-stage-${s.key}`}>
                                     <span className="text-[11px] uppercase tracking-wider text-foreground-muted">{i + 1}. {s.label}</span>
                                     <span className="block text-2xl font-semibold">{nf.format(s.count)}</span>
-                                    {s.detail && <span className="block text-[11px] text-foreground-muted">{s.detail}</span>}
+                                    {s.detail && <span className="block text-[11px] text-foreground-muted">{customerText(s.detail)}</span>}
                                 </Link>
                             </li>
                         ))}

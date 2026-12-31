@@ -1,0 +1,80 @@
+#!/bin/sh
+# NovrSOC network connector installer for @@ORG@@ (Ubuntu / Debian).
+# Valid until @@EXPIRES@@ UTC; the ticket works once. Read this file before you run it.
+#
+# What it does, and nothing else:
+#   1. installs python3, curl, gnupg and the NetBird client from NetBird's own signed apt repository;
+#   2. installs the NovrSOC connector (below, checked against a SHA-256) as a systemd service running only fixed actions;
+#   3. enrolls with NovrSOC (the ticket is presented once, never stored) and joins the private network;
+#   4. turns on IPv4 forwarding (/etc/sysctl.d/99-novrsoc-connector.conf) so this host can route to your network.
+# It opens no listening port and does not change your firewall.
+set -eu
+API='@@API@@'
+export NOVRSOC_TICKET='@@TICKET@@'
+DEST=/usr/local/lib/novrsoc-connector
+
+[ "$(id -u)" -eq 0 ] || { echo "Run this as root (for example: sudo sh install.sh)." >&2; exit 1; }
+. /etc/os-release 2>/dev/null || true
+case "${ID:-}${ID_LIKE:-}" in
+  *ubuntu*|*debian*) ;;
+  *) echo "This installer supports Ubuntu and Debian only (found: ${PRETTY_NAME:-unknown})." >&2; exit 1 ;;
+esac
+command -v systemctl >/dev/null 2>&1 || { echo "systemd is required." >&2; exit 1; }
+
+echo "Installing prerequisites..."
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq ca-certificates curl gnupg python3 >/dev/null
+
+if ! command -v netbird >/dev/null 2>&1; then
+  echo "Installing the NetBird client from pkgs.netbird.io..."
+  curl -fsSL https://pkgs.netbird.io/debian/public.key | gpg --dearmor -o /usr/share/keyrings/netbird-archive-keyring.gpg
+  echo 'deb [signed-by=/usr/share/keyrings/netbird-archive-keyring.gpg] https://pkgs.netbird.io/debian stable main' > /etc/apt/sources.list.d/netbird.list
+  apt-get update -qq
+  apt-get install -y -qq netbird >/dev/null
+fi
+
+echo "Installing the NovrSOC connector..."
+mkdir -p "$DEST"
+cat > "$DEST/novrsoc-connector.tmp" <<'NOVRSOC_CONNECTOR_PY'
+@@AGENT@@
+NOVRSOC_CONNECTOR_PY
+echo '@@SHA256@@  '"$DEST/novrsoc-connector.tmp" | sha256sum -c - >/dev/null || { rm -f "$DEST/novrsoc-connector.tmp"; echo "The connector file is damaged; download the installer again." >&2; exit 1; }
+chmod 0755 "$DEST/novrsoc-connector.tmp"
+mv "$DEST/novrsoc-connector.tmp" "$DEST/novrsoc-connector"
+
+echo "Enrolling..."
+python3 "$DEST/novrsoc-connector" enroll "$API"
+unset NOVRSOC_TICKET
+
+echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-novrsoc-connector.conf
+sysctl -p /etc/sysctl.d/99-novrsoc-connector.conf >/dev/null
+
+cat > /etc/systemd/system/novrsoc-connector.service <<'UNIT'
+[Unit]
+Description=NovrSOC network connector
+After=network-online.target netbird.service
+ConditionPathExists=/etc/novrsoc-connector/credential
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/novrsoc-connector/novrsoc-connector run
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/etc/novrsoc-connector
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now novrsoc-connector >/dev/null
+echo "Done. This connector now reports to NovrSOC; check its status in the portal."
+echo "Logs: journalctl -u novrsoc-connector -f"

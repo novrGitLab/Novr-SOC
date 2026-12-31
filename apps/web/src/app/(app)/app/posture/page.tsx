@@ -1,6 +1,6 @@
 'use client';
 
-// Security posture: control areas with explainable measurements, configuration compliance (Wazuh SCA, labelled with its
+// Security posture: control areas with explainable measurements, configuration compliance (Endpoint Intelligence SCA, labelled with its
 // source), security gaps derived from the organization's real configuration, and the remediation trend.
 import Link from 'next/link';
 import { useCallback } from 'react';
@@ -54,7 +54,7 @@ export default function PosturePage() {
                         </Card>
                     ))}
                     <Card>
-                        <SectionTitle title="Configuration compliance (Wazuh agent SCA)" hint={`${data.compliance.endpoints_assessed} endpoint(s) assessed`} />
+                        <SectionTitle title="Configuration compliance (Endpoint Intelligence agent SCA)" hint={`${data.compliance.endpoints_assessed} endpoint(s) assessed`} />
                         <div className="mt-3 space-y-3" data-testid="compliance">
                             {data.compliance.source.state !== 'connected' && <SourceBanner source={data.compliance.source} what="Configuration assessment" />}
                             {data.compliance.note && <p className="text-xs text-foreground-muted">{data.compliance.note}</p>}

@@ -8,7 +8,7 @@
 export type NavIcon = 'overview' | 'posture' | 'reports' | 'alerts' | 'cases' | 'playbooks' | 'soar' | 'handover' | 'sla'
     | 'vms' | 'surface' | 'findings' | 'scans' | 'risk' | 'remediation' | 'vmsreport' | 'insights' | 'actors' | 'cves' | 'nhai'
     | 'vault' | 'cnii' | 'email' | 'brand' | 'assets' | 'chat' | 'recovery' | 'admin' | 'users' | 'billing' | 'analytics' | 'exports'
-    | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors' | 'command' | 'policy' | 'onboarding';
+    | 'wazuh' | 'health' | 'audit' | 'sites' | 'endpoints' | 'collectors' | 'command' | 'policy' | 'onboarding' | 'networks';
 
 export interface NavItem {
     key: string;
@@ -71,14 +71,20 @@ export const FOUNDATION_NAV: NavSection[] = [
         ],
     },
     {
-        title: 'Threat intelligence',
+        title: 'Cyber Threat Intelligence',
         items: [
-            live('insights', 'Threat insights', 'insights', '/app/insights', 'intel:read'),
-            live('actors', 'Threat actors', 'actors', '/app/insights/actors', 'intel:read'),
-            live('advisories', 'Threat advisories', 'reports', '/app/insights/advisories', 'intel:read'),
-            live('cves', 'CVE intelligence', 'cves', '/app/insights/cves', 'intel:read'),
+            live('cti-overview', 'CTI Overview', 'insights', '/app/cti/overview', 'intel:read'),
+            live('cti-exposure', 'Threat Exposure', 'risk', '/app/cti/exposure', 'intel:read'),
+            live('cti-advisories', 'Security Advisories', 'reports', '/app/cti/advisories', 'intel:read'),
+            live('cti-watchlists', 'Watchlists', 'alerts', '/app/cti/watchlists', 'intel:read'),
+            live('cti-vulnerabilities', 'Vulnerability Intelligence', 'cves', '/app/cti/vulnerabilities', 'intel:read'),
+            live('cti-actors', 'Threat Actors', 'actors', '/app/cti/threat-actors', 'intel:read'),
+            live('cti-library', 'Threat Library', 'findings', '/app/cti/threat-library', 'intel:read'),
+            live('cti-phishing', 'Phishing Intelligence', 'email', '/app/cti/phishing', 'intel:read'),
+            live('cti-ioc', 'IOC Intelligence', 'surface', '/app/cti/ioc', 'intel:read'),
+            live('cti-attack', 'MITRE ATT&CK', 'policy', '/app/cti/attack', 'intel:read'),
+            live('cti-reports', 'Reports and Exports', 'exports', '/app/cti/reports', 'intel:read'),
             live('ti-sources', 'Intelligence sources', 'collectors', '/app/insights/sources', 'intel:read'),
-            live('nhai', 'NHAAI analysis', 'nhai', '/app/nhai', 'nhai:analyze'),
         ],
     },
     {
@@ -93,15 +99,17 @@ export const FOUNDATION_NAV: NavSection[] = [
         title: 'Assets and integrations',
         items: [
             live('assets', 'Asset inventory', 'assets', '/app/assets', 'assets:read'),
+            live('networks', 'Private networks', 'networks', '/app/networks', 'networks:read'),
             live('integrations', 'Integrations', 'collectors', '/app/integrations', 'org:read'),
             live('admin-agent-groups', 'Agent management', 'wazuh', '/app/admin/agent-groups', 'endpoints:read'),
         ],
     },
     {
-        title: 'Assistant and continuity',
+        title: 'NHAAI',
         items: [
-            live('chat', 'NovrChat', 'chat', '/app/chat', 'chat:use'),
-            live('recovery', 'Data loss recovery', 'recovery', '/app/recovery', 'recovery:read'),
+            live('chat', 'Assistant', 'chat', '/app/chat', 'chat:use'),
+            live('nhai', 'NHAAI Analysis', 'nhai', '/app/nhai', 'nhai:analyze'),
+            live('insights', 'NHAAI Threat Insight', 'insights', '/app/insights', 'intel:read'),
         ],
     },
     {
@@ -113,6 +121,7 @@ export const FOUNDATION_NAV: NavSection[] = [
             live('admin-analytics', 'Platform analytics', 'analytics', '/app/admin/analytics', 'platform:monitor'),
             live('admin-exports', 'Data exports', 'exports', '/app/admin/exports', 'exports:manage'),
             live('admin-health', 'Platform health', 'health', '/app/admin/health', 'platform:monitor'),
+            live('cti-sources', 'Intelligence Sources', 'collectors', '/app/settings/cti/sources', 'platform:monitor'),
             live('audit', 'Audit log', 'audit', '/app/audit', 'audit:read'),
             live('account', 'Account settings', 'users', '/app/account'),
         ],

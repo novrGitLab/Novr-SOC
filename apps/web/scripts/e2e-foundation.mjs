@@ -150,24 +150,16 @@ try {
     const audited = await waitFor(A.tab, `document.querySelector('[data-testid=audit-events]')?.textContent.includes('SITE_CREATED') || null`);
     step('recent audit events on the dashboard include the site just created', !!audited);
 
+    // V3 merged endpoints into Assets: /app/endpoints redirects there. The endpoint inventory and detail stay API facts, checked through the web origin.
     await go(A.tab, '/app/endpoints');
-    const eps = await waitFor(A.tab, `(() => { const t = document.querySelector('[data-testid=endpoints-table]'); return t ? [...t.querySelectorAll('[data-agent-id]')].map((r) => r.dataset.agentId).sort().join(',') : null; })()`);
-    step("endpoint inventory shows exactly organization A's fixture agents", eps === '001,002,003', String(eps));
-    const epBanner = await A.tab.eval(`document.querySelector('[data-testid=source-banner]')?.dataset.state || null`);
-    step('endpoint inventory carries the local-fixture source banner', epBanner === 'local_fixture', String(epBanner));
-    await A.tab.screenshot(join(OUT, 'desktop-endpoints.png'));
-    await A.tab.eval(`document.querySelector('[data-testid=endpoints-table] a[href="/app/endpoints/001"]').click()`);
-    const epOv = await waitFor(A.tab, `(() => { const o = document.querySelector('[data-testid=endpoint-overlay]');
-        return o && /Configuration assessment/.test(o.textContent) && /[?&]endpoint=001/.test(location.search) && !!document.querySelector('[data-testid=endpoints-table]') ? o.textContent.slice(0, 120) : null; })()`);
-    step('clicking an endpoint opens its floating detail over the list (URL ?endpoint=, list kept)', !!epOv, String(epOv));
-    await A.tab.screenshot(join(OUT, 'desktop-endpoint-overlay.png'));
-    await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
-    const epClosed = await waitFor(A.tab, `!document.querySelector('[data-testid=endpoint-overlay]') && !/endpoint=/.test(location.search) || null`);
-    step('Escape closes the endpoint overlay and clears the URL', !!epClosed);
-    await go(A.tab, '/app/endpoints/001');
-    const ep = await waitFor(A.tab, `(() => { const d = document.querySelector('[data-testid=endpoint-detail]'), s = document.querySelector('[data-testid=endpoint-sca]'), v = document.querySelector('[data-testid=endpoint-vulns]');
-        return d && s && v && !v.querySelector('[aria-busy=true]') ? { os: document.querySelector('[data-testid=endpoint-os]').textContent, sca: s.textContent, vul: v.textContent } : null; })()`);
-    step('endpoint detail shows OS, vulnerability summary and SCA policy', !!ep && /Ubuntu/.test(ep.os) && /cis_ubuntu22-04/.test(ep.sca) && /Total\s*17/.test(ep.vul), JSON.stringify(ep)?.slice(0, 200));
+    const epRedirect = await waitFor(A.tab, `location.pathname === '/app/assets' || null`);
+    step('/app/endpoints redirects to Assets (endpoints are assets in V3)', !!epRedirect);
+    await waitFor(A.tab, `!!document.querySelector('main h1') || null`);
+    await A.tab.screenshot(join(OUT, 'desktop-assets.png'));
+    const eps = await A.tab.eval(`fetch('/api/v1/endpoints').then((r) => r.json()).then((j) => ({ ids: j.items.map((i) => i.agent_id).sort().join(','), state: j.source && j.source.state }))`);
+    step("endpoint inventory API shows exactly organization A's fixture agents, labelled local_fixture", eps && eps.ids === '001,002,003' && eps.state === 'local_fixture', JSON.stringify(eps));
+    const ep = await A.tab.eval(`fetch('/api/v1/endpoints/001').then((r) => r.json()).then((j) => JSON.stringify(j))`);
+    step('endpoint detail API carries OS, vulnerability summary and SCA policy', !!ep && /Ubuntu/.test(ep) && /cis_ubuntu22-04/.test(ep) && /17/.test(ep), String(ep).slice(0, 200));
 
     await go(A.tab, '/app/alerts');
     const alertIds = await waitFor(A.tab, `(() => { const t = document.querySelector('[data-testid=alerts-table]'); return t ? [...t.querySelectorAll('[data-alert-id]')].map((r) => r.dataset.alertId) : null; })()`);
@@ -205,17 +197,77 @@ try {
     await A.tab.screenshot(join(OUT, 'desktop-case-overlay.png'));
     await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
     await go(A.tab, '/app/vms/scans');
-    const wiz = await waitFor(A.tab, `!!document.querySelector('[data-testid=scan-wizard-open]') || !!document.querySelector('[data-testid=vms-scopes]') || null`);
-    if (await A.tab.eval(`!!document.querySelector('[data-testid=scan-wizard-open]')`)) {
-        await click(A.tab, '[data-testid=scan-wizard-open]');
-        await waitFor(A.tab, `!!document.querySelector('[data-testid=wizard-target]')`);
-        await setInput(A.tab, '[data-testid=wizard-target]', '10.99.0.5');
-        await click(A.tab, '[data-testid=wizard-next]');
-        const sc = await waitFor(A.tab, `(() => { const s = document.querySelector('[data-testid=wizard-scope]'); return s && !/Checking/.test(s.textContent) ? { covered: s.dataset.covered, priv: !!document.querySelector('[data-testid=wizard-private]'), next: document.querySelector('[data-testid=wizard-next]').disabled } : null; })()`);
-        step('scan wizard: an address outside every approved scope is refused at the scope step, with private-network guidance', !!sc && sc.covered === 'no' && sc.priv && sc.next === true, JSON.stringify(sc));
-        await A.tab.screenshot(join(OUT, 'desktop-scan-wizard.png'));
-        await A.tab.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
-    } else step('scan wizard offered only with vms:scan (not granted here)', !!wiz);
+    // V3 replaced the scan wizard with the assessment form (standing authorization, per-target outcomes); the list and its states are the contract.
+    const scans = await waitFor(A.tab, `(() => { const m = document.querySelector('main'); if (!m || m.querySelector('[aria-busy=true]')) return null;
+        return m.querySelector('[data-testid=vms-scans]') ? 'table' : /No assessment has run yet/.test(m.innerText) ? 'empty' : null; })()`);
+    const scanErrs = await A.tab.eval(`[...document.querySelectorAll('main [role=alert]')].map((e) => e.textContent.trim().slice(0, 80))`);
+    step('assessments page lists assessments, or says none ran, without error states', !!scans && scanErrs.length === 0, `${scans ?? 'not shown'} ${scanErrs.join(' | ')}`);
+    // Policies and engines: one setup page (readiness, organization authorization, approved scope, profiles, capabilities, scanners), no vendor names.
+    const scanForm = await A.tab.eval(`!!document.querySelector('[data-testid=vlm-new-scan]') && /Start a scan/.test(document.querySelector('main').innerText)`);
+    step('scan configuration (profile, approved scope, targets) is present on the assessments page', scanForm);
+    await go(A.tab, '/app/vms/policy');
+    const polIds = ['vlm-readiness', 'vms-authorization', 'vms-scopes-panel', 'vlm-profiles', 'vlm-engines', 'vms-connectivity', 'vms-policy-form'];
+    const polReady = await waitFor(A.tab, `(() => { const m = document.querySelector('main'); if (!m || m.querySelector('[aria-busy=true]')) return null;
+        return ${JSON.stringify(polIds)}.every((id) => m.querySelector('[data-testid=' + id + ']')) ? 'all' : null; })()`, 30000);
+    const polMissing = polReady ? [] : await A.tab.eval(`${JSON.stringify(polIds)}.filter((id) => !document.querySelector('[data-testid=' + id + ']'))`);
+    const polErrs = await A.tab.eval(`[...document.querySelectorAll('main [role=alert]')].map((e) => e.textContent.trim().slice(0, 80))`);
+    step('Policies and engines shows readiness, authorization, approved scope, profiles, capabilities, scanners and limits without error states',
+        !!polReady && polErrs.length === 0, `missing: ${JSON.stringify(polMissing)} ${polErrs.join(' | ')}`);
+    const polText = await A.tab.eval(`document.querySelector('main').innerText`);
+    step('the authorization panel states the expiry choice or the active expiry, and there is no separate scan policy to create',
+        /Valid for|expires|Authorization active|Withdraw|An administrator with the scan-scope permission/.test(polText) && /no separate (scan )?policy/i.test(polText));
+    step('the profiles and capabilities use plain capability names', /Vulnerability Assessment|Network Discovery/.test(polText) && /Assessment capabilities/.test(polText));
+    step('no vendor or tool name is shown on Policies and engines', !/greenbone|nmap|subfinder|dnsx|httpx|wazuh|nuclei|openvas/i.test(polText), (polText.match(/greenbone|nmap|subfinder|dnsx|httpx|wazuh|nuclei|openvas/gi) ?? []).join(','));
+    await A.tab.screenshot(join(OUT, 'desktop-vlm-policies.png'));
+    // Private networks: overview, the add-network wizard, honest install state, separate range approval and scan scope, clean-up.
+    const netName = 'E2E network ' + Math.random().toString(36).slice(2, 8);
+    const netRange = `10.${100 + Math.floor(Math.random() * 100)}.${Math.floor(Math.random() * 250)}.0/24`;
+    await go(A.tab, '/app/networks');
+    const netOv = await waitFor(A.tab, `(() => { const m = document.querySelector('main'); if (!m || m.querySelector('[aria-busy=true]')) return null;
+        return m.querySelector('[data-testid=networks-totals]') && m.querySelector('[data-testid=networks-table]') ? 'ready' : null; })()`);
+    const netErrs = await A.tab.eval(`[...document.querySelectorAll('main [role=alert]')].map((e) => e.textContent.trim().slice(0, 80))`);
+    step('Private networks overview shows its totals and table without error states', !!netOv && netErrs.length === 0, netErrs.join(' | '));
+    await go(A.tab, '/app/networks/new');
+    await waitFor(A.tab, `!!document.querySelector('[data-testid=network-name]')`);
+    await setInput(A.tab, '[data-testid=network-name]', netName);
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
+    await waitFor(A.tab, `!!document.querySelector('input[name=env]')`);
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
+    await waitFor(A.tab, `!!document.querySelector('[data-testid=network-ranges]')`);
+    await setInput(A.tab, '[data-testid=network-ranges]', '203.0.113.0/24');
+    const badRange = await waitFor(A.tab, `document.querySelector('main [role=alert]')?.textContent || null`);
+    const nextBlocked = await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').disabled`);
+    step('the wizard refuses a public range before anything is sent', /private/i.test(badRange ?? '') && nextBlocked === true, badRange ?? '');
+    await setInput(A.tab, '[data-testid=network-ranges]', netRange);
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
+    const review = await waitFor(A.tab, `document.querySelector('[data-testid=wizard-review]')?.innerText || null`);
+    step('the wizard review shows the name and range and says registration does not authorize scanning', !!review && review.includes(netName) && review.includes(netRange) && /does not authorize scanning/.test(review));
+    await A.tab.eval(`document.querySelector('[data-testid=wizard-create]').click()`);
+    const gen = await waitFor(A.tab, `!!document.querySelector('[data-testid=generate-command]')`);
+    step('creating the network registers it and offers the connector install step', !!gen);
+    await A.tab.eval(`document.querySelector('[data-testid=generate-command]').click()`);
+    const installMsg = await waitFor(A.tab, `document.querySelector('[data-testid=connector-command]')?.textContent || document.querySelector('main [role=alert]')?.textContent || null`);
+    step('the install command is either a real single-use command or an honest "not available" message (never a fake command)',
+        !!installMsg && (/^curl -fsSLo .*sudo sh/.test(installMsg) || /not enabled|not available|not configured/i.test(installMsg)), (installMsg ?? '').slice(0, 120));
+    await A.tab.eval(`document.querySelector('[data-testid=open-network]').click()`);
+    const rangesTxt = await waitFor(A.tab, `document.querySelector('[data-testid=network-ranges]')?.innerText?.includes(${JSON.stringify(netRange)}) ? document.querySelector('[data-testid=network-ranges]').innerText : null`);
+    step('the network page lists the range as waiting for approval', !!rangesTxt && /Waiting for approval/.test(rangesTxt), (rangesTxt ?? '').slice(0, 100));
+    const approveBtn = await A.tab.eval(`!!document.querySelector('[data-testid=approve-range]')`);
+    if (approveBtn) {
+        await A.tab.eval(`document.querySelector('[data-testid=approve-range]').click()`);
+        const approved = await waitFor(A.tab, `/Approved/.test(document.querySelector('[data-testid=network-ranges]')?.innerText ?? '') ? 'yes' : null`);
+        step('a platform administrator approves the range, separately from registration', approved === 'yes');
+    }
+    const scopeTxt = await waitFor(A.tab, `document.querySelector('[data-testid=network-scan-scope]')?.innerText || null`);
+    step('the scan scope states that registering and approving a range never authorizes scanning', !!scopeTxt && /Not authorized/.test(scopeTxt) && /never authorizes scanning/.test(scopeTxt), (scopeTxt ?? '').slice(0, 120));
+    const netText = await A.tab.eval(`document.querySelector('main').innerText`);
+    step('no vendor or tool name is shown on the private network pages', !/netbird|wireguard|greenbone|wazuh/i.test(netText), (netText.match(/netbird|wireguard|greenbone|wazuh/gi) ?? []).join(','));
+    await A.tab.screenshot(join(OUT, 'desktop-private-network.png'));
+    await A.tab.eval(`document.querySelector('[data-testid=delete-network]').click()`);
+    await waitFor(A.tab, `[...document.querySelectorAll('[role=alertdialog] button')].some((b) => b.textContent === 'Delete network')`);
+    await A.tab.eval(`[...document.querySelectorAll('[role=alertdialog] button')].find((b) => b.textContent === 'Delete network').click()`);
+    const gone = await waitFor(A.tab, `location.pathname === '/app/networks' ? 'yes' : null`);
+    step('deleting the test network returns to the overview (clean-up)', gone === 'yes');
     await go(A.tab, `/app/alerts/${alertId}`);
     const back = await waitFor(A.tab, `document.querySelector('[data-testid=open-case]')?.getAttribute('href') || null`);
     step('the alert now links to its case (no second case offered)', back === `/app/cases/${caseId}` && !(await A.tab.eval(`!!document.querySelector('[data-testid=create-case]')`)), String(back));
@@ -246,7 +298,7 @@ try {
     const overflow = await A.tab.eval(`document.documentElement.scrollWidth <= window.innerWidth + 1`);
     step('mobile: no horizontal page overflow', overflow);
     await A.tab.screenshot(join(OUT, 'mobile-sites.png'), { fullPage: false });
-    for (const path of ['/app', '/app/endpoints', '/app/alerts', `/app/cases/${caseId}`, `/app/reports/${reportId}`]) {
+    for (const path of ['/app', '/app/assets', '/app/alerts', `/app/cases/${caseId}`, `/app/reports/${reportId}`]) {
         await go(A.tab, path);
         await waitFor(A.tab, `!!document.querySelector('main h1') && !document.querySelector('main [aria-busy=true]')`);
         await sleep(300);
@@ -272,7 +324,7 @@ try {
     await login(N.tab, process.env.E2E_USER_A2, process.env.E2E_PASS_A2, '/app');
     for (const path of ['/app/soar', '/app/insights', '/app/nhai', '/app/vms', '/app/email', '/app/brand', '/app/cnii', '/app/admin', '/app/audit',
         '/app/posture', '/app/playbooks', '/app/soar/approvals', '/app/soar/ai', '/app/soar/policy', '/app/handover', '/app/sla', '/app/vms/findings',
-        '/app/vms/scans', '/app/vms/risk', '/app/vms/remediation', '/app/vms/surface', '/app/vms/reports', '/app/assets', '/app/assets/collectors',
+        '/app/vms/scans', '/app/vms/risk', '/app/vms/remediation', '/app/vms/surface', '/app/vms/reports', '/app/assets', '/app/integrations',
         '/app/insights/actors', '/app/insights/cves', '/app/chat', '/app/recovery', '/app/admin/exports', '/app/admin/agent-groups', '/app/cnii/authorizations', '/app/onboarding', '/app/vms/policy']) {
         await go(M.tab, path);
         const ok = await waitFor(M.tab, `location.pathname === ${JSON.stringify(path)} && !!document.querySelector('main h1') && !document.querySelector('main [aria-busy=true]')`, 30000);
@@ -383,9 +435,8 @@ try {
     step("organization A's SOAR run returns 404 to user B", bRun === 404, String(bRun));
     const bEps = await B.tab.eval(`fetch('/api/v1/endpoints').then((r) => r.json()).then((j) => j.items.map((i) => i.agent_id).join(','))`);
     step("user B's endpoint inventory holds only organization B's agent", bEps === '004', String(bEps));
-    await go(B.tab, '/app/endpoints/001');
-    const bEp = await waitFor(B.tab, `document.querySelector('[data-testid=endpoint-error]')?.textContent || null`);
-    step("user B gets 'Not found' for organization A's endpoint", !!bEp && bEp.includes('Not found'), bEp ?? '');
+    const bEp = await B.tab.eval(`fetch('/api/v1/endpoints/001').then((r) => r.status)`);
+    step("user B gets 404 for organization A's endpoint", bEp === 404, String(bEp));
     await go(B.tab, `/app/cases/${caseId}`);
     const bCase = await waitFor(B.tab, `document.querySelector('[data-testid=case-error]')?.textContent || null`);
     step("user B gets 'Not found' for organization A's case", !!bCase && bCase.includes('Not found'), bCase ?? '');
@@ -433,7 +484,7 @@ try {
         return r.status; })()`);
     await PA.tab.eval(`location.reload()`);
     const row = await waitFor(PA.tab, `(() => { const t = document.querySelector('[data-testid=log-sources-table]'); return t && t.textContent.includes('e2e-opnsense') ? t.textContent : null; })()`, 30000);
-    step('the organization page has its 8 tabs and registers a syslog source to that organization only', tabs === 8 && created === 201 && !!row && /No event yet/.test(row), `${tabs}/${created}`);
+    step('the organization page has its 7 tabs (billing was removed in V3) and registers a syslog source to that organization only', tabs === 7 && created === 201 && !!row && /No event yet/.test(row), `${tabs}/${created}`);
     const other = await PA.tab.eval(`fetch('/api/v1/log-sources', { headers: { 'X-Org-Id': ${JSON.stringify(process.env.E2E_ORG_B)} } }).then((r) => r.json()).then((j) => j.items.map((s) => s.name).join(','))`);
     step("the other organization does not see the source", !String(other).includes('e2e-opnsense'), String(other));
     await go(PA.tab, `/app/admin/organizations/${process.env.E2E_ORG_A}?tab=users`);

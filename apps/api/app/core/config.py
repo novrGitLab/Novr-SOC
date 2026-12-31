@@ -143,6 +143,14 @@ class Settings(BaseSettings):
     # organization's provisioned group, against an organization-bound enrollment ticket. disabled = no installer.
     enrollment_mode: Literal["disabled", "manager_api"] = "disabled"
     enrollment_ticket_ttl_minutes: int = Field(default=60, ge=10, le=24 * 60)
+    # Private networks (migration 0044): customer connectors provisioned as managed NetBird peers (NETBIRD_URL,
+    # NETBIRD_API_TOKEN, NETBIRD_MANAGEMENT_URL, NETBIRD_SCANNER_GROUP). disabled = networks and ranges can be registered, but no
+    # connector can enroll and no route exists.
+    private_networks_mode: Literal["disabled", "netbird"] = "disabled"
+    connector_ticket_ttl_minutes: int = Field(default=60, ge=10, le=24 * 60)
+    connector_heartbeat_seconds: int = Field(default=60, ge=15, le=300)
+    # Ranges no customer may register (the platform's own addresses), comma separated CIDRs.
+    private_networks_reserved: str = Field(default="10.0.0.0/24,10.10.0.0/24", pattern=r"^[0-9./,]*$")
     agent_manager_address: str = Field(default="", pattern=r"^$|^[A-Za-z0-9.-]{1,253}$")
     agent_manager_port: int = Field(default=1514, ge=1, le=65535)
     # Agent package version. Empty: the manager's own version (read from it). A value must not be newer than the

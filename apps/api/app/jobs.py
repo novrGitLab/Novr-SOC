@@ -78,11 +78,55 @@ def run_cycle(engine: Engine, settings: Settings) -> dict:
         sync_assets_if_due(engine, settings, org, totals)
         orchestrate(engine, settings, org, totals)
         enrich_cves(engine, settings, org, totals)
+        maintain_cti_org(engine, org, totals)
         correlate_kev(engine, settings, org, totals)
         retention_dry_run(engine, settings, org, totals)
         maintain_vlm(engine, settings, org, totals)
         maintain_reporting(engine, settings, org, totals)
+        maintain_networks(engine, settings, org, totals)
+    maintain_cti(engine, totals)
     return totals
+
+
+def maintain_cti(engine: Engine, totals: dict) -> None:
+    """Public intelligence is global: each enabled, permitted source that is due runs once per cycle (own transaction; one failure stays local).
+    A source is disabled by default, so a fresh installation imports nothing until an operator enables it."""
+    from app.cti import feeds, runner
+    adapters = {"nvd": lambda: runner.nvd_produce(runner.live_get), "cve_program": lambda: runner.cve_program_produce(runner.live_get, runner.live_download),
+                "mitre_attack": lambda: feeds.attack_produce(runner.live_get), "infoblox": lambda: feeds.infoblox_produce(runner.live_get, feeds.live_text),
+                "invictus_ir": lambda: feeds.invictus_produce(runner.live_get, feeds.live_text), "carpathian": lambda: feeds.carpathian_produce(runner.live_get, feeds.live_text)}
+    totals.setdefault("cti_runs", 0)
+    try:
+        with engine.connect() as c:
+            due = [r[0] for r in c.execute(text("""SELECT key FROM novrsoc.cti_sources WHERE enabled AND rights = 'permitted' AND key = ANY(:k)
+                                                    AND (next_run_at IS NULL OR next_run_at <= now())"""), {"k": list(adapters)})]
+    except Exception:  # noqa: BLE001
+        log.exception("CTI due-source lookup failed")
+        totals["errors"] += 1
+        return
+    for key in due:
+        try:
+            runner.run_source(engine, key, adapters[key]())
+            totals["cti_runs"] += 1
+        except Exception:  # noqa: BLE001  run_source records its own failures; this only guards the cycle
+            log.exception("CTI source %s crashed", key)
+            totals["errors"] += 1
+
+
+def maintain_cti_org(engine: Engine, org, totals: dict) -> None:
+    """Per organization: import findings of completed assessments, refresh exposure priorities, queue watch notifications (inbox only; own transaction)."""
+    from app.cti import exposure, reporting, workflow
+    totals.setdefault("cti_exposure_observations", 0)
+    totals.setdefault("cti_notifications", 0)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            totals["cti_exposure_observations"] += exposure.sync_assessments(conn)
+            totals["cti_notifications"] += workflow.dispatch(conn)
+            totals["cti_reports"] = totals.get("cti_reports", 0) + sum(reporting.maintain(conn).values())
+    except Exception:  # noqa: BLE001
+        log.exception("CTI exposure maintenance failed for one organization")
+        totals["errors"] += 1
 
 
 def enrich_cves(engine: Engine, settings: Settings, org, totals: dict) -> None:
@@ -152,6 +196,29 @@ def maintain_vlm(engine: Engine, settings: Settings, org, totals: dict) -> None:
     except Exception:
         totals["vlm_errors"] = totals.get("vlm_errors", 0) + 1
         log.exception("VLM upkeep failed for an organization")
+
+
+def maintain_networks(engine: Engine, settings: Settings, org, totals: dict) -> None:
+    """Private network upkeep for one organization, in its own transaction: record connectors that stopped reporting, and finish the peer
+    cleanup of revoked connectors whose removal failed earlier."""
+    from app.modules.private_networks import service as networks
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SELECT set_config('app.org_id', :v, true)"), {"v": str(org)})
+            totals["connectors_offline"] = totals.get("connectors_offline", 0) + networks.sweep_offline(conn, settings)
+            if conn.execute(text("SELECT 1 FROM novrsoc.network_connectors WHERE status = 'revoked' AND NOT overlay_cleaned LIMIT 1")).first():
+                totals["peers_cleaned"] = totals.get("peers_cleaned", 0) + networks.retry_cleanups(conn, settings)
+            from app.modules.private_networks import discovery as net_discovery
+            totals["discovery_runs_failed"] = totals.get("discovery_runs_failed", 0) + net_discovery.sweep_runs(conn)
+            auto = net_discovery.auto_cycle(conn, networks.stale_seconds(settings))
+            totals["discovery_runs_started"] = totals.get("discovery_runs_started", 0) + auto["started"]
+            totals["discovered_assets_added"] = totals.get("discovered_assets_added", 0) + auto["adopted"]
+            h = networks.refresh_health(conn, settings)
+            totals["network_peers_checked"] = totals.get("network_peers_checked", 0) + h["peers_checked"]
+            totals["network_sync_errors"] = totals.get("network_sync_errors", 0) + h["sync_errors"]
+    except Exception:
+        totals["network_errors"] = totals.get("network_errors", 0) + 1
+        log.exception("private network upkeep failed for an organization")
 
 
 def maintain_reporting(engine: Engine, settings: Settings, org, totals: dict) -> None:

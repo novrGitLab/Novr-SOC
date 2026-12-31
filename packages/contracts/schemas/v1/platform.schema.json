@@ -1148,7 +1148,8 @@
             "forwarder",
             "email_gateway",
             "backup_agent",
-            "ti_feeder"
+            "ti_feeder",
+            "network_connector"
           ],
           "title": "Kind",
           "type": "string"
@@ -1246,7 +1247,8 @@
             "forwarder",
             "email_gateway",
             "backup_agent",
-            "ti_feeder"
+            "ti_feeder",
+            "network_connector"
           ],
           "title": "Kind",
           "type": "string"
@@ -1337,7 +1339,8 @@
             "forwarder",
             "email_gateway",
             "backup_agent",
-            "ti_feeder"
+            "ti_feeder",
+            "network_connector"
           ],
           "title": "Kind",
           "type": "string"

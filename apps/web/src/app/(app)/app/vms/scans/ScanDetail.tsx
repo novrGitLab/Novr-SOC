@@ -3,6 +3,7 @@
 // One scan in the shared floating overlay: what was requested, its real stages (timestamps and scanner reports only;
 // nothing is simulated), the scanner's own progress and an ETA only when it can be computed, per-target outcomes with
 // their reasons, and the authorized actions (cancel with a reason, retry).
+import { customerText } from '@/foundation/ui/names';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Circle, CircleDashed, Loader2, MinusCircle, XCircle } from 'lucide-react';
@@ -36,8 +37,8 @@ function StageRow({ s }: { s: Stage }) {
             <I className={`w-4 h-4 mt-0.5 shrink-0 ${TONE[s.state]}`} aria-hidden />
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">{s.label} <span className="sr-only">({s.state})</span></p>
-                <p className="text-[11px] text-foreground-muted wrap-any">{s.at ? fmt(s.at) : s.state === 'skipped' ? 'not reported by this engine' : s.state}
-                    {s.detail ? ` · ${s.detail}` : ''}</p>
+                <p className="text-[11px] text-foreground-muted wrap-any">{s.at ? fmt(s.at) : s.state === 'skipped' ? 'not reported by its scanner' : s.state}
+                    {s.detail ? ` · ${customerText(s.detail)}` : ''}</p>
             </div>
         </li>
     );
@@ -73,7 +74,7 @@ export function ScanDetail({ scanId, onClose, onChanged }: { scanId: string; onC
     return (
         <DetailOverlay open onClose={onClose} testid="scan-detail" actions={actions}
             title={scan ? <>Scan of {scan.targets.join(', ')}</> : 'Scan'}
-            subtitle={scan && <>{scan.id} · {scan.activity === 'vuln_openvas' ? 'Vulnerability scan (Greenbone)' : 'Service discovery'} · requested {fmt(scan.created_at)} · {scan.origin}</>}>
+            subtitle={scan && <>{scan.id} · {scan.activity === 'vuln_openvas' ? 'Vulnerability assessment' : 'Service discovery'} · requested {fmt(scan.created_at)} · {scan.origin}</>}>
             {act.notice}
             {err && <p className="text-sm text-foreground-muted" role="alert">{err}</p>}
             {scan && (
@@ -108,7 +109,7 @@ export function ScanDetail({ scanId, onClose, onChanged }: { scanId: string; onC
                                 <p>{String(scan.progress?.observations ?? 0)} observation(s) · {String(scan.outcome?.targets_scanned ?? '—')} target(s) scanned · {String(scan.outcome?.verified ?? 0)} finding(s) verified fixed</p>
                                 {scan.state === 'completed' && Number(scan.outcome?.targets_scanned ?? 0) > 0 && Number(scan.progress?.observations ?? 0) === 0 &&
                                     <p className="text-[11px] text-foreground-muted mt-1">The scanner reached the target and reported no vulnerability. That is not proof the asset is secure: only the checks of this scan configuration ran.</p>}
-                                {scan.outcome?.detail ? <p className="text-[11px] text-foreground-muted mt-1 wrap-any">{String(scan.outcome.detail)}</p> : null}
+                                {scan.outcome?.detail ? <p className="text-[11px] text-foreground-muted mt-1 wrap-any">{customerText(String(scan.outcome.detail))}</p> : null}
                                 <p className="mt-2 flex flex-wrap gap-3 text-xs"><Link className="underline" href="/app/vms/findings">Findings</Link>
                                     {scan.asset_ids?.[0] && <Link className="underline" href={`/app/assets/${scan.asset_ids[0]}`}>Affected asset</Link>}</p>
                             </div>
@@ -117,7 +118,7 @@ export function ScanDetail({ scanId, onClose, onChanged }: { scanId: string; onC
                 </>
             )}
             <ConfirmDialog open={confirm} title="Cancel this scan?" tone="danger" confirmLabel="Cancel scan"
-                body="A queued scan is cancelled at once. A running scan is stopped by its worker at the next progress report; the Greenbone task is stopped and deleted, and no results are kept."
+                body="A queued scan is cancelled at once. A running scan is stopped by its worker at the next progress report; the assessment is stopped and deleted, and no results are kept."
                 reason={{ label: 'Reason (recorded in the audit log)', required: true }} onCancel={() => setConfirm(false)}
                 onConfirm={(reason) => { setConfirm(false); void act.run(() => vmsxApi.cancelScan(orgId, scanId, reason ?? ''), 'Cancellation recorded.').then((r) => { if (r) { load(); onChanged(); } }); }} />
         </DetailOverlay>

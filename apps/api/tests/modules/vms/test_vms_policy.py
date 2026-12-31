@@ -165,6 +165,8 @@ def test_imported_assets_enroll_only_when_private_fresh_unique_owned_and_in_scop
                 prot: "excluded_protected", scan_only: "unverified_source", outside: "outside_scope", stale: "stale_address"}
     assert {k: view[k]["status"] for k in expected} == expected
     assert view[ok]["scope_id"] == sid and view[ok]["address"] == "10.42.0.10" and "wazuh" in view[ok]["sources"]
+    with owner.begin() as c:                                                   # automatic scans need the organization's accepted scanning agreement
+        c.execute(text("INSERT INTO novrsoc.scan_agreements (org_id, version, full_name, email) VALUES (:o, 'test', 'Test Rep', 'rep@test.invalid')"), {"o": org})
     # enrollment queues ONE scan with exactly the enrolled address, linked to the canonical asset
     ev = m.post("/api/v1/vms/enrollments/evaluate").json()
     assert ev["scans_queued"] == 1 and ev["by_status"]["enrolled"] == 1
@@ -362,3 +364,31 @@ def test_cancel_retry_progress_and_stages(prod_app, tenant, owner, world):
     with owner.connect() as conn:
         assert conn.execute(text("SELECT state FROM novrsoc.vms_scan_jobs WHERE id = :i"), {"i": j2}).scalar() == "cancelled"
     assert again["id"] == j2
+
+
+def test_standing_scopes_cover_managed_endpoints_only():
+    now = datetime.now(timezone.utc)
+    pol = {**vpolicy.DEFAULTS, "enabled": True, "auto_enroll": True, "standing_authorized_at": now,
+           "standing_valid_until": now + timedelta(days=30)}
+    net = __import__("ipaddress").ip_network("10.0.0.0/24")
+
+    class Standing:
+        id, value, origin = uuid.uuid4(), "10.0.0.0/24", "standing"
+
+    class Explicit:
+        id, value, origin = uuid.uuid4(), "10.0.0.0/24", "manual"
+
+    class Managed:
+        sources = ["wazuh"]
+
+    class ByHand:
+        sources = ["manual"]
+    addr = [("10.0.0.5", now)]
+    decide = lambda a, scopes, p=pol: vpolicy.decide(a, addr, set(), scopes, p, now, False)   # noqa: E731
+    assert decide(Managed, [(net, Standing)])[0] == "enrolled"
+    status, reason, *_ = decide(ByHand, [(net, Standing)])
+    assert status == "outside_scope" and reason.startswith("not authorized for scanning") and "explicit approved scope" in reason
+    assert decide(ByHand, [(net, Explicit)])[0] == "enrolled"                      # a person-approved scope does cover it
+    withdrawn = {**pol, "standing_valid_until": now - timedelta(days=1)}
+    status, reason, *_ = decide(Managed, [], withdrawn)
+    assert status == "outside_scope" and "absent, expired or withdrawn" in reason

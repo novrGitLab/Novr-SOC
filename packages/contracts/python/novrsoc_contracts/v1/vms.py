@@ -337,7 +337,9 @@ class VmsScopeCreate(Contract):
     """Human API (vms:scope). An approved scope is the only thing a scan may touch."""
     entry: ScopeEntry
     allowed_activities: Annotated[list[ScanActivity], Field(min_length=1)]
-    authorization_reference: Annotated[str, Field(min_length=3, max_length=200)]
+    authorization_reference: Annotated[str, Field(max_length=200)] = Field(
+        default="", description="Explicit authorization for a third-party or unverified public target. Not needed when `ownership_id` is given")
+    ownership_id: uuid.UUID | None = Field(default=None, description="A verified ownership claim that covers this target (replaces the manual approval for targets the organization owns)")
     valid_days: Annotated[int, Field(ge=1, le=90)] = 30
 
 
@@ -664,6 +666,35 @@ class VmsAuthorizationGrant(Contract):
     valid_days: Annotated[int, Field(ge=1, le=365)] = 365
 
 
+class ScanAgreementAccept(Contract):
+    """Accept the organization scanning agreement (once per organization; vms:scope; audited)."""
+    full_name: Annotated[str, Field(min_length=2, max_length=200)]
+    email: Annotated[str, Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    version: Annotated[str, Field(min_length=1, max_length=40, description="The agreement version that was shown; must be the current one")]
+    accept: Literal[True] = Field(description="Explicit acceptance; must be true")
+
+
+class ScanAgreementRecord(Contract):
+    id: uuid.UUID
+    version: str
+    full_name: str
+    email: str
+    accepted_at: datetime
+    status: Literal["accepted", "withdrawn"]
+    withdrawn_at: datetime | None = None
+
+
+class ScanAgreementView(Contract):
+    """The current agreement text, the acceptance in force (if any) and the history."""
+    version: str
+    title: str
+    text: str
+    accepted: bool
+    current: ScanAgreementRecord | None = None
+    outdated: bool = Field(description="An acceptance exists but for an older agreement version")
+    history: list[ScanAgreementRecord]
+
+
 class VmsAssessmentCreate(Contract):
     """Run a network assessment: choose assets and/or addresses; the platform picks the safe default profile."""
     idempotency_key: IdempotencyKey
@@ -720,3 +751,35 @@ class VmsEnrollmentEvaluation(Contract):
 
 
 VmsScanView.model_rebuild()
+
+
+class VmsOwnershipCreate(Contract):
+    kind: Literal["domain", "ip"]
+    value: Annotated[str, Field(min_length=1, max_length=253)]
+    method: Literal["dns_txt", "http_file"] = "dns_txt"
+
+
+class VmsOwnershipInvalidate(Contract):
+    reason: Annotated[str, Field(min_length=3, max_length=300)]
+
+
+class VmsOwnershipView(Contract):
+    id: uuid.UUID
+    kind: Literal["domain", "ip"]
+    value: str
+    method: Literal["dns_txt", "http_file"]
+    status: Literal["pending", "verified", "failed", "invalidated"]
+    token: str
+    instructions: list[str]
+    created_at: datetime
+    verified_at: datetime | None = None
+    valid_until: datetime | None = None
+    last_checked_at: datetime | None = None
+    last_failure: str = ""
+    invalidated_at: datetime | None = None
+    invalidated_reason: str = ""
+    active_scopes: int = 0
+
+
+class VmsOwnershipList(Contract):
+    items: list[VmsOwnershipView]

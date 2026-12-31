@@ -1,4 +1,4 @@
-// Endpoint-management API (workstream C module, read through FastAPI; the browser never talks to Wazuh).
+// Endpoint-management API (workstream C module, read through FastAPI; the browser never talks to Endpoint Intelligence).
 import { request, type Schemas } from '@/foundation/api/client';
 import { fillPath, type ApiPath } from '@/foundation/api/paths';
 

@@ -1,7 +1,7 @@
 'use client';
 
-// One canonical asset across the platform: identity and identifiers, ownership and classification, the Wazuh agent (with
-// its source state), services and technologies, VMS findings next to Wazuh vulnerability detection (never merged),
+// One canonical asset across the platform: identity and identifiers, ownership and classification, the Endpoint Intelligence agent (with
+// its source state), services and technologies, VMS findings next to Endpoint Intelligence vulnerability detection (never merged),
 // alerts, cases, SOAR runs, Threat Insights matches, CNII designation, history, trends and an NHAAI summary.
 import { identifierKindName, sourceName } from '@/foundation/ui/names';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import { ApiErrorState, LoadingState } from '@/foundation/ui/states';
 import { SourceBanner } from '@/foundation/ui/sources';
 import { useResource } from '@/foundation/ui/useResource';
 import { NhaiSubjectPanel } from '../../insights/NhaiSubjectPanel';
+import { ScanAssets } from '@/components/features/vms/ScanAssets';
 
 const TREND: Series[] = [{ key: 'alerts', label: 'Alerts', token: '--vz-prog-3' }, { key: 'new_findings', label: 'New findings', token: '--vz-sev-high' },
     { key: 'resolved_findings', label: 'Verified fixed', token: '--vz-good' }];
@@ -43,7 +44,7 @@ export default function AssetDetailPage() {
         <>
             <PageHeader title={a?.display_name ?? 'Asset'} icon={Boxes}
                 meta={a && <><span>{a.kind.replace('_', ' ')}</span><span>first seen {fmt(a.first_seen_at)}</span><span>last seen {fmt(a.last_seen_at)}</span></>}
-                actions={<Link href="/app/assets" className={btn('secondary')}><ArrowLeft className="w-3.5 h-3.5" aria-hidden /> Inventory</Link>} />
+                actions={<span className="flex flex-wrap items-center gap-2">{a && a.status === 'active' && can('vms:scan') && <ScanAssets orgId={orgId} assetIds={[a.id]} label="Scan this asset" onDone={reload} />}<Link href="/app/assets" className={btn('secondary')}><ArrowLeft className="w-3.5 h-3.5" aria-hidden /> Inventory</Link></span>} />
             {act.notice}
             {error ? <ApiErrorState error={error} onRetry={reload} /> : !d || !a ? <LoadingState label="Loading the asset" /> : (
                 <>
@@ -86,14 +87,14 @@ export default function AssetDetailPage() {
                             </ul>
                         </Card>
                         <Card>
-                            <SectionTitle title="Wazuh agent and monitoring status" hint="Connectivity, service, indexer, data freshness and assessment are separate facts" />
+                            <SectionTitle title="Endpoint Intelligence agent and monitoring status" hint="Connectivity, service, indexer, data freshness and assessment are separate facts" />
                             <div className="mt-3 space-y-2 text-xs" data-testid="asset-agent">
-                                {!d.wazuh ? <p className="text-foreground-muted">No Wazuh agent is linked to this asset: no host telemetry or configuration assessment.</p> : (
+                                {!d.wazuh ? <p className="text-foreground-muted">No Endpoint Intelligence agent is linked to this asset: no host telemetry or configuration assessment.</p> : (
                                     <>
                                         {d.wazuh.source.state !== 'connected' && <SourceBanner source={d.wazuh.source} what="Agent data" />}
                                         <p>Agent <span className="font-mono">#{d.wazuh.agent_id}</span> {d.wazuh.name} · {d.wazuh.status ?? 'status unknown'} · {d.wazuh.agent_version ?? ''}</p>
                                         <p>Groups: {d.wazuh.groups.map((g) => <Tag key={g}>{g}</Tag>)}</p>
-                                        {d.wazuh.vulnerabilities && <p>Wazuh agent vulnerability detection: {d.wazuh.vulnerabilities.total ?? 'unavailable'} ({d.wazuh.vulnerabilities.critical ?? 0} critical, {d.wazuh.vulnerabilities.high ?? 0} high)</p>}
+                                        {d.wazuh.vulnerabilities && <p>Endpoint Intelligence agent vulnerability detection: {d.wazuh.vulnerabilities.total ?? 'unavailable'} ({d.wazuh.vulnerabilities.critical ?? 0} critical, {d.wazuh.vulnerabilities.high ?? 0} high)</p>}
                                         {d.wazuh.sca?.policies.map((p) => <p key={p.policy_id}>SCA {p.name}: {p.score_percent}% ({p.failed} failed)</p>)}
                                         {d.wazuh.status_facts.length > 0 && (
                                             <ul className="mt-2 divide-y divide-border border border-border rounded-lg" data-testid="asset-status-facts">

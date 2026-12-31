@@ -17,7 +17,7 @@ import { useResource } from '@/foundation/ui/useResource';
 const TONE: Record<string, Tone> = { receiving: 'good', quiet: 'warning', silent: 'serious', never_received: 'serious', disabled: 'neutral', retired: 'neutral', pending_verification: 'warning' };
 const TOKEN: Record<string, string> = { receiving: '--vz-good', quiet: '--vz-warning', silent: '--vz-serious', never_received: '--vz-critical', disabled: '--vz-neutral', pending_verification: '--vz-prog-3', retired: '--vz-neutral' };
 const NOT_YET = [
-    ['Event explorer', 'a search API over stored events'], ['Detection rules', 'a rule authoring and versioning API; rules run in Wazuh today and appear as alerts'],
+    ['Event explorer', 'a search API over stored events'], ['Detection rules', 'a rule authoring and versioning API; rules run in Endpoint Intelligence today and appear as alerts'],
     ['Correlation', 'a correlation rule store; case correlation is available inside each case'], ['Retention and storage', 'index retention and size metrics from the indexer'],
 ] as const;
 

@@ -20,10 +20,12 @@ PILOT = ["soar:manage", "protection:read", "protection:manage", "users:manage", 
 # Consolidation (migration 0012): asset inventory, SLA, NovrChat, data continuity, billing, exports, platform health.
 CONSOLIDATION = ["assets:read", "assets:manage", "sla:manage", "chat:use", "recovery:read", "recovery:manage",
                  "billing:manage", "exports:manage", "platform:monitor"]
+# Migration 0044: customer private networks and connectors. Range approval was removed in 0048: the organization scanning agreement is the only authorization.
+NETWORKS = ["networks:read", "networks:manage"]
 LEGACY = ["alerts:read", "alerts:triage", "cases:read", "cases:write", "cases:close", "response:contain",
           "response:approve", "handover:write", "vms:read", "vms:scan", "vms:scope", "vms:manage",
           "intel:read", "intel:manage", "cnii:read", "cnii:manage", "cnii:sector", "vms:client", "secops:client"]
-PERMISSIONS: tuple[str, ...] = tuple(FOUNDATION + LEGACY + NHAAI + ENDPOINTS + REPORTS + PILOT + CONSOLIDATION)
+PERMISSIONS: tuple[str, ...] = tuple(FOUNDATION + LEGACY + NHAAI + ENDPOINTS + REPORTS + PILOT + CONSOLIDATION + NETWORKS)
 
 STAFF_ROLES = ("super_admin", "soc_manager", "analyst")
 ROLES = ("super_admin", "soc_manager", "analyst", "executive", "portal_user", "client_admin")
@@ -35,15 +37,15 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
                           "cases:close", "response:contain", "handover:write", "vms:read", "vms:scan", "vms:manage",
                           "intel:read", "intel:manage", "cnii:read", "cnii:sector", "nhai:analyze", "nhai:review",
                           "endpoints:read", "reports:read", "reports:manage", "protection:read", "protection:manage",
-                          "assets:read", "assets:manage", "chat:use", "recovery:read"]),
+                          "assets:read", "assets:manage", "chat:use", "recovery:read", "networks:read"]),
     "executive": frozenset(["org:read", "sites:read", "vms:read", "intel:read", "cnii:read", "endpoints:read",
-                            "reports:read", "protection:read", "assets:read", "chat:use", "recovery:read"]),
+                            "reports:read", "protection:read", "assets:read", "chat:use", "recovery:read", "networks:read"]),
     # Client organization administrator (migration 0026): read-only reporting, alerts and cases of its own organization.
     "client_admin": frozenset(["org:read", "sites:read", "alerts:read", "cases:read", "reports:read", "vms:read", "vms:client",
-                               "secops:client", "assets:read", "endpoints:read", "protection:read", "intel:read"]),
+                               "secops:client", "assets:read", "endpoints:read", "protection:read", "intel:read", "networks:read", "networks:manage"]),
     # MSSP organization portal (migration 0025): read-only reporting of the member's own organization.
     "portal_user": frozenset(["org:read", "vms:client", "secops:client", "reports:read", "vms:read", "assets:read", "endpoints:read",
-                              "protection:read"]),
+                              "protection:read", "networks:read"]),
 }
 
 

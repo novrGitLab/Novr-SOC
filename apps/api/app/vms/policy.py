@@ -28,7 +28,11 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 # Sources that establish that the organization owns the asset (not merely that a scanner saw an address).
-OWNERSHIP_SOURCES = frozenset({"wazuh", "manual", "log_source", "collector"})
+OWNERSHIP_SOURCES = frozenset({"wazuh", "manual", "log_source", "collector", "network_discovery"})
+# The standing authorization (the accepted organization scanning agreement) covers an endpoint the organization manages (an enrolled, reporting
+# agent) and a host found by connector-side discovery of a network the organization registered. Assets added by hand or known from third-party
+# data are retained but need an EXPLICIT approved scope before they are assessed.
+MANAGED_SOURCES = frozenset({"wazuh", "network_discovery"})
 ENROLLMENT_ACTIVITY_KINDS = ("ip", "cidr")
 REEVALUATE_AFTER = timedelta(hours=1)
 CGNAT = ipaddress.ip_network("100.64.0.0/10")
@@ -138,7 +142,7 @@ def address_holders(conn: Connection, address: str) -> int:
 
 
 def _scopes(conn: Connection, activity: str) -> list:
-    rows = conn.execute(text("""SELECT id, kind, value FROM novrsoc.vms_scopes WHERE valid_until > now()
+    rows = conn.execute(text("""SELECT id, kind, value, origin FROM novrsoc.vms_scopes WHERE valid_until > now()
                                 AND :a = ANY(allowed_activities) AND kind IN ('ip', 'cidr')"""), {"a": activity}).all()
     nets = []
     for r in rows:
@@ -147,6 +151,36 @@ def _scopes(conn: Connection, activity: str) -> list:
         except ValueError:
             continue
     return sorted(nets, key=lambda x: -x[0].prefixlen)   # most specific scope first
+
+
+def managed_addresses(conn: Connection) -> set[str]:
+    """Addresses of the organization's managed endpoints (an enrolled agent reports them). Only these are covered by the standing authorization."""
+    rows = conn.execute(text("""
+        SELECT host(a.primary_ip) AS ip FROM novrsoc.assets a
+         WHERE a.status = 'active' AND a.merged_into IS NULL AND a.primary_ip IS NOT NULL
+           AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers w WHERE w.asset_id = a.id AND w.sources && CAST(:ms AS text[]))
+        UNION
+        SELECT i.value FROM novrsoc.asset_identifiers i JOIN novrsoc.assets a ON a.id = i.asset_id
+         WHERE i.kind = 'ip' AND a.status = 'active' AND a.merged_into IS NULL
+           AND EXISTS (SELECT 1 FROM novrsoc.asset_identifiers w WHERE w.asset_id = a.id AND w.sources && CAST(:ms AS text[]))"""),
+                        {"ms": sorted(MANAGED_SOURCES)}).all()
+    out = set()
+    for r in rows:
+        try:
+            out.add(str(ipaddress.ip_address(r[0])))
+        except ValueError:
+            continue
+    return out
+
+
+def scope_covers(scope, managed: bool) -> bool:
+    """A standing scope covers managed endpoints only; an explicit (manual) scope covers whatever it names."""
+    return managed or getattr(scope, "origin", "manual") != "standing"
+
+
+def agreement_ok(conn: Connection) -> bool:
+    """The organization has an accepted, unwithdrawn scanning agreement (the precondition of every automatic and standing-authorized scan)."""
+    return conn.execute(text("SELECT 1 FROM novrsoc.scan_agreements WHERE status = 'accepted' AND org_id = novrsoc.app_org() LIMIT 1")).first() is not None
 
 
 def standing_active(policy: dict, now: datetime | None = None) -> bool:
@@ -221,9 +255,16 @@ def decide(asset, addresses: list, shared: set[str], scopes: list, policy: dict,
         return "shared_address", "another asset of the organization reports the same address; resolve the duplicate first", address, None
     if protected(address, policy["protected_networks"]):
         return "excluded_protected", "inside a protected network of the scan policy", address, None
-    scope = next((r for net, r in scopes if ip.version == net.version and ip in net), None)
+    managed = bool(sources & MANAGED_SOURCES)
+    scope = next((r for net, r in scopes if ip.version == net.version and ip in net and scope_covers(r, managed)), None)
     if scope is None:
-        return "outside_scope", "inside no approved scan scope that allows the enrollment activity", address, None
+        if not managed:
+            return "outside_scope", ("not authorized for scanning: not a managed endpoint, so it needs an explicit approved scope "
+                                     "(the standing authorization covers managed endpoints only)"), address, None
+        if not standing_active(policy, now):
+            return "outside_scope", ("not authorized for scanning: the organization's standing authorization is absent, expired or withdrawn "
+                                     "and no explicit scope covers this managed endpoint"), address, None
+        return "outside_scope", "not authorized for scanning: no approved scope covers this managed endpoint's network", address, None
     if not (policy["enabled"] and policy["auto_enroll"]):
         return "eligible", f"inside approved scope {scope.value}; automatic enrollment is off", address, scope.id
     return "enrolled", f"inside approved scope {scope.value}", address, scope.id
@@ -252,7 +293,9 @@ def evaluate(conn: Connection, *, local_test_only: bool = False) -> dict[str, in
     shared = {v for v, s in owners.items() if len(s) > 1}
     # The standing authorization covers the organization's private networks that its own (Wazuh / manual) assets are in.
     if standing_active(policy, now):
-        ensure_standing_scopes(conn, policy, [v for v, s in owners.items() if len(s) == 1 and not protected(v, policy["protected_networks"])])
+        managed_ids = {a.id for a in assets if set(a.sources or []) & MANAGED_SOURCES}
+        ensure_standing_scopes(conn, policy, [v for v, s in owners.items() if len(s) == 1 and next(iter(s)) in managed_ids
+                                              and not protected(v, policy["protected_networks"])])
     scopes = _scopes(conn, policy["enroll_activity"])
     manual = {r.asset_id for r in conn.execute(text("SELECT asset_id FROM novrsoc.vms_enrollments WHERE status = 'manual_exclusion'"))}
     counts: dict[str, int] = {}
@@ -271,13 +314,26 @@ def evaluate(conn: Connection, *, local_test_only: bool = False) -> dict[str, in
     return counts
 
 
+def refresh_after_sync(conn: Connection, *, local_test_only: bool = False) -> dict[str, int] | None:
+    """After agents were reconciled into the inventory: re-evaluate enrollment so a newly enrolled, reporting endpoint is added to the approved
+    group (or marked not authorized, with the reason) without a manual step. Never raises into the sync; does nothing before a policy exists."""
+    policy, configured = load(conn)
+    if not configured:
+        return None
+    try:
+        with conn.begin_nested():
+            return evaluate(conn, local_test_only=local_test_only)
+    except Exception:       # the inventory sync already succeeded; the hourly re-evaluation retries
+        return None
+
+
 def queue_enrollment_scans(conn: Connection, *, target_allowed) -> int:
     """Queue scans for enrolled assets that are due (never scanned, or older than the rescan interval) and not already in a
     queued or running enrollment scan. One job per scope, at most max_targets_per_scan targets each. The requester is the
     person who last saved the policy (the standing authorization); without one nothing is queued.
     `target_allowed(address)` applies the installation mode's target rule."""
     policy, configured = load(conn)
-    if not (configured and policy["enabled"] and policy["auto_enroll"] and policy["updated_by"]):
+    if not (configured and policy["enabled"] and policy["auto_enroll"] and policy["updated_by"]) or not agreement_ok(conn):
         return 0
     last = conn.execute(text("SELECT max(evaluated_at) FROM novrsoc.vms_enrollments")).scalar()
     if last is None or last < _now() - REEVALUATE_AFTER:

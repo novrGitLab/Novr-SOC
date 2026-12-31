@@ -43,7 +43,7 @@ const CATEGORIES: { icon: string; title: string; desc: string; items: { label: s
         icon: '🖥️', title: 'Endpoint security / EDR',
         desc: 'Endpoint telemetry and behavioural detections feed the correlation layer.',
         items: [
-            { label: 'Wazuh agent — endpoint telemetry', status: 'live' },
+            { label: 'Endpoint Intelligence agent — endpoint telemetry', status: 'live' },
             { label: 'Dedicated connectors for other EDR/XDR vendors', status: 'planned' },
         ],
     },
@@ -51,7 +51,7 @@ const CATEGORIES: { icon: string; title: string; desc: string; items: { label: s
         icon: '🔍', title: 'Vulnerability scanners',
         desc: "NovrSOC's own scan engine runs the discovery and assessment work directly.",
         items: [
-            { label: 'NovrVMS — unified vulnerability management (Wazuh and Greenbone)', status: 'live' },
+            { label: 'NovrVMS — unified vulnerability management (Endpoint Intelligence and Vulnerability Assessment)', status: 'live' },
         ],
     },
     {

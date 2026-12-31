@@ -2,6 +2,7 @@
 
 // VMS overview: scanning state (the worker runs on Server 2; scanning is disabled unless the installation
 // enables it), open findings by priority and severity, remediation and scan activity, and the riskiest assets.
+import { scannerLabel } from '@/foundation/ui/names';
 import Link from 'next/link';
 import { useCallback } from 'react';
 import { ShieldAlert } from 'lucide-react';
@@ -34,15 +35,15 @@ export default function VmsOverviewPage() {
                 <KpiCard label="Known exploited (KEV)" value={risk.data?.kev_findings} loading={!risk.data && !risk.error} reason="Unavailable" href="/app/vms/risk" tone={risk.data?.kev_findings ? 'critical' : 'neutral'} />
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <ChartCard title="Open findings by severity" loading={!r && !report.error} empty={r && Object.keys(r.by_severity).length === 0 ? { title: 'No open findings', body: 'Findings appear when Wazuh agent inventory or an authorized network scan reports a vulnerability.' } : null}>
+                <ChartCard title="Open findings by severity" loading={!r && !report.error} empty={r && Object.keys(r.by_severity).length === 0 ? { title: 'No open findings', body: 'Findings appear when Endpoint Intelligence inventory or an authorized network scan reports a vulnerability.' } : null}>
                     {r && <Donut label="Open findings by severity" centerLabel="open" slices={['critical', 'high', 'medium', 'low', 'info'].map((k) => ({ key: k, label: k, value: r.by_severity[k] ?? 0, token: SEV_TOKEN[k], href: `/app/vms/findings?severity=${k}` }))} />}
                 </ChartCard>
                 <ChartCard title="Findings by status" loading={!r && !report.error} empty={r && Object.keys(r.by_status).length === 0 ? { title: 'No findings' } : null}>
                     {r && <BarList label="Findings by status" items={Object.entries(r.by_status).map(([k, v]) => ({ key: k, label: k.replace(/_/g, ' '), value: v }))} />}
                 </ChartCard>
                 <ChartCard title="Scanning" hint={r ? `${r.scans_completed_30d} scan(s) completed in 30 days` : undefined}>
-                    <ul className="text-xs space-y-1">{(status.data?.workers ?? []).length === 0 ? <li className="text-foreground-muted">NovrVMS has not reported. It only sends heartbeats until scanning is approved.</li>
-                        : status.data?.workers.map((w) => <li key={w.identity_name}>{w.identity_name} · v{w.component_version} · {w.state} · {w.stale ? 'stale' : 'reporting'} · {fmt(w.last_heartbeat_at)}</li>)}</ul>
+                    <ul className="text-xs space-y-1">{(status.data?.workers ?? []).length === 0 ? <li className="text-foreground-muted">No scanner has reported yet. It only reports once scanning is approved.</li>
+                        : status.data?.workers.map((w, i) => <li key={w.identity_name}>{scannerLabel(w.engine, i)} · {w.stale ? 'not reporting' : w.state === 'ok' ? 'ready' : 'needs attention'} · last report {fmt(w.last_heartbeat_at)}</li>)}</ul>
                     <Link href="/app/vms/scans" className="mt-3 inline-block text-xs underline">Scopes, scans and schedules</Link>
                 </ChartCard>
             </div>
