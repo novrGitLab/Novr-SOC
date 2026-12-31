@@ -40,6 +40,8 @@ FORBIDDEN = [
     (re.compile(r"^info\.md$"), "owner's private notes (kept out of the repository)"),
 ]
 LARGE = 2 * 1024 * 1024
+# Generated, reviewed: the full OpenAPI description of the API (it grows with every module).
+LARGE_OK = {"packages/contracts/openapi/novrsoc-api.v1.json"}
 SECRET_NAME = re.compile(r"(PASSWORD|SECRET|(^|_)TOKEN$|(^|_)KEY$|PRIVATE)", re.I)   # names of secrets, not e.g. MAX_TOKENS
 
 
@@ -58,7 +60,7 @@ def check_publication() -> None:
     record("publication", r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1])
     files = published()
     bad = [f"{p} ({why})" for p in files for rx, why in FORBIDDEN if rx.search(p) and not p.endswith("next-env.d.ts")]
-    big = [p for p in files if (ROOT / p).exists() and (ROOT / p).stat().st_size > LARGE]
+    big = [p for p in files if (ROOT / p).exists() and (ROOT / p).stat().st_size > LARGE and p not in LARGE_OK]
     record("publication", bool(files) and not bad and not big,
            f"{len(files)} allowlisted files; " + ("; ".join(bad[:10] + [f"{p} over 2 MiB" for p in big]) or "no forbidden or large file"))
 
