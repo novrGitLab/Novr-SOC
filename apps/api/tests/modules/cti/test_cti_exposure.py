@@ -190,15 +190,20 @@ def test_self_review_is_blocked_retraction_flags_recipients_and_acknowledgement_
 
 def test_a_paused_watch_sends_nothing_and_overview_numbers_link_to_their_lists(app, owner, tenant, live):
     cid = cve_id()
-    run_nvd(owner, [nvd_item(cid, 7.0)])
+    # "New CVEs" counts a window that ends now, so the fixture is published relative to the real clock (a fixed date ages out).
+    recent = (datetime.now(timezone.utc) - timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S.000")
+    run_nvd(owner, [nvd_item(cid, 7.0, published=recent)])
     a = Client(app, tenant["a"])
     w = a.post("/api/v1/cti/watchlists", json={"entity_type": "cve", "entity_id": cid}).json()
     assert a.patch(f"/api/v1/cti/watchlists/{w['id']}", json={"paused": True}).json()["paused"] is True
-    run_nvd(owner, [nvd_item(cid, 7.0, kev=True, modified="2026-12-30T11:00:00.000")])
+    run_nvd(owner, [nvd_item(cid, 7.0, kev=True, modified="2026-12-30T11:00:00.000", published=recent)])
     assert a.get("/api/v1/cti/watchlists/notifications").json()["total"] == 0
     d = a.get("/api/v1/cti/overview/dashboard?days=30").json()
     cards = {c["key"]: c for c in d["cards"]}
     assert cards["new_cves"]["value"] >= 1 and cards["new_cves"]["link"].startswith("/app/cti/vulnerabilities/all-cves?from=")
+    # the card links to a list that really holds what it counts
+    listed = a.get("/api/v1/cti/vulnerabilities/all-cves?limit=200&" + cards["new_cves"]["link"].split("?", 1)[1]).json()
+    assert cid in {i["cve_id"] for i in listed["items"]}
     assert cards["open_exposures"]["state"] == "connect_source" and cards["open_exposures"]["value"] is None      # no tenant data yet: not a misleading zero
     t = a.get("/api/v1/cti/overview/trends?days=7").json()
     assert len(t["points"]) == 7 and len(t["previous"]) == 7
