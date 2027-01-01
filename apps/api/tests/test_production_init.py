@@ -9,7 +9,11 @@ from sqlalchemy import create_engine, text
 
 from tests.conftest import _with_db, alembic_config, drop_database, make_database
 
-CATALOGUES = {"roles", "permissions", "role_permissions", "alembic_version"}
+CATALOGUES = {"roles", "permissions", "role_permissions", "alembic_version", "cti_sources"}
+# The global register of external intelligence sources (migration 0049). It is a catalogue, not tenant data: every row is switched off
+# until an operator enables it, and none can export. Rights are `permitted` only for the two sources whose terms were reviewed.
+CTI_SOURCE_KEYS = {"cve_program", "nvd", "mitre_attack", "infoblox", "invictus_ir", "carpathian"}
+CTI_RIGHTS_REVIEWED = {"cve_program", "nvd"}
 
 
 def test_fresh_database_is_empty_except_catalogues(db):
@@ -24,6 +28,18 @@ def test_fresh_database_is_empty_except_catalogues(db):
             non_empty = {t: c.execute(text(f"SELECT count(*) FROM novrsoc.{t}")).scalar() for t in tables if t not in CATALOGUES}
             assert {t: n for t, n in non_empty.items() if n} == {}, "migrations must not seed tenant or demo records"
             assert len(non_empty) >= 60
+            rows = c.execute(text("SELECT key, enabled, rights, display_allowed, export_allowed, last_attempt_at, last_success_at, cursor::text, "
+                                  "next_run_at FROM novrsoc.cti_sources")).all()
+            assert {r.key for r in rows} == CTI_SOURCE_KEYS
+            assert not any(r.enabled for r in rows), "no source is enabled until an operator turns it on"
+            assert not any(r.export_allowed for r in rows), "no source may export before its redistribution rights are verified"
+            assert {r.key for r in rows if r.rights == "permitted"} == CTI_RIGHTS_REVIEWED
+            assert not any(r.display_allowed for r in rows if r.rights != "permitted")
+            assert all(r.last_attempt_at is None and r.last_success_at is None and r.next_run_at is None and r.cursor == "{}" for r in rows)
+            cols = {r[0] for r in c.execute(text("SELECT column_name FROM information_schema.columns WHERE table_schema = 'novrsoc' AND table_name = 'cti_sources'"))}
+            assert "org_id" not in cols, "the source register is global; it holds no tenant data"
+            for t in ("cti_runs", "cti_cves", "cti_indicators", "cti_findings", "cti_reports", "vms_ownership"):
+                assert c.execute(text(f"SELECT count(*) FROM novrsoc.{t}")).scalar() == 0, t
             assert c.execute(text("SELECT count(*) FROM novrsoc.billing_plans")).scalar() == 0      # no plans pre-defined
             assert c.execute(text("SELECT count(*) FROM novrsoc.soar_playbooks")).scalar() == 0     # no playbooks pre-defined
         eng.dispose()

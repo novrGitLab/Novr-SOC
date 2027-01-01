@@ -121,7 +121,7 @@ export default function NetworkDetailPage() {
                         { key: 'cidr', header: 'Range', render: (r) => <code className="text-xs">{r.cidr}</code> },
                         { key: 'st', header: 'Status', render: (r) => <StatusPill tone={RANGE_STATE[r.status].tone} label={RANGE_STATE[r.status].label} /> },
                         { key: 'path', header: 'Access path', render: (r) => (r.status === 'approved' ? (r.routed ? 'Ready' : 'Not created yet') : '—') },
-                        { key: 'by', header: 'Registered', render: (r) => (r.decided_at ? fmt(r.decided_at) : '—') },
+                        { key: 'by', header: 'Registered on', render: (r) => (r.decided_at ? fmt(r.decided_at) : '—') },
                         { key: 'act', header: '', render: (r) => (
                             <div className="flex flex-wrap gap-1.5">
                                 {manage && <button className={btn('ghost')} disabled={act.busy} onClick={() => void act.run(async () => { await networksApi.removeCidr(orgId, n.id, r.id); refreshAll(); }, `${r.cidr} removed.`)}>Remove</button>}

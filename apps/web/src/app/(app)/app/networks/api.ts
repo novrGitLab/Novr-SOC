@@ -117,7 +117,7 @@ export const CONNECTOR_STATE: Record<ConnectorView['state'], { label: string; to
     revoked: { label: 'Revoked', tone: 'neutral' },
 };
 export const RANGE_STATE: Record<CidrView['status'], { label: string; tone: 'good' | 'warning' | 'critical' | 'neutral' }> = {
-    approved: { label: 'Approved', tone: 'good' }, pending: { label: 'Not active (remove and add again)', tone: 'warning' }, rejected: { label: 'Rejected', tone: 'critical' },
+    approved: { label: 'Registered', tone: 'good' }, pending: { label: 'Not active (remove and add again)', tone: 'warning' }, rejected: { label: 'Rejected', tone: 'critical' },
 };
 export const EVENT_LABEL: Record<string, string> = {
     network_registered: 'Network registered', network_disabled: 'Network disabled', network_enabled: 'Network enabled',

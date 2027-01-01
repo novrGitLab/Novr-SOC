@@ -40,8 +40,9 @@ def live(owner):
         c.execute(text("UPDATE novrsoc.cti_sources SET enabled = false, display_allowed = true, cursor = '{}', consecutive_failures = 0 WHERE key IN ('cve_program', 'nvd')"))
 
 
-def nvd_item(cid, score=None, version="3.1", kev=None, status="Analyzed", configs=None, modified="2026-12-29T10:00:00.000"):
-    cve = {"id": cid, "published": "2026-12-01T00:00:00.000", "lastModified": modified, "vulnStatus": status,
+def nvd_item(cid, score=None, version="3.1", kev=None, status="Analyzed", configs=None, modified="2026-12-29T10:00:00.000",
+             published="2026-12-01T00:00:00.000"):
+    cve = {"id": cid, "published": published, "lastModified": modified, "vulnStatus": status,
            "descriptions": [{"lang": "en", "value": f"NVD text for {cid}"}], "references": [{"url": "https://example.test/advisory"}],
            "weaknesses": [{"description": [{"lang": "en", "value": "CWE-79"}]}], "configurations": configs or [], "metrics": {}}
     if score is not None:

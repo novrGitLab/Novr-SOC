@@ -369,7 +369,7 @@ def _issue_ticket(conn: Connection, request: Request, settings: Settings, p: Pri
 _NOTES = ["Run the command as an administrator on a Linux server (Ubuntu or Debian) inside the network. The server needs outbound HTTPS only.",
           "The command works once and expires at the time shown. If it expires, generate a new one.",
           "The installer adds the private network client's signed software repository, installs the NovrSOC connector service and turns on IPv4 forwarding on that server. Read the file first to see exactly what it does.",
-          "Registering this network does not authorize scanning. Ranges must be approved, and scanning is authorized separately.",
+          "Registering this network does not authorize scanning. Ranges you register need no separate approval; scanning is authorized by your organization's scanning agreement and a scan scope.",
           "You can download the file first and read it before running it."]
 
 
@@ -467,9 +467,9 @@ def scan_scope(network_id: uuid.UUID = NetworkId, p: Principal = Depends(require
     online = bool(conn.execute(text("SELECT 1 FROM novrsoc.network_connectors WHERE network_id = :n AND status = 'enrolled' AND last_seen_at > now() - make_interval(secs => :s) LIMIT 1"),
                                 {"n": network_id, "s": svc.stale_seconds(settings)}).first())
     if not nets:
-        detail = "No range of this network is approved yet, so nothing can be scanned."
+        detail = "No range of this network is registered, so nothing can be scanned."
     elif not scopes:
-        detail = "No scan scope covers this network. Registering and approving a range does not authorize scanning; create an explicit scope in Vulnerability Management."
+        detail = "No scan scope covers this network. Registering a range does not authorize scanning; create an explicit scope in Vulnerability Management."
     elif not online:
         detail = "A scope covers this network, but no connector is online, so scans cannot reach it."
     else:

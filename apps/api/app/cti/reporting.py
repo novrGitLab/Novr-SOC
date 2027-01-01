@@ -119,7 +119,7 @@ COLUMNS = {"findings": ["asset_ref", "cve_id", "status", "priority", "priority_r
 
 
 def freeze_export(conn: Connection, dataset: str, user_id=None) -> dict:
-    allowed = bool(conn.execute(text(f"SELECT count(*) FROM novrsoc.cti_sources s WHERE {EXPORTABLE}")).scalar_one())
+    allowed = bool(conn.execute(text(f"SELECT count(*) FROM novrsoc.cti_sources s WHERE {EXPORTABLE}")).scalar_one())  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
     if dataset == "findings":
         ex.refresh_priorities(conn)
         rows = []

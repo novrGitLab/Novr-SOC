@@ -241,7 +241,8 @@ try {
     await setInput(A.tab, '[data-testid=network-ranges]', netRange);
     await A.tab.eval(`document.querySelector('[data-testid=wizard-next]').click()`);
     const review = await waitFor(A.tab, `document.querySelector('[data-testid=wizard-review]')?.innerText || null`);
-    step('the wizard review shows the name and range and says registration does not authorize scanning', !!review && review.includes(netName) && review.includes(netRange) && /does not authorize scanning/.test(review));
+    step('the wizard review shows the name and range, says registration does not authorize scanning, and offers no approval step',
+         !!review && review.includes(netName) && review.includes(netRange) && /does not authorize scanning/.test(review) && /no separate approval/.test(review) && !/waiting for approval/i.test(review));
     await A.tab.eval(`document.querySelector('[data-testid=wizard-create]').click()`);
     const gen = await waitFor(A.tab, `!!document.querySelector('[data-testid=generate-command]')`);
     step('creating the network registers it and offers the connector install step', !!gen);
@@ -251,15 +252,11 @@ try {
         !!installMsg && (/^curl -fsSLo .*sudo sh/.test(installMsg) || /not enabled|not available|not configured/i.test(installMsg)), (installMsg ?? '').slice(0, 120));
     await A.tab.eval(`document.querySelector('[data-testid=open-network]').click()`);
     const rangesTxt = await waitFor(A.tab, `document.querySelector('[data-testid=network-ranges]')?.innerText?.includes(${JSON.stringify(netRange)}) ? document.querySelector('[data-testid=network-ranges]').innerText : null`);
-    step('the network page lists the range as waiting for approval', !!rangesTxt && /Waiting for approval/.test(rangesTxt), (rangesTxt ?? '').slice(0, 100));
     const approveBtn = await A.tab.eval(`!!document.querySelector('[data-testid=approve-range]')`);
-    if (approveBtn) {
-        await A.tab.eval(`document.querySelector('[data-testid=approve-range]').click()`);
-        const approved = await waitFor(A.tab, `/Approved/.test(document.querySelector('[data-testid=network-ranges]')?.innerText ?? '') ? 'yes' : null`);
-        step('a platform administrator approves the range, separately from registration', approved === 'yes');
-    }
+    step('the network page lists the organization\'s own range as registered, with no approval state or approve action',
+         !!rangesTxt && /Registered/.test(rangesTxt) && !/waiting for approval|pending|not active/i.test(rangesTxt) && approveBtn === false, (rangesTxt ?? '').slice(0, 100));
     const scopeTxt = await waitFor(A.tab, `document.querySelector('[data-testid=network-scan-scope]')?.innerText || null`);
-    step('the scan scope states that registering and approving a range never authorizes scanning', !!scopeTxt && /Not authorized/.test(scopeTxt) && /never authorizes scanning/.test(scopeTxt), (scopeTxt ?? '').slice(0, 120));
+    step('the scan scope states that registering a range never authorizes scanning', !!scopeTxt && /Not authorized/.test(scopeTxt) && /never authorizes scanning/.test(scopeTxt), (scopeTxt ?? '').slice(0, 120));
     const netText = await A.tab.eval(`document.querySelector('main').innerText`);
     step('no vendor or tool name is shown on the private network pages', !/netbird|wireguard|greenbone|wazuh/i.test(netText), (netText.match(/netbird|wireguard|greenbone|wazuh/gi) ?? []).join(','));
     await A.tab.screenshot(join(OUT, 'desktop-private-network.png'));

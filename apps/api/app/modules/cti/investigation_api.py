@@ -258,7 +258,7 @@ def _match_view(r) -> ThreatMatchView:
 
 
 _MATCH_SQL = f"""SELECT m.*, EXISTS (SELECT 1 FROM novrsoc.cti_indicators i JOIN novrsoc.cti_indicator_obs o ON o.indicator_id = i.id JOIN novrsoc.cti_sources s ON s.key = o.source_key
-                       WHERE i.itype = m.indicator_type AND i.value = m.indicator_value AND {SHOWN} AND {intel.CURRENT_SQL}) AS cur FROM novrsoc.cti_threat_matches m"""
+                       WHERE i.itype = m.indicator_type AND i.value = m.indicator_value AND {SHOWN} AND {intel.CURRENT_SQL}) AS cur FROM novrsoc.cti_threat_matches m"""  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
 
 
 @router.get("/exposure/threat-matches", response_model=ThreatMatchList, summary="Your events that exactly match a current indicator (intel:read)")
