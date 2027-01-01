@@ -34,10 +34,10 @@ STALE_AFTER_MISSED = 2
 # Best score: CVSS 3.x/4.0 when any source has one, else 2.0; severity is derived from it, `unscored` when absent.
 _SCORE = f"""(SELECT COALESCE(max(CASE WHEN left(e->>'version', 1) IN ('3', '4') THEN (e->>'score')::numeric END), max((e->>'score')::numeric))
                FROM novrsoc.cti_cve_sources cs JOIN novrsoc.cti_sources s ON s.key = cs.source_key AND {SHOWN}, jsonb_array_elements(cs.cvss) e
-              WHERE cs.cve_id = c.cve_id)"""
+              WHERE cs.cve_id = c.cve_id)"""  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
 _SEVERITY = "CASE WHEN sc IS NULL THEN 'unscored' WHEN sc >= 9 THEN 'critical' WHEN sc >= 7 THEN 'high' WHEN sc >= 4 THEN 'medium' WHEN sc > 0 THEN 'low' ELSE 'none' END"
 _SOURCES = f"""(SELECT COALESCE(array_agg(DISTINCT cs.source_key ORDER BY cs.source_key), '{{}}') FROM novrsoc.cti_cve_sources cs
-                JOIN novrsoc.cti_sources s ON s.key = cs.source_key AND {SHOWN} WHERE cs.cve_id = c.cve_id)"""
+                JOIN novrsoc.cti_sources s ON s.key = cs.source_key AND {SHOWN} WHERE cs.cve_id = c.cve_id)"""  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
 
 
 def _now() -> datetime:
@@ -122,7 +122,7 @@ def _cve_rows(conn: Connection, where: str, args: dict, severity: str | None, cu
         args = {**args, "sev": severity}
     order = "kev_added DESC NULLS LAST, cve_id DESC" if order_kev else "modified_at DESC NULLS LAST, cve_id DESC"
     base = f"""SELECT * FROM (SELECT c.*, {_SCORE} AS sc, {_SOURCES} AS srcs FROM novrsoc.cti_cves c WHERE {where}{keyset}) x,
-                 LATERAL (SELECT {_SEVERITY} AS sev) y"""
+                 LATERAL (SELECT {_SEVERITY} AS sev) y"""  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
     rows = conn.execute(text(f"SELECT * FROM ({base}) z WHERE true{sev} ORDER BY {order} LIMIT :lim"), {**args, "lim": limit + 1}).mappings().all()  # nosec B608
     total = conn.execute(text(f"SELECT count(*) FROM (SELECT c.*, {_SCORE} AS sc FROM novrsoc.cti_cves c WHERE {where}) x, LATERAL (SELECT {_SEVERITY} AS sev) y WHERE true{sev}"),  # nosec B608
                          {k: v for k, v in args.items() if k not in ("k1", "k2")}).scalar_one()
@@ -170,7 +170,7 @@ def vendors(q: str | None = Query(None, max_length=100), cursor: str | None = No
     base = f"""SELECT lower(a.vendor) AS vkey, min(a.vendor) AS vendor, count(DISTINCT lower(a.product)) AS products, count(DISTINCT a.cve_id) AS cves
                  FROM novrsoc.cti_cve_affected a JOIN novrsoc.cti_cves c ON c.cve_id = a.cve_id AND c.state = 'published'
                  JOIN novrsoc.cti_sources s ON s.key = a.source_key AND {SHOWN}
-                WHERE a.status = 'affected' {flt} GROUP BY lower(a.vendor)"""
+                WHERE a.status = 'affected' {flt} GROUP BY lower(a.vendor)"""  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
     rows = conn.execute(text(f"SELECT * FROM ({base}) v WHERE vkey > :after ORDER BY vkey LIMIT :lim"), args).all()  # nosec B608
     total = conn.execute(text(f"SELECT count(*) FROM ({base}) v"), args).scalar_one()  # nosec B608
     nxt = _enc(rows[n - 1].vkey) if len(rows) > n else None
@@ -196,7 +196,7 @@ def products(q: str | None = Query(None, max_length=100), vendor: str | None = Q
                       COALESCE(array_agg(DISTINCT {ver}) FILTER (WHERE a.status = 'unaffected' AND {ver} IS NOT NULL), '{{}}') AS excluded,
                       count(*) FILTER (WHERE NOT a.complete) AS incomplete
                  FROM novrsoc.cti_cve_affected a JOIN novrsoc.cti_cves c ON c.cve_id = a.cve_id AND c.state = 'published'
-                 JOIN novrsoc.cti_sources s ON s.key = a.source_key AND {SHOWN} WHERE true {flt} GROUP BY lower(a.vendor), lower(a.product)"""
+                 JOIN novrsoc.cti_sources s ON s.key = a.source_key AND {SHOWN} WHERE true {flt} GROUP BY lower(a.vendor), lower(a.product)"""  # nosec B608  # the interpolated parts are module constants; every request value is a bound parameter
     rows = conn.execute(text(f"SELECT * FROM ({base}) v WHERE pkey > :after ORDER BY pkey LIMIT :lim"), args).all()  # nosec B608
     total = conn.execute(text(f"SELECT count(*) FROM ({base}) v"), args).scalar_one()  # nosec B608
     nxt = _enc(rows[n - 1].pkey) if len(rows) > n else None
