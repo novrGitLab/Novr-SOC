@@ -99,7 +99,7 @@ export default function NewNetworkPage() {
                         <dt className="text-foreground-muted">Type</dt><dd>{envLabel(environment)}</dd>
                         <dt className="text-foreground-muted">Ranges</dt><dd className="font-mono text-xs">{ranges.join(', ')}</dd>
                     </dl>
-                    <p className="mt-3 text-[11px] text-foreground-muted max-w-2xl">Scanning follows your organization&apos;s single scanning agreement; there is no separate approval for this network.</p></Card>
+                    <p className="mt-3 text-[11px] text-foreground-muted max-w-2xl">Registering this network does not authorize scanning. Scans run only under your organization&apos;s scanning agreement and an explicit scan scope; this network needs no separate approval.</p></Card>
             )}
             {step === 4 && created && (
                 <>

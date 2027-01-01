@@ -105,7 +105,7 @@ apps/api/app/modules/onboarding/__init__.py	da7ef9fe67359c4f65f287c623a2b06f5e29
 apps/api/app/modules/portal/__init__.py	bee2ea1ae4273c894cf708368d7a9c88929d182d1220327cc47502cb459a5996	3560
 apps/api/app/modules/posture/__init__.py	018e9c6fcfa98cf19f5b273de0594dff618326eb0102d8be528548fb342ac11d	26877
 apps/api/app/modules/presence/__init__.py	3e68445ceaf69452cb327e642dad56badf503bc58950e5edccd34b2b7c2a74a5	3771
-apps/api/app/modules/private_networks/__init__.py	c8dc95181d8f5c3607db70374536822a6beede0a199a93d4013b0e514a8460e8	59933
+apps/api/app/modules/private_networks/__init__.py	b0645b6c1687b7f19427edeb37d0c12d268ee49ad3434f6d4383dfeb70cd74b6	59983
 apps/api/app/modules/private_networks/connector/install.sh.tmpl	bdf132170da8a92da4ff25ecb97fa65a7dd9133f016687a64d47578fc96df16b	3308
 apps/api/app/modules/private_networks/connector/novrsoc-connector.py	9f5e79a98d9302c2b6e7c77e22f5485b99232f8a061436bd8c06cb2b985ff1a8	17510
 apps/api/app/modules/private_networks/discovery.py	af393f4c1efc362a2267ffd58120f187a5a2ccf101017e816f8847a5abb79097	26672
@@ -295,7 +295,7 @@ apps/web/scripts/browser/cdp.mjs	a180654a6505d0dcb480c0ac86f492326d96bb5a31986f1
 apps/web/scripts/check-api-types.mjs	a717e3395df86731293d869da57231df6ce0a559e42dfe6c1a39d2ec4216e77b	1744
 apps/web/scripts/check-v2-nav.mjs	0cddb99a7954a6000dad5f1cfced53353943f864168dd8c1b2906759f311bf7e	1825
 apps/web/scripts/contrast-tokens.test.mjs	a8a13ffc96bde9a649e35147740eb3a20cdeb66085ba46c0e02fae004c6aee93	5444
-apps/web/scripts/e2e-foundation.mjs	9084715efebfaa453e706181fd6cd07bb33b39453bab9da8b43489088078d1d3	46789
+apps/web/scripts/e2e-foundation.mjs	4e0ee9389973898bc73ee4e42654018dd158593840b63896a8ac5f03d836155a	46644
 apps/web/scripts/foundation.test.mjs	b0ced2329b433171f56bd22103f7724475e117041aa3275fa9893aab5b57ce7b	4892
 apps/web/scripts/lib/ts-graph.mjs	075c32a015f3af69b0ac38fc61c300a634ba519270a03ca8953bba5466b484de	5080
 apps/web/scripts/public-reputation.test.mjs	a0dc9dfdb1a2ffe5aa6cb1c8b793dc486c8af059ab58f6c0625e9bb8da85b95a	2214
@@ -426,12 +426,12 @@ apps/web/src/app/(app)/app/insights/page.tsx	44897ef8791839c42bf7c9d0de572a9aa97
 apps/web/src/app/(app)/app/insights/sources/page.tsx	ee9604b843c09ae4c4427b91f2cd923efd981005402fb5cd22d505f9bed67233	15838
 apps/web/src/app/(app)/app/integrations/page.tsx	1de7cb246f1de502726af96166321821c41f67584f2eec63e116b5fb20945269	8071
 apps/web/src/app/(app)/app/networks/[networkId]/hosts/[hostId]/page.tsx	ae8c2f8021970053a9c0982261d215147d9d5cf99bdc9606905491a1b3c2aa16	6552
-apps/web/src/app/(app)/app/networks/[networkId]/page.tsx	0b1a2e8368a3402a484d986a61d4c3b01d0cd95b5041b6e633c47647a16490a0	19350
+apps/web/src/app/(app)/app/networks/[networkId]/page.tsx	7ac1d27d6af143a0127c4ac3a116ca49580a11a27dbfaeb6d8088382d71fcabd	19353
 apps/web/src/app/(app)/app/networks/_components/Discovery.tsx	b055d33fcc864a5ba9db833a5ced929238459e8035f9d97a5ae08626045d4639	15278
 apps/web/src/app/(app)/app/networks/_components/InstallPanel.tsx	257677b09e33fad54d1d64345c92d2cdb876e51f807f527b43cd8bf7b00c5eb3	4094
 apps/web/src/app/(app)/app/networks/_components/ScanAgreement.tsx	3fc4112c878e759b698886eeaaf198a0341aa7c5c90e2220ce7622859618e091	4575
-apps/web/src/app/(app)/app/networks/api.ts	f1272142c9af9c9ba559e9a1b5a5a6e06790d33cdea126fa1a9325073e40d58b	11228
-apps/web/src/app/(app)/app/networks/new/page.tsx	1683f640d83273123ad06b56caf2505fd384021ab322d885122196dfb2b37c93	9799
+apps/web/src/app/(app)/app/networks/api.ts	c6ce2b81b23276f5a5662b598a108279df5842b728cc425b99d04b0613d77257	11230
+apps/web/src/app/(app)/app/networks/new/page.tsx	1ec4b426905e453eea009260f6a8bf7e40c6f06abbcb94845d87e4a2790fd159	9870
 apps/web/src/app/(app)/app/networks/page.tsx	e01f05933b2ae810aea40cdde5f6f82fec7b24aa8a85094033f3784f7dfda567	4362
 apps/web/src/app/(app)/app/nhai/page.tsx	ad0c6d2cb6e46003cfa5e1dc680d39bb1657f59172851acfcf15475cff823cf1	12091
 apps/web/src/app/(app)/app/nhai/status/page.tsx	24a78f555f229dde3fe0a3984b6aea4b32425f2f56bc10c2a78a22c4eab7ff25	11219
